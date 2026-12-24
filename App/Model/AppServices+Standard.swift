@@ -25,27 +25,43 @@ extension AppServices {
         // Emptied at launch, so that the arguments above always take effect.
         let directory = URL.cachesDirectory.appending(path: "SampleForecasts", directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: directory)
-        let file = support.appending(path: "SamplePlaces.json", directoryHint: .notDirectory)
-        try? FileManager.default.removeItem(at: file)
-        let book = SamplePlaces.book(
-            arguments.string(forKey: "samplePlaces"), first: arguments.string(forKey: "place"))
         let credit = CreditModel.Credit.none
         #else
         let source = WeatherKitSource()
         let directory = URL.cachesDirectory.appending(path: "Forecasts", directoryHint: .isDirectory)
-        let file = support.appending(path: "Places.json", directoryHint: .notDirectory)
-        let book: PlaceBook? = nil
         let credit = CreditModel.Credit.unavailable
         #endif
+        let book = sampleBook()
+        let file = support.appending(
+            path: book == nil ? "Places.json" : "SamplePlaces.json", directoryHint: .notDirectory)
+        if book != nil { try? FileManager.default.removeItem(at: file) }
         let provider = ForecastProvider(source: source, store: ForecastStore(directory: directory))
         let places = PlacesModel(store: PlaceStore(file: file), sample: book)
         let services = AppServices(provider: provider, places: places, credit: credit)
-        #if SAMPLE_WEATHER
-        if arguments.string(forKey: "place") != nil || arguments.string(forKey: "samplePlaces") != nil {
-            services.launchPlaceID = places.fallback?.id
-        }
-        if arguments.string(forKey: "place") == "here" { services.launchPlaceID = Place.hereID }
+        #if DEBUG
+        if hasPlaceArguments { services.launchPlaceID = places.fallback?.id }
+        if UserDefaults.standard.string(forKey: "place") == "here" { services.launchPlaceID = Place.hereID }
         #endif
         return services
     }
+
+    /// Test places in place of a person's own list, which stays untouched. Sample weather always has
+    /// them, real weather only when a launch argument asks.
+    private static func sampleBook() -> PlaceBook? {
+        #if DEBUG
+        #if !SAMPLE_WEATHER
+        guard hasPlaceArguments else { return nil }
+        #endif
+        let arguments = UserDefaults.standard
+        return SamplePlaces.book(arguments.string(forKey: "samplePlaces"), first: arguments.string(forKey: "place"))
+        #else
+        return nil
+        #endif
+    }
+
+    #if DEBUG
+    private static var hasPlaceArguments: Bool {
+        ["place", "samplePlaces"].contains { UserDefaults.standard.string(forKey: $0) != nil }
+    }
+    #endif
 }

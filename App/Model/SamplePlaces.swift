@@ -1,4 +1,4 @@
-#if SAMPLE_WEATHER
+#if DEBUG
 import Foundation
 import WeatherFrogKit
 

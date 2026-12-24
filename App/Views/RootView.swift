@@ -8,6 +8,9 @@ struct RootView: View {
 
     let services: AppServices
 
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var widthClass
+    #endif
     @State private var weather: WeatherModel
     @State private var window = WindowState()
     @SceneStorage("place") private var placeID: String?
@@ -108,6 +111,9 @@ struct RootView: View {
                     places: services.places, listWeather: services.listWeather, credit: services.credit,
                     window: window, windowID: id, columnVisibility: columnVisibility, selection: $selection)
                     .navigationSplitViewColumnWidth(min: 180, ideal: 260)
+                    #if os(iOS)
+                    .environment(\.isPlaceListAlone, widthClass == .compact)
+                    #endif
             } detail: {
                 if wantsHere, services.places.book.here == nil {
                     MyLocationDetail(location: services.location, window: window)

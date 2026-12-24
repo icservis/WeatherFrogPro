@@ -32,7 +32,8 @@ struct ForecastScreen: View {
                     DayPagesView(moment: moment, weather: weather, selection: $selectedDay)
                 case .wide:
                     WideForecastView(
-                        moment: moment, weather: weather, width: geometry.size.width, selection: $selectedDay)
+                        moment: moment, weather: weather, width: geometry.size.width,
+                        trailingBar: insets.trailing, selection: $selectedDay)
                 }
             }
         }

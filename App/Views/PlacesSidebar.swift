@@ -144,14 +144,20 @@ private struct PressSelects: ViewModifier {
     }
 }
 
+extension EnvironmentValues {
+    /// Whether the list has the window to itself. The window says so: inside the list's column the
+    /// width class is compact on an iPad too.
+    @Entry var isPlaceListAlone = false
+}
+
 /// The app's own colour behind the rows where the list stands alone. Beside the weather the system
 /// draws them, or the selected one could not be told apart.
 private struct PageRowBackground: ViewModifier {
     #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.isPlaceListAlone) private var isAlone
 
     func body(content: Content) -> some View {
-        content.listRowBackground(widthClass == .compact ? Color(.page) : nil)
+        content.listRowBackground(isAlone ? Color(.page) : nil)
     }
     #else
     func body(content: Content) -> some View { content }

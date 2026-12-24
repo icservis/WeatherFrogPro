@@ -8,16 +8,31 @@ struct TenDayList: View {
     let selected: Date?
     let pick: (Date) -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            rows(.stacked)
+        } else {
+            // The widest that fits without cutting an amount short, the same for all days.
+            ViewThatFits(in: .horizontal) {
+                rows(.columns)
+                rows(.tightColumns)
+                rows(.stacked)
+            }
+        }
+    }
+
+    private func rows(_ style: TenDayRow.Style) -> some View {
         // The hours reach a little past the last day, and such a row would be empty. Without any
         // days, as after they expire, the hours are all there is to pick from.
         let whole = days.filter { $0.forecast != nil }
-        VStack(spacing: 2) {
+        return VStack(spacing: 2) {
             ForEach(whole.isEmpty ? days : whole) { day in
                 Button {
                     pick(day.date)
                 } label: {
-                    TenDayRow(day: day, timeZone: moment.timeZone, isSelected: day.date == selected)
+                    TenDayRow(day: day, timeZone: moment.timeZone, isSelected: day.date == selected, style: style)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(day.date == selected ? .isSelected : [])
@@ -63,19 +78,22 @@ struct TenDaySheet: View {
 }
 
 private struct TenDayRow: View {
+    enum Style { case columns, tightColumns, stacked }
+
     let day: ForecastDay
     let timeZone: TimeZone
     let isSelected: Bool
+    let style: Style
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.weatherFormat) private var format
 
     var body: some View {
         Group {
-            if dynamicTypeSize.isAccessibilitySize {
+            if style == .stacked {
                 StackedDayColumns(name: name, forecast: day.forecast)
             } else {
-                DayColumns(name: name, forecast: day.forecast, isSelected: isSelected)
+                DayColumns(
+                    name: name, forecast: day.forecast, isSelected: isSelected, isTight: style == .tightColumns)
             }
         }
         .padding(.horizontal, 10)
@@ -106,6 +124,7 @@ private struct DayColumns: View {
     let name: String
     let forecast: DayForecast?
     let isSelected: Bool
+    let isTight: Bool
 
     @ScaledMetric(relativeTo: .body) private var dayWidth = 70
     @ScaledMetric(relativeTo: .body) private var symbolWidth = 30
@@ -113,7 +132,7 @@ private struct DayColumns: View {
     @Environment(\.weatherFormat) private var format
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: isTight ? 4 : 8) {
             Text(verbatim: name)
                 .fontWeight(isSelected ? .bold : .regular)
                 .lineLimit(1)
@@ -129,10 +148,10 @@ private struct DayColumns: View {
                 Text(format.temperature(forecast.high))
                     .bold()
                     .frame(width: temperatureWidth, alignment: .trailing)
-                Spacer(minLength: 8)
+                Spacer(minLength: 0)
                 DayRain(chance: forecast.precipitationChance, amount: forecast.precipitationAmount)
+                    .font(isTight ? .footnote : .subheadline)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
             } else {
                 Spacer(minLength: 0)
             }
@@ -159,6 +178,7 @@ private struct StackedDayColumns: View {
             if let forecast {
                 Text(verbatim: "\(format.temperature(forecast.low)) – \(format.temperature(forecast.high))")
                 DayRain(chance: forecast.precipitationChance, amount: forecast.precipitationAmount)
+                    .font(.subheadline)
             }
         }
     }
@@ -181,6 +201,5 @@ private struct DayRain: View {
                 Text(amount)
             }
         }
-        .font(.subheadline)
     }
 }

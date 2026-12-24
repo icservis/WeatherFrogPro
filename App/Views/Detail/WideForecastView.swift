@@ -9,8 +9,10 @@ struct WideForecastView: View {
 
     let moment: Moment
     let weather: WeatherModel
-    /// Of the whole column, which the frog's log runs off.
+    /// Of the column, without what a bar at the side takes.
     let width: CGFloat
+    /// The room of such a bar, as on iPhone Duo. The frog's log goes on under it to run off the screen.
+    let trailingBar: CGFloat
     @Binding var selection: Date?
 
     var body: some View {
@@ -27,6 +29,7 @@ struct WideForecastView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: min(400, width * 0.45))
+                        .offset(x: trailingBar)
                         .accessibilityLabel(Text("Frog on a branch, eyes open"))
                 }
                 VStack(spacing: 20) {

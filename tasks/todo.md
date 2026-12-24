@@ -74,8 +74,8 @@ Checked on 2026-12-24: a scratch package using current, hourly, daily, warnings,
 - [x] Parts arriving with less than a minute left: does not happen, the shortest life seen is 5 minutes
 - [ ] Sign-in itself failing because the network is off. It runs in a system process, so the copy without network access did not cover it. So far only the logged error of 17:00 (a timeout) and a unit test with its shape
 - [ ] A sign-in failure with any answer counts as a refusal, also a server fault (5xx) or too many requests (429). Tell those apart if they ever turn up
-- [ ] When the hour turns and no new forecast arrives, the list still starts with the past hour (seen offline at 18:00). Redraw on the hour in phase 2
-- [ ] The wait before a bad connection gives up: about 30 seconds of "Loading" is too long for the real app
+- [x] When the hour turns and no new forecast arrives, the list still starts with the past hour (seen offline at 18:00). Phase 2 redraws on the hour
+- [x] The wait before a bad connection gives up: about 30 seconds of "Loading" is too long for the real app. Phase 2 says after 12 seconds that it is slow
 - [ ] The current weather lives 5 minutes, so an open app asks 12 times an hour. Count this against the 500,000 calls a month before release
 
 ## Phase 2: app on all three platforms
@@ -126,9 +126,31 @@ Each step ends with passing tests, a warning-free build for Mac and iPhone, a lo
 - [x] **6. Adding a place.** Search field, map with a pin set by a tap and named after the nearest town (editable). The nearest town can lie across a time zone border, so the pin's zone is checked against the start of the day that WeatherKit sends. "Use my location", with approximate accuracy, asked only then
 - [x] **7. Settings and licence.** Temperature, wind, rain and pressure units, each "automatic" by default. About screen with IC Servis, GeoNames credit, user licence with Apple's required notice word for word, no emergency use, no reverse engineering. The licence wording needs the owner's review before release
 - [x] **8. Czech and accessibility.** All texts in English and Czech, largest text size on every screen, VoiceOver, more contrast, Reduce Motion
-- [ ] **9. Check everything.** Mac (small, medium, wide window), iPhone 17e, iPhone Duo closed, half open and open, iPad upright, on its side and in split screen; light and dark; English and Czech; real weather and sample weather; no network at first start; wake from sleep
+- [x] **9. Check everything.** Mac (small, medium, wide window), iPhone 17e, iPhone Duo closed, half open and open, iPad upright, on its side and in split screen; light and dark; English and Czech; real weather and sample weather; no network at first start; wake from sleep
 
 Steps 1 and 2 do not depend on each other. 4 and 5 need 2 and 3. 6 needs 1 and 3.
+
+### Review of step 9, 2026-12-24
+
+Tests: 158 in the package, the Mac app tests, 11 accessibility audits on the iPhone 17e, and every text has Czech. Mac builds of sample, live and release without warnings.
+
+Looked at: the Mac app, iPhone 17e, iPhone Duo (closed, half open, open, turned) and iPad (upright, on its side, middle and narrow window). Light and dark, English and Czech, though not every combination on every device. Real weather on the Mac, iPhone and iPad, the last two in the simulator.
+
+Found and fixed:
+- iPad: the place list had square white cards and did not mark the open place
+- Ten days: rain amounts were cut short in narrow columns
+- iPhone Duo: the next day showed under the bar at the side, the frog's log ended before the screen did, and closed on its side it did not show the chart alone. The largest iPhones missed the chart by one point
+- Mac: a VoiceOver press on a place did not open it (fixed with step 8)
+- Test builds with real weather now take `-place` and `-samplePlaces`, with a list of their own
+
+Not checked, to do before release:
+- [ ] A real iPhone and iPad: everything so far ran in simulators
+- [ ] Wake from sleep on the Mac
+- [ ] VoiceOver by ear, Reduce Transparency, Bold Text
+- [ ] Mac: keyboard only, and the context menus for renaming and unpinning a place
+- [ ] The owner reads the user licence, English and Czech
+
+Small things left as they are: the longest names break at the largest text size ("Longyear-byen"), and on the settings and error pages the log ends in a straight cut, as in the original picture (phase 4, larger artwork).
 
 ### Known limits
 

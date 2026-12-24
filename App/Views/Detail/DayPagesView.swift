@@ -26,6 +26,9 @@ struct DayPagesView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $selection)
         .scrollIndicators(.hidden)
+        // A bar at the side, as on iPhone Duo, takes room from the page. The scroll view would show the
+        // next day under it.
+        .mask { Rectangle().ignoresSafeArea(edges: .vertical) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Chart", systemImage: "chart.xyaxis.line") { isCharting = true }

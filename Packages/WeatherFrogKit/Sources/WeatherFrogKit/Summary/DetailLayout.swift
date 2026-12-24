@@ -9,7 +9,8 @@ public enum DetailLayout: Sendable, Hashable {
 
     /// - Parameter hasLargeText: an accessibility text size, which columns need more room for.
     public init(width: Double, height: Double, hasLargeText: Bool) {
-        if height < 440, width > height {
+        // The tallest phone on its side is a closed iPhone Duo, 466. A Mac window is 480 at least.
+        if height < 480, width > height {
             self = .chart
         } else if width < 700 || (hasLargeText && width < 1000) {
             self = .pages

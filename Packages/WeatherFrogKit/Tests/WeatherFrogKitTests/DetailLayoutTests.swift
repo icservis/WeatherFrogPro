@@ -4,8 +4,11 @@ import Testing
 struct DetailLayoutTests {
     @Test(arguments: [
         (844.0, 390.0, false, DetailLayout.chart),
-        (900, 439, false, .chart),
-        (900, 440, false, .wide),
+        // The largest iPhone, and a closed iPhone Duo without the bar at its side.
+        (956, 440, false, .chart),
+        (594, 466, false, .chart),
+        (900, 479, false, .chart),
+        (900, 480, false, .wide),
         // Low but upright is not a phone on its side.
         (380, 420, false, .pages),
         (390, 844, false, .pages),
