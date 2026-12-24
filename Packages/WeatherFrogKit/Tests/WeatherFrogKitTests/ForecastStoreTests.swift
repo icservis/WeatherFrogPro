@@ -1,0 +1,119 @@
+import Foundation
+import Testing
+@testable import WeatherFrogKit
+
+@Suite struct ForecastStoreTests {
+    private let clock = TestClock()
+
+    private func files(in directory: URL) -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []).sorted()
+    }
+
+    @Test func savesAcrossInstances() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let saved = forecast(at: try Places.prague(), date: clock.now)
+
+        await ForecastStore(directory: directory).save(saved, at: clock.now)
+
+        let store = ForecastStore(directory: directory)
+        #expect(await store.forecast(for: saved.place, at: clock.now) == saved)
+        #expect(await store.forecast(for: try Places.oslo(), at: clock.now) == nil)
+    }
+
+    @Test func placesSouthAndWestKeepTheirOwnFiles() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ForecastStore(directory: directory)
+        for place in [try Places.sydney(), try Places.lima()] {
+            await store.save(forecast(at: place, date: clock.now), at: clock.now)
+        }
+
+        #expect(files(in: directory) == ["-1205_-7704.forecast.json", "-3387_15121.forecast.json"])
+        #expect(await store.forecast(for: try Places.lima(), at: clock.now)?.place == (try Places.lima()))
+    }
+
+    @Test func expiredPartsAreNotReturnedAndADeadFileIsDeleted() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ForecastStore(directory: directory)
+        let place = try Places.prague()
+        await store.save(forecast(at: place, date: clock.now, current: 60), at: clock.now)
+
+        let later = try #require(await store.forecast(for: place, at: clock.now.addingTimeInterval(60)))
+        #expect(later.current == nil)
+        #expect(later.hours != nil)
+        // Wiped from the disk too, not only from the answer.
+        let onDisk = try Data(contentsOf: directory.appending(path: try #require(files(in: directory).first)))
+        #expect(try JSONDecoder().decode(Forecast.self, from: onDisk) == later)
+
+        #expect(await store.forecast(for: place, at: clock.now.addingTimeInterval(3600)) == nil)
+        #expect(files(in: directory).isEmpty)
+    }
+
+    @Test func savingWipesExpiredPartsOfOtherPlaces() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ForecastStore(directory: directory)
+        await store.save(forecast(at: try Places.prague(), date: clock.now, current: 60), at: clock.now)
+
+        clock.advance(by: 60)
+        await store.save(forecast(at: try Places.oslo(), date: clock.now), at: clock.now)
+
+        let prague = try Data(contentsOf: directory.appending(path: "5009_1442.forecast.json"))
+        #expect(try JSONDecoder().decode(Forecast.self, from: prague).current == nil)
+    }
+
+    @Test func savingSweepsAwayDeadFilesAndLeavesStrangersAlone() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ForecastStore(directory: directory)
+        await store.save(forecast(at: try Places.prague(), date: clock.now), at: clock.now)
+        try Data("keep".utf8).write(to: directory.appending(path: "other.json"))
+
+        clock.advance(by: 3600)
+        await store.save(forecast(at: try Places.oslo(), date: clock.now), at: clock.now)
+
+        #expect(files(in: directory) == ["5991_1075.forecast.json", "other.json"])
+    }
+
+    @Test(arguments: ["", "rubbish", "{}", nil] as [String?])
+    func damagedFileIsAMiss(content: String?) async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ForecastStore(directory: directory)
+        let saved = forecast(at: try Places.prague(), date: clock.now)
+        await store.save(saved, at: clock.now)
+        let file = directory.appending(path: try #require(files(in: directory).first))
+        // `nil` truncates a good file.
+        let damaged = try content.map { Data($0.utf8) } ?? Data(Data(contentsOf: file).dropLast(3))
+        try damaged.write(to: file)
+
+        #expect(await store.forecast(for: saved.place, at: clock.now) == nil)
+
+        await store.save(saved, at: clock.now)
+        #expect(await store.forecast(for: saved.place, at: clock.now) == saved)
+    }
+
+    @Test func trimsTheOldestFetchFirst() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ForecastStore(directory: directory, maxEntries: 2)
+        let oldest = try Places.prague(), middle = try Places.oslo(), newest = try Places.sydney()
+        // Saved out of order, so the file times cannot stand in for the fetch times.
+        await store.save(forecast(at: middle, date: clock.now.addingTimeInterval(-100)), at: clock.now)
+        await store.save(forecast(at: oldest, date: clock.now.addingTimeInterval(-200)), at: clock.now)
+        await store.save(forecast(at: newest, date: clock.now), at: clock.now)
+
+        #expect(await store.forecast(for: oldest, at: clock.now) == nil)
+        #expect(await store.forecast(for: middle, at: clock.now) != nil)
+        #expect(await store.forecast(for: newest, at: clock.now) != nil)
+    }
+
+    @Test func unwritableDirectoryIsIgnored() async throws {
+        let store = ForecastStore(directory: URL(filePath: "/dev/null/nowhere"))
+        let saved = forecast(at: try Places.prague(), date: clock.now)
+        await store.save(saved, at: clock.now)
+        #expect(await store.forecast(for: saved.place, at: clock.now) == nil)
+    }
+}

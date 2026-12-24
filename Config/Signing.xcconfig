@@ -1,0 +1,3 @@
+// Live and Release are signed with the team in Local.xcconfig, which git ignores.
+// Copy Local.example.xcconfig to Local.xcconfig and fill it in.
+#include? "Local.xcconfig"

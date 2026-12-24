@@ -1,0 +1,100 @@
+name: WeatherFrog
+
+options:
+  deploymentTarget:
+    iOS: "18.0"
+    macOS: "15.0"
+  createIntermediateGroups: true
+
+# Debug shows sample weather. Live is a debug-type build on WeatherKit, Release ships WeatherKit.
+configs:
+  Debug: debug
+  Live: debug
+  Release: release
+
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Live: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEAD_CODE_STRIPPING: YES
+    # No App Intents yet. Without this every build warns that there is no metadata to extract.
+    LM_SKIP_METADATA_EXTRACTION: YES
+
+packages:
+  WeatherFrogKit:
+    path: Packages/WeatherFrogKit
+
+targets:
+  WeatherFrog:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: App
+    dependencies:
+      - package: WeatherFrogKit
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: WeatherFrog
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSHumanReadableCopyright: "© 2026 IC Servis, s.r.o. All rights reserved."
+        LSApplicationCategoryType: public.app-category.weather
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ic-servis.WeatherFrogPro
+        PRODUCT_NAME: WeatherFrog
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        # The preset says "iPhone Developer", which the Mac does not know.
+        CODE_SIGN_IDENTITY: Apple Development
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG SAMPLE_WEATHER
+          # Runs on the Mac without a profile or a team.
+          "CODE_SIGN_STYLE[sdk=macosx*]": Manual
+          "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
+          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/Sample-macOS.entitlements
+        Live:
+          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS.entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS.entitlements
+        Release:
+          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS.entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS.entitlements
+
+schemes:
+  WeatherFrog Sample:
+    build:
+      targets:
+        WeatherFrog: all
+    run:
+      config: Debug
+  WeatherFrog Live:
+    build:
+      targets:
+        WeatherFrog: all
+    run:
+      config: Live
+    profile:
+      config: Release
+    analyze:
+      config: Live
+    archive:
+      config: Release

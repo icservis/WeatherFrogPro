@@ -1,0 +1,176 @@
+# WeatherFrog reborn: plan
+
+Status: phase 1 on WeatherKit approved on 2026-12-24 (free app) and in progress. Later phases not started.
+
+Goal: a native app for macOS, iPhone and iPad with widgets, showing Apple WeatherKit forecasts, with the original frog as its identity.
+
+## Ground rules
+
+- `~/Developer/WeatherFrog` is read-only reference. All new work happens here.
+- New code starts from the clean `master`. Nothing is carried over from `develop` (2017 UIKit prototype on Dark Sky, which no longer exists).
+- "Dashboard widget" is read as: desktop and Notification Center widgets on Mac, Home Screen, Lock Screen and Today View on iPhone and iPad. The old macOS Dashboard is gone.
+- WeatherKit rules (Apple Developer Program License Agreement, Attachment 8, and developer.apple.com/weatherkit, read 2026-12-24): the Apple Weather mark and legal link must show with the data; no fee for the data in its original form; stored only temporarily and in a limited way; no secondary database; official warnings unaltered, with their source and link; not for emergency use; a set notice in the user licence.
+- This repository is public, so no real WeatherKit response is saved in it. Tests use forecasts written by hand.
+- WeatherKit has no Developer ID support, so the Mac app ships only through the Mac App Store.
+
+## Decisions needed
+
+- [x] Frog: animations made from the original 2013 images, not a redraw (decided by the user, 2026-12-24)
+- [x] Sounds: tiny and discreet (decided by the user, 2026-12-24)
+- [x] Originals: the owner's image folder adds separate head and log layers and a deck-chair frog, but nothing larger (copies in `design/originals`). Full-width use still needs enlarged, retouched layers
+- [x] Background weather alerts for the current location, as in 2014: core feature, not an extra (decided by the user, 2026-12-24)
+- [x] Weather source: Apple's WeatherKit alone, called on the device (decided by the user, 2026-12-24). Replaces the earlier choice of MET Norway through an own server
+- [x] Own server on Proxmox: no longer needed for weather. With it go the questions of reaching it away from home and of a contact for MET
+- [x] Rain chance: shown, WeatherKit has it for every hour. Value for Prague still to be seen live
+- [x] Licence: replace GPLv3 with all rights reserved (decided by the user, 2026-12-24). Text in `LICENSE`, holder IC Servis, s.r.o.
+- [x] Rights: all code, graphics and other resources belong to IC Servis, s.r.o. (confirmed by the user, 2026-12-24)
+- [x] Apple developer account: available (user, 2026-12-24)
+- [x] App ID: `com.ic-servis.WeatherFrogPro` (decided by the user, 2026-12-24)
+- [x] Price: free (decided by the user, 2026-12-24)
+- [ ] WeatherKit switched on for the app ID, by the user in the developer account: under both Capabilities and App Services
+
+## Phase 1: data core on WeatherKit
+
+- [x] Own forecast types in `Packages/WeatherFrogKit` (current, hours, days, sun, warnings, credit). App, widgets, frog and alerts use only these, so the source stays replaceable. The MET-only types and client moved to `parked/met-norway`, together with the server and its test data
+- [x] One WeatherKit source behind a small protocol, plus a hand-written one for tests and previews
+- [x] Own list of weather conditions, each mapped from WeatherKit's 34, with a safe answer for ones Apple adds later
+- [x] Keep a forecast only until the expiry time Apple sends with it. After that the frog sleeps and no old numbers show (our strict reading of clause 1.6)
+- [x] Clear errors: no network, not permitted, unknown. A pause after failures. Which error WeatherKit really gives for a refusal is unseen until the live test
+- [ ] Apple Weather mark and legal link as one reusable view, light and dark. Built (`WeatherCreditView`), never seen with the real marks: check which mark is for which background
+- [ ] Smallest signed app with the ID `com.ic-servis.WeatherFrogPro`. Built and runs with sample weather. Signing waits for the app ID with WeatherKit switched on
+- [ ] Verify: offline tests, then live for Prague, Oslo and Longyearbyen: rain chance, warnings available or not, polar night, expiry times. Prague beside MET's forecast for the same hours
+
+### Design
+
+- `Packages/WeatherFrogKit`, no dependencies, iOS 18 and macOS 15. `Models` are our own types. `WeatherSource` is the only door to a service: `WeatherKitSource` is the real one, `SampleWeatherSource` the hand-written one (debug builds only, never shown with Apple's credit).
+- Every part of a forecast (now, hours, days, warnings) carries its own expiry time from Apple. An expired part disappears, the others stay.
+- `ForecastProvider` (actor): returns the stored forecast while it is complete; otherwise asks once, however many callers wait. When asking fails, the unexpired parts are still returned; with none left, the error is thrown. After a failure other than being offline it waits 1 minute, doubling to 30, before asking again. A person tapping "Try again" skips the wait. After a success the same place is not asked again for a minute, even if a part arrived already expired.
+- WeatherKit gives official warnings no expiry of their own when there are none, so they take the earliest expiry of the other parts.
+- Two builds: sample (no WeatherKit entitlement, runs without a profile, labelled as not real) and live (entitlement plus the user's profile). The app never falls back from live to sample by itself. No build may register anything in the developer account.
+- `ForecastStore` (actor): one small file per place in Caches, for app restarts and later the widgets. Expired parts are never returned and are wiped from the disk at the next read or save. Files with nothing left are deleted.
+- `App/`: one SwiftUI target for iPhone, iPad and Mac, project generated by XcodeGen from `project.yml`. For now it only shows what the core delivers for Prague, Oslo and Longyearbyen, with the credit and a still frog that sleeps when everything has expired.
+- An answer that arrives already expired counts as nothing new: the unexpired stored parts are returned, or an error.
+- The team ID stays in an ignored `Config/Local.xcconfig`, because the repository is public.
+
+Checked on 2026-12-24: a scratch package using current, hourly, daily, warnings, availability and attribution compiles in Swift 6 mode for macOS 15 and iOS 18. No live call has been made.
+
+### Checked on 2026-12-24
+
+- Data core: 41 tests pass, no network used.
+- App: builds without warnings for Mac, iPhone and iPad, sample and live, and Release for iPhone. Looked at on the Mac, an iPhone 17e and an iPad Pro 11-inch simulator: light, dark, largest text size, polar night, failures, forecast expiring in the background, and a Mac window behind another app. Hidden past the expiry, the Mac app dropped the numbers and fetched again when shown.
+- Not checked: largest text size below the top of the page, iPad in landscape, wake from sleep, a slow answer for an earlier place, the live build on the Mac.
+- One live try in the iPhone simulator without a profile. After about 30 seconds WeatherKit answered `WeatherDaemon.WDSJWTAuthenticatorServiceListener.Errors` code 2, "could not generate an authentication token". The app showed it as intended. The Mac's DNS was failing at the time, so this does not prove that the missing setup is the only cause.
+
+### Live test, once WeatherKit is switched on
+
+- [ ] Correct the first line of `README.md`: it still says the forecast is based on YR.no
+- [ ] Put the team ID into `Config/Local.xcconfig`, let Xcode make the profile (needs the user's OK), run `WeatherFrog Live` on the Mac
+- [ ] Prague, Oslo, Longyearbyen, Sydney: number of hours and days, first hour, lifetime of each part, warning coverage, day starts
+- [ ] The credit with the real marks, light and dark
+- [ ] The error with the network off: if it looks like the refusal above, tell the two apart, or the app would blame the setup when a person is only offline
+- [ ] That error also starts the pause for all places (1 minute, doubling to 30), and coming back to the app does not skip it. If a bad connection can cause it, a short drop-out could keep the frog asleep until someone taps "Try again": shorten or drop the pause for it
+- [ ] A part that arrives with less than a minute left stays missing until the next expiry or return to the app. Matters only if the current weather lives that briefly
+- [ ] The wait before a refusal or bad connection gives up: about 30 seconds of "Loading" is too long for the real app
+
+## Phase 2: app on all three platforms
+
+- [ ] One multiplatform SwiftUI target, adaptive from iPhone to iPad to a resizable Mac window
+- [ ] Day card: morning, day, evening, then the hours, with rain chance and the Apple Weather credit
+- [ ] Meteogram: temperature, log-scale rain, wind, real day/night shading
+- [ ] Places: search, map pin, pinned places, recents that expire
+- [ ] Units, English and Czech, Dynamic Type, VoiceOver. Known from the test app: US pressure needs decimals, decide wind in km/h or m/s for Czech, line up the symbols in the ten-day list
+- [ ] Location only when the user asks for it. User licence with Apple's required notice
+- [ ] Verify: screenshots on Mac, iPhone, iPad and iPhone Duo in light and dark
+
+## Phase 3: background weather alerts
+
+How 2014 did it (`AppDelegate.m`, `WeatherSymbol.m` at `d3ee6e0^`): background fetch at most hourly plus significant location changes, forecast for the current location, only the next forecast step checked, one of five levels, no repeat until the symbol changes, local notification with time and weather name.
+
+Limits checked on 2026-12-24:
+- WeatherKit: Attachment 8 does not mention background checks, but clause 1.6 names "pre-fetched" data next to stored data. Reading a background check for alerts as allowed is our interpretation. An hourly check is about 720 calls per user a month, assuming each check counts as one, so 500,000 cover about 700 users before widgets and app openings.
+- iOS: a background refresh has no guaranteed time, gets up to 30 seconds, and may not run at all, for example after a force quit.
+- Location: only the "Always" permission lets iOS relaunch a closed app after a move of roughly 500 m.
+- Mac: `BGTaskScheduler` is not available natively. `NSBackgroundActivityScheduler` is, but Apple does not say it relaunches a quit app, so plan on the app staying open, for example in the menu bar.
+
+- [ ] Background refresh on iPhone and iPad, `NSBackgroundActivityScheduler` on Mac
+- [ ] Forecast for the current location, straight from WeatherKit
+- [ ] Alert rules as pure, tested code: five levels mapped to our own conditions, look several hours ahead, one alert per spell, silent until something changes
+- [ ] Render the croak to a short audio file in the app bundle: notifications need a file, and today it exists only as Web Audio code
+- [ ] Local notification with the frog's croak as its sound, mutable
+- [ ] Safety net: whenever a forecast arrives, schedule the coming alerts from it, in the frog's own words, and replace them when a newer one arrives. Open: whether an alert may outlive the forecast's expiry under clause 1.6
+- [ ] Official warnings where Apple has them: text unaltered, agency named, link included
+- [ ] Ask for notification and background location permission only when the user turns alerts on
+- [ ] Verify: rules tested on hand-written forecasts, then a real iPhone left alone for several days
+
+## Phase 4: the frog
+
+- [ ] Start from `design/frog-animation-prototype` (layers, timing, sounds)
+- [ ] Use the original separate layers in `design/originals` for the branch frog (three heads, one log) in place of my cut-outs
+- [x] Waiting frog drums its fingers and blinks (asked for by the user, 2026-12-24): done in the prototype for the upright pose
+- [ ] The same for the lying waiting frog, for wide windows
+- [ ] Cut out the deck-chair frog for hot, dry days (my suggestion, not decided)
+- [ ] Layers cut from the original images: branch frog (lids, gaze, breathing), crouching frog (lids, throat), stopwatch frog (both hands, foot)
+- [ ] SwiftUI animation of those layers, driven by the forecast: awake, rain, frost, night, old data. Still when Reduce Motion is on
+- [ ] Paused when off screen or in the background
+- [ ] Larger artwork, or enlarged and retouched layers, for full-width iPhone, Mac and the icon
+- [ ] Tiny sounds: only after a tap, quiet, in step with the animation, off switch in settings. Ambient audio session, so the silent switch mutes them and music keeps playing. Never from widgets
+- [ ] Ladder score with a visible explanation of why the frog sits where it does
+- [ ] Layered app icon in Icon Composer
+- [ ] Stopwatch frog for loading, sleeping frog for old data
+- [ ] Verify: every mood beside the original art, sounds listened to on a real iPhone and Mac
+
+## Phase 5: widgets
+
+- [ ] Small, medium and large, Lock Screen, Mac desktop
+- [ ] App and widgets share one unexpired forecast through an app group. A widget asks WeatherKit itself only when that copy has expired
+- [ ] Apple Weather credit inside widgets: find out whether it is required, and design for it
+- [ ] Sleeping frog when the forecast has expired
+- [ ] Frog as still poses: Apple caps widget animation at 2 seconds and ties it to content changes, so no continuous blinking
+- [ ] Verify: on device, including tinted and clear styles
+
+## Phase 6: optional extras
+
+- [ ] Mac menu bar frog, Siri and Shortcuts, share card
+- [ ] iCloud sync of places
+
+## Set aside: MET Norway data core and server
+
+Built and tested on 2026-12-24, replaced the same day by the switch to WeatherKit. Now in `parked/met-norway`, where all its tests still pass. Kept as reference and as the way back.
+
+- [x] Swift package with the MET client: `locationforecast/2.0/complete` and `sunrise/3.0`
+- [x] User-Agent from `MET_USER_AGENT` (a generic default until the owner picks a contact), HTTPS to MET, max 4 decimals, `Expires` and `If-Modified-Since`
+- [x] Minimum cache: 30 min in the Nordics, 3 h elsewhere, with random jitter
+- [x] Models that treat Nordic-only values (rain chance, gusts, thunder, percentiles) as optional
+- [x] All 41 symbol codes including MET's two misspelled ones
+- [x] Small caching proxy in front of MET: rounds coordinates, stores no locations, shares cached forecasts between users
+- [x] Configurable base URL
+- [x] Verify: tests against saved Oslo, Prague and polar-night responses, plus one live call
+
+### Design
+
+- `parked/met-norway/Packages/WeatherFrogKit`: Swift package, no dependencies, iOS and macOS. Models, symbol codes, client, disk cache, Swift Testing.
+- `parked/met-norway/server`: one small Node program without dependencies, so it moves to a Linux container on Proxmox unchanged. Listens on 127.0.0.1 unless told otherwise.
+- `parked/met-norway/Fixtures`: saved MET responses used by both test suites.
+- The app talks only to the proxy. The base URL is configuration.
+
+Contract between the two:
+- `GET /v1/forecast?lat=50.09&lon=14.42`: MET's `locationforecast/2.0/complete` JSON, unchanged
+- `GET /v1/sun?lat=50.09&lon=14.42&date=2026-12-24&offset=%2B01:00`: MET's `sunrise/3.0/sun` JSON, unchanged. The plus sign must be sent as `%2B`: a bare `+` arrives as a space and is answered with 400
+- `GET /health`: `{"ok":true}`
+- The proxy checks every value and builds the MET address itself. It never forwards the caller's query
+- Both sides round to 2 decimals (about 1 km), so nearby users share one cached answer
+- Success carries `Expires` and `Last-Modified`; `If-Modified-Since` gives 304. An old answer served because MET failed carries `X-Forecast-Stale: 1`
+- Errors are JSON `{"error":"..."}`: 400 bad input, 404 unknown path, 502 MET failed and nothing is cached, 503 with `Retry-After` when throttled or paused after MET refused, 405 for anything but GET and HEAD, 500 for an internal error
+
+## Review
+
+### MET data core, now set aside, 2026-12-24
+
+- Server: 43 offline tests pass (`npm test` in `server/`). Swift package: 43 tests pass (`swift test`), and it builds for the iOS Simulator without warnings.
+- Together, with live MET data: Prague, Oslo and polar-night sun times read correctly; two simultaneous requests became one; a repeat used no network; an expired copy was confirmed with a 304; with the server stopped the last forecast came back marked stale, and an empty store gave `offline`.
+- Added after review: a 403 from MET pauses all calls for a minute, not only the refused place.
+- Not checked: a Linux container, a real iPhone, MET's real 304, 403 and 429 answers (stub only).
+- Reviewed choices of the two builds: MET's 203 (deprecated or beta, confirmed in its status code page) is served and logged; a place MET does not cover (422) looks like a failure to the app; old answers are served up to 48 hours after MET last confirmed them; the client falls back to a stored answer on any failure.
+- For phase 3: with an expired copy the client asks the server again on every call, so the background check needs its own pause after failures.
+- Gusts and rain ranges also exist for Svalbard. Rain chance, thunder and percentiles were in the Oslo answer only.
+- Known limits: the server forgets its cache on restart. The app's cache keeps up to 64 recent places and sun times on the device.

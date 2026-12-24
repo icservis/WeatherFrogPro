@@ -1,0 +1,15 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "WeatherFrogKit",
+    platforms: [.iOS(.v18), .macOS(.v15)],
+    products: [
+        .library(name: "WeatherFrogKit", targets: ["WeatherFrogKit"])
+    ],
+    targets: [
+        .target(name: "WeatherFrogKit"),
+        .testTarget(name: "WeatherFrogKitTests", dependencies: ["WeatherFrogKit"]),
+    ],
+    swiftLanguageModes: [.v6]
+)

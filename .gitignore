@@ -1,0 +1,12 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+.playwright-mcp/
+
+# Generated from project.yml by XcodeGen
+*.xcodeproj
+
+# Team ID and other values of one developer
+Config/Local.xcconfig
