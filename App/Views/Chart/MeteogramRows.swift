@@ -199,6 +199,13 @@ struct MeteogramTickLabels: View {
     }
 }
 
+extension LocalizedStringResource {
+    /// Snow as a kind of precipitation. The condition "Snow" is another word in some languages.
+    static var snowfallKind: LocalizedStringResource {
+        LocalizedStringResource("precipitation.snow", defaultValue: "Snow", comment: "Snow as a kind of precipitation, a noun.")
+    }
+}
+
 /// The units, each named once.
 struct MeteogramCaption: View {
     let bars: [Meteogram.Bar]
@@ -207,9 +214,14 @@ struct MeteogramCaption: View {
     var body: some View {
         HStack(spacing: 10) {
             Text("Wind in \(format.windParts(0).unit)", comment: "Chart caption. The unit of the wind speeds.")
-            Text("Rain in \(format.rainSymbol)", comment: "Chart caption. The unit of the rain scale and bars.")
+            if format.rainUnit == .inches {
+                // A key of its own: a language may need another form of the word after "in".
+                Text("Rain in inches", comment: "Chart caption. The rain scale and bars are in inches.")
+            } else {
+                Text("Rain in \(format.rainSymbol)", comment: "Chart caption. The unit of the rain scale and bars.")
+            }
             if bars.contains(where: { $0.kind == .snow }) {
-                Label("Snow", systemImage: "snowflake")
+                Label { Text(LocalizedStringResource.snowfallKind) } icon: { Image(systemName: "snowflake") }
             }
             if bars.contains(where: { $0.kind == .sleet || $0.kind == .mixed }) {
                 Label("Sleet", systemImage: "cloud.sleet")
@@ -224,5 +236,6 @@ struct MeteogramCaption: View {
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityElement(children: .combine)
     }
 }

@@ -1,0 +1,100 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@, underlying %@" : {
+      "comment" : "Technical detail under an error message: an error code, then the code of its cause.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, underlying %2$@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, příčina %2$@"
+          }
+        }
+      }
+    },
+    "%@° E" : {
+      "comment" : "Degrees of longitude, east.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@° v. d."
+          }
+        }
+      }
+    },
+    "%@° N" : {
+      "comment" : "Degrees of latitude, north.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@° s. š."
+          }
+        }
+      }
+    },
+    "%@° S" : {
+      "comment" : "Degrees of latitude, south.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@° j. š."
+          }
+        }
+      }
+    },
+    "%@° W" : {
+      "comment" : "Degrees of longitude, west.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@° z. d."
+          }
+        }
+      }
+    },
+    "Near %@" : {
+      "comment" : "Name of a place marked on the map. The value is the nearest town.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okolí: %@"
+          }
+        }
+      }
+    },
+    "Nothing unexpired is stored and this place was asked under a minute ago" : {
+      "comment" : "Technical detail under an error message.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nejsou uložená žádná platná data a na toto místo byl dotaz před necelou minutou"
+          }
+        }
+      }
+    },
+    "The forecast had already expired when it arrived" : {
+      "comment" : "Technical detail under an error message.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předpověď přestala platit dřív, než dorazila"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -8,7 +8,7 @@ struct PlaceRow: View {
     let needsArea: Bool
 
     var body: some View {
-        HStack {
+        RowLayout {
             VStack(alignment: .leading) {
                 Text(verbatim: PlaceText.name(place))
                 if needsArea, let area = PlaceText.area(of: place) {
@@ -18,7 +18,7 @@ struct PlaceRow: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Spacer(minLength: 8)
+        } weather: {
             if let weather {
                 RowWeather(weather: weather)
             }
@@ -34,7 +34,7 @@ struct MyLocationRow: View {
     let weather: PlaceListWeather.Row?
 
     var body: some View {
-        HStack {
+        RowLayout {
             Image(systemName: "location.fill")
                 .accessibilityHidden(true)
             VStack(alignment: .leading) {
@@ -45,13 +45,32 @@ struct MyLocationRow: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Spacer(minLength: 8)
+        } weather: {
             if let weather {
                 RowWeather(weather: weather)
             }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// The name beside its weather. At the largest text the weather goes below, or names would be broken.
+private struct RowLayout<Name: View, Weather: View>: View {
+    @ViewBuilder let name: Name
+    @ViewBuilder let weather: Weather
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        // One layout or the other around the same views, which keep their identity.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            HStack { name }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack { weather }
+        }
     }
 }
 

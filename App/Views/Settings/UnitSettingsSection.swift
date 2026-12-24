@@ -12,28 +12,50 @@ struct UnitSettingsSection: View {
     var body: some View {
         let automatic = WeatherFormat(locale: locale).units
         Section("Units") {
-            Picker("Temperature", selection: $temperature) {
-                ForEach(TemperatureChoice.allCases, id: \.self) { choice in
-                    ChoiceTitle(symbol: choice.symbol, automatic: automatic.temperature.symbol)
+            Group {
+                Picker("Temperature", selection: $temperature) {
+                    ForEach(TemperatureChoice.allCases, id: \.self) { choice in
+                        ChoiceTitle(symbol: choice.symbol, automatic: automatic.temperature.symbol)
+                    }
+                }
+                Picker("Wind", selection: $wind) {
+                    ForEach(WindChoice.allCases, id: \.self) { choice in
+                        ChoiceTitle(symbol: choice.symbol, automatic: automatic.wind.symbol)
+                    }
+                }
+                Picker(selection: $rain) {
+                    ForEach(RainChoice.allCases, id: \.self) { choice in
+                        ChoiceTitle(symbol: choice.symbol, automatic: automatic.rain.symbol)
+                    }
+                } label: {
+                    Text("settings.rain", comment: "Setting: the unit in which rain and snow amounts are shown.")
+                }
+                Picker("Pressure", selection: $pressure) {
+                    ForEach(PressureChoice.allCases, id: \.self) { choice in
+                        ChoiceTitle(symbol: choice.symbol, automatic: automatic.pressure.symbol)
+                    }
                 }
             }
-            Picker("Wind", selection: $wind) {
-                ForEach(WindChoice.allCases, id: \.self) { choice in
-                    ChoiceTitle(symbol: choice.symbol, automatic: automatic.wind.symbol)
-                }
-            }
-            Picker("Rain", selection: $rain) {
-                ForEach(RainChoice.allCases, id: \.self) { choice in
-                    ChoiceTitle(symbol: choice.symbol, automatic: automatic.rain.symbol)
-                }
-            }
-            Picker("Pressure", selection: $pressure) {
-                ForEach(PressureChoice.allCases, id: \.self) { choice in
-                    ChoiceTitle(symbol: choice.symbol, automatic: automatic.pressure.symbol)
-                }
-            }
+            .modifier(LargeTextPickerStyle())
         }
     }
+}
+
+/// A menu cuts its value short at the largest text, so the choices then get a page of their own.
+private struct LargeTextPickerStyle: ViewModifier {
+    #if os(iOS)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            content.pickerStyle(.navigationLink)
+        } else {
+            content
+        }
+    }
+    #else
+    func body(content: Content) -> some View { content }
+    #endif
 }
 
 private struct ChoiceTitle: View {

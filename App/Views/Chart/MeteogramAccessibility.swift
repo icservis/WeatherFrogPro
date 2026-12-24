@@ -3,45 +3,31 @@ import WeatherFrogKit
 
 /// The chart in one sentence.
 enum MeteogramSummary {
+    /// A whole sentence for each kind of precipitation, so that a language can make its words agree.
     static func text(_ meteogram: Meteogram, timeZone: TimeZone, format: WeatherFormat) -> String {
         let hours = Int((meteogram.end.timeIntervalSince(meteogram.start) / 3600).rounded())
         let temperatures = meteogram.points.map(\.hour.temperature)
         let low = format.spokenTemperature(temperatures.min() ?? 0)
         let high = format.spokenTemperature(temperatures.max() ?? 0)
-        return String(localized: LocalizedStringResource(
-            "Next \(hours) hours: \(low) to \(high), \(precipitation(meteogram, timeZone: timeZone))",
-            comment: "Spoken summary of the chart: hours shown, lowest and highest temperature, then when rain or snow starts."))
-    }
-
-    /// When the first rain or snow comes, for example "rain Friday morning".
-    private static func precipitation(_ meteogram: Meteogram, timeZone: TimeZone) -> String {
         guard let bar = meteogram.bars.first else {
-            return String(localized: "no rain or snow", comment: "Part of the spoken chart summary.")
+            return String(localized: LocalizedStringResource(
+                "Next \(hours) hours: \(low) to \(high), no rain or snow.",
+                comment: "Spoken summary of the chart: how many hours it shows, the lowest and the highest temperature."))
         }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-        let time: LocalizedStringResource = switch calendar.component(.hour, from: bar.start) {
-        case 0..<6: LocalizedStringResource("night", comment: "Time of day, in the spoken chart summary.")
-        case 6..<12: LocalizedStringResource("morning", comment: "Time of day, in the spoken chart summary.")
-        case 12..<18: LocalizedStringResource("afternoon", comment: "Time of day, in the spoken chart summary.")
-        default: LocalizedStringResource("evening", comment: "Time of day, in the spoken chart summary.")
+        let time = bar.start.formatted(.inZone(timeZone).weekday(.wide).hour().minute())
+        let sentence: LocalizedStringResource = switch bar.kind {
+        case .rain: LocalizedStringResource(
+            "Next \(hours) hours: \(low) to \(high), first rain \(time).")
+        case .snow: LocalizedStringResource(
+            "Next \(hours) hours: \(low) to \(high), first snow \(time).")
+        case .sleet, .mixed: LocalizedStringResource(
+            "Next \(hours) hours: \(low) to \(high), first sleet \(time).")
+        case .hail: LocalizedStringResource(
+            "Next \(hours) hours: \(low) to \(high), first hail \(time).")
+        case .none, .unknown: LocalizedStringResource(
+            "Next \(hours) hours: \(low) to \(high), first precipitation \(time).")
         }
-        let weekday = bar.start.formatted(.inZone(timeZone).weekday(.wide))
-        return String(localized: LocalizedStringResource(
-            "\(String(localized: bar.kind.spokenName)) \(weekday) \(String(localized: time))",
-            comment: "Kind of precipitation, weekday and time of day, such as rain Friday morning."))
-    }
-}
-
-extension PrecipitationKind {
-    fileprivate var spokenName: LocalizedStringResource {
-        switch self {
-        case .rain: LocalizedStringResource("rain", comment: "Kind of precipitation, in the spoken chart summary.")
-        case .snow: LocalizedStringResource("snow", comment: "Kind of precipitation, in the spoken chart summary.")
-        case .sleet, .mixed: LocalizedStringResource("sleet", comment: "Kind of precipitation, in the spoken chart summary.")
-        case .hail: LocalizedStringResource("hail", comment: "Kind of precipitation, in the spoken chart summary.")
-        case .none, .unknown: LocalizedStringResource("precipitation", comment: "Kind of precipitation, in the spoken chart summary.")
-        }
+        return String(localized: sentence)
     }
 }
 

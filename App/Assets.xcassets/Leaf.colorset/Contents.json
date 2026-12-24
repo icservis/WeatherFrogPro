@@ -29,6 +29,24 @@
           "alpha": "1.000"
         }
       }
+    },
+    {
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "contrast",
+          "value": "high"
+        }
+      ],
+      "color": {
+        "color-space": "srgb",
+        "components": {
+          "red": "0x17",
+          "green": "0x60",
+          "blue": "0x2A",
+          "alpha": "1.000"
+        }
+      }
     }
   ],
   "info": {

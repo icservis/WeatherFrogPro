@@ -113,7 +113,9 @@ public actor ForecastProvider {
         let date = now()
         if let pause, date < pause.until { return pause.error }
         if let last = lastSuccess[place], date.timeIntervalSince(last) < Self.minimumInterval {
-            return .unavailable(detail: "Nothing unexpired is stored and this place was asked under a minute ago")
+            return .unavailable(detail: String(
+                localized: "Nothing unexpired is stored and this place was asked under a minute ago", bundle: #bundle,
+                comment: "Technical detail under an error message."))
         }
         return nil
     }
@@ -131,8 +133,9 @@ public actor ForecastProvider {
             failures = 0
             pause = nil
             guard let rest = fresh.unexpired(at: date) else {
-                return await leftovers(of: place, or: .unavailable(
-                    detail: "The forecast had already expired when it arrived"))
+                return await leftovers(of: place, or: .unavailable(detail: String(
+                    localized: "The forecast had already expired when it arrived", bundle: #bundle,
+                    comment: "Technical detail under an error message.")))
             }
             await store.save(rest, at: date)
             return .success(rest)

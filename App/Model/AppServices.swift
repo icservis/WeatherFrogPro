@@ -11,7 +11,7 @@ final class AppServices {
     let location: LocationModel
     /// A place asked for by a launch argument. It wins over what a window remembers, which may arrive
     /// after the window has appeared, until a person picks a place.
-    @ObservationIgnored var launchPlaceID: Place.ID?
+    var launchPlaceID: Place.ID?
 
     @ObservationIgnored private let provider: ForecastProvider
 

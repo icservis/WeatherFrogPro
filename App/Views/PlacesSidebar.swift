@@ -20,16 +20,19 @@ struct PlacesSidebar: View {
         List(selection: $selection) {
             Section {
                 MyLocationRow(place: places.book.here?.place, weather: listWeather.rows[Place.hereID])
+                    .modifier(PressSelects(id: Place.hereID, selection: $selection))
                     .tag(Place.hereID)
                     .modifier(PageRowBackground())
             }
             if !places.book.pinned.isEmpty {
                 PinnedSection(
-                    places: places, listWeather: listWeather, sharedNames: sharedNames, renaming: $renaming)
+                    places: places, listWeather: listWeather, sharedNames: sharedNames,
+                    selection: $selection, renaming: $renaming)
             }
             if !places.book.recent.isEmpty {
                 RecentSection(
-                    places: places, listWeather: listWeather, sharedNames: sharedNames, renaming: $renaming)
+                    places: places, listWeather: listWeather, sharedNames: sharedNames,
+                    selection: $selection, renaming: $renaming)
             }
         }
         .modifier(RenamePinAlert(places: places, pin: $renaming))
@@ -79,19 +82,25 @@ private struct PinnedSection: View {
     let places: PlacesModel
     let listWeather: PlaceListWeather
     let sharedNames: Set<String>
+    @Binding var selection: Place.ID?
     @Binding var renaming: Place?
 
     var body: some View {
-        Section("Pinned") {
+        Section {
             ForEach(places.book.pinned) { place in
                 PlaceRow(
                     place: place, weather: listWeather.rows[place.id],
                     needsArea: sharedNames.contains(PlaceText.name(place)))
+                    .modifier(PressSelects(id: place.id, selection: $selection))
                     .contextMenu { PinnedActions(place: place, places: places, renaming: $renaming) }
                     .swipeActions { PinnedActions(place: place, places: places, renaming: $renaming) }
             }
             .onMove { places.movePinned(fromOffsets: $0, toOffset: $1) }
             .modifier(PageRowBackground())
+        } header: {
+            // The system's grey is faint on the list's own colour.
+            Text("Pinned")
+                .foregroundStyle(Color(.softText))
         }
     }
 }
@@ -100,19 +109,38 @@ private struct RecentSection: View {
     let places: PlacesModel
     let listWeather: PlaceListWeather
     let sharedNames: Set<String>
+    @Binding var selection: Place.ID?
     @Binding var renaming: Place?
 
     var body: some View {
-        Section("Recent") {
+        Section {
             ForEach(places.book.recent, id: \.place.id) { entry in
                 PlaceRow(
                     place: entry.place, weather: listWeather.rows[entry.place.id],
                     needsArea: sharedNames.contains(PlaceText.name(entry.place)))
+                    .modifier(PressSelects(id: entry.place.id, selection: $selection))
                     .contextMenu { RecentActions(place: entry.place, places: places, renaming: $renaming) }
                     .swipeActions { RecentActions(place: entry.place, places: places, renaming: $renaming) }
             }
             .modifier(PageRowBackground())
+        } header: {
+            Text("Recent")
+                .foregroundStyle(Color(.softText))
         }
+    }
+}
+
+/// VoiceOver presses a row to open it. The Mac's list only listens to clicks and arrow keys.
+private struct PressSelects: ViewModifier {
+    let id: Place.ID
+    @Binding var selection: Place.ID?
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.accessibilityAction { selection = id }
+        #else
+        content
+        #endif
     }
 }
 

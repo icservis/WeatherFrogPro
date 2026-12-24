@@ -21,6 +21,8 @@ struct ChartOnlyView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 4)
+            // Nothing scrolls here, and larger text would take the chart's height.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             MeteogramView(forecast: moment.forecast, timeZone: moment.timeZone, now: moment.now)
         }
         #if os(iOS)

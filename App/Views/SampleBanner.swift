@@ -10,7 +10,10 @@ struct SampleBanner: View {
             .padding(.vertical, 8)
             .padding(.horizontal)
             .frame(maxWidth: .infinity)
-            .background(.yellow, ignoresSafeAreaEdges: [])
+            // Not the system's yellow, which turns dark under Increase Contrast, behind black words.
+            .background(Color(red: 1, green: 0.8, blue: 0), ignoresSafeAreaEdges: [])
+            // A test build's sign must not push the weather off the screen.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 #endif

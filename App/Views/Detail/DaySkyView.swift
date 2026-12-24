@@ -80,6 +80,8 @@ private struct DateSwitcher: View {
     @Binding var selection: Date?
     @Binding var isListing: Bool
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         let index = days.firstIndex { $0.date == date }
         HStack(spacing: 4) {
@@ -96,6 +98,7 @@ private struct DateSwitcher: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
             .accessibilityHint(Text("Shows the list of days"))
             .accessibilityAdjustableAction { direction in
                 switch direction {
@@ -113,7 +116,7 @@ private struct DateSwitcher: View {
 
     private func step(from index: Int?, by distance: Int) {
         guard let index, days.indices.contains(index + distance) else { return }
-        withAnimation { selection = days[index + distance].date }
+        withAnimation(reduceMotion ? nil : .default) { selection = days[index + distance].date }
     }
 }
 

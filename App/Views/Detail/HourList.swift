@@ -29,6 +29,9 @@ struct HourList: View {
             // One element for each hour, with a whole sentence.
             .accessibilityRepresentation {
                 VStack {
+                    // Only spoken: the hours need no title on screen, but a heading to jump to.
+                    Text("Hour by hour", comment: "Spoken heading over the list of hours.")
+                        .accessibilityAddTraits(.isHeader)
                     ForEach(hours) { hour in
                         Text(hour.spoken)
                     }
@@ -67,9 +70,6 @@ private struct HourLine: Identifiable {
     }
 
     var spoken: String {
-        let weather = String(
-            localized: "\(time), \(String(localized: condition.name)), \(spokenTemperature)",
-            comment: "Spoken for one hour. In order: time, condition, temperature.")
         let precipitation = switch (rain.chance, spokenAmount) {
         case (let chance?, let amount?):
             String(localized: "chance of precipitation \(chance), amount \(amount)", comment: "Spoken for one hour.")
@@ -78,10 +78,11 @@ private struct HourLine: Identifiable {
         case (nil, let amount?):
             String(localized: "precipitation \(amount)", comment: "Spoken for one hour. The variable is an amount.")
         case (nil, nil):
-            String(localized: "dry", comment: "Spoken for one hour without rain or snow.")
+            String(localized: "dry", comment: "In place of a chance and an amount when neither rain nor snow is expected.")
         }
         let breeze = String(localized: "wind \(spokenWind)", comment: "Spoken for one hour. A speed with its unit.")
-        return [weather, precipitation, breeze].joined(separator: ", ")
+        return [time, String(localized: condition.name), spokenTemperature, precipitation, breeze]
+            .joined(separator: ", ")
     }
 }
 

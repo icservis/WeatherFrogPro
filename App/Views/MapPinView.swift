@@ -13,6 +13,7 @@ struct MapPinView: View {
     @State private var marked: Coordinate?
     @State private var draft: Place?
     @State private var name = ""
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(places: PlacesModel, towns: TownList?, start: Coordinate?, choose: @escaping (Place) -> Void) {
         self.places = places
@@ -38,8 +39,12 @@ struct MapPinView: View {
             MapReader { proxy in
                 Map(position: $position) {
                     if let marked {
-                        Marker("Pin", coordinate: CLLocationCoordinate2D(
-                            latitude: marked.latitude, longitude: marked.longitude))
+                        Marker(coordinate: CLLocationCoordinate2D(
+                            latitude: marked.latitude, longitude: marked.longitude)
+                        ) {
+                            Text("map.marker", comment: "Title under the marker on the map: a pin, a noun.")
+                        }
+                        .tint(Color(.leaf))
                     }
                 }
                 .mapStyle(.standard(pointsOfInterest: .excludingAll))
@@ -49,25 +54,12 @@ struct MapPinView: View {
                 .onMapCameraChange { middle = $0.region.center }
             }
             .frame(minHeight: 120)
-            VStack(spacing: 8) {
-                Button("Use the middle of the map", systemImage: "scope") { mark(middle) }
-                if marked == nil {
-                    Text("Tap the map to set a pin.")
-                        .foregroundStyle(Color(.softText))
-                } else {
-                    // Not empty while the town is looked up, so that the line keeps its height.
-                    Text(verbatim: draft?.unnamedPinName() ?? " ")
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                }
-                // There from the start: if it came with the pin, the map would shrink and slide
-                // away under the finger.
-                PinForm(places: places, draft: draft, name: $name, keepName: keepName, choose: choose)
-                    .disabled(draft == nil)
-                    // Own colours do not fade by themselves. Not while a town is looked up, which would flicker.
-                    .opacity(marked == nil ? 0.5 : 1)
+            if dynamicTypeSize.isAccessibilitySize {
+                // Large text needs more than the room under the map.
+                ScrollView { controls }
+            } else {
+                controls
             }
-            .padding()
         }
         .foregroundStyle(Color(.ink))
         .background(Color(.page))
@@ -77,6 +69,29 @@ struct MapPinView: View {
         #endif
         .task(id: marked) { await describe() }
         .onDisappear(perform: keepName)
+    }
+
+    private var controls: some View {
+        VStack(spacing: 8) {
+            Button("Use the middle of the map", systemImage: "scope") { mark(middle) }
+            if marked == nil {
+                Text("Tap the map to set a pin.")
+                    .foregroundStyle(Color(.softText))
+            } else {
+                // Not empty while the town is looked up, so that the line keeps its height.
+                Text(verbatim: draft?.unnamedPinName() ?? " ")
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // There from the start: if it came with the pin, the map would shrink and slide
+            // away under the finger.
+            PinForm(places: places, draft: draft, name: $name, keepName: keepName, choose: choose)
+                .disabled(draft == nil)
+                // Own colours do not fade by themselves. Not while a town is looked up, which would flicker.
+                .opacity(marked == nil ? 0.5 : 1)
+        }
+        .padding()
     }
 
     private func mark(_ tapped: CLLocationCoordinate2D) {
@@ -118,12 +133,15 @@ private struct PinForm: View {
     let keepName: () -> Void
     let choose: (Place) -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
+        let buttons = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
         let isPinned = places.book.pinned.contains { $0.id == draft?.id }
         VStack(spacing: 8) {
             TextField("Your own name (optional)", text: $name)
                 .textFieldStyle(.roundedBorder)
-            HStack {
+            buttons {
                 Button {
                     keepName()
                     if let named { choose(named) }
@@ -131,8 +149,10 @@ private struct PinForm: View {
                     ProminentTitle("Show weather")
                 }
                 .buttonStyle(.borderedProminent)
-                Button(isPinned ? "Pinned" : "Pin", systemImage: isPinned ? "pin.fill" : "pin") {
+                Button {
                     if let named { places.pin(named) }
+                } label: {
+                    PinLabel(isPinned: isPinned)
                 }
                 .buttonStyle(.bordered)
                 .disabled(isPinned)

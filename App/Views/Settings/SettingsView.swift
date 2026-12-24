@@ -14,7 +14,7 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
         }
-        .frame(width: 420, height: 380)
+        .frame(width: 420, height: 300)
         .foregroundStyle(Color(.ink))
         .background(Color(.page))
         .tint(Color(.leaf))

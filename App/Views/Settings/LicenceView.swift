@@ -5,17 +5,29 @@ struct LicenceView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                LicenceText(key: "licence.title")
+                LicenceText(key: LocalizedStringResource("licence.title", table: "Licence"))
                     .font(.title.bold())
                     .accessibilityAddTraits(.isHeader)
-                LicenceText(key: "licence.intro")
-                LicenceSection(heading: "licence.use.heading", text: "licence.use.body")
-                LicenceSection(heading: "licence.weather.heading", text: "licence.weather.body")
+                LicenceText(key: LocalizedStringResource("licence.intro", table: "Licence"))
+                LicenceSection(
+                    heading: LocalizedStringResource("licence.use.heading", table: "Licence"),
+                    text: LocalizedStringResource("licence.use.body", table: "Licence"))
+                LicenceSection(
+                    heading: LocalizedStringResource("licence.weather.heading", table: "Licence"),
+                    text: LocalizedStringResource("licence.weather.body", table: "Licence"))
                 LicenceNotice()
-                LicenceSection(heading: "licence.emergencies.heading", text: "licence.emergencies.body")
-                LicenceSection(heading: "licence.reverseEngineering.heading", text: "licence.reverseEngineering.body")
-                LicenceSection(heading: "licence.warranty.heading", text: "licence.warranty.body")
-                LicenceSection(heading: "licence.end.heading", text: "licence.end.body")
+                LicenceSection(
+                    heading: LocalizedStringResource("licence.emergencies.heading", table: "Licence"),
+                    text: LocalizedStringResource("licence.emergencies.body", table: "Licence"))
+                LicenceSection(
+                    heading: LocalizedStringResource("licence.reverseEngineering.heading", table: "Licence"),
+                    text: LocalizedStringResource("licence.reverseEngineering.body", table: "Licence"))
+                LicenceSection(
+                    heading: LocalizedStringResource("licence.warranty.heading", table: "Licence"),
+                    text: LocalizedStringResource("licence.warranty.body", table: "Licence"))
+                LicenceSection(
+                    heading: LocalizedStringResource("licence.end.heading", table: "Licence"),
+                    text: LocalizedStringResource("licence.end.body", table: "Licence"))
             }
             .textSelection(.enabled)
             .padding()
@@ -30,23 +42,17 @@ struct LicenceView: View {
     }
 }
 
-extension String {
-    fileprivate static func licence(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Licence")
-    }
-}
-
 private struct LicenceText: View {
-    let key: String.LocalizationValue
+    let key: LocalizedStringResource
 
     var body: some View {
-        Text(verbatim: .licence(key))
+        Text(verbatim: String(localized: key))
     }
 }
 
 private struct LicenceSection: View {
-    let heading: String.LocalizationValue
-    let text: String.LocalizationValue
+    let heading: LocalizedStringResource
+    let text: LocalizedStringResource
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -61,9 +67,9 @@ private struct LicenceSection: View {
 /// Apple's required notice stays in English in every language. A translation may follow it.
 private struct LicenceNotice: View {
     var body: some View {
-        let translation = String.licence("licence.notice.translation")
+        let translation = String(localized: LocalizedStringResource("licence.notice.translation", table: "Licence"))
         VStack(alignment: .leading, spacing: 8) {
-            LicenceText(key: "licence.notice")
+            LicenceText(key: LocalizedStringResource("licence.notice", table: "Licence"))
                 .font(.callout.bold())
             if !translation.isEmpty {
                 Text(verbatim: translation)

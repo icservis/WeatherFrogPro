@@ -38,6 +38,7 @@ struct FindTownView: View {
                 } label: {
                     Label("Choose on a map", systemImage: "map")
                         .foregroundStyle(Color(.leafText))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding()
                 TownResults(outcome: search.outcome, places: places) { place in
@@ -88,6 +89,8 @@ private struct TownResults: View {
                     .listRowBackground(Color(.page))
             }
             .listStyle(.plain)
+            // So that the keyboard does not leave large text a single row.
+            .scrollDismissesKeyboard(.immediately)
             .scrollContentBackground(.hidden)
         }
     }
@@ -117,6 +120,8 @@ private struct TownRow: View {
                 .buttonStyle(.plain)
                 PinButton(place: place, places: places)
             }
+            // One element for each town: choosing it, with pinning among its actions.
+            .accessibilityElement(children: .combine)
         }
     }
 }
@@ -139,11 +144,30 @@ private struct PinButton: View {
 
     var body: some View {
         let isPinned = places.book.pinned.contains { $0.id == place.id }
-        Button(isPinned ? "Pinned" : "Pin", systemImage: isPinned ? "pin.fill" : "pin") {
+        Button {
             places.pin(place)
+        } label: {
+            PinLabel(isPinned: isPinned)
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
         .disabled(isPinned)
+    }
+}
+
+/// Also on the map.
+struct PinLabel: View {
+    let isPinned: Bool
+
+    var body: some View {
+        Label {
+            if isPinned {
+                Text("place.isPinned", comment: "State of a pin button after the place has been pinned.")
+            } else {
+                Text("Pin", comment: "Button that pins a place to the list, a verb.")
+            }
+        } icon: {
+            Image(systemName: isPinned ? "pin.fill" : "pin")
+        }
     }
 }

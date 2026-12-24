@@ -13,6 +13,7 @@ struct CreditsView: View {
                         if let site = URL(string: "https://www.geonames.org") {
                             Link(destination: site) { Text(verbatim: "geonames.org") }
                                 .foregroundStyle(Color(.leafText))
+                                .accessibilityLabel(Text("GeoNames website", comment: "Spoken name of the link geonames.org."))
                         }
                         if let licence = URL(string: "https://creativecommons.org/licenses/by/4.0/") {
                             Link("Licence CC BY 4.0", destination: licence)

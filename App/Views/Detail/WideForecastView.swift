@@ -100,7 +100,7 @@ private struct WideHeadline: View {
     /// Only a town fits into the sentence. The names of pins read "Near Vienna" or are the person's own.
     private func condition(_ headline: Headline) -> Text {
         if case .town = moment.place.kind {
-            Text("\(Text(headline.condition.name)) in \(moment.placeName)", comment: "A condition, then the name of a town.")
+            Text(headline.condition.sentence(in: moment.placeName))
         } else {
             Text(headline.condition.name)
         }

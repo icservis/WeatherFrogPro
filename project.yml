@@ -21,6 +21,8 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
+    # So that Tools/strings/check.py can tell which texts the code still uses.
+    SWIFT_EMIT_LOC_STRINGS: YES
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     DEAD_CODE_STRIPPING: YES
@@ -99,6 +101,19 @@ targets:
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
 
+  # Accessibility audits on the iPhone. They drive the app, so they have a scheme of their own.
+  WeatherFrogUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: WeatherFrog
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ic-servis.WeatherFrogPro.UITests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   WeatherFrog Sample:
     build:
@@ -121,3 +136,10 @@ schemes:
       config: Live
     archive:
       config: Release
+  WeatherFrog Audit:
+    build:
+      targets:
+        WeatherFrog: all
+    test:
+      config: Debug
+      targets: [WeatherFrogUITests]

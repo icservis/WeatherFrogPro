@@ -82,7 +82,7 @@ private struct MeteogramReadoutCard: View {
 
     private var kind: LocalizedStringResource {
         switch hour.precipitation {
-        case .snow: "Snow"
+        case .snow: .snowfallKind
         case .sleet, .mixed: "Sleet"
         case .hail: "Hail"
         case .rain, .none, .unknown: "Rain"

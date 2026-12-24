@@ -1,0 +1,2487 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ %@, %@" : {
+      "comment" : "Chart readout: rain, snow or sleet, its amount in the hour, then its chance.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@, %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%@, %@, %@, amount %@, wind %@ from %@" : {
+      "comment" : "Spoken for one time of the chart: time, condition, temperature, rain amount, wind speed and the direction it comes from.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$@, úhrn %4$@, vítr %5$@, směr %6$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$@, amount %4$@, wind %5$@ from %6$@"
+          }
+        }
+      }
+    },
+    "%@, %@, low %@, high %@, chance of precipitation %@, amount %@" : {
+      "comment" : "Spoken for one day. In order: weekday, condition, low, high, chance of rain or snow, its amount.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, nejnižší teplota %3$@, nejvyšší %4$@, pravděpodobnost srážek %5$@, úhrn %6$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, low %3$@, high %4$@, chance of precipitation %5$@, amount %6$@"
+          }
+        }
+      }
+    },
+    "About" : {
+      "comment" : "Title of the page about the app.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O aplikaci"
+          }
+        }
+      }
+    },
+    "About WeatherFrog" : {
+      "comment" : "Menu item and link that opens the page about the app.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O aplikaci WeatherFrog"
+          }
+        }
+      }
+    },
+    "Automatic (%@)" : {
+      "comment" : "A choice of unit. The variable is the unit it means now, such as m/s.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automaticky (%@)"
+          }
+        }
+      }
+    },
+    "Bottom" : {
+      "comment" : "Name of a value in the chart, never shown.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spodek"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "comment" : "Button that closes without changes.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrušit"
+          }
+        }
+      }
+    },
+    "chance of precipitation %@" : {
+      "comment" : "Spoken for one hour.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pravděpodobnost srážek %@"
+          }
+        }
+      }
+    },
+    "Chance of precipitation %@" : {
+      "comment" : "The variable is a percentage.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pravděpodobnost srážek %@"
+          }
+        }
+      }
+    },
+    "chance of precipitation %@, amount %@" : {
+      "comment" : "Spoken for one hour.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pravděpodobnost srážek %1$@, úhrn %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chance of precipitation %1$@, amount %2$@"
+          }
+        }
+      }
+    },
+    "Chart" : {
+      "comment" : "Toolbar button that shows the chart, a noun.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graf"
+          }
+        }
+      }
+    },
+    "Choose on a map" : {
+      "comment" : "Link and title of the screen for marking a place on a map.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrat na mapě"
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jasno"
+          }
+        }
+      }
+    },
+    "Clear in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: jasno"
+          }
+        }
+      }
+    },
+    "Cloudy" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zataženo"
+          }
+        }
+      }
+    },
+    "Cloudy in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: zataženo"
+          }
+        }
+      }
+    },
+    "Cold" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mráz"
+          }
+        }
+      }
+    },
+    "Cold in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: mráz"
+          }
+        }
+      }
+    },
+    "Credits" : {
+      "comment" : "Title of the page that names the sources of data.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poděkování"
+          }
+        }
+      }
+    },
+    "Current expires: %@" : {
+      "comment" : "Developer data. The variable is a date and time.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuální počasí platí do: %@"
+          }
+        }
+      }
+    },
+    "Data check" : {
+      "comment" : "Title of a section for developers.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontrola dat"
+          }
+        }
+      }
+    },
+    "Day" : {
+      "comment" : "The part of the day between morning and evening.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přes den"
+          }
+        }
+      }
+    },
+    "Days expire: %@" : {
+      "comment" : "Developer data. The variable is a date and time.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dny platí do: %@"
+          }
+        }
+      }
+    },
+    "Days received: %lld" : {
+      "comment" : "Developer data. The variable is a count.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přijato dní: %lld"
+          }
+        }
+      }
+    },
+    "Details of the warning" : {
+      "comment" : "Link to the page of an official weather warning.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrobnosti výstrahy"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "comment" : "Button that closes a sheet.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hotovo"
+          }
+        }
+      }
+    },
+    "Drizzle" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mrholení"
+          }
+        }
+      }
+    },
+    "Drizzle in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: mrholení"
+          }
+        }
+      }
+    },
+    "dry" : {
+      "comment" : "In place of a chance and an amount when neither rain nor snow is expected.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beze srážek"
+          }
+        }
+      }
+    },
+    "End" : {
+      "comment" : "Name of a value in the chart, never shown.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konec"
+          }
+        }
+      }
+    },
+    "Evening" : {
+      "comment" : "Part of the day, a noun.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Večer"
+          }
+        }
+      }
+    },
+    "Feels like %@, wind %@" : {
+      "comment" : "A temperature and a wind speed with its unit.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pocitově %1$@, vítr %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feels like %1$@, wind %2$@"
+          }
+        }
+      }
+    },
+    "Fetched: %@" : {
+      "comment" : "Developer data. The variable is a date and time.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staženo: %@"
+          }
+        }
+      }
+    },
+    "Find a town" : {
+      "comment" : "Button and title of the town search.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najít město"
+          }
+        }
+      }
+    },
+    "Find a Town…" : {
+      "comment" : "Menu item on the Mac that opens the town search.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najít město…"
+          }
+        }
+      }
+    },
+    "First hour: %@" : {
+      "comment" : "Developer data. The variable is a date and time.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "První hodina: %@"
+          }
+        }
+      }
+    },
+    "Fog" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mlha"
+          }
+        }
+      }
+    },
+    "Fog in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: mlha"
+          }
+        }
+      }
+    },
+    "Forecast chart" : {
+      "comment" : "Title of the audio graph.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graf předpovědi"
+          }
+        }
+      }
+    },
+    "Forecast for %@" : {
+      "comment" : "The numbers are a forecast for this time of day, not an observation.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předpověď na %@"
+          }
+        }
+      }
+    },
+    "Forecasts, current weather and official warnings come from Apple Weather." : {
+      "comment" : "Apple Weather is the name of the service.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předpovědi, aktuální počasí a oficiální výstrahy pocházejí ze služby Apple Weather."
+          }
+        }
+      }
+    },
+    "Freezing rain" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mrznoucí déšť"
+          }
+        }
+      }
+    },
+    "Freezing rain in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: mrznoucí déšť"
+          }
+        }
+      }
+    },
+    "Frog on a branch, asleep" : {
+      "comment" : "Description of a picture.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spící žába na větvi"
+          }
+        }
+      }
+    },
+    "Frog on a branch, eyes open" : {
+      "comment" : "Description of a picture.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žába na větvi s otevřenýma očima"
+          }
+        }
+      }
+    },
+    "Frog waiting" : {
+      "comment" : "Description of a picture.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čekající žába"
+          }
+        }
+      }
+    },
+    "GeoNames website" : {
+      "comment" : "Spoken name of the link geonames.org.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web GeoNames"
+          }
+        }
+      }
+    },
+    "Gusts %@" : {
+      "comment" : "Chart readout: speed of wind gusts.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nárazy %@"
+          }
+        }
+      }
+    },
+    "Hail" : {
+      "comment" : "Hail as a weather condition and as a kind of precipitation.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kroupy"
+          }
+        }
+      }
+    },
+    "Hail in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: kroupy"
+          }
+        }
+      }
+    },
+    "Haze" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zákal"
+          }
+        }
+      }
+    },
+    "Haze in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: zákal"
+          }
+        }
+      }
+    },
+    "Heavy rain" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silný déšť"
+          }
+        }
+      }
+    },
+    "Heavy rain in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: silný déšť"
+          }
+        }
+      }
+    },
+    "Heavy snow" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silné sněžení"
+          }
+        }
+      }
+    },
+    "Heavy snow in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: silné sněžení"
+          }
+        }
+      }
+    },
+    "Hot" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horko"
+          }
+        }
+      }
+    },
+    "Hot in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: horko"
+          }
+        }
+      }
+    },
+    "Hour by hour" : {
+      "comment" : "Spoken heading over the list of hours.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po hodinách"
+          }
+        }
+      }
+    },
+    "Hours expire: %@" : {
+      "comment" : "Developer data. The variable is a date and time.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hodiny platí do: %@"
+          }
+        }
+      }
+    },
+    "Hours received: %lld" : {
+      "comment" : "Developer data. The variable is a count.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přijato hodin: %lld"
+          }
+        }
+      }
+    },
+    "inches" : {
+      "comment" : "Unit of rain, as in Rain in inches.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "palce"
+          }
+        }
+      }
+    },
+    "It is not known whether there are official warnings." : {
+      "comment" : "About official weather warnings.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Není známo, zda platí nějaké oficiální výstrahy."
+          }
+        }
+      }
+    },
+    "knots" : {
+      "comment" : "Unit of wind speed.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uzly"
+          }
+        }
+      }
+    },
+    "Licence CC BY 4.0" : {
+      "comment" : "Link to the Creative Commons licence.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licence CC BY 4.0"
+          }
+        }
+      }
+    },
+    "Light snow" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slabé sněžení"
+          }
+        }
+      }
+    },
+    "Light snow in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: slabé sněžení"
+          }
+        }
+      }
+    },
+    "Loading the weather…" : {
+      "comment" : "Shown while the forecast is being fetched.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Načítá se počasí…"
+          }
+        }
+      }
+    },
+    "Location Services are switched off." : {
+      "comment" : "Location Services is the name of the system setting.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Polohové služby jsou vypnuté."
+          }
+        }
+      }
+    },
+    "Looking for where you are…" : {
+      "comment" : "Shown while the device finds its position.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zjišťuje se vaše poloha…"
+          }
+        }
+      }
+    },
+    "Low %@, high %@" : {
+      "comment" : "Lowest and highest temperature of a day, in that order.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nejnižší teplota %1$@, nejvyšší %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low %1$@, high %2$@"
+          }
+        }
+      }
+    },
+    "map.marker" : {
+      "comment" : "Title under the marker on the map: a pin, a noun.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Značka"
+          }
+        }
+      }
+    },
+    "Morning" : {
+      "comment" : "Part of the day, a noun.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ráno"
+          }
+        }
+      }
+    },
+    "Mostly clear" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skoro jasno"
+          }
+        }
+      }
+    },
+    "Mostly clear in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: skoro jasno"
+          }
+        }
+      }
+    },
+    "Mostly cloudy" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oblačno"
+          }
+        }
+      }
+    },
+    "Mostly cloudy in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: oblačno"
+          }
+        }
+      }
+    },
+    "My location" : {
+      "comment" : "The row and title for the place where the person is.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moje poloha"
+          }
+        }
+      }
+    },
+    "Name of a town" : {
+      "comment" : "Placeholder of the search field.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Název města"
+          }
+        }
+      }
+    },
+    "Name of the place" : {
+      "comment" : "Title of the alert that renames a place marked on the map.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Název místa"
+          }
+        }
+      }
+    },
+    "Next %lld hours: %@ to %@, first hail %@." : {
+      "comment" : "Spoken summary of the chart: how many hours it shows, the lowest and the highest temperature, then the weekday and time when rain or snow first comes.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@: nejnižší teplota %2$@, nejvyšší %3$@, první kroupy %4$@."
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příští hodina"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příští %arg hodiny"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příštích %arg hodiny"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příštích %arg hodin"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@: %2$@ to %3$@, first hail %4$@."
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Next hour"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Next %arg hours"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Next %lld hours: %@ to %@, first precipitation %@." : {
+      "comment" : "Spoken summary of the chart: how many hours it shows, the lowest and the highest temperature, then the weekday and time when rain or snow first comes.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@: nejnižší teplota %2$@, nejvyšší %3$@, první srážky %4$@."
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příští hodina"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příští %arg hodiny"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příštích %arg hodiny"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příštích %arg hodin"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@: %2$@ to %3$@, first precipitation %4$@."
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Next hour"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Next %arg hours"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Next %lld hours: %@ to %@, first rain %@." : {
+      "comment" : "Spoken summary of the chart: how many hours it shows, the lowest and the highest temperature, then the weekday and time when rain or snow first comes.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@: nejnižší teplota %2$@, nejvyšší %3$@, první déšť %4$@."
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příští hodina"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příští %arg hodiny"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příštích %arg hodiny"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příštích %arg hodin"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@: %2$@ to %3$@, first rain %4$@."
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Next hour"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Next %arg hours"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Next %lld hours: %@ to %@, first sleet %@." : {
+      "comment" : "Spoken summary of the chart: how many hours it shows, the lowest and the highest temperature, then the weekday and time when rain or snow first comes.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@: nejnižší teplota %2$@, nejvyšší %3$@, první déšť se sněhem %4$@."
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příští hodina"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příští %arg hodiny"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příštích %arg hodiny"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příštích %arg hodin"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@: %2$@ to %3$@, first sleet %4$@."
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Next hour"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Next %arg hours"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Next %lld hours: %@ to %@, first snow %@." : {
+      "comment" : "Spoken summary of the chart: how many hours it shows, the lowest and the highest temperature, then the weekday and time when rain or snow first comes.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@: nejnižší teplota %2$@, nejvyšší %3$@, první sníh %4$@."
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příští hodina"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příští %arg hodiny"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příštích %arg hodiny"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příštích %arg hodin"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@: %2$@ to %3$@, first snow %4$@."
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Next hour"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Next %arg hours"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Next %lld hours: %@ to %@, no rain or snow." : {
+      "comment" : "Spoken summary of the chart: how many hours it shows, the lowest and the highest temperature.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@: nejnižší teplota %2$@, nejvyšší %3$@, beze srážek."
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příští hodina"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příští %arg hodiny"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příštích %arg hodiny"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Příštích %arg hodin"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@: %2$@ to %3$@, no rain or snow."
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Next hour"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Next %arg hours"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Next day" : {
+      "comment" : "Button that shows the next day.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Následující den"
+          }
+        }
+      }
+    },
+    "No hourly forecast" : {
+      "comment" : "In place of the chart when there are no hours.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hodinová předpověď není k dispozici"
+          }
+        }
+      }
+    },
+    "No official warnings." : {
+      "comment" : "About official weather warnings.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žádné oficiální výstrahy."
+          }
+        }
+      }
+    },
+    "No town found. Very small villages are not in the list." : {
+      "comment" : "Result of the town search.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žádné město nenalezeno. Nejmenší vesnice v seznamu nejsou."
+          }
+        }
+      }
+    },
+    "none" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "žádné"
+          }
+        }
+      }
+    },
+    "Official warning" : {
+      "comment" : "Spoken name of the warning sign beside an official weather warning.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oficiální výstraha"
+          }
+        }
+      }
+    },
+    "Official warnings are not available for this place." : {
+      "comment" : "About official weather warnings.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro toto místo nejsou oficiální výstrahy dostupné."
+          }
+        }
+      }
+    },
+    "Official warnings are temporarily unavailable." : {
+      "comment" : "About official weather warnings.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oficiální výstrahy jsou dočasně nedostupné."
+          }
+        }
+      }
+    },
+    "Official warnings last checked at %@" : {
+      "comment" : "The variable is a time of day.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oficiální výstrahy naposledy ověřeny: %@"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "comment" : "Button that opens the Settings of the system.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít Nastavení"
+          }
+        }
+      }
+    },
+    "Other data sources" : {
+      "comment" : "Link to the page about the sources of the weather data.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Další zdroje dat"
+          }
+        }
+      }
+    },
+    "Part of a town · %@" : {
+      "comment" : "A district. The value is its region and country.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Městská část · %@"
+          }
+        }
+      }
+    },
+    "Partly cloudy" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Polojasno"
+          }
+        }
+      }
+    },
+    "Partly cloudy in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: polojasno"
+          }
+        }
+      }
+    },
+    "Pick a town, and the frog will tell you its weather." : {
+      "comment" : "Greeting on the first start.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyberte město a žába vám řekne, jaké tam je počasí."
+          }
+        }
+      }
+    },
+    "Pin" : {
+      "comment" : "Button that pins a place to the list, a verb.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Připnout"
+          }
+        }
+      }
+    },
+    "Pinned" : {
+      "comment" : "Header of the list of pinned places.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Připnuté"
+          }
+        }
+      }
+    },
+    "place.isPinned" : {
+      "comment" : "State of a pin button after the place has been pinned.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Připnuto"
+          }
+        }
+      }
+    },
+    "Places" : {
+      "comment" : "Title of the list of places.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Místa"
+          }
+        }
+      }
+    },
+    "precipitation %@" : {
+      "comment" : "Spoken for one hour. The variable is an amount.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "srážky %@"
+          }
+        }
+      }
+    },
+    "precipitation.snow" : {
+      "comment" : "Snow as a kind of precipitation, a noun.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sníh"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snow"
+          }
+        }
+      }
+    },
+    "Pressure" : {
+      "comment" : "Setting: the unit of air pressure.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tlak"
+          }
+        }
+      }
+    },
+    "Pressure %@" : {
+      "comment" : "Air pressure with its unit.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tlak %@"
+          }
+        }
+      }
+    },
+    "Previous day" : {
+      "comment" : "Button that shows the day before.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předchozí den"
+          }
+        }
+      }
+    },
+    "Rain" : {
+      "comment" : "Rain as a weather condition and as a kind of precipitation.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déšť"
+          }
+        }
+      }
+    },
+    "Rain and snow" : {
+      "comment" : "Axis of the audio graph.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déšť a sníh"
+          }
+        }
+      }
+    },
+    "Rain in %@" : {
+      "comment" : "Chart caption. The unit of the rain scale and bars.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Srážky v %@"
+          }
+        }
+      }
+    },
+    "Rain in inches" : {
+      "comment" : "Chart caption. The rain scale and bars are in inches.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Srážky v palcích"
+          }
+        }
+      }
+    },
+    "Recent" : {
+      "comment" : "Header of the list of places looked at lately.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nedávné"
+          }
+        }
+      }
+    },
+    "Refresh" : {
+      "comment" : "Menu item that fetches the weather again.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovit"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "comment" : "Takes a place off the list.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odebrat"
+          }
+        }
+      }
+    },
+    "Rename" : {
+      "comment" : "Button that renames a place marked on the map.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přejmenovat"
+          }
+        }
+      }
+    },
+    "Sample, not real weather" : {
+      "comment" : "Banner of a test build.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukázka, ne skutečné počasí"
+          }
+        }
+      }
+    },
+    "Segment" : {
+      "comment" : "Name of a value in the chart, never shown.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úsek"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "comment" : "Button and title of the settings of the app.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavení"
+          }
+        }
+      }
+    },
+    "settings.rain" : {
+      "comment" : "Setting: the unit in which rain and snow amounts are shown.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Srážky"
+          }
+        }
+      }
+    },
+    "Severe storm" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silná bouřka"
+          }
+        }
+      }
+    },
+    "Severe storm in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: silná bouřka"
+          }
+        }
+      }
+    },
+    "Severity: extreme" : {
+      "comment" : "How serious an official weather warning is.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Závažnost: extrémní"
+          }
+        }
+      }
+    },
+    "Severity: minor" : {
+      "comment" : "How serious an official weather warning is.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Závažnost: nízká"
+          }
+        }
+      }
+    },
+    "Severity: moderate" : {
+      "comment" : "How serious an official weather warning is.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Závažnost: střední"
+          }
+        }
+      }
+    },
+    "Severity: severe" : {
+      "comment" : "How serious an official weather warning is.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Závažnost: vysoká"
+          }
+        }
+      }
+    },
+    "Severity: unknown" : {
+      "comment" : "How serious an official weather warning is.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Závažnost: neznámá"
+          }
+        }
+      }
+    },
+    "Show weather" : {
+      "comment" : "Button that shows the weather of the marked place.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit počasí"
+          }
+        }
+      }
+    },
+    "Shown in local time" : {
+      "comment" : "Above times of a place in another time zone.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Časy jsou místní"
+          }
+        }
+      }
+    },
+    "Shows the list of days" : {
+      "comment" : "Spoken hint of the date button.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazí seznam dnů"
+          }
+        }
+      }
+    },
+    "Sleet" : {
+      "comment" : "Sleet as a weather condition and as a kind of precipitation.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déšť se sněhem"
+          }
+        }
+      }
+    },
+    "Sleet in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: déšť se sněhem"
+          }
+        }
+      }
+    },
+    "Snow" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sněžení"
+          }
+        }
+      }
+    },
+    "Snow in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: sněžení"
+          }
+        }
+      }
+    },
+    "Start" : {
+      "comment" : "Name of a value in the chart, never shown.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Začátek"
+          }
+        }
+      }
+    },
+    "Sun stays down" : {
+      "comment" : "Polar night.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slunce nevychází"
+          }
+        }
+      }
+    },
+    "Sun stays up" : {
+      "comment" : "Midnight sun.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slunce nezapadá"
+          }
+        }
+      }
+    },
+    "Sunrise %@" : {
+      "comment" : "The variable is a time of day.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Východ slunce %@"
+          }
+        }
+      }
+    },
+    "Sunrise %@, sunset %@" : {
+      "comment" : "The times of sunrise and sunset, in that order.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Východ slunce %1$@, západ %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunrise %1$@, sunset %2$@"
+          }
+        }
+      }
+    },
+    "Sunset %@" : {
+      "comment" : "The variable is a time of day.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Západ slunce %@"
+          }
+        }
+      }
+    },
+    "Tap the map to set a pin." : {
+      "comment" : "Instruction under the map.",
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "device" : {
+              "mac" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Kliknutím do mapy umístíte značku."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Klepnutím do mapy umístíte značku."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "mac" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Click the map to set a pin."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tap the map to set a pin."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Temperature" : {
+      "comment" : "Axis of the audio graph.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teplota"
+          }
+        }
+      }
+    },
+    "Ten days" : {
+      "comment" : "Title of the list of the coming days.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deset dní"
+          }
+        }
+      }
+    },
+    "The town list could not be read." : {
+      "comment" : "Error in the town search.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seznam měst se nepodařilo načíst."
+          }
+        }
+      }
+    },
+    "The use of location is restricted on this device." : {
+      "comment" : "Why the position cannot be found.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používání polohy je na tomto zařízení omezené."
+          }
+        }
+      }
+    },
+    "The weather is unavailable right now." : {
+      "comment" : "Error message.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počasí teď není k dispozici."
+          }
+        }
+      }
+    },
+    "The weather service can't be reached. Check your internet connection." : {
+      "comment" : "Error message.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Služba s počasím není dostupná. Zkontrolujte připojení k internetu."
+          }
+        }
+      }
+    },
+    "The weather service is not answering. Check your internet connection." : {
+      "comment" : "Shown when loading takes long.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Služba s počasím neodpovídá. Zkontrolujte připojení k internetu."
+          }
+        }
+      }
+    },
+    "Thunderstorm" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouřka"
+          }
+        }
+      }
+    },
+    "Thunderstorm in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: bouřka"
+          }
+        }
+      }
+    },
+    "Time" : {
+      "comment" : "Axis of the audio graph.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čas"
+          }
+        }
+      }
+    },
+    "Top" : {
+      "comment" : "Name of a value in the chart, never shown.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vršek"
+          }
+        }
+      }
+    },
+    "Town list from GeoNames, CC BY 4.0, changed" : {
+      "comment" : "Credit of the town list. GeoNames is a name.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seznam měst z GeoNames, licence CC BY 4.0, upraveno"
+          }
+        }
+      }
+    },
+    "town.rain" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: déšť"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain in %@"
+          }
+        }
+      }
+    },
+    "Towns" : {
+      "comment" : "Title of the credit of the town list.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Města"
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "comment" : "Button under an error message.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkusit znovu"
+          }
+        }
+      }
+    },
+    "Units" : {
+      "comment" : "Header of the unit settings.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jednotky"
+          }
+        }
+      }
+    },
+    "Unknown conditions" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neznámé počasí"
+          }
+        }
+      }
+    },
+    "Unknown conditions in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: neznámé počasí"
+          }
+        }
+      }
+    },
+    "Unpin" : {
+      "comment" : "Takes a place out of the pinned ones.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odepnout"
+          }
+        }
+      }
+    },
+    "Use my location" : {
+      "comment" : "Button that asks for the position of the device.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít moji polohu"
+          }
+        }
+      }
+    },
+    "Use the middle of the map" : {
+      "comment" : "Button that marks the point in the middle of the map.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít střed mapy"
+          }
+        }
+      }
+    },
+    "User licence" : {
+      "comment" : "Title of the licence page.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uživatelská licence"
+          }
+        }
+      }
+    },
+    "Version %@ (%@)" : {
+      "comment" : "The version of the app, then its build number.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verze %1$@ (%2$@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Warning coverage: %@" : {
+      "comment" : "Developer data. The variable is a technical term.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dostupnost výstrah: %@"
+          }
+        }
+      }
+    },
+    "Warnings expire: %@" : {
+      "comment" : "Developer data. The variable is a date and time.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Výstrahy platí do: %@"
+          }
+        }
+      }
+    },
+    "Weather" : {
+      "comment" : "Title of the credit of the weather data.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počasí"
+          }
+        }
+      }
+    },
+    "Weather data sources" : {
+      "comment" : "Link to the page about the sources of the weather data.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdroje dat o počasí"
+          }
+        }
+      }
+    },
+    "WeatherFrog is not allowed to use your location." : {
+      "comment" : "WeatherFrog is the name of the app.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace WeatherFrog nemá povolení používat vaši polohu."
+          }
+        }
+      }
+    },
+    "WeatherKit refused this app. It may not be switched on for it." : {
+      "comment" : "Error message. WeatherKit is the name of a service.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WeatherKit tuto aplikaci odmítl. Možná pro ni není zapnutý."
+          }
+        }
+      }
+    },
+    "Whole day" : {
+      "comment" : "In place of the parts of a day when no hours are left.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celý den"
+          }
+        }
+      }
+    },
+    "Wind" : {
+      "comment" : "Setting: the unit of wind speed.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vítr"
+          }
+        }
+      }
+    },
+    "wind %@" : {
+      "comment" : "Spoken for one hour. A speed with its unit.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vítr %@"
+          }
+        }
+      }
+    },
+    "Wind %@" : {
+      "comment" : "Chart readout: wind speed.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vítr %@"
+          }
+        }
+      }
+    },
+    "Wind in %@" : {
+      "comment" : "Chart caption. The unit of the wind speeds.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vítr v %@"
+          }
+        }
+      }
+    },
+    "Windy" : {
+      "comment" : "Weather condition, shown on its own.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Větrno"
+          }
+        }
+      }
+    },
+    "Windy in %@" : {
+      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: větrno"
+          }
+        }
+      }
+    },
+    "Your location could not be found." : {
+      "comment" : "Why the position cannot be found.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaši polohu se nepodařilo zjistit."
+          }
+        }
+      }
+    },
+    "Your own name (optional)" : {
+      "comment" : "Placeholder for a name of a place marked on the map.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vlastní název (nepovinné)"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
