@@ -148,6 +148,10 @@ Not checked, to do before release:
 - [ ] Wake from sleep on the Mac
 - [ ] VoiceOver by ear, Reduce Transparency, Bold Text
 - [ ] Mac: keyboard only, and the context menus for renaming and unpinning a place
+- [ ] Mac: Settings by Cmd-comma, Refresh in the menu, the place list in a narrow window
+- [ ] iPad: the search sheet, and a short, wide window
+- [ ] The label "Forecast for 14:00" once the current weather has expired: sample data expires all at once, so it never showed
+- [ ] The error page shows a technical line under the button, also in release. Decide: hide it, or word it for people
 - [ ] The owner reads the user licence, English and Czech
 
 Small things left as they are: the longest names break at the largest text size ("Longyear-byen"), and on the settings and error pages the log ends in a straight cut, as in the original picture (phase 4, larger artwork).
