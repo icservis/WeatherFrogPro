@@ -42,7 +42,7 @@ extension Forecast {
             (date.timeIntervalSinceReferenceDate / hour).rounded(.down) * hour)
         // Midnight by the sun at the place, which is close enough to its clock that the days and
         // the sun's times fall where they should.
-        let offset = (place.longitude / 15).rounded(.down) * hour
+        let offset = (place.longitude / 15).rounded() * hour
         let dayStart = Date(timeIntervalSinceReferenceDate:
             ((date.timeIntervalSinceReferenceDate + offset) / (24 * hour)).rounded(.down) * 24 * hour - offset)
         let isPolar = place.latitude > 70

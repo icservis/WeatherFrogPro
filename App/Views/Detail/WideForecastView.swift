@@ -69,7 +69,7 @@ private struct WideHeadline: View {
                 Text(WeatherText.temperature(headline.temperature))
                     .font(.system(size: size, weight: .heavy, design: .rounded))
                     .accessibilityLabel(WeatherText.spokenTemperature(headline.temperature))
-                Text("\(Text(headline.condition.name)) in \(moment.placeName)", comment: "A condition, then the name of a place.")
+                condition(headline)
                     .font(.headline)
                 Text(
                     "Feels like \(WeatherText.temperature(headline.feelsLike)), wind \(WeatherText.windSpeed(headline.wind.speed))",
@@ -96,6 +96,15 @@ private struct WideHeadline: View {
                 .padding(.leading, -8)
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// Only a town fits into the sentence. The names of pins read "Near Vienna" or are the person's own.
+    private func condition(_ headline: Headline) -> Text {
+        if case .town = moment.place.kind {
+            Text("\(Text(headline.condition.name)) in \(moment.placeName)", comment: "A condition, then the name of a town.")
+        } else {
+            Text(headline.condition.name)
+        }
     }
 }
 

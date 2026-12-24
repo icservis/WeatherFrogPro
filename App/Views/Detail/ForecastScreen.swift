@@ -24,7 +24,7 @@ struct ForecastScreen: View {
             TimelineView(QuarterHours()) { context in
                 let moment = Moment(
                     forecast: forecast, timeZone: timeZone, now: context.date + AppClock.offset,
-                    placeName: PlaceText.name(place), warningsCheckedAt: weather.warningsCheckedAt, credit: credit)
+                    place: place, warningsCheckedAt: weather.warningsCheckedAt, credit: credit)
                 switch layout {
                 case .chart:
                     ChartOnlyView(moment: moment)
@@ -44,9 +44,11 @@ struct Moment {
     let forecast: Forecast
     let timeZone: TimeZone
     let now: Date
-    let placeName: String
+    let place: Place
     let warningsCheckedAt: Date?
     let credit: CreditModel.Credit
+
+    var placeName: String { PlaceText.name(place) }
 
     var hours: [HourForecast] { forecast.hours?.value ?? [] }
 
@@ -71,6 +73,6 @@ struct Moment {
     /// Said once on a screen whose times are not those of the device's clock.
     var localTimeNote: LocalizedStringResource? {
         guard timeZone.secondsFromGMT(for: now) != TimeZone.current.secondsFromGMT(for: now) else { return nil }
-        return LocalizedStringResource("Local time in \(placeName)", comment: "Above times of a place in another time zone.")
+        return LocalizedStringResource("Shown in local time", comment: "Above times of a place in another time zone.")
     }
 }

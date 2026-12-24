@@ -51,12 +51,21 @@ struct MapPinView: View {
             .frame(minHeight: 120)
             VStack(spacing: 8) {
                 Button("Use the middle of the map", systemImage: "scope") { mark(middle) }
-                if let draft {
-                    PinForm(places: places, draft: draft, name: $name, keepName: keepName, choose: choose)
-                } else {
+                if marked == nil {
                     Text("Tap the map to set a pin.")
                         .foregroundStyle(Color(.softText))
+                } else {
+                    // Not empty while the town is looked up, so that the line keeps its height.
+                    Text(verbatim: draft?.unnamedPinName() ?? " ")
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
                 }
+                // There from the start: if it came with the pin, the map would shrink and slide
+                // away under the finger.
+                PinForm(places: places, draft: draft, name: $name, keepName: keepName, choose: choose)
+                    .disabled(draft == nil)
+                    // Own colours do not fade by themselves. Not while a town is looked up, which would flicker.
+                    .opacity(marked == nil ? 0.5 : 1)
             }
             .padding()
         }
@@ -104,29 +113,26 @@ struct MapPinView: View {
 
 private struct PinForm: View {
     let places: PlacesModel
-    let draft: Place
+    let draft: Place?
     @Binding var name: String
     let keepName: () -> Void
     let choose: (Place) -> Void
 
     var body: some View {
-        let isPinned = places.book.pinned.contains { $0.id == draft.id }
+        let isPinned = places.book.pinned.contains { $0.id == draft?.id }
         VStack(spacing: 8) {
-            Text(verbatim: draft.unnamedPinName())
-                .font(.headline)
-                .multilineTextAlignment(.center)
             TextField("Your own name (optional)", text: $name)
                 .textFieldStyle(.roundedBorder)
             HStack {
                 Button {
                     keepName()
-                    choose(named)
+                    if let named { choose(named) }
                 } label: {
                     ProminentTitle("Show weather")
                 }
                 .buttonStyle(.borderedProminent)
                 Button(isPinned ? "Pinned" : "Pin", systemImage: isPinned ? "pin.fill" : "pin") {
-                    places.pin(named)
+                    if let named { places.pin(named) }
                 }
                 .buttonStyle(.bordered)
                 .disabled(isPinned)
@@ -135,8 +141,9 @@ private struct PinForm: View {
         .onSubmit(keepName)
     }
 
-    private var named: Place {
-        guard case .pin(let id, _, let near) = draft.kind else { return draft }
+    /// The pin with the name that was typed.
+    private var named: Place? {
+        guard let draft, case .pin(let id, _, let near) = draft.kind else { return nil }
         return Place(kind: .pin(id: id, name: Place.ownName(name), near: near), coordinate: draft.coordinate)
     }
 }

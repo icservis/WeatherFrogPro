@@ -123,7 +123,7 @@ Each step ends with passing tests, a warning-free build for Mac and iPhone, a lo
 - [x] **3. App frame.** Sidebar and detail, a chosen place per window, first-start screen, Mac menus (refresh, find a town, settings). Refresh rules from above, redraw when the hour turns, give up a slow connection after about 12 seconds instead of 30
 - [x] **4. Now, day pages, ten days.** With warnings and the Apple Weather mark on every weather screen
 - [x] **5. Chart.** One Swift Charts plot: temperature in the upper band, rain in the lower, so both share the hours. Swift Charts has one vertical scale, so step 2's code places both bands on it, with our own axis labels. Pointing or touching shows the values of that hour. Spoken by VoiceOver with real numbers
-- [ ] **6. Adding a place.** Search field, map with a pin set by a tap and named after the nearest town (editable). The nearest town can lie across a time zone border, so the pin's zone is checked against the start of the day that WeatherKit sends. "Use my location", with approximate accuracy, asked only then
+- [x] **6. Adding a place.** Search field, map with a pin set by a tap and named after the nearest town (editable). The nearest town can lie across a time zone border, so the pin's zone is checked against the start of the day that WeatherKit sends. "Use my location", with approximate accuracy, asked only then
 - [ ] **7. Settings and licence.** Temperature, wind, rain and pressure units, each "automatic" by default. About screen with IC Servis, GeoNames credit, user licence with Apple's required notice word for word, no emergency use, no reverse engineering. The licence wording needs the owner's review before release
 - [ ] **8. Czech and accessibility.** All texts in English and Czech, largest text size on every screen, VoiceOver, more contrast, Reduce Motion
 - [ ] **9. Check everything.** Mac (small, medium, wide window), iPhone 17e, iPhone Duo closed, half open and open, iPad upright, on its side and in split screen; light and dark; English and Czech; real weather and sample weather; no network at first start; wake from sleep
@@ -160,6 +160,7 @@ Limits checked on 2026-12-24:
 ## Phase 4: the frog
 
 - [ ] Start from `design/frog-animation-prototype` (layers, timing, sounds)
+- [ ] The branch frog's right hand has a white highlight that spills past its outline, seen on the night sky: clean it in the layers
 - [ ] Use the original separate layers in `design/originals` for the branch frog (three heads, one log) in place of my cut-outs
 - [x] Waiting frog drums its fingers and blinks (asked for by the user, 2026-12-24): done in the prototype for the upright pose
 - [ ] The same for the lying waiting frog, for wide windows

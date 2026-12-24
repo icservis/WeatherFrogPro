@@ -34,7 +34,7 @@ struct MeteogramDayHeader: View {
                 .frame(width: 1, height: height)
                 .position(x: x, y: scale.frame.minY - height / 2)
             if scale.frame.maxX - x >= labelWidth {
-                Text(midnight, format: .inZone(timeZone).weekday(.abbreviated).day())
+                Text(verbatim: midnight.formatted(.inZone(timeZone).weekday(.abbreviated).day()))
                     .font(.caption.bold())
                     .foregroundStyle(Color(.ink))
                     .lineLimit(1)

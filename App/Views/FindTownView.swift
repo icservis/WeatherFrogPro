@@ -37,6 +37,7 @@ struct FindTownView: View {
                     }
                 } label: {
                     Label("Choose on a map", systemImage: "map")
+                        .foregroundStyle(Color(.leafText))
                 }
                 .padding()
                 TownResults(outcome: search.outcome, places: places) { place in

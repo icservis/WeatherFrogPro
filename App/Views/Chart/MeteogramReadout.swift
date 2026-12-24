@@ -56,7 +56,7 @@ private struct MeteogramReadoutCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(hour.date, format: .inZone(timeZone).weekday(.abbreviated).hour().minute())
+            Text(verbatim: hour.date.formatted(.inZone(timeZone).weekday(.abbreviated).hour().minute()))
                 .foregroundStyle(Color(.softText))
             Text(WeatherText.temperature(hour.temperature))
                 .font(.headline)

@@ -4,6 +4,7 @@ import SwiftUI
 struct ProminentTitle: View {
     let title: LocalizedStringResource
 
+    @Environment(\.isEnabled) private var isEnabled
     #if os(macOS)
     @Environment(\.appearsActive) private var appearsActive
     #endif
@@ -17,12 +18,12 @@ struct ProminentTitle: View {
             .foregroundStyle(isOnTint ? Color(.page) : Color(.ink))
     }
 
-    /// The Mac takes the tint away in a window that is not in front.
+    /// A button that cannot be pressed has no tint, and the Mac takes it away in a window that is not in front.
     private var isOnTint: Bool {
         #if os(macOS)
-        appearsActive
+        isEnabled && appearsActive
         #else
-        true
+        isEnabled
         #endif
     }
 }
