@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import WeatherFrogKit
 
@@ -10,6 +11,12 @@ final class CreditModel {
         /// Made-up weather, which carries nobody's name.
         case none
         case service(WeatherCredit)
+
+        /// Apple's page about the sources of the weather. The service names it; until then it is known.
+        var legalPageURL: URL {
+            if case .service(let service) = self { return service.legalPageURL }
+            return URL(string: "https://weatherkit.apple.com/legal-attribution.html")!
+        }
     }
 
     private(set) var credit: Credit

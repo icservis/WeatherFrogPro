@@ -5,7 +5,16 @@ struct WeatherCommands: Commands {
     @FocusedValue(WeatherModel.self) private var weather
     @FocusedValue(WindowState.self) private var window
 
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
+
     var body: some Commands {
+        #if os(macOS)
+        CommandGroup(replacing: .appInfo) {
+            Button("About WeatherFrog") { openWindow(id: "about") }
+        }
+        #endif
         SidebarCommands()
         CommandGroup(after: .sidebar) {
             Button("Refresh") { weather?.tryAgain() }

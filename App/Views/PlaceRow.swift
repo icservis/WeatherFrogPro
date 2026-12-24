@@ -58,11 +58,14 @@ struct MyLocationRow: View {
 private struct RowWeather: View {
     let weather: PlaceListWeather.Row
 
+    @Environment(\.weatherFormat) private var format
+
     var body: some View {
         WeatherSymbol(name: weather.symbolName)
             .accessibilityLabel(Text(weather.condition.name))
-        Text(WeatherText.temperature(weather.temperature))
+        Text(format.temperature(weather.temperature))
             .font(.system(.body, design: .rounded, weight: .semibold))
             .monospacedDigit()
+            .accessibilityLabel(format.spokenTemperature(weather.temperature))
     }
 }

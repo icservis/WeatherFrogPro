@@ -53,6 +53,9 @@ struct PlacesSidebar: View {
         .navigationTitle("Places")
         .toolbar {
             #if os(iOS)
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Settings", systemImage: "gearshape") { window.isShowingSettings = true }
+            }
             if places.book.pinned.count > 1 {
                 ToolbarItem(placement: .topBarLeading) { EditButton() }
             }

@@ -6,11 +6,11 @@ import WeatherFrogKit
 struct MeteogramPlot: View {
     let meteogram: Meteogram
     let timeZone: TimeZone
-    let units: MeteogramUnits
     let size: CGSize
     let pinned: Date?
 
     @State private var selection: Date?
+    @Environment(\.weatherFormat) private var format
 
     @ScaledMetric(relativeTo: .caption2) private var headerHeight = 18
     @ScaledMetric(relativeTo: .caption2) private var symbolRowHeight = 30
@@ -25,7 +25,7 @@ struct MeteogramPlot: View {
     @ScaledMetric(relativeTo: .caption2) private var markSpacing = 34
 
     var body: some View {
-        let trailingWidth = units.rain == .inches ? longRainWidth : shortRainWidth
+        let trailingWidth = format.rainUnit == .inches ? longRainWidth : shortRainWidth
         let plotWidth = max(size.width - leadingWidth - trailingWidth, 1)
         let plotHeight = max(size.height - headerHeight - windRowHeight - captionHeight, symbolRowHeight + 1)
         // The plot holds the symbol row too, so that night runs behind it. Temperature and rain
@@ -81,15 +81,15 @@ struct MeteogramPlot: View {
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(MeteogramSummary.text(meteogram, timeZone: timeZone)))
-                .accessibilityChartDescriptor(MeteogramAudioGraph(meteogram: meteogram, timeZone: timeZone))
+                .accessibilityLabel(Text(MeteogramSummary.text(meteogram, timeZone: timeZone, format: format)))
+                .accessibilityChartDescriptor(MeteogramAudioGraph(meteogram: meteogram, timeZone: timeZone, format: format))
                 .accessibilitySortPriority(1)
                 .overlay {
                     MeteogramSpokenMarks(
                         meteogram: meteogram, timeZone: timeZone, leadingWidth: leadingWidth, plotWidth: plotWidth)
                 }
 
-            MeteogramCaption(bars: meteogram.bars, units: units)
+            MeteogramCaption(bars: meteogram.bars)
                 .frame(height: captionHeight)
                 .padding(.horizontal, 4)
         }

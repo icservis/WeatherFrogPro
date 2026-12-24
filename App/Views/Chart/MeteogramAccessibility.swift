@@ -3,11 +3,11 @@ import WeatherFrogKit
 
 /// The chart in one sentence.
 enum MeteogramSummary {
-    static func text(_ meteogram: Meteogram, timeZone: TimeZone) -> String {
+    static func text(_ meteogram: Meteogram, timeZone: TimeZone, format: WeatherFormat) -> String {
         let hours = Int((meteogram.end.timeIntervalSince(meteogram.start) / 3600).rounded())
         let temperatures = meteogram.points.map(\.hour.temperature)
-        let low = WeatherText.temperature(temperatures.min() ?? 0)
-        let high = WeatherText.temperature(temperatures.max() ?? 0)
+        let low = format.spokenTemperature(temperatures.min() ?? 0)
+        let high = format.spokenTemperature(temperatures.max() ?? 0)
         return String(localized: LocalizedStringResource(
             "Next \(hours) hours: \(low) to \(high), \(precipitation(meteogram, timeZone: timeZone))",
             comment: "Spoken summary of the chart: hours shown, lowest and highest temperature, then when rain or snow starts."))
@@ -52,6 +52,8 @@ struct MeteogramSpokenMarks: View {
     let leadingWidth: CGFloat
     let plotWidth: CGFloat
 
+    @Environment(\.weatherFormat) private var format
+
     var body: some View {
         GeometryReader { geometry in
             let duration = meteogram.end.timeIntervalSince(meteogram.start)
@@ -73,9 +75,8 @@ struct MeteogramSpokenMarks: View {
 
     private func label(_ mark: Meteogram.Mark, hour: HourForecast) -> Text {
         let time = mark.date.formatted(.inZone(timeZone).weekday(.wide).hour().minute())
-        let bearing = Measurement(value: mark.wind.direction, unit: UnitAngle.degrees)
         return Text(
-            "\(time), \(Text(mark.condition.name)), \(WeatherText.temperature(hour.temperature)), amount \(WeatherText.rainAmount(hour.precipitationAmount)), wind \(WeatherText.windSpeed(mark.wind.speed)) from \(bearing.formatted(.measurement(width: .wide, numberFormatStyle: .number.precision(.fractionLength(0)))))",
+            "\(time), \(Text(mark.condition.name)), \(format.spokenTemperature(hour.temperature)), amount \(format.spokenRainAmount(hour.precipitationAmount)), wind \(format.spokenWindSpeed(mark.wind.speed)) from \(format.direction(mark.wind.direction))",
             comment: "Spoken for one time of the chart: time, condition, temperature, rain amount, wind speed and the direction it comes from.")
     }
 }
@@ -84,10 +85,22 @@ struct MeteogramSpokenMarks: View {
 struct MeteogramAudioGraph: AXChartDescriptorRepresentable {
     let meteogram: Meteogram
     let timeZone: TimeZone
+    let format: WeatherFormat
+
+    /// The one made at first is kept, so new numbers or units have to be written into it.
+    func updateChartDescriptor(_ descriptor: AXChartDescriptor) {
+        let new = makeChartDescriptor()
+        descriptor.summary = new.summary
+        descriptor.xAxis = new.xAxis
+        descriptor.yAxis = new.yAxis
+        descriptor.series = new.series
+        descriptor.additionalAxes = new.additionalAxes
+    }
 
     func makeChartDescriptor() -> AXChartDescriptor {
         let start = meteogram.start
         let zone = timeZone
+        let format = format
         let hours = max(meteogram.end.timeIntervalSince(start) / 3600, 1)
         let temperatures = meteogram.points.map(\.hour.temperature)
         let low = temperatures.min() ?? 0
@@ -101,10 +114,10 @@ struct MeteogramAudioGraph: AXChartDescriptorRepresentable {
         }
         let temperature = AXNumericDataAxisDescriptor(
             title: String(localized: "Temperature", comment: "Axis of the audio graph."), range: low...max(high, low + 1), gridlinePositions: []
-        ) { WeatherText.temperature($0) }
+        ) { format.spokenTemperature($0) }
         let rain = AXNumericDataAxisDescriptor(
             title: String(localized: "Rain and snow", comment: "Axis of the audio graph."), range: 0...max(wettest, 1), gridlinePositions: []
-        ) { WeatherText.rainAmount($0) }
+        ) { format.spokenRainAmount($0) }
 
         let points = meteogram.points.map { point in
             AXDataPoint(
@@ -112,7 +125,7 @@ struct MeteogramAudioGraph: AXChartDescriptorRepresentable {
                 additionalValues: [.number(point.hour.precipitationAmount)])
         }
         let descriptor = AXChartDescriptor(
-            title: String(localized: "Forecast chart"), summary: MeteogramSummary.text(meteogram, timeZone: zone),
+            title: String(localized: "Forecast chart"), summary: MeteogramSummary.text(meteogram, timeZone: zone, format: format),
             xAxis: time, yAxis: temperature,
             series: [AXDataSeriesDescriptor(
                 name: String(localized: "Temperature"), isContinuous: true, dataPoints: points)])

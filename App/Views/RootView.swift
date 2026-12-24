@@ -35,6 +35,11 @@ struct RootView: View {
                     places: services.places, towns: services.towns, start: weather.place?.coordinate
                 ) { choose($0) }
             }
+            #if os(iOS)
+            .sheet(isPresented: $window.isShowingSettings) {
+                SettingsSheet(credit: services.credit)
+            }
+            #endif
             .focusedSceneValue(weather)
             .focusedSceneValue(window)
             .modifier(AttentionObserver { attention, isWake in
@@ -82,6 +87,8 @@ struct RootView: View {
             NavigationStack {
                 MapPinView(places: services.places, towns: services.towns, start: weather.place?.coordinate) { _ in }
             }
+        } else if let page = UserDefaults.standard.string(forKey: "showPage") {
+            PictureOfPage(name: page, credit: services.credit)
         } else {
             main
         }
@@ -161,3 +168,26 @@ struct RootView: View {
         services.listWeather.refresh()
     }
 }
+
+#if DEBUG
+/// `-showPage settings`, `about`, `licence` or `credits`, for pictures of what has a window or a sheet
+/// of its own.
+private struct PictureOfPage: View {
+    let name: String
+    let credit: CreditModel
+
+    var body: some View {
+        switch name {
+        case "about": NavigationStack { AboutView(credit: credit) }
+        case "licence": NavigationStack { LicenceView() }
+        case "credits": NavigationStack { CreditsView(credit: credit) }
+        default:
+            #if os(macOS)
+            SettingsView()
+            #else
+            SettingsSheet(credit: credit)
+            #endif
+        }
+    }
+}
+#endif

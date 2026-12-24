@@ -9,6 +9,7 @@ struct DayPartsView: View {
     let now: Date
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.weatherFormat) private var format
 
     var body: some View {
         let parts = DayPart.parts(of: day.date, hours: allHours, timeZone: timeZone, now: now)
@@ -19,16 +20,16 @@ struct DayPartsView: View {
                 ForEach(parts) { part in
                     PartColumn(
                         title: part.name.title, symbolName: part.symbolName, condition: part.condition,
-                        temperature: WeatherText.temperature(part.temperature),
-                        spokenTemperature: WeatherText.spokenTemperature(part.temperature),
+                        temperature: format.temperature(part.temperature),
+                        spokenTemperature: format.spokenTemperature(part.temperature),
                         chance: part.precipitationChance)
                 }
             }
         } else if let forecast = day.forecast {
             PartColumn(
                 title: "Whole day", symbolName: forecast.symbolName, condition: forecast.condition,
-                temperature: "\(WeatherText.temperature(forecast.low)) – \(WeatherText.temperature(forecast.high))",
-                spokenTemperature: String(localized: "Low \(WeatherText.spokenTemperature(forecast.low)), high \(WeatherText.spokenTemperature(forecast.high))", comment: "Lowest and highest temperature of a day, in that order."),
+                temperature: "\(format.temperature(forecast.low)) – \(format.temperature(forecast.high))",
+                spokenTemperature: String(localized: "Low \(format.spokenTemperature(forecast.low)), high \(format.spokenTemperature(forecast.high))", comment: "Lowest and highest temperature of a day, in that order."),
                 chance: forecast.precipitationChance)
         }
     }
@@ -53,6 +54,7 @@ private struct PartColumn: View {
     let chance: Double
 
     @ScaledMetric(relativeTo: .largeTitle) private var symbolSize = 42
+    @Environment(\.weatherFormat) private var format
 
     var body: some View {
         VStack(spacing: 4) {
@@ -67,10 +69,10 @@ private struct PartColumn: View {
                 .font(.system(.title2, design: .rounded, weight: .bold))
                 .accessibilityLabel(spokenTemperature)
             if chance >= RainText.smallestChance {
-                Label(WeatherText.percent(chance), systemImage: "drop.fill")
+                Label(format.percent(chance), systemImage: "drop.fill")
                     .font(.footnote)
                     .foregroundStyle(Color(.rain))
-                    .accessibilityLabel(Text("Chance of precipitation \(WeatherText.percent(chance))", comment: "The variable is a percentage."))
+                    .accessibilityLabel(Text("Chance of precipitation \(format.percent(chance))", comment: "The variable is a percentage."))
             }
         }
         .frame(maxWidth: .infinity)

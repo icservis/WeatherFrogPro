@@ -6,6 +6,20 @@ struct WelcomeView: View {
     let location: LocationModel
 
     var body: some View {
+        #if os(iOS)
+        NavigationStack {
+            page.toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Settings", systemImage: "gearshape") { window.isShowingSettings = true }
+                }
+            }
+        }
+        #else
+        page
+        #endif
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(spacing: 16) {
                 WaitingFrogView()

@@ -11,6 +11,7 @@ struct WeatherFrogApp: App {
         WindowGroup {
             RootView(services: services)
                 .chartGalleryHook()
+                .weatherFormatFromSettings()
             #if os(macOS)
                 .frame(minWidth: 360, minHeight: 480)
             #endif
@@ -25,6 +26,33 @@ struct WeatherFrogApp: App {
         .onChange(of: scenePhase) {
             if scenePhase == .background { services.location.cancel() }
         }
+        #endif
+
+        #if os(macOS)
+        Settings {
+            SettingsView()
+        }
+        Window("About WeatherFrog", id: "about") {
+            AboutView(credit: services.credit)
+                .frame(width: 340, height: 460)
+        }
+        .windowResizability(.contentSize)
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+        Window("User licence", id: AboutPage.licence.rawValue) {
+            LicenceView()
+                .frame(minWidth: 360, minHeight: 320)
+        }
+        .defaultSize(width: 560, height: 700)
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+        Window("Credits", id: AboutPage.credits.rawValue) {
+            CreditsView(credit: services.credit)
+                .frame(minWidth: 360, minHeight: 320)
+        }
+        .defaultSize(width: 420, height: 400)
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
         #endif
     }
 }

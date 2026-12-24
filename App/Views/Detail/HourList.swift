@@ -9,10 +9,11 @@ struct HourList: View {
     let now: Date
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.weatherFormat) private var format
 
     var body: some View {
         let hours = DayPart.hours(of: day.date, in: allHours, timeZone: timeZone, now: now)
-            .map { HourLine(hour: $0, timeZone: timeZone) }
+            .map { HourLine(hour: $0, timeZone: timeZone, format: format) }
         if !hours.isEmpty {
             Group {
                 if dynamicTypeSize.isAccessibilitySize {
@@ -47,17 +48,21 @@ private struct HourLine: Identifiable {
     let spokenTemperature: String
     let rain: RainText
     let wind: String
+    let spokenAmount: String?
+    let spokenWind: String
     let windDirection: Double
 
-    init(hour: HourForecast, timeZone: TimeZone) {
+    init(hour: HourForecast, timeZone: TimeZone, format: WeatherFormat) {
         id = hour.date
         time = hour.date.formatted(.inZone(timeZone).hour().minute())
         symbolName = hour.symbolName
         condition = hour.condition
-        temperature = WeatherText.temperature(hour.temperature)
-        spokenTemperature = WeatherText.spokenTemperature(hour.temperature)
-        rain = RainText(chance: hour.precipitationChance, amount: hour.precipitationAmount)
-        wind = WeatherText.windSpeed(hour.wind.speed)
+        temperature = format.temperature(hour.temperature)
+        spokenTemperature = format.spokenTemperature(hour.temperature)
+        rain = RainText(chance: hour.precipitationChance, amount: hour.precipitationAmount, format: format)
+        spokenAmount = rain.amount == nil ? nil : format.spokenRainAmount(hour.precipitationAmount)
+        wind = format.windSpeed(hour.wind.speed)
+        spokenWind = format.spokenWindSpeed(hour.wind.speed)
         windDirection = hour.wind.direction
     }
 
@@ -65,7 +70,7 @@ private struct HourLine: Identifiable {
         let weather = String(
             localized: "\(time), \(String(localized: condition.name)), \(spokenTemperature)",
             comment: "Spoken for one hour. In order: time, condition, temperature.")
-        let precipitation = switch (rain.chance, rain.amount) {
+        let precipitation = switch (rain.chance, spokenAmount) {
         case (let chance?, let amount?):
             String(localized: "chance of precipitation \(chance), amount \(amount)", comment: "Spoken for one hour.")
         case (let chance?, nil):
@@ -75,7 +80,7 @@ private struct HourLine: Identifiable {
         case (nil, nil):
             String(localized: "dry", comment: "Spoken for one hour without rain or snow.")
         }
-        let breeze = String(localized: "wind \(wind)", comment: "Spoken for one hour. A speed with its unit.")
+        let breeze = String(localized: "wind \(spokenWind)", comment: "Spoken for one hour. A speed with its unit.")
         return [weather, precipitation, breeze].joined(separator: ", ")
     }
 }

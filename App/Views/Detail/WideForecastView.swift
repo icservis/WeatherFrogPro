@@ -62,18 +62,17 @@ private struct WideHeadline: View {
     let moment: Moment
 
     @ScaledMetric(relativeTo: .largeTitle) private var size = 72
+    @Environment(\.weatherFormat) private var format
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let headline = moment.headline {
-                Text(WeatherText.temperature(headline.temperature))
+                Text(format.temperature(headline.temperature))
                     .font(.system(size: size, weight: .heavy, design: .rounded))
-                    .accessibilityLabel(WeatherText.spokenTemperature(headline.temperature))
+                    .accessibilityLabel(format.spokenTemperature(headline.temperature))
                 condition(headline)
                     .font(.headline)
-                Text(
-                    "Feels like \(WeatherText.temperature(headline.feelsLike)), wind \(WeatherText.windSpeed(headline.wind.speed))",
-                    comment: "A temperature and a wind speed with its unit.")
+                NowDetails(headline: headline)
                     .font(.subheadline)
                     .foregroundStyle(Color(.softText))
                 if case .hour(let date) = headline.source {

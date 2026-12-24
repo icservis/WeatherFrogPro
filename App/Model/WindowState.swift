@@ -5,5 +5,6 @@ import WeatherFrogKit
 @MainActor @Observable
 final class WindowState {
     var isFinding = false
+    var isShowingSettings = false
     var attention = Attention.hidden
 }

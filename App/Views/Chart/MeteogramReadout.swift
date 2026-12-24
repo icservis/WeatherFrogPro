@@ -54,18 +54,20 @@ private struct MeteogramReadoutCard: View {
     let hour: HourForecast
     let timeZone: TimeZone
 
+    @Environment(\.weatherFormat) private var format
+
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: hour.date.formatted(.inZone(timeZone).weekday(.abbreviated).hour().minute()))
                 .foregroundStyle(Color(.softText))
-            Text(WeatherText.temperature(hour.temperature))
+            Text(format.temperature(hour.temperature))
                 .font(.headline)
             Text(
-                "\(Text(kind)) \(WeatherText.rainAmount(hour.precipitationAmount)), \(WeatherText.percent(hour.precipitationChance))",
+                "\(Text(kind)) \(format.rainAmount(hour.precipitationAmount)), \(format.percent(hour.precipitationChance))",
                 comment: "Chart readout: rain, snow or sleet, its amount in the hour, then its chance.")
-            Text("Wind \(WeatherText.windSpeed(hour.wind.speed))", comment: "Chart readout: wind speed.")
+            Text("Wind \(format.windSpeed(hour.wind.speed))", comment: "Chart readout: wind speed.")
             if let gust = hour.wind.gust {
-                Text("Gusts \(WeatherText.windSpeed(gust))", comment: "Chart readout: speed of wind gusts.")
+                Text("Gusts \(format.windSpeed(gust))", comment: "Chart readout: speed of wind gusts.")
             }
         }
         .font(.caption)

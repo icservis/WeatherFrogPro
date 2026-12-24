@@ -68,6 +68,7 @@ private struct TenDayRow: View {
     let isSelected: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.weatherFormat) private var format
 
     var body: some View {
         Group {
@@ -95,7 +96,7 @@ private struct TenDayRow: View {
         let weekday = day.date.formatted(.inZone(timeZone).weekday(.wide).day())
         guard let forecast = day.forecast else { return Text(verbatim: weekday) }
         return Text(
-            "\(weekday), \(Text(forecast.condition.name)), low \(WeatherText.spokenTemperature(forecast.low)), high \(WeatherText.spokenTemperature(forecast.high)), chance of precipitation \(WeatherText.percent(forecast.precipitationChance)), amount \(WeatherText.rainAmount(forecast.precipitationAmount))",
+            "\(weekday), \(Text(forecast.condition.name)), low \(format.spokenTemperature(forecast.low)), high \(format.spokenTemperature(forecast.high)), chance of precipitation \(format.percent(forecast.precipitationChance)), amount \(format.spokenRainAmount(forecast.precipitationAmount))",
             comment: "Spoken for one day. In order: weekday, condition, low, high, chance of rain or snow, its amount.")
     }
 }
@@ -109,6 +110,7 @@ private struct DayColumns: View {
     @ScaledMetric(relativeTo: .body) private var dayWidth = 70
     @ScaledMetric(relativeTo: .body) private var symbolWidth = 30
     @ScaledMetric(relativeTo: .body) private var temperatureWidth = 36
+    @Environment(\.weatherFormat) private var format
 
     var body: some View {
         HStack(spacing: 8) {
@@ -121,10 +123,10 @@ private struct DayColumns: View {
                 WeatherSymbol(name: forecast.symbolName)
                     .font(.title3)
                     .frame(width: symbolWidth)
-                Text(WeatherText.temperature(forecast.low))
+                Text(format.temperature(forecast.low))
                     .foregroundStyle(Color(.softText))
                     .frame(width: temperatureWidth, alignment: .trailing)
-                Text(WeatherText.temperature(forecast.high))
+                Text(format.temperature(forecast.high))
                     .bold()
                     .frame(width: temperatureWidth, alignment: .trailing)
                 Spacer(minLength: 8)
@@ -144,6 +146,8 @@ private struct StackedDayColumns: View {
     let name: String
     let forecast: DayForecast?
 
+    @Environment(\.weatherFormat) private var format
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
@@ -153,7 +157,7 @@ private struct StackedDayColumns: View {
                 }
             }
             if let forecast {
-                Text(verbatim: "\(WeatherText.temperature(forecast.low)) – \(WeatherText.temperature(forecast.high))")
+                Text(verbatim: "\(format.temperature(forecast.low)) – \(format.temperature(forecast.high))")
                 DayRain(chance: forecast.precipitationChance, amount: forecast.precipitationAmount)
             }
         }
@@ -164,8 +168,10 @@ private struct DayRain: View {
     let chance: Double
     let amount: Double
 
+    @Environment(\.weatherFormat) private var format
+
     var body: some View {
-        let rain = RainText(chance: chance, amount: amount)
+        let rain = RainText(chance: chance, amount: amount, format: format)
         HStack(spacing: 8) {
             if let chance = rain.chance {
                 Text(chance)

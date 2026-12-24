@@ -64,6 +64,8 @@ private struct MeteogramCaseView: View {
     let height: Double
     let pin: String?
 
+    @Environment(\.weatherFormat) private var format
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: item.rawValue)
@@ -71,8 +73,9 @@ private struct MeteogramCaseView: View {
                 .foregroundStyle(Color(.ink))
             MeteogramView(
                 forecast: item.forecast, timeZone: MeteogramCase.timeZone, now: MeteogramCase.now,
-                units: item.units, pinned: pinned)
+                pinned: pinned)
                 .frame(height: height)
+                .environment(\.weatherFormat, item.format(from: format))
         }
     }
 
@@ -93,10 +96,10 @@ private enum MeteogramCase: String, CaseIterable {
     static let now = Date(timeIntervalSince1970: 1_798_129_200)
     static let timeZone = TimeZone(identifier: "Europe/Prague") ?? .gmt
 
-    var units: MeteogramUnits {
-        var units = MeteogramUnits.current
-        if self == .fahrenheit { units.temperature = .fahrenheit }
-        return units
+    func format(from settings: WeatherFormat) -> WeatherFormat {
+        var format = settings
+        if self == .fahrenheit { format.choices.temperature = .fahrenheit }
+        return format
     }
 
     var forecast: Forecast {

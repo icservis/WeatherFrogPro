@@ -1,0 +1,278 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "licence.emergencies.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace není určena pro nouzové situace ani k záchraně života. Nespoléhejte na ni tam, kde by chybná, opožděná nebo chybějící předpověď mohla ohrozit lidi nebo majetek. Řiďte se oficiálními výstrahami a pokyny úřadů."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app is not made for emergency or life-saving purposes. Do not rely on it where a wrong, late or missing forecast could endanger people or property. Follow the official warnings and the instructions of the authorities."
+          }
+        }
+      }
+    },
+    "licence.emergencies.heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Ne pro nouzové situace."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Not for emergencies."
+          }
+        }
+      }
+    },
+    "licence.end.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licence končí, když ji porušíte nebo když aplikaci odstraníte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This licence ends when you break it or remove the app."
+          }
+        }
+      }
+    },
+    "licence.end.heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6. Konec."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6. End."
+          }
+        }
+      }
+    },
+    "licence.intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace WeatherFrog patří společnosti IC Servis, s.r.o. Všechna práva vyhrazena."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WeatherFrog is owned by IC Servis, s.r.o. All rights reserved."
+          }
+        }
+      }
+    },
+    "licence.notice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YOUR USE OF THIS REAL TIME WEATHER GUIDANCE APPLICATION OR WEBSITE IS AT YOUR SOLE RISK. WEATHER DATA MAY NOT BE ACCURATE."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YOUR USE OF THIS REAL TIME WEATHER GUIDANCE APPLICATION OR WEBSITE IS AT YOUR SOLE RISK. WEATHER DATA MAY NOT BE ACCURATE."
+          }
+        }
+      }
+    },
+    "licence.notice.translation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Český překlad: Tuto aplikaci nebo web s informacemi o počasí v reálném čase používáte výhradně na vlastní riziko. Údaje o počasí nemusí být přesné."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "licence.reverseEngineering.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Službu ani data o počasí nesmíte za žádným účelem zpětně analyzovat (reverse engineering) ani data hromadně sbírat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You may not reverse engineer the weather service or the weather data, or collect the data in bulk, for any purpose."
+          }
+        }
+      }
+    },
+    "licence.reverseEngineering.heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Zákaz zpětného inženýrství."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. No reverse engineering."
+          }
+        }
+      }
+    },
+    "licence.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uživatelská licence"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "User licence"
+          }
+        }
+      }
+    },
+    "licence.use.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikaci smíte bezplatně nainstalovat a používat na zařízeních, která vlastníte nebo máte ve správě, v rozsahu podmínek App Storu. Aplikaci ani její části včetně obrázků a zvuků nesmíte prodávat, pronajímat ani předávat dál."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You may install and use the app free of charge on devices you own or control, as the App Store terms allow. You may not sell, rent or pass on the app or parts of it, including its pictures and sounds."
+          }
+        }
+      }
+    },
+    "licence.use.heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Užívání."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Use."
+          }
+        }
+      }
+    },
+    "licence.warranty.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace se poskytuje tak, jak je. V rozsahu, v jakém to zákon dovoluje, společnost IC Servis, s.r.o. neodpovídá za škodu způsobenou používáním aplikace nebo tím, že ji nebylo možné použít. Práva, která máte jako spotřebitel ze zákona, tím nejsou omezena."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app is provided as it is. As far as the law allows, IC Servis, s.r.o. is not liable for damage caused by using the app or by not being able to use it. Rights you have as a consumer by law are not limited."
+          }
+        }
+      }
+    },
+    "licence.warranty.heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5. Bez záruky."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5. No warranty."
+          }
+        }
+      }
+    },
+    "licence.weather.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předpovědi, aktuální počasí a oficiální výstrahy pocházejí ze služby Apple Weather a z jejích zdrojů, které najdete pod odkazem „Zdroje dat o počasí“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forecasts, current weather and official warnings come from Apple Weather and its sources, named under the link \"Weather data sources\"."
+          }
+        }
+      }
+    },
+    "licence.weather.heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Počasí."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Weather."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -7,18 +7,18 @@ struct MeteogramView: View {
     let forecast: Forecast
     let timeZone: TimeZone
     let now: Date
-    var units = MeteogramUnits.current
     /// Opens the readout at this time. For the gallery, which cannot point at the chart.
     var pinned: Date?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.weatherFormat) private var format
 
     var body: some View {
         GeometryReader { geometry in
             ZStack {
                 if let meteogram = meteogram(width: geometry.size.width) {
                     MeteogramPlot(
-                        meteogram: meteogram, timeZone: timeZone, units: units, size: geometry.size, pinned: pinned)
+                        meteogram: meteogram, timeZone: timeZone, size: geometry.size, pinned: pinned)
                         .id(hoursEdition)
                         .transition(.opacity)
                 } else {
@@ -42,6 +42,6 @@ struct MeteogramView: View {
     private func meteogram(width: CGFloat) -> Meteogram? {
         Meteogram(
             hours: forecast.hours?.value ?? [], days: forecast.days?.value ?? [], timeZone: timeZone, now: now,
-            unit: units.temperature, rainUnit: units.rain, length: width < 430 ? 36 : width < 560 ? 48 : 72)
+            unit: format.temperatureUnit, rainUnit: format.rainUnit, length: width < 430 ? 36 : width < 560 ? 48 : 72)
     }
 }

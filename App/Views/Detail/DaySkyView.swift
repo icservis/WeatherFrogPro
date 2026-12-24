@@ -143,17 +143,16 @@ private struct NowBlock: View {
     let timeZone: TimeZone
 
     @ScaledMetric(relativeTo: .largeTitle) private var size = 72
+    @Environment(\.weatherFormat) private var format
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(WeatherText.temperature(headline.temperature))
+            Text(format.temperature(headline.temperature))
                 .font(.system(size: size, weight: .heavy, design: .rounded))
-                .accessibilityLabel(WeatherText.spokenTemperature(headline.temperature))
+                .accessibilityLabel(format.spokenTemperature(headline.temperature))
             Text(headline.condition.name)
                 .font(.title3.bold())
-            Text(
-                "Feels like \(WeatherText.temperature(headline.feelsLike)), wind \(WeatherText.windSpeed(headline.wind.speed))",
-                comment: "A temperature and a wind speed with its unit.")
+            NowDetails(headline: headline)
                 .font(.subheadline)
             if case .hour(let date) = headline.source {
                 Text("Forecast for \(date.formatted(.inZone(timeZone).hour().minute()))",

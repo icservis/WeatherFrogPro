@@ -45,7 +45,7 @@ targets:
         CFBundleDisplayName: WeatherFrog
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSHumanReadableCopyright: "© 2026 IC Servis, s.r.o. All rights reserved."
+        NSHumanReadableCopyright: "© 2013–2026 IC Servis, s.r.o. All rights reserved."
         LSApplicationCategoryType: public.app-category.weather
         UILaunchScreen: {}
         NSLocationWhenInUseUsageDescription: "To show the weather where you are."

@@ -71,6 +71,8 @@ struct MeteogramWindRow: View {
 
     let spacing: CGFloat
 
+    @Environment(\.weatherFormat) private var format
+
     var body: some View {
         ForEach(shownMarks) { mark in
             HStack(spacing: 2) {
@@ -78,7 +80,7 @@ struct MeteogramWindRow: View {
                     .fontWeight(.semibold)
                     // The direction says where the wind comes from.
                     .rotationEffect(.degrees(mark.wind.direction + 180))
-                Text(verbatim: MeteogramUnits.wind(mark.wind.speed).value)
+                Text(verbatim: format.windParts(mark.wind.speed).value)
                     .monospacedDigit()
             }
             .font(.caption)
@@ -152,10 +154,11 @@ struct MeteogramTickLabels: View {
     let trailingWidth: CGFloat
 
     @ScaledMetric(relativeTo: .caption2) private var labelHeight = 12
+    @Environment(\.weatherFormat) private var format
 
     var body: some View {
         ForEach(spacedTemperatures) { tick in
-            Text(verbatim: "\(tick.value.formatted())°")
+            Text(verbatim: "\(format.scaleNumber(Double(tick.value)))°")
                 .foregroundStyle(Color(.softText))
                 .font(.caption2)
                 .monospacedDigit()
@@ -163,7 +166,7 @@ struct MeteogramTickLabels: View {
                 .position(x: scale.frame.minX - 5 - (leadingWidth - 5) / 2, y: scale.y(tick.position))
         }
         ForEach(spacedRain) { tick in
-            Text(verbatim: tick.value.formatted())
+            Text(verbatim: format.scaleNumber(tick.value))
                 .foregroundStyle(Color(.rain))
                 .font(.caption2.bold())
                 .monospacedDigit()
@@ -199,12 +202,12 @@ struct MeteogramTickLabels: View {
 /// The units, each named once.
 struct MeteogramCaption: View {
     let bars: [Meteogram.Bar]
-    let units: MeteogramUnits
+    @Environment(\.weatherFormat) private var format
 
     var body: some View {
         HStack(spacing: 10) {
-            Text("Wind in \(MeteogramUnits.wind(0).unit)", comment: "Chart caption. The unit of the wind speeds.")
-            Text("Rain in \(units.rainSymbol)", comment: "Chart caption. The unit of the rain scale and bars.")
+            Text("Wind in \(format.windParts(0).unit)", comment: "Chart caption. The unit of the wind speeds.")
+            Text("Rain in \(format.rainSymbol)", comment: "Chart caption. The unit of the rain scale and bars.")
             if bars.contains(where: { $0.kind == .snow }) {
                 Label("Snow", systemImage: "snowflake")
             }

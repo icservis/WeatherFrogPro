@@ -15,9 +15,7 @@ struct WeatherCreditView: View {
             CreditLines(isCompact: isCompact) {
                 Text(verbatim: "\u{F8FF} Weather")
             } link: {
-                if let url = URL(string: "https://weatherkit.apple.com/legal-attribution.html") {
-                    Link("Other data sources", destination: url)
-                }
+                Link("Other data sources", destination: credit.legalPageURL)
             }
         case .service(let service):
             CreditLines(isCompact: isCompact) {
