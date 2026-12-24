@@ -7,6 +7,7 @@ struct WeatherFrogApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(services: services)
+                .chartGalleryHook()
             #if os(macOS)
                 .frame(minWidth: 360, minHeight: 480)
             #endif
