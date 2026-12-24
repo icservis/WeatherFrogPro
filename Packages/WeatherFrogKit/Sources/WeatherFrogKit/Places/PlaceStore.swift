@@ -22,6 +22,9 @@ public actor PlaceStore {
         self.file = file
     }
 
+    /// The last `load` could not open the file, so what is in it has not been seen.
+    public var hasUnreadFile: Bool { missedLoad }
+
     /// The saved book, or an empty one when there is none that can be read.
     public func load() -> PlaceBook {
         do {

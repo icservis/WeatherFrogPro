@@ -61,7 +61,7 @@ targets:
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
-        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: Leaf
         CODE_SIGN_STYLE: Automatic
         # The preset says "iPhone Developer", which the Mac does not know.
         CODE_SIGN_IDENTITY: Apple Development
@@ -79,6 +79,23 @@ targets:
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS.entitlements
           "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS.entitlements
 
+  # The models without the app around them, so that no window opens.
+  WeatherFrogTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: AppTests
+      - path: App/Model
+        includes: [WeatherModel.swift, CreditModel.swift]
+    dependencies:
+      - package: WeatherFrogKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ic-servis.WeatherFrogPro.Tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+
 schemes:
   WeatherFrog Sample:
     build:
@@ -86,6 +103,9 @@ schemes:
         WeatherFrog: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets: [WeatherFrogTests]
   WeatherFrog Live:
     build:
       targets:

@@ -36,7 +36,7 @@ struct CurrentSection: View {
     private var summary: some View {
         VStack(alignment: .leading) {
             Text(WeatherText.temperature(current.temperature))
-                .font(.largeTitle.bold())
+                .font(.system(.largeTitle, design: .rounded, weight: .semibold))
             Text(current.condition.name)
                 .font(.title3)
             Text("Feels like \(WeatherText.temperature(current.feelsLike))", comment: "The variable is a temperature.")

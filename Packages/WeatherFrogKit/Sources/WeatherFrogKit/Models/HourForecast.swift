@@ -48,3 +48,10 @@ public struct HourForecast: Sendable, Hashable, Codable, Identifiable {
         self.wind = wind
     }
 }
+
+extension Sequence<HourForecast> {
+    /// The hour that `date` falls into.
+    public func hour(containing date: Date) -> HourForecast? {
+        first { $0.date <= date && date < LocalHours.end(of: $0) }
+    }
+}

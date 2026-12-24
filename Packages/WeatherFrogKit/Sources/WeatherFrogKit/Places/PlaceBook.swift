@@ -35,6 +35,16 @@ public struct PlaceBook: Sendable, Hashable, Codable {
         }
     }
 
+    /// Adds what another book holds on top of this one. For changes made while the file could not be read.
+    public mutating func add(_ other: PlaceBook) {
+        for place in other.pinned {
+            pin(place)
+        }
+        for entry in other.recent.reversed() {
+            use(entry.place, at: entry.lastUsed)
+        }
+    }
+
     public func place(withID id: Place.ID) -> Place? {
         pinned.first { $0.id == id } ?? recent.first { $0.place.id == id }?.place
     }

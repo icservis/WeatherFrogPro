@@ -91,6 +91,38 @@ private struct Harness {
         #expect(await harness.source.calls == 1)
     }
 
+    @Test func unexpiredHoursAreEnoughForACallerThatNeedsOnlyThem() async throws {
+        let harness = Harness()
+        defer { harness.remove() }
+        let place = try Places.prague()
+        await harness.store.save(forecast(at: place, date: harness.clock.now, current: 60), at: harness.clock.now)
+        harness.clock.advance(by: 60)
+
+        let answer = try await harness.provider.forecast(at: place, needing: .hours)
+        #expect(answer.current == nil && answer.hours != nil)
+        #expect(await harness.source.calls == 0)
+        #expect(try await harness.provider.forecast(at: place).current != nil)
+        #expect(await harness.source.calls == 1)
+    }
+
+    @Test func expiredHoursAreAskedFor() async throws {
+        let harness = Harness()
+        defer { harness.remove() }
+        let place = try Places.prague()
+        await harness.store.save(forecast(at: place, date: harness.clock.now, hours: 60), at: harness.clock.now)
+        harness.clock.advance(by: 60)
+
+        #expect(try await harness.provider.forecast(at: place, needing: .hours).hours != nil)
+        #expect(await harness.source.calls == 1)
+    }
+
+    @Test func lookingIntoTheStoreNeverAsks() async throws {
+        let harness = Harness()
+        defer { harness.remove() }
+        #expect(await harness.provider.storedForecast(at: try Places.prague()) == nil)
+        #expect(await harness.source.calls == 0)
+    }
+
     @Test func failureReturnsTheUnexpiredLeftovers() async throws {
         let harness = Harness()
         defer { harness.remove() }

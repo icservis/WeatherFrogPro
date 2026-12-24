@@ -1,0 +1,43 @@
+import Observation
+import WeatherFrogKit
+
+/// The credit that stands beside the weather, shared by all windows.
+@MainActor @Observable
+final class CreditModel {
+    enum Credit: Equatable {
+        /// Real weather whose credit has not arrived. A text credit stands in.
+        case unavailable
+        /// Made-up weather, which carries nobody's name.
+        case none
+        case service(WeatherCredit)
+    }
+
+    private(set) var credit: Credit
+
+    @ObservationIgnored private let provider: ForecastProvider
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    init(provider: ForecastProvider, credit: Credit) {
+        self.provider = provider
+        self.credit = credit
+    }
+
+    /// Called with every load of weather, so a failure is tried again with the next one.
+    func load() {
+        guard case .unavailable = credit, task == nil else { return }
+        task = Task { @concurrent [weak self, provider] in
+            let answer: Credit
+            do throws(ForecastError) {
+                answer = if let service = try await provider.credit() { .service(service) } else { .none }
+            } catch {
+                answer = .unavailable
+            }
+            await self?.received(answer)
+        }
+    }
+
+    private func received(_ answer: Credit) {
+        credit = answer
+        task = nil
+    }
+}

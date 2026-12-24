@@ -153,6 +153,21 @@ struct PlaceBookTests {
         #expect(book.place(withID: "here") == nil)
     }
 
+    @Test func addingAnotherBookKeepsBoth() throws {
+        let earlier = try instant("2026-12-01T10:00:00Z"), later = try instant("2026-12-01T11:00:00Z")
+        var saved = PlaceBook()
+        saved.pin(try place(1))
+        saved.use(try place(2), at: earlier)
+        var changed = PlaceBook()
+        changed.pin(try place(2))
+        changed.use(try place(3), at: later)
+
+        saved.add(changed)
+
+        #expect(saved.pinned == [try place(1), try place(2)])
+        #expect(saved.recent.map(\.place) == [try place(3)])
+    }
+
     @Test func placesAreFoundByID() throws {
         var book = PlaceBook()
         book.pin(try place(1))

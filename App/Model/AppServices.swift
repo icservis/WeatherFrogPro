@@ -1,0 +1,28 @@
+import Observation
+import WeatherFrogKit
+
+/// The objects that all windows share. Made once, by the app.
+@MainActor @Observable
+final class AppServices {
+    let places: PlacesModel
+    let credit: CreditModel
+    let listWeather: PlaceListWeather
+    let towns: TownList?
+    /// A place asked for by a launch argument. It wins over what a window remembers, which may arrive
+    /// after the window has appeared, until a person picks a place.
+    @ObservationIgnored var launchPlaceID: Place.ID?
+
+    @ObservationIgnored private let provider: ForecastProvider
+
+    init(provider: ForecastProvider, places: PlacesModel, credit: CreditModel.Credit) {
+        self.provider = provider
+        self.places = places
+        self.credit = CreditModel(provider: provider, credit: credit)
+        listWeather = PlaceListWeather(provider: provider, places: places, credit: self.credit)
+        towns = try? TownList()
+    }
+
+    func makeWeatherModel() -> WeatherModel {
+        WeatherModel(provider: provider, credit: credit)
+    }
+}

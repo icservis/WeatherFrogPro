@@ -6,13 +6,24 @@ struct DaysSection: View {
     /// Tell whether the sun stays up or down on a day without sunrise and sunset.
     let hours: [HourForecast]
     let timeZone: TimeZone
+    let now: Date
 
     var body: some View {
         Card(title: "Ten days") {
-            ForEach(days.prefix(10)) { day in
+            ForEach(comingDays) { day in
                 DayRow(day: day, sun: SunText(day: day, hours: hours, timeZone: timeZone), timeZone: timeZone)
             }
         }
+    }
+}
+
+extension DaysSection {
+    /// Without yesterday, which an older forecast still has after midnight.
+    private var comingDays: ArraySlice<DayForecast> {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let today = calendar.startOfDay(for: now)
+        return days.drop { $0.date < today }.prefix(10)
     }
 }
 
@@ -53,7 +64,8 @@ private struct DayRow: View {
     }
 
     private var name: some View {
-        Text(day.date, format: .inZone(timeZone).weekday(.abbreviated))
+        // Not `Text(_:format:)`, which puts the device's own time zone in place of the style's.
+        Text(verbatim: day.date.formatted(.inZone(timeZone).weekday(.abbreviated)))
             .font(.headline)
     }
 

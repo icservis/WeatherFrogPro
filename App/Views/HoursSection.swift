@@ -4,6 +4,7 @@ import WeatherFrogKit
 struct HoursSection: View {
     let hours: [HourForecast]
     let timeZone: TimeZone
+    let now: Date
 
     var body: some View {
         Card(title: "Next 24 hours") {
@@ -19,7 +20,7 @@ struct HoursSection: View {
     }
 
     private var nextDay: ArraySlice<HourForecast> {
-        let hourAgo = Date.now.addingTimeInterval(-60 * 60)
+        let hourAgo = now.addingTimeInterval(-60 * 60)
         return hours.drop { $0.date <= hourAgo }.prefix(24)
     }
 }

@@ -6,19 +6,26 @@ import Foundation
 public struct SampleWeatherSource: WeatherSource {
     private let failure: ForecastError?
     private let lifetime: TimeInterval
+    private let delay: TimeInterval
     private let now: @Sendable () -> Date
 
+    /// - Parameter delay: how long every forecast takes, for looking at a slow service.
     public init(
         failure: ForecastError? = nil,
         lifetime: TimeInterval = 60 * 60,
+        delay: TimeInterval = 0,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.failure = failure
         self.lifetime = lifetime
+        self.delay = delay
         self.now = now
     }
 
     public func forecast(at place: Coordinate) async throws(ForecastError) -> Forecast {
+        if delay > 0 {
+            do { try await Task.sleep(for: .seconds(delay)) } catch { throw .cancelled }
+        }
         if let failure { throw failure }
         return .sample(at: place, date: now(), lifetime: lifetime)
     }

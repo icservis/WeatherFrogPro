@@ -1,5 +1,13 @@
 import Foundation
 
+/// How much of a forecast the caller has a use for.
+public enum ForecastNeed: Sendable {
+    /// Any expired part is a reason to ask.
+    case everything
+    /// A stored forecast whose hours have not expired is enough.
+    case hours
+}
+
 /// The one place the app, widgets and alerts ask for weather.
 public actor ForecastProvider {
     /// A part may arrive already expired, which must not turn into a stream of calls.
@@ -36,7 +44,12 @@ public actor ForecastProvider {
 
     /// The unexpired forecast for a place, from the store or freshly fetched.
     /// - Parameter askingNow: a person asked, so the pause after a failure does not apply.
-    public func forecast(at place: Coordinate, askingNow: Bool = false) async throws(ForecastError) -> Forecast {
+    public func forecast(
+        at place: Coordinate, askingNow: Bool = false, needing: ForecastNeed = .everything
+    ) async throws(ForecastError) -> Forecast {
+        if needing == .hours, let stored = await storedForecast(at: place), stored.hours != nil {
+            return stored
+        }
         // No `await` between looking for a running load and starting one, or two callers could both start.
         let task: Load
         if let running = loads[place] {
@@ -55,6 +68,11 @@ public actor ForecastProvider {
             loads[place] = (task, 1)
         }
         return try await task.value.get()
+    }
+
+    /// The unexpired parts already stored for a place. Never asks the service.
+    public func storedForecast(at place: Coordinate) async -> Forecast? {
+        await store.forecast(for: place, at: now())
     }
 
     /// The credit to show with the weather, or `nil` for made-up weather.

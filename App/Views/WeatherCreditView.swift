@@ -3,14 +3,16 @@ import WeatherFrogKit
 
 /// The credit that stands wherever weather is shown.
 struct WeatherCreditView: View {
-    let credit: WeatherModel.Credit
+    let credit: CreditModel.Credit
+    /// Side by side, for the foot of a list.
+    var isCompact = false
 
     var body: some View {
         switch credit {
         case .none:
             EmptyView()
         case .unavailable:
-            CreditLines {
+            CreditLines(isCompact: isCompact) {
                 Text(verbatim: "\u{F8FF} Weather")
             } link: {
                 if let url = URL(string: "https://weatherkit.apple.com/legal-attribution.html") {
@@ -18,7 +20,7 @@ struct WeatherCreditView: View {
                 }
             }
         case .service(let service):
-            CreditLines {
+            CreditLines(isCompact: isCompact) {
                 CreditMark(service: service)
             } link: {
                 Link("Other data sources", destination: service.legalPageURL)
@@ -28,16 +30,19 @@ struct WeatherCreditView: View {
 }
 
 private struct CreditLines<Mark: View, LegalLink: View>: View {
+    let isCompact: Bool
     @ViewBuilder let mark: Mark
     @ViewBuilder let link: LegalLink
 
     var body: some View {
-        VStack(spacing: 4) {
+        let layout = isCompact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 4))
+        layout {
             mark
             link
                 .foregroundStyle(Color(.leafText))
         }
         .font(.footnote)
+        .padding(isCompact ? 8 : 0)
     }
 }
 

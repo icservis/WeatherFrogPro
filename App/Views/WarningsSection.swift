@@ -27,6 +27,19 @@ struct WarningsSection: View {
     }
 }
 
+/// The warnings have expired, so only the time they were last received is left to say.
+struct OldWarningsSection: View {
+    let checkedAt: Date
+    let timeZone: TimeZone
+
+    var body: some View {
+        let time = checkedAt.formatted(.inZone(timeZone).hour().minute())
+        Card(title: "Official warnings") {
+            Text("Not up to date. Last checked at \(time).", comment: "About official warnings. The variable is a time of day.")
+        }
+    }
+}
+
 private struct WarningRow: View {
     let warning: OfficialWarning
 
