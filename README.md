@@ -1,2 +1,2 @@
 # WeatherFrogPro
-Swift version of WeatherFrog - worldwide weather forecast based on YR.no
+Swift version of WeatherFrog - worldwide weather forecast based on Apple's WeatherKit

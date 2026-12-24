@@ -19,6 +19,8 @@ final class WeatherModel {
         case service(WeatherCredit)
     }
 
+    private static let retryInterval: TimeInterval = 60
+
     private(set) var state = State.loading
     private(set) var credit: Credit
     private(set) var place: Place
@@ -128,9 +130,14 @@ final class WeatherModel {
 
     private func waitForExpiry(of forecast: Forecast) {
         expiryTask?.cancel()
-        guard let expiry = forecast.nextExpiry else { return }
-        expiryTask = Task { @concurrent [weak self] in
-            try? await Task.sleep(for: .seconds(max(0, expiry.timeIntervalSinceNow)))
+        guard var wake = forecast.nextExpiry else { return }
+        // A part is missing because asking failed. Someone is looking, so do not leave it missing
+        // until the next part expires. The provider decides whether the service is really asked.
+        if isActive, !forecast.isComplete(at: .now) {
+            wake = min(wake, Date.now.addingTimeInterval(Self.retryInterval))
+        }
+        expiryTask = Task { @concurrent [weak self, wake] in
+            try? await Task.sleep(for: .seconds(max(0, wake.timeIntervalSinceNow)))
             guard !Task.isCancelled else { return }
             await self?.expired()
         }

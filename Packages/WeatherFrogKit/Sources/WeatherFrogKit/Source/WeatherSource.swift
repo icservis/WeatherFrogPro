@@ -27,8 +27,8 @@ public struct WeatherCredit: Sendable, Hashable, Codable {
 public enum ForecastError: Error, Sendable, Hashable {
     /// The service could not be reached.
     case offline
-    /// The service could not sign this app in. Usually WeatherKit is not switched on for its app ID, or the build
-    /// is not signed for it. A failing connection may look the same, so never present this as a certain refusal.
+    /// The service refused this app. Usually WeatherKit is not switched on for its app ID, or the build is not
+    /// signed for it.
     /// `detail` is the original error's domain and code, for a developer to read.
     case notPermitted(detail: String)
     /// The caller went away before an answer arrived.

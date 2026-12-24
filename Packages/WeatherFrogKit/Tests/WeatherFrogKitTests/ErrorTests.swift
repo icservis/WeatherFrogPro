@@ -21,13 +21,24 @@ import WeatherKit
             Issue.record("permissionDenied was not recognised")
             return
         }
-        let token = NSError(domain: "WeatherDaemon.WDSJWTAuthenticatorServiceListener.Errors", code: 2)
-        #expect(ForecastError.classify(token)
+        #expect(ForecastError.classify(tokenError(answer: "HTTP 401"))
             == .notPermitted(detail: "WeatherDaemon.WDSJWTAuthenticatorServiceListener.Errors 2"))
     }
 
+    /// Seen on 2026-12-24 with a failing connection: the same domain and code as a refusal, but no reason.
+    @Test func signInWithoutAnAnswerIsOffline() {
+        #expect(ForecastError.classify(tokenError(answer: nil)) == .offline)
+    }
+
+    private func tokenError(answer: String?) -> NSError {
+        NSError(
+            domain: "WeatherDaemon.WDSJWTAuthenticatorServiceListener.Errors", code: 2,
+            userInfo: answer.map { [NSLocalizedFailureReasonErrorKey: $0] } ?? [:])
+    }
+
     @Test func theReasonIsFoundWhenWrapped() {
-        let token = NSError(domain: "WDSJWTAuthenticator", code: 7)
+        let token = NSError(
+            domain: "WDSJWTAuthenticator", code: 7, userInfo: [NSLocalizedFailureReasonErrorKey: "HTTP 401"])
         let wrapped = NSError(domain: "Outer", code: 1, userInfo: [NSUnderlyingErrorKey: token])
         #expect(ForecastError.classify(wrapped) == .notPermitted(detail: "Outer 1, underlying WDSJWTAuthenticator 7"))
 
@@ -36,6 +47,20 @@ import WeatherKit
             userInfo: [NSUnderlyingErrorKey: NSError(
                 domain: "Middle", code: 2, userInfo: [NSUnderlyingErrorKey: URLError(.timedOut)])])
         #expect(ForecastError.classify(twice) == .offline)
+    }
+
+    /// WeatherKit's own errors hold their cause as an associated value, without declaring it as underlying.
+    @Test func theReasonIsFoundInsideASwiftError() {
+        enum ClientError: Error { case network(any Error), labelled(cause: any Error), other(String) }
+        struct RetriedError: Error { let errors: [any Error] }
+
+        #expect(ForecastError.classify(ClientError.network(URLError(.cannotFindHost))) == .offline)
+        #expect(ForecastError.classify(ClientError.labelled(cause: URLError(.timedOut))) == .offline)
+        #expect(ForecastError.classify(RetriedError(errors: [ClientError.network(URLError(.timedOut))])) == .offline)
+        guard case .unavailable = ForecastError.classify(ClientError.other("text")) else {
+            Issue.record("an error without a cause was misread")
+            return
+        }
     }
 
     @Test func anythingElseIsUnavailableWithDomainAndCode() {

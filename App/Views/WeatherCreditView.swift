@@ -53,9 +53,12 @@ private struct CreditMark: View {
                 .resizable()
                 .scaledToFit()
                 .frame(height: height)
-                .accessibilityLabel(Text(verbatim: service.serviceName))
         } placeholder: {
             Text(verbatim: service.serviceName)
         }
+        // On the whole view: a label on the loaded image alone does not reach VoiceOver.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: service.serviceName))
+        .accessibilityAddTraits(.isImage)
     }
 }

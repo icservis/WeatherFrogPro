@@ -26,8 +26,8 @@ struct AsleepView: View {
 
     private var message: LocalizedStringResource {
         switch error {
-        case .offline: "You are offline, so there is no weather to show."
-        case .notPermitted: "WeatherKit could not sign this app in. Either the connection is poor, or WeatherKit is not switched on for the app."
+        case .offline: "The weather service can't be reached. Check your internet connection."
+        case .notPermitted: "WeatherKit refused this app. It may not be switched on for it."
         case .cancelled, .unavailable: "The weather is unavailable right now."
         }
     }
