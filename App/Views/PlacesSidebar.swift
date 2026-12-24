@@ -12,17 +12,27 @@ struct PlacesSidebar: View {
     @Binding var selection: Place.ID?
 
     @State private var isOnScreen = false
+    @State private var renaming: Place?
 
     var body: some View {
-        let sharedNames = PlaceText.sharedNames(places.all)
+        // Without the current location, which is told apart by its own row.
+        let sharedNames = PlaceText.sharedNames(places.book.pinned + places.book.recent.map(\.place))
         List(selection: $selection) {
+            Section {
+                MyLocationRow(place: places.book.here?.place, weather: listWeather.rows[Place.hereID])
+                    .tag(Place.hereID)
+                    .modifier(PageRowBackground())
+            }
             if !places.book.pinned.isEmpty {
-                PinnedSection(places: places, listWeather: listWeather, sharedNames: sharedNames)
+                PinnedSection(
+                    places: places, listWeather: listWeather, sharedNames: sharedNames, renaming: $renaming)
             }
             if !places.book.recent.isEmpty {
-                RecentSection(places: places, listWeather: listWeather, sharedNames: sharedNames)
+                RecentSection(
+                    places: places, listWeather: listWeather, sharedNames: sharedNames, renaming: $renaming)
             }
         }
+        .modifier(RenamePinAlert(places: places, pin: $renaming))
         .scrollContentBackground(.hidden)
         .background(Color(.sidebarBackground))
         #if os(macOS)
@@ -66,6 +76,7 @@ private struct PinnedSection: View {
     let places: PlacesModel
     let listWeather: PlaceListWeather
     let sharedNames: Set<String>
+    @Binding var renaming: Place?
 
     var body: some View {
         Section("Pinned") {
@@ -73,8 +84,8 @@ private struct PinnedSection: View {
                 PlaceRow(
                     place: place, weather: listWeather.rows[place.id],
                     needsArea: sharedNames.contains(PlaceText.name(place)))
-                    .contextMenu { PinnedActions(place: place, places: places) }
-                    .swipeActions { PinnedActions(place: place, places: places) }
+                    .contextMenu { PinnedActions(place: place, places: places, renaming: $renaming) }
+                    .swipeActions { PinnedActions(place: place, places: places, renaming: $renaming) }
             }
             .onMove { places.movePinned(fromOffsets: $0, toOffset: $1) }
             .modifier(PageRowBackground())
@@ -86,6 +97,7 @@ private struct RecentSection: View {
     let places: PlacesModel
     let listWeather: PlaceListWeather
     let sharedNames: Set<String>
+    @Binding var renaming: Place?
 
     var body: some View {
         Section("Recent") {
@@ -93,8 +105,8 @@ private struct RecentSection: View {
                 PlaceRow(
                     place: entry.place, weather: listWeather.rows[entry.place.id],
                     needsArea: sharedNames.contains(PlaceText.name(entry.place)))
-                    .contextMenu { RecentActions(place: entry.place, places: places) }
-                    .swipeActions { RecentActions(place: entry.place, places: places) }
+                    .contextMenu { RecentActions(place: entry.place, places: places, renaming: $renaming) }
+                    .swipeActions { RecentActions(place: entry.place, places: places, renaming: $renaming) }
             }
             .modifier(PageRowBackground())
         }
@@ -118,8 +130,10 @@ private struct PageRowBackground: ViewModifier {
 private struct PinnedActions: View {
     let place: Place
     let places: PlacesModel
+    @Binding var renaming: Place?
 
     var body: some View {
+        RenameButton(place: place, renaming: $renaming)
         Button("Unpin", systemImage: "pin.slash") { places.unpin(place) }
         Button("Remove", systemImage: "trash", role: .destructive) { places.remove(place) }
     }
@@ -128,9 +142,23 @@ private struct PinnedActions: View {
 private struct RecentActions: View {
     let place: Place
     let places: PlacesModel
+    @Binding var renaming: Place?
 
     var body: some View {
+        RenameButton(place: place, renaming: $renaming)
         Button("Pin", systemImage: "pin") { places.pin(place) }
         Button("Remove", systemImage: "trash", role: .destructive) { places.remove(place) }
+    }
+}
+
+/// Only pins have names of their own.
+private struct RenameButton: View {
+    let place: Place
+    @Binding var renaming: Place?
+
+    var body: some View {
+        if case .pin = place.kind {
+            Button("Rename", systemImage: "pencil") { renaming = place }
+        }
     }
 }

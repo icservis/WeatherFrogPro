@@ -16,6 +16,10 @@ struct RootView: View {
     @State private var column = NavigationSplitViewColumn.sidebar
     @State private var columnVisibility = NavigationSplitViewVisibility.automatic
     @State private var id = UUID()
+    /// What the app last highlighted, to tell it from a person's tap.
+    @State private var highlighted: Place.ID?
+    /// "My location" was chosen with no position yet, so what arrives is not the window's first place.
+    @State private var isAwaitingHere = false
 
     init(services: AppServices) {
         self.services = services
@@ -27,7 +31,9 @@ struct RootView: View {
         content
             .tint(Color(.leaf))
             .sheet(isPresented: $window.isFinding) {
-                FindTownView(places: services.places, towns: services.towns) { choose($0) }
+                FindTownView(
+                    places: services.places, towns: services.towns, start: weather.place?.coordinate
+                ) { choose($0) }
             }
             .focusedSceneValue(weather)
             .focusedSceneValue(window)
@@ -42,25 +48,53 @@ struct RootView: View {
                     if selection != services.launchPlaceID { services.launchPlaceID = nil }
                     placeID = selection
                     column = .detail
+                    if selection == Place.hereID, selection != highlighted,
+                       services.places.book.isHereOld(at: .now) {
+                        services.location.ask()
+                    }
                 }
+                highlighted = nil
+            }
+            .onChange(of: wantsHere, initial: true) {
+                if wantsHere { services.location.refreshIfDue() }
             }
             .onChange(of: weather.state) { services.listWeather.refresh() }
             .onDisappear { services.listWeather.watch(id, false) }
     }
 
+    private var wanted: Place.ID? { services.launchPlaceID ?? placeID }
+
+    private var wantsHere: Bool { services.places.isLoaded && wanted == Place.hereID }
+
     /// The window's own place, or a stand-in when that one is gone. `nil` until the places are read,
     /// so that the stand-in never replaces what the window remembers.
     private var shown: Place? {
         guard services.places.isLoaded else { return nil }
-        let wanted = services.launchPlaceID ?? placeID
+        // No stand-in while the current location has yet to be found.
+        if wantsHere { return services.places.book.here?.place }
         return wanted.flatMap(services.places.book.place(withID:)) ?? services.places.fallback
     }
 
     @ViewBuilder private var content: some View {
+        #if DEBUG
+        // `-showMap YES` for pictures, where a sheet cannot be seen.
+        if UserDefaults.standard.bool(forKey: "showMap") {
+            NavigationStack {
+                MapPinView(places: services.places, towns: services.towns, start: weather.place?.coordinate) { _ in }
+            }
+        } else {
+            main
+        }
+        #else
+        main
+        #endif
+    }
+
+    @ViewBuilder private var main: some View {
         if !services.places.isLoaded {
             Color(.page)
         } else if services.places.all.isEmpty {
-            WelcomeView(window: window)
+            WelcomeView(window: window, location: services.location)
         } else {
             NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $column) {
                 PlacesSidebar(
@@ -68,7 +102,11 @@ struct RootView: View {
                     window: window, windowID: id, columnVisibility: columnVisibility, selection: $selection)
                     .navigationSplitViewColumnWidth(min: 180, ideal: 260)
             } detail: {
-                WeatherDetail(weather: weather, credit: services.credit)
+                if wantsHere, services.places.book.here == nil {
+                    MyLocationDetail(location: services.location, window: window)
+                } else {
+                    WeatherDetail(weather: weather, credit: services.credit)
+                }
             }
             #if os(macOS)
             // The Mac keeps the list beside the weather however narrow the window gets, so it is put away
@@ -84,15 +122,19 @@ struct RootView: View {
         guard services.places.isLoaded else { return }
         weather.show(place)
         guard let place else {
-            selection = nil
+            if wantsHere { isAwaitingHere = true } else { selection = nil }
             return
         }
         placeID = place.id
         services.places.use(place)
         // The first place opens on the weather. Later the highlight follows, but a narrow screen
         // that stands on the list is not pushed away from it.
-        let isFirst = old == nil || old == place
-        if isFirst || selection != nil { selection = place.id }
+        let isFirst = old == place || (old == nil && !isAwaitingHere)
+        isAwaitingHere = false
+        if isFirst || selection != nil, selection != place.id {
+            highlighted = place.id
+            selection = place.id
+        }
         if isFirst { column = .detail }
     }
 
@@ -111,6 +153,8 @@ struct RootView: View {
         weather.attend(attention)
         if attention == .front {
             services.places.reloadIfUnread()
+            services.location.reviewPermission()
+            if wantsHere { services.location.refreshIfDue() }
             // Looking at a recent place counts as using it.
             if let place = weather.place { services.places.use(place) }
         }

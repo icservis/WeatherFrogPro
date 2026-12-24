@@ -8,6 +8,7 @@ final class AppServices {
     let credit: CreditModel
     let listWeather: PlaceListWeather
     let towns: TownList?
+    let location: LocationModel
     /// A place asked for by a launch argument. It wins over what a window remembers, which may arrive
     /// after the window has appeared, until a person picks a place.
     @ObservationIgnored var launchPlaceID: Place.ID?
@@ -20,6 +21,7 @@ final class AppServices {
         self.credit = CreditModel(provider: provider, credit: credit)
         listWeather = PlaceListWeather(provider: provider, places: places, credit: self.credit)
         towns = try? TownList()
+        location = LocationModel(places: places, towns: towns)
     }
 
     func makeWeatherModel() -> WeatherModel {

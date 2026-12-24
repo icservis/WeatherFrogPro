@@ -48,6 +48,9 @@ targets:
         NSHumanReadableCopyright: "© 2026 IC Servis, s.r.o. All rights reserved."
         LSApplicationCategoryType: public.app-category.weather
         UILaunchScreen: {}
+        NSLocationWhenInUseUsageDescription: "To show the weather where you are."
+        NSLocationUsageDescription: "To show the weather where you are."
+        NSLocationDefaultAccuracyReduced: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown

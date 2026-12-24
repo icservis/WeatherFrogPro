@@ -17,7 +17,7 @@ public actor TownList {
     private static let exactMatchWeight = 20
 
     private static let columns = """
-        SELECT t.id, t.name, t.name_cs, r.name, r.name_cs, t.country, t.lat, t.lon, z.name, t.population
+        SELECT t.id, t.name, t.name_cs, r.name, r.name_cs, t.country, t.lat, t.lon, z.name, t.population, t.kind
         FROM towns t LEFT JOIN regions r ON r.id = t.region JOIN zones z ON z.id = t.zone
         """
 
@@ -33,7 +33,7 @@ public actor TownList {
     }
 
     /// Towns with a name, or a later word of it, that starts with the text. Biggest first,
-    /// but a town called exactly that counts as much bigger.
+    /// but a town called exactly that counts as much bigger. Of two that count the same, a whole town comes first.
     public func towns(matching text: String, limit: Int = 20) throws(TownListError) -> [Town] {
         let key = NameKey.fold(text)
         guard !key.isEmpty, limit > 0 else { return [] }
@@ -57,7 +57,9 @@ public actor TownList {
             found[town.id] = (town, town.population * Self.exactMatchWeight)
         }
         return found.values
-            .sorted { ($1.score, $0.town.id) < ($0.score, $1.town.id) }
+            .sorted {
+                ($1.score, $0.town.isPartOfCity ? 1 : 0, $0.town.id) < ($0.score, $1.town.isPartOfCity ? 1 : 0, $1.town.id)
+            }
             .prefix(limit)
             .map(\.town)
     }
@@ -109,7 +111,8 @@ public actor TownList {
                 id: row.number(0), name: row.text(1) ?? "", czechName: row.text(2),
                 region: row.text(3), czechRegion: row.text(4), countryCode: row.text(5) ?? "",
                 latitude: Double(row.number(6)) / 10_000, longitude: Double(row.number(7)) / 10_000,
-                timeZoneIdentifier: row.text(8) ?? "", population: row.number(9)))
+                timeZoneIdentifier: row.text(8) ?? "", population: row.number(9),
+                isPartOfCity: row.number(10) != 0))
         }
         return towns
     }

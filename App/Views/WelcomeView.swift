@@ -3,6 +3,7 @@ import SwiftUI
 /// The first start, when there is no place at all.
 struct WelcomeView: View {
     let window: WindowState
+    let location: LocationModel
 
     var body: some View {
         ScrollView {
@@ -11,12 +12,9 @@ struct WelcomeView: View {
                 Text("Pick a town, and the frog will tell you its weather.")
                     .font(.title3)
                     .multilineTextAlignment(.center)
-                Button { window.isFinding = true } label: {
-                    // Not the ink of the page, which would be hard to read on the tint.
-                    Text("Find a town")
-                        .foregroundStyle(Color(.page))
-                }
-                .buttonStyle(.borderedProminent)
+                Button { window.isFinding = true } label: { ProminentTitle("Find a town") }
+                    .buttonStyle(.borderedProminent)
+                LocationPrompt(location: location)
             }
             .padding()
             .frame(maxWidth: .infinity)

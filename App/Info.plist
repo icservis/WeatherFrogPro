@@ -24,6 +24,12 @@
 	<string>public.app-category.weather</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 IC Servis, s.r.o. All rights reserved.</string>
+	<key>NSLocationDefaultAccuracyReduced</key>
+	<true/>
+	<key>NSLocationUsageDescription</key>
+	<string>To show the weather where you are.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>To show the weather where you are.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

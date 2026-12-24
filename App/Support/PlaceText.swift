@@ -7,7 +7,7 @@ enum PlaceText {
         let language = Locale.current.language
         return switch place.kind {
         case .town(let town): town.name(in: language)
-        case .pin(_, let name, let near): name ?? near?.name(in: language) ?? String(localized: "Marked place")
+        case .pin(_, let name, _): name ?? place.unnamedPinName()
         case .here(let near): near?.name(in: language) ?? String(localized: "My location")
         }
     }

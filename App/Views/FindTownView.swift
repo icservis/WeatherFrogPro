@@ -4,14 +4,19 @@ import WeatherFrogKit
 /// Search in the town list that comes with the app.
 struct FindTownView: View {
     let places: PlacesModel
+    let towns: TownList?
+    /// Where the map starts.
+    let start: Coordinate?
     let choose: (Place) -> Void
 
     @State private var search: TownSearch
     @FocusState private var isTyping: Bool
     @Environment(\.dismiss) private var dismiss
 
-    init(places: PlacesModel, towns: TownList?, choose: @escaping (Place) -> Void) {
+    init(places: PlacesModel, towns: TownList?, start: Coordinate?, choose: @escaping (Place) -> Void) {
         self.places = places
+        self.towns = towns
+        self.start = start
         self.choose = choose
         _search = State(initialValue: TownSearch(towns: towns))
     }
@@ -24,7 +29,16 @@ struct FindTownView: View {
                     .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
                     .focused($isTyping)
-                    .padding()
+                    .padding([.top, .horizontal])
+                NavigationLink {
+                    MapPinView(places: places, towns: towns, start: start) { place in
+                        choose(place)
+                        dismiss()
+                    }
+                } label: {
+                    Label("Choose on a map", systemImage: "map")
+                }
+                .padding()
                 TownResults(outcome: search.outcome, places: places) { place in
                     choose(place)
                     dismiss()
@@ -92,7 +106,7 @@ private struct TownRow: View {
                 } label: {
                     VStack(alignment: .leading) {
                         Text(verbatim: town.name(in: Locale.current.language))
-                        Text(verbatim: PlaceText.area(of: town))
+                        TownArea(town: town)
                             .font(.caption)
                             .foregroundStyle(Color(.softText))
                     }
@@ -102,6 +116,18 @@ private struct TownRow: View {
                 .buttonStyle(.plain)
                 PinButton(place: place, places: places)
             }
+        }
+    }
+}
+
+private struct TownArea: View {
+    let town: Town
+
+    var body: some View {
+        if town.isPartOfCity {
+            Text("Part of a town · \(PlaceText.area(of: town))", comment: "A district. The value is its region and country.")
+        } else {
+            Text(verbatim: PlaceText.area(of: town))
         }
     }
 }

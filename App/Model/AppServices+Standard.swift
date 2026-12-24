@@ -44,6 +44,7 @@ extension AppServices {
         if arguments.string(forKey: "place") != nil || arguments.string(forKey: "samplePlaces") != nil {
             services.launchPlaceID = places.fallback?.id
         }
+        if arguments.string(forKey: "place") == "here" { services.launchPlaceID = Place.hereID }
         #endif
         return services
     }

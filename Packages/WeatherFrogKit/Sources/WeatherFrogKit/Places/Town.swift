@@ -15,10 +15,16 @@ public struct Town: Sendable, Hashable, Codable, Identifiable {
     public let longitude: Double
     public let timeZoneIdentifier: String
     public let population: Int
+    /// Missing in places saved before the list told this, and for whole towns.
+    private let partOfCity: Bool?
+
+    /// A district or quarter, not a town of its own.
+    public var isPartOfCity: Bool { partOfCity == true }
 
     public init(
         id: Int, name: String, czechName: String?, region: String?, czechRegion: String?,
-        countryCode: String, latitude: Double, longitude: Double, timeZoneIdentifier: String, population: Int
+        countryCode: String, latitude: Double, longitude: Double, timeZoneIdentifier: String, population: Int,
+        isPartOfCity: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -30,6 +36,7 @@ public struct Town: Sendable, Hashable, Codable, Identifiable {
         self.longitude = longitude
         self.timeZoneIdentifier = timeZoneIdentifier
         self.population = population
+        partOfCity = isPartOfCity ? true : nil
     }
 
     public func name(in language: Locale.Language) -> String {

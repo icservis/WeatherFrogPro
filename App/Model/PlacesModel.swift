@@ -30,10 +30,19 @@ final class PlacesModel {
         }
     }
 
-    var all: [Place] { book.pinned + book.recent.map(\.place) }
+    var all: [Place] { book.pinned + book.recent.map(\.place) + [book.here?.place].compactMap(\.self) }
 
     /// What a window shows when the place it had is gone.
-    var fallback: Place? { book.pinned.first ?? book.recent.first?.place }
+    var fallback: Place? { book.pinned.first ?? book.recent.first?.place ?? book.here?.place }
+
+    func locate(_ place: Place) {
+        change { $0.locate(place, at: .now) }
+    }
+
+    func forgetHere() {
+        guard book.here != nil else { return }
+        change { $0.forgetHere() }
+    }
 
     func use(_ place: Place) {
         change { $0.use(place, at: .now) }

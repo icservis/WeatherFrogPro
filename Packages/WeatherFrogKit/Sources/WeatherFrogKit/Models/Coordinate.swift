@@ -13,6 +13,20 @@ public struct Coordinate: Sendable, Hashable, Codable {
         self.longitude = Self.rounded(longitude)
     }
 
+    /// Degrees and hemisphere, such as "48.21° N, 16.37° E".
+    public func text(locale: Locale = .current) -> String {
+        let style = FloatingPointFormatStyle<Double>(locale: locale).precision(.fractionLength(2))
+        let north = abs(latitude).formatted(style)
+        let east = abs(longitude).formatted(style)
+        let first = latitude < 0
+            ? String(localized: "\(north)° S", bundle: #bundle, locale: locale, comment: "Degrees of latitude, south.")
+            : String(localized: "\(north)° N", bundle: #bundle, locale: locale, comment: "Degrees of latitude, north.")
+        let second = longitude < 0
+            ? String(localized: "\(east)° W", bundle: #bundle, locale: locale, comment: "Degrees of longitude, west.")
+            : String(localized: "\(east)° E", bundle: #bundle, locale: locale, comment: "Degrees of longitude, east.")
+        return "\(first), \(second)"
+    }
+
     private static func rounded(_ value: Double) -> Double {
         let result = (value * 100).rounded() / 100
         return result == 0 ? 0 : result // turns -0 into 0

@@ -10,6 +10,10 @@ public struct Place: Sendable, Hashable, Codable, Identifiable {
         case here(near: Town?)
     }
 
+    /// The `id` of the current location.
+    public static let hereID = "here"
+    private static let longestName = 60
+
     public var kind: Kind
     public var coordinate: Coordinate
 
@@ -28,8 +32,25 @@ public struct Place: Sendable, Hashable, Codable, Identifiable {
         switch kind {
         case .town(let town): "town-\(town.id)"
         case .pin(let id, _, _): "pin-\(id.uuidString)"
-        case .here: "here"
+        case .here: Self.hereID
         }
+    }
+
+    /// What a person typed as the name of a pin, trimmed and not too long. `nil` when that leaves nothing.
+    public static func ownName(_ text: String) -> String? {
+        func trimmed(_ text: some StringProtocol) -> String {
+            text.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let short = trimmed(trimmed(text).prefix(longestName))
+        return short.isEmpty ? nil : short
+    }
+
+    /// The name of a pin that has none of its own: the town it is near, or else where it is.
+    public func unnamedPinName(locale: Locale = .current) -> String {
+        guard let town else { return coordinate.text(locale: locale) }
+        let name = town.name(in: locale.language)
+        return String(localized: "Near \(name)", bundle: #bundle, locale: locale,
+                      comment: "Name of a place marked on the map. The value is the nearest town.")
     }
 
     /// The zone to use before any forecast: the town's, or whole hours from the longitude.
