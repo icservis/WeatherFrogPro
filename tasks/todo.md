@@ -1,6 +1,6 @@
 # WeatherFrog reborn: plan
 
-Status: phase 1 on WeatherKit approved on 2026-12-24 (free app) and in progress. Later phases not started.
+Status: phase 1 (data core on WeatherKit) built and tested live on 2026-12-24. Phase 2 (the app) approved on 2026-12-24 and in progress. Later phases not started.
 
 Goal: a native app for macOS, iPhone and iPad with widgets, showing Apple WeatherKit forecasts, with the original frog as its identity.
 
@@ -80,13 +80,62 @@ Checked on 2026-12-24: a scratch package using current, hourly, daily, warnings,
 
 ## Phase 2: app on all three platforms
 
-- [ ] One multiplatform SwiftUI target, adaptive from iPhone to iPad to a resizable Mac window
-- [ ] Day card: morning, day, evening, then the hours, with rain chance and the Apple Weather credit
-- [ ] Meteogram: temperature, log-scale rain, wind, real day/night shading
-- [ ] Places: search, map pin, pinned places, recents that expire
-- [ ] Units, English and Czech, Dynamic Type, VoiceOver. Known from the test app: US pressure needs decimals, decide wind in km/h or m/s for Czech, line up the symbols in the ten-day list
-- [ ] Location only when the user asks for it. User licence with Apple's required notice
-- [ ] Verify: screenshots on Mac, iPhone, iPad and iPhone Duo in light and dark
+Status: approved by the user on 2026-12-24 as planned, including the GeoNames download and a local commit after each step. No push.
+
+Goal: the app a person would use every day on iPhone, iPad and Mac, with the original frog as a still picture. Moving frog, ladder, sounds and icon are phase 4, alerts phase 3, widgets phase 5.
+
+### What it looks like
+
+The window's size decides, never the device, so iPad split screen, a small Mac window and iPhone Duo need no code of their own.
+
+| Window | Shows |
+|---|---|
+| Narrow (iPhone upright, small Mac window, Duo closed) | One day per page, swipe sideways as in 2014: date, frog, morning / day / evening, hour list, sunrise and sunset. The first page adds the current weather and official warnings. Tapping the date opens the ten-day list to jump to a day |
+| Low and wide (iPhone on its side) | The 72-hour chart alone, as in 2014. A chart button opens it without turning the phone |
+| Large (iPad, Mac, Duo open) | Places on the left. Current weather and frog, chart, ten-day list and the chosen day on the right |
+
+- Places are the first column everywhere. On iPhone the back button leads there, like the 2014 side menu.
+- First start: the waiting frog with "Use my location" and "Find a town". No location question before a tap.
+- Apple's weather symbols for now. Own ones that match the frog are a phase 4 question.
+- Colours from the agreed mockup: greens, cream, orange temperature line (the 2014 orange), blue rain, each with a dark version.
+
+### Decisions
+
+- [x] **Town names come from a built-in list, not from Apple's search.**
+  - Why: Apple's agreement counts "latitude and longitude coordinates" as map data, and clause 2.5 of Attachment 6 lets map data be stored only temporarily. Read strictly, a town found with Apple's search must not be kept as a pinned place. Place IDs may be kept, but tests on 2026-12-24 returned none for Prague, Brno, Oslo and Reykjavik. Clause 2.4 also wants an Apple map beside every result shown.
+  - Apple's search was also weak in the test: limited to towns, "Praha" gave "Prague 8" and "Sněžka" gave an error.
+  - Instead: GeoNames `cities1000`, about 172,000 towns above 1,000 people or with a local office, with coordinates and time zone, under CC BY 4.0. Search works offline and sends nothing anywhere.
+  - Cost: a larger app (size to be measured in step 1, the source file is 11 MB compressed), a credit in the app and a separate notice in this repository, no villages below 1,000 people (the map pin reaches them), and a new list only with an app update.
+  - A pin on the map may be kept, in our reading: the coordinate is where the person pointed, not something Apple's service returned. It is rounded to about 1 km, and its name and time zone come from the built-in list.
+  - Alternative: Apple's search with the chosen place kept on the device. Finds every village and address, but only under a looser reading of clause 2.5
+- [x] Wind in Czech: m/s as in the mockup. ČHMÚ and Czech Television forecast the wind in m/s, In-počasí and Meteoblue show km/h, and Apple's formatting gives km/h. A setting changes it
+- [x] Day parts: morning 06–10, day 10–18, evening 18–24. In Czech "Ráno", "Přes den", "Večer". In 2014 the first part was 00–10, so its "morning" was really the night. Each part shows the temperature of its middle hour as in 2014, the highest rain chance and the total rain. Its symbol is the wettest hour's when rain is likely, so a wet spell is not hidden
+- [x] Recent places not pinned are forgotten after 48 hours (2014: 6 hours, adjustable to 48)
+- [x] Each pinned place in the list shows temperature and symbol, as in the mockup. They come from the hourly forecast, which lives an hour, so each place is asked at most once an hour and only while the list is visible
+- [x] When the 5-minute current weather runs out, the top shows this hour's forecast, labelled as such, until the next answer. Asking again every 5 minutes only while the window is in front, otherwise every 30 minutes. Warnings that ran out say when they were last checked
+
+### Steps
+
+Each step ends with passing tests, a warning-free build for Mac and iPhone, a look at the running app, and a local commit on `rebirth`. No push.
+
+- [ ] **1. Towns and places (package).** Script that turns three GeoNames files (`cities1000.zip`, `admin1CodesASCII.txt`, and `alternateNamesV2.zip`, 205 MB, for the Czech names) into one read-only SQLite file: names in English and Czech, region, country, coordinates, time zone, population. The result is committed, the downloads are not, so a fresh clone builds without a network. Search without accents, biggest town first. Nearest town to a point. `Place` as a stored type (town, pin or current location) and a list of pinned and recent places in Application Support. Tests: "praha", "Vídeň", two Springfields, nearest town, sea without a town, a pin across a time zone border, date line, expiry of recents, damaged file
+- [x] **2. Day parts and chart numbers (package).** Pure code: parts of a day, the 72 hours, night bands from the real sun times, temperature scale, logarithmic rain scale that keeps drizzle visible, an icon and a wind arrow every 6 hours. Tests: 23- and 25-hour days, today with parts already over, polar night and day, half-hour zones, missing hours, a completely flat temperature
+- [ ] **3. App frame.** Sidebar and detail, a chosen place per window, first-start screen, Mac menus (refresh, find a town, settings). Refresh rules from above, redraw when the hour turns, give up a slow connection after about 12 seconds instead of 30
+- [ ] **4. Now, day pages, ten days.** With warnings and the Apple Weather mark on every weather screen
+- [ ] **5. Chart.** One Swift Charts plot: temperature in the upper band, rain in the lower, so both share the hours. Swift Charts has one vertical scale, so step 2's code places both bands on it, with our own axis labels. Pointing or touching shows the values of that hour. Spoken by VoiceOver with real numbers
+- [ ] **6. Adding a place.** Search field, map with a pin set by a tap and named after the nearest town (editable). The nearest town can lie across a time zone border, so the pin's zone is checked against the start of the day that WeatherKit sends. "Use my location", with approximate accuracy, asked only then
+- [ ] **7. Settings and licence.** Temperature, wind, rain and pressure units, each "automatic" by default. About screen with IC Servis, GeoNames credit, user licence with Apple's required notice word for word, no emergency use, no reverse engineering. The licence wording needs the owner's review before release
+- [ ] **8. Czech and accessibility.** All texts in English and Czech, largest text size on every screen, VoiceOver, more contrast, Reduce Motion
+- [ ] **9. Check everything.** Mac (small, medium, wide window), iPhone 17e, iPhone Duo closed, half open and open, iPad upright, on its side and in split screen; light and dark; English and Czech; real weather and sample weather; no network at first start; wake from sleep
+
+Steps 1 and 2 do not depend on each other. 4 and 5 need 2 and 3. 6 needs 1 and 3.
+
+### Known limits
+
+- Calls, assuming one request counts as one: an iPhone opened 5 times a day with 5 places uses about 10 a day, so 500,000 a month cover about 1,600 such people. A Mac window visible 10 hours a day, one of them in front, with 5 places uses about 70 a day, enough for about 240 such people. More calls can be bought. Count again before release.
+- Four iPad simulators on this Mac have missing data. Checks use a temporary one, deleted afterwards.
+- This Mac has no iOS 18 simulator and no macOS 15, the oldest versions the app promises. Before release either test there or raise the minimum.
+- Not part of this phase: privacy policy, App Store page and screenshots.
 
 ## Phase 3: background weather alerts
 
