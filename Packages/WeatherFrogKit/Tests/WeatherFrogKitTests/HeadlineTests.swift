@@ -1,0 +1,60 @@
+import Foundation
+import Testing
+@testable import WeatherFrogKit
+
+@Suite struct HeadlineTests {
+    private let zone: TestZone
+    private let observed: Date
+    private let expiry: Date
+
+    init() throws {
+        zone = try TestZone("Europe/Prague")
+        observed = try zone.at(6, 10, 9, 50)
+        expiry = try zone.at(6, 10, 10, 5)
+    }
+
+    private func made(current: Bool = true, hours: Bool = true) throws -> Forecast {
+        let now = CurrentWeather(
+            date: observed, condition: .rain, symbolName: "cloud.rain", isDaylight: false, temperature: 4,
+            feelsLike: 1, dewPoint: 2, humidity: 0.9, pressure: 999, cloudCover: 1, visibility: 500,
+            uvIndex: 0, wind: Wind(speed: 8, gust: 12, direction: 200))
+        let list = madeHours(from: try zone.at(6, 10, 9), count: 3) {
+            madeHour($1, temperature: Double(20 + $0))
+        }
+        return Forecast(
+            place: try Places.prague(), fetchedAt: observed,
+            current: current ? Expiring(now, expires: expiry) : nil,
+            hours: hours ? Expiring(list, expires: try zone.at(6, 10, 11, 30)) : nil,
+            days: nil, warnings: nil)
+    }
+
+    @Test func currentWeatherWhileItLasts() throws {
+        let headline = try #require(try made().headline(at: expiry.addingTimeInterval(-1)))
+        #expect(headline.source == .current(observed))
+        #expect(headline.condition == .rain)
+        #expect(headline.symbolName == "cloud.rain")
+        #expect(!headline.isDaylight)
+        #expect(headline.temperature == 4)
+        #expect(headline.feelsLike == 1)
+        #expect(headline.humidity == 0.9)
+        #expect(headline.pressure == 999)
+        #expect(headline.uvIndex == 0)
+        #expect(headline.wind == Wind(speed: 8, gust: 12, direction: 200))
+    }
+
+    @Test func theRunningHourFromTheExpiryInstant() throws {
+        let headline = try #require(try made().headline(at: expiry))
+        #expect(headline.source == .hour(try zone.at(6, 10, 10)))
+        #expect(headline.temperature == 21)
+        #expect(headline.feelsLike == 19)
+        #expect(headline.pressure == 1012)
+    }
+
+    @Test func nothingWithoutUsableData() throws {
+        // Expired hours, a time after the last hour, a time before the first, and no parts at all.
+        #expect(try made().headline(at: try zone.at(6, 10, 11, 30)) == nil)
+        #expect(try made(current: false).headline(at: try zone.at(6, 10, 8, 59)) == nil)
+        #expect(try made(hours: false).headline(at: expiry) == nil)
+        #expect(try made(current: false, hours: false).headline(at: observed) == nil)
+    }
+}
