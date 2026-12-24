@@ -22,5 +22,8 @@ The following is not covered by the terms above and stays under its own licence:
 - Weather and sun data in parked/met-norway/Fixtures/ and in the design
   prototype: data from MET Norway, Creative Commons Attribution 4.0 International (CC BY 4.0),
   https://creativecommons.org/licenses/by/4.0/
+- The town list in Packages/WeatherFrogKit/Sources/WeatherFrogKit/Resources/Towns.sqlite:
+  made from GeoNames data (https://www.geonames.org), Creative Commons Attribution 4.0
+  International (CC BY 4.0), changed: selected, search names added, converted. Built by Tools/towns
 - Weather symbol names in parked/met-norway/Fixtures/symbol-codes.json: from
   https://github.com/metno/weathericons, MIT licence

@@ -1,0 +1,217 @@
+import Foundation
+import SQLite3
+
+public enum TownListError: Error, Equatable, Sendable {
+    /// The list is not in the app.
+    case missing
+    case cannotOpen(code: Int32)
+    case failed(code: Int32)
+}
+
+/// The towns that come with the app, searched without a network.
+public actor TownList {
+    /// How far a town is taken to reach from its centre, in km per square root of thousands of people:
+    /// 0.35 km for 1,000 people, 12 km for a million.
+    private static let cityRadius = 0.35
+    private static let earthRadius = 6371.0
+    private static let exactMatchWeight = 20
+
+    private static let columns = """
+        SELECT t.id, t.name, t.name_cs, r.name, r.name_cs, t.country, t.lat, t.lon, z.name, t.population
+        FROM towns t LEFT JOIN regions r ON r.id = t.region JOIN zones z ON z.id = t.zone
+        """
+
+    private let database: Database
+
+    public init() throws(TownListError) {
+        guard let url = Bundle.module.url(forResource: "Towns", withExtension: "sqlite") else { throw .missing }
+        database = try Database(url: url)
+    }
+
+    init(url: URL) throws(TownListError) {
+        database = try Database(url: url)
+    }
+
+    /// Towns with a name, or a later word of it, that starts with the text. Biggest first,
+    /// but a town called exactly that counts as much bigger.
+    public func towns(matching text: String, limit: Int = 20) throws(TownListError) -> [Town] {
+        let key = NameKey.fold(text)
+        guard !key.isEmpty, limit > 0 else { return [] }
+
+        // A town can reach the top by its size or by an exact match, so each is looked up on its own.
+        // The sizes of all matches are compared first: rows are only read for the few that are shown.
+        var found: [Int: (town: Town, score: Int)] = [:]
+        let biggest = try towns(
+            """
+            \(Self.columns) WHERE t.id IN (
+                SELECT id FROM towns WHERE id IN (SELECT town FROM keys WHERE key >= ?1 AND key < ?2)
+                ORDER BY population DESC, id LIMIT ?3)
+            """,
+            [.text(key), .text(Self.upperBound(of: key)), .number(limit)])
+        for town in biggest {
+            found[town.id] = (town, town.population)
+        }
+        let exact = try towns(
+            "\(Self.columns) WHERE t.id IN (SELECT town FROM keys WHERE key = ?1)", [.text(key)])
+        for town in exact where !Self.isOnlyLaterWord(key, of: town) {
+            found[town.id] = (town, town.population * Self.exactMatchWeight)
+        }
+        return found.values
+            .sorted { ($1.score, $0.town.id) < ($0.score, $1.town.id) }
+            .prefix(limit)
+            .map(\.town)
+    }
+
+    /// The town a point is best named after, or `nil` when none is within reach.
+    /// Distance is measured to the edge of a town, so a point inside a city is not named after a village.
+    public func nearestTown(
+        latitude: Double, longitude: Double, within kilometers: Double = 150
+    ) throws(TownListError) -> Town? {
+        guard latitude.isFinite, longitude.isFinite, kilometers.isFinite, kilometers >= 0,
+              (-90...90).contains(latitude), (-180...180).contains(longitude)
+        else { return nil }
+
+        var best: (id: Int, edge: Double, population: Int)?
+        let angle = min(kilometers / Self.earthRadius, .pi)
+        let height = angle * 180 / .pi
+        let south = latitude - height, north = latitude + height
+        for (west, east) in Self.longitudeRanges(latitude: latitude, longitude: longitude, angle: angle) {
+            try database.query(
+                """
+                SELECT id, lat, lon, population FROM towns
+                WHERE lat BETWEEN ?1 AND ?2 AND lon BETWEEN ?3 AND ?4 AND kind = 0
+                """,
+                [.number(Self.stored(south, .down)), .number(Self.stored(north, .up)),
+                 .number(Self.stored(west, .down)), .number(Self.stored(east, .up))]
+            ) { row in
+                let distance = Self.distance(
+                    latitude, longitude, Double(row.number(1)) / 10_000, Double(row.number(2)) / 10_000)
+                guard distance <= kilometers else { return }
+                let population = row.number(3)
+                let edge = max(0, distance - Self.cityRadius * (Double(population) / 1000).squareRoot())
+                if let best, (best.edge, -best.population, best.id) <= (edge, -population, row.number(0)) { return }
+                best = (row.number(0), edge, population)
+            }
+        }
+        guard let best else { return nil }
+        return try towns("\(Self.columns) WHERE t.id = ?1", [.number(best.id)]).first
+    }
+
+    /// For tests.
+    func biggestTowns(_ count: Int) throws(TownListError) -> [Town] {
+        try towns("\(Self.columns) ORDER BY t.population DESC, t.id LIMIT ?1", [.number(count)])
+    }
+
+    private func towns(_ sql: String, _ values: [Database.Value]) throws(TownListError) -> [Town] {
+        var towns: [Town] = []
+        try database.query(sql, values) { row in
+            towns.append(Town(
+                id: row.number(0), name: row.text(1) ?? "", czechName: row.text(2),
+                region: row.text(3), czechRegion: row.text(4), countryCode: row.text(5) ?? "",
+                latitude: Double(row.number(6)) / 10_000, longitude: Double(row.number(7)) / 10_000,
+                timeZoneIdentifier: row.text(8) ?? "", population: row.number(9)))
+        }
+        return towns
+    }
+
+    /// The first text after every text that starts with `prefix`, in the byte order SQLite compares in.
+    static func upperBound(of prefix: String) -> String {
+        // No key holds U+10FFFF, which is not a letter, and nothing sorts after it.
+        prefix + "\u{10FFFF}"
+    }
+
+    /// "budejovice" is a key of České Budějovice, but not its whole name.
+    private static func isOnlyLaterWord(_ key: String, of town: Town) -> Bool {
+        let names = [town.name, town.czechName].compactMap(\.self).map(NameKey.fold)
+        return !names.contains(key) && names.contains { $0.hasSuffix(" " + key) }
+    }
+
+    /// The longitudes within reach, split in two where they cross the date line.
+    private static func longitudeRanges(latitude: Double, longitude: Double, angle: Double) -> [(Double, Double)] {
+        // Reaching a pole means reaching every longitude.
+        guard abs(latitude) * .pi / 180 + angle < .pi / 2 else { return [(-180, 180)] }
+        let width = asin(sin(angle) / cos(latitude * .pi / 180)) * 180 / .pi
+        let west = longitude - width, east = longitude + width
+        if west < -180 { return [(-180, east), (west + 360, 180)] }
+        if east > 180 { return [(west, 180), (-180, east - 360)] }
+        return [(west, east)]
+    }
+
+    private static func stored(_ degrees: Double, _ rule: FloatingPointRoundingRule) -> Int {
+        Int((degrees * 10_000).rounded(rule))
+    }
+
+    /// Great-circle distance in km.
+    private static func distance(_ latitude: Double, _ longitude: Double, _ other: Double, _ otherLongitude: Double) -> Double {
+        let radians = Double.pi / 180
+        let a = pow(sin((other - latitude) * radians / 2), 2)
+            + cos(latitude * radians) * cos(other * radians) * pow(sin((otherLongitude - longitude) * radians / 2), 2)
+        return 2 * earthRadius * asin(min(1, a.squareRoot()))
+    }
+}
+
+/// Owns the SQLite connection, so that it is closed with the list. Used only from inside `TownList`.
+private final class Database {
+    enum Value {
+        case text(String)
+        case number(Int)
+    }
+
+    struct Row {
+        let statement: OpaquePointer
+
+        func number(_ column: Int32) -> Int {
+            Int(sqlite3_column_int64(statement, column))
+        }
+
+        func text(_ column: Int32) -> String? {
+            sqlite3_column_text(statement, column).map { String(cString: $0) }
+        }
+    }
+
+    private let handle: OpaquePointer
+
+    init(url: URL) throws(TownListError) {
+        // `immutable` tells SQLite that the file never changes, so it needs no locks and no journal.
+        let address = url.absoluteURL.absoluteString + "?immutable=1"
+        var opened: OpaquePointer?
+        let code = sqlite3_open_v2(address, &opened, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil)
+        guard code == SQLITE_OK, let opened else {
+            sqlite3_close(opened)
+            throw .cannotOpen(code: code)
+        }
+        handle = opened
+        // Opening reads nothing, so a damaged or wrong file only shows now.
+        try query("SELECT 1 FROM towns, keys, regions, zones LIMIT 1", []) { _ in }
+    }
+
+    deinit {
+        sqlite3_close(handle)
+    }
+
+    /// Values are always bound, never written into the SQL.
+    func query(_ sql: String, _ values: [Value], row: (Row) -> Void) throws(TownListError) {
+        var prepared: OpaquePointer?
+        var code = sqlite3_prepare_v2(handle, sql, -1, &prepared, nil)
+        defer { sqlite3_finalize(prepared) }
+        guard code == SQLITE_OK, let statement = prepared else { throw .failed(code: code) }
+
+        // Makes SQLite copy the text, which lives only as long as the call.
+        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+        for (index, value) in values.enumerated() {
+            let position = Int32(index + 1)
+            code = switch value {
+            case .text(let text): sqlite3_bind_text(statement, position, text, -1, transient)
+            case .number(let number): sqlite3_bind_int64(statement, position, Int64(number))
+            }
+            guard code == SQLITE_OK else { throw .failed(code: code) }
+        }
+
+        while true {
+            code = sqlite3_step(statement)
+            guard code == SQLITE_ROW else { break }
+            row(Row(statement: statement))
+        }
+        guard code == SQLITE_DONE else { throw .failed(code: code) }
+    }
+}

@@ -8,7 +8,7 @@ let package = Package(
         .library(name: "WeatherFrogKit", targets: ["WeatherFrogKit"])
     ],
     targets: [
-        .target(name: "WeatherFrogKit"),
+        .target(name: "WeatherFrogKit", resources: [.copy("Resources/Towns.sqlite")]),
         .testTarget(name: "WeatherFrogKitTests", dependencies: ["WeatherFrogKit"]),
     ],
     swiftLanguageModes: [.v6]
