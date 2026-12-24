@@ -87,7 +87,7 @@ final class PlaceListWeather {
         for place in places.all {
             if let held = hours[place.coordinate] {
                 wakes.append(held.expires)
-                if let hour = held.value.hour(containing: now) {
+                if let hour = held.value.hour(containing: now + AppClock.offset) {
                     newRows[place.id] = Row(
                         temperature: hour.temperature, symbolName: hour.symbolName, condition: hour.condition)
                     wakes.append(hour.date.addingTimeInterval(Self.hourLength))

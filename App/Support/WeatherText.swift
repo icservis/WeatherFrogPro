@@ -2,12 +2,23 @@ import Foundation
 
 /// Numbers come in metric units. The user's locale decides how they are shown.
 enum WeatherText {
+    /// Without the letter of the unit, as in "8°".
     static func temperature(_ celsius: Double) -> String {
+        "\(rounded(celsius).value.formatted(.number.precision(.fractionLength(0))))°"
+    }
+
+    /// With the unit spelled out, for VoiceOver.
+    static func spokenTemperature(_ celsius: Double) -> String {
+        rounded(celsius).formatted(
+            .measurement(width: .wide, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))))
+    }
+
+    /// In the unit of the locale, whole degrees.
+    private static func rounded(_ celsius: Double) -> Measurement<UnitTemperature> {
         let unit = UnitTemperature(forLocale: .current, usage: .weather)
         let value = Measurement(value: celsius, unit: UnitTemperature.celsius).converted(to: unit).value
         // Adding zero turns "-0" into "0".
-        return Measurement(value: value.rounded() + 0, unit: unit).formatted(
-            .measurement(width: .narrow, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))))
+        return Measurement(value: value.rounded() + 0, unit: unit)
     }
 
     static func windSpeed(_ metersPerSecond: Double) -> String {

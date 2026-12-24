@@ -1,5 +1,18 @@
+#if DEBUG
 import SwiftUI
 import WeatherFrogKit
+
+/// Shown at the end of the weather only when started with `-showDataCheck YES`.
+struct DataCheckIfAsked: View {
+    let forecast: Forecast
+    let timeZone: TimeZone
+
+    var body: some View {
+        if UserDefaults.standard.bool(forKey: "showDataCheck") {
+            DataCheckSection(forecast: forecast, timeZone: timeZone)
+        }
+    }
+}
 
 /// What the service actually sent. Finding this out is the purpose of this build.
 struct DataCheckSection: View {
@@ -31,3 +44,4 @@ struct DataCheckSection: View {
         date?.formatted(.inZone(timeZone).day().month().hour().minute(.twoDigits).second(.twoDigits).timeZone()) ?? missing
     }
 }
+#endif

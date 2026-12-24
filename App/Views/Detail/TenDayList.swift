@@ -1,0 +1,180 @@
+import SwiftUI
+import WeatherFrogKit
+
+/// The coming days, one row each. Picking a row picks the day.
+struct TenDayList: View {
+    let moment: Moment
+    let days: [ForecastDay]
+    let selected: Date?
+    let pick: (Date) -> Void
+
+    var body: some View {
+        // The hours reach a little past the last day, and such a row would be empty. Without any
+        // days, as after they expire, the hours are all there is to pick from.
+        let whole = days.filter { $0.forecast != nil }
+        VStack(spacing: 2) {
+            ForEach(whole.isEmpty ? days : whole) { day in
+                Button {
+                    pick(day.date)
+                } label: {
+                    TenDayRow(day: day, timeZone: moment.timeZone, isSelected: day.date == selected)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(day.date == selected ? .isSelected : [])
+            }
+        }
+    }
+}
+
+/// The ten days as a sheet over the pages.
+struct TenDaySheet: View {
+    let moment: Moment
+    let days: [ForecastDay]
+    @Binding var selection: Date?
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                TenDayList(moment: moment, days: days, selected: selection ?? days.first?.date) { date in
+                    selection = date
+                    // Also when the row is the day already shown.
+                    dismiss()
+                }
+                    .padding()
+            }
+            .background(Color(.page))
+            .navigationTitle("Ten days")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .foregroundStyle(Color(.ink))
+        #if os(macOS)
+        .frame(minWidth: 340, idealWidth: 420, minHeight: 440, idealHeight: 520)
+        #endif
+    }
+}
+
+private struct TenDayRow: View {
+    let day: ForecastDay
+    let timeZone: TimeZone
+    let isSelected: Bool
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                StackedDayColumns(name: name, forecast: day.forecast)
+            } else {
+                DayColumns(name: name, forecast: day.forecast, isSelected: isSelected)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+        .background(isSelected ? Color(.card) : .clear, in: .rect(cornerRadius: 10))
+        // An outline as well as a fill, so that the chosen day is not told by colour alone.
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(isSelected ? Color(.leaf) : .clear, lineWidth: 1.5) }
+        .contentShape(.rect)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+    }
+
+    /// Not `Text(_:format:)`, which puts the device's own time zone in place of the style's.
+    private var name: String { day.date.formatted(.inZone(timeZone).weekday(.abbreviated).day()) }
+
+    private var spoken: Text {
+        let weekday = day.date.formatted(.inZone(timeZone).weekday(.wide).day())
+        guard let forecast = day.forecast else { return Text(verbatim: weekday) }
+        return Text(
+            "\(weekday), \(Text(forecast.condition.name)), low \(WeatherText.spokenTemperature(forecast.low)), high \(WeatherText.spokenTemperature(forecast.high)), chance of precipitation \(WeatherText.percent(forecast.precipitationChance)), amount \(WeatherText.rainAmount(forecast.precipitationAmount))",
+            comment: "Spoken for one day. In order: weekday, condition, low, high, chance of rain or snow, its amount.")
+    }
+}
+
+/// Fixed widths, so that the rows line up.
+private struct DayColumns: View {
+    let name: String
+    let forecast: DayForecast?
+    let isSelected: Bool
+
+    @ScaledMetric(relativeTo: .body) private var dayWidth = 70
+    @ScaledMetric(relativeTo: .body) private var symbolWidth = 30
+    @ScaledMetric(relativeTo: .body) private var temperatureWidth = 36
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(verbatim: name)
+                .fontWeight(isSelected ? .bold : .regular)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: dayWidth, alignment: .leading)
+            if let forecast {
+                WeatherSymbol(name: forecast.symbolName)
+                    .font(.title3)
+                    .frame(width: symbolWidth)
+                Text(WeatherText.temperature(forecast.low))
+                    .foregroundStyle(Color(.softText))
+                    .frame(width: temperatureWidth, alignment: .trailing)
+                Text(WeatherText.temperature(forecast.high))
+                    .bold()
+                    .frame(width: temperatureWidth, alignment: .trailing)
+                Spacer(minLength: 8)
+                DayRain(chance: forecast.precipitationChance, amount: forecast.precipitationAmount)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            } else {
+                Spacer(minLength: 0)
+            }
+        }
+        .monospacedDigit()
+    }
+}
+
+/// The same in lines, for the largest text.
+private struct StackedDayColumns: View {
+    let name: String
+    let forecast: DayForecast?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(verbatim: name)
+                if let forecast {
+                    WeatherSymbol(name: forecast.symbolName)
+                }
+            }
+            if let forecast {
+                Text(verbatim: "\(WeatherText.temperature(forecast.low)) – \(WeatherText.temperature(forecast.high))")
+                DayRain(chance: forecast.precipitationChance, amount: forecast.precipitationAmount)
+            }
+        }
+    }
+}
+
+private struct DayRain: View {
+    let chance: Double
+    let amount: Double
+
+    var body: some View {
+        let rain = RainText(chance: chance, amount: amount)
+        HStack(spacing: 8) {
+            if let chance = rain.chance {
+                Text(chance)
+                    .foregroundStyle(Color(.rain))
+            }
+            if let amount = rain.amount {
+                Text(amount)
+            }
+        }
+        .font(.subheadline)
+    }
+}

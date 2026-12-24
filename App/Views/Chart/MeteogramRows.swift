@@ -55,8 +55,7 @@ struct MeteogramSymbolRow: View {
     var body: some View {
         ForEach(shownMarks) { mark in
             WeatherSymbol(name: mark.symbolName)
-                .font(.callout)
-                .foregroundStyle(Color(.softText))
+                .font(.title3)
                 .position(x: scale.x(mark.date), y: scale.frame.minY + height / 2)
         }
     }

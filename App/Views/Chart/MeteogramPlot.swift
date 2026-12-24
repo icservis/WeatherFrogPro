@@ -13,7 +13,7 @@ struct MeteogramPlot: View {
     @State private var selection: Date?
 
     @ScaledMetric(relativeTo: .caption2) private var headerHeight = 18
-    @ScaledMetric(relativeTo: .caption2) private var symbolRowHeight = 26
+    @ScaledMetric(relativeTo: .caption2) private var symbolRowHeight = 30
     @ScaledMetric(relativeTo: .caption2) private var windRowHeight = 22
     @ScaledMetric(relativeTo: .caption2) private var captionHeight = 18
     @ScaledMetric(relativeTo: .caption2) private var leadingWidth = 30

@@ -17,8 +17,10 @@ extension AppServices {
         }
         let lifetime = arguments.double(forKey: "sampleLifetime")
         let source = SampleWeatherSource(
-            failure: failure, lifetime: lifetime > 0 ? lifetime : 60 * 60,
-            delay: arguments.double(forKey: "sampleDelay"))
+            failure: failure,
+            // A past `-sampleNow` would otherwise make everything expired on arrival.
+            lifetime: (lifetime > 0 ? lifetime : 60 * 60) + max(0, -AppClock.offset),
+            delay: arguments.double(forKey: "sampleDelay"), now: { AppClock.now })
         // Folders and files of their own, so that a WeatherKit build never reads made-up things as real.
         // Emptied at launch, so that the arguments above always take effect.
         let directory = URL.cachesDirectory.appending(path: "SampleForecasts", directoryHint: .isDirectory)

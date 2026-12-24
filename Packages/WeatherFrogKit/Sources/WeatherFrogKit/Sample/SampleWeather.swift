@@ -40,8 +40,11 @@ extension Forecast {
         let hour: TimeInterval = 60 * 60
         let firstHour = Date(timeIntervalSinceReferenceDate:
             (date.timeIntervalSinceReferenceDate / hour).rounded(.down) * hour)
+        // Midnight by the sun at the place, which is close enough to its clock that the days and
+        // the sun's times fall where they should.
+        let offset = (place.longitude / 15).rounded(.down) * hour
         let dayStart = Date(timeIntervalSinceReferenceDate:
-            (date.timeIntervalSinceReferenceDate / (24 * hour)).rounded(.down) * 24 * hour)
+            ((date.timeIntervalSinceReferenceDate + offset) / (24 * hour)).rounded(.down) * 24 * hour - offset)
         let isPolar = place.latitude > 70
         let base = 8 - max(0, place.latitude - 50) * 0.6
 
@@ -58,7 +61,7 @@ extension Forecast {
                 symbolName: isSnow ? "cloud.snow" : isWet ? "cloud.rain" : isDaylight ? "cloud.sun" : "cloud",
                 isDaylight: isDaylight, temperature: temperature, feelsLike: temperature - 3,
                 precipitation: isSnow ? .snow : isWet ? .rain : .none,
-                precipitationChance: isWet ? 0.7 : 0.1, precipitationAmount: isWet ? 1.2 : 0,
+                precipitationChance: isWet ? 0.7 : isDaylight ? 0.1 : 0.03, precipitationAmount: isWet ? 1.2 : 0,
                 snowfall: isSnow ? 12 : 0, humidity: 0.8, pressure: 1015, cloudCover: isWet ? 1 : 0.5,
                 visibility: isWet ? 6_000 : 20_000, uvIndex: isDaylight ? 1 : 0,
                 wind: Wind(speed: 4.5, gust: isWet ? 9 : nil, direction: 260))
