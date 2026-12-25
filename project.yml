@@ -84,7 +84,7 @@ targets:
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS.entitlements
           "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS.entitlements
 
-  # The models without the app around them, so that no window opens.
+  # The models and the geometry without the app around them, so that no window opens.
   WeatherFrogTests:
     type: bundle.unit-test
     platform: macOS
@@ -92,6 +92,16 @@ targets:
       - path: AppTests
       - path: App/Model
         includes: [WeatherModel.swift, CreditModel.swift]
+      - path: App/Views/Rim
+        includes:
+          - Palette.swift
+          - SkyField.swift
+          - TemperatureFigure.swift
+          - TemperatureFigureView.swift
+          - Follows.swift
+          - Stage.swift
+          - Motion.swift
+          - RimStop.swift
     dependencies:
       - package: WeatherFrogKit
     settings:

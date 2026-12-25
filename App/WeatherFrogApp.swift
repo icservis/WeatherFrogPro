@@ -11,6 +11,7 @@ struct WeatherFrogApp: App {
         WindowGroup {
             RootView(services: services)
                 .chartGalleryHook()
+                .rimGalleryHook()
                 .weatherFormatFromSettings()
             #if os(macOS)
                 .frame(minWidth: 360, minHeight: 480)

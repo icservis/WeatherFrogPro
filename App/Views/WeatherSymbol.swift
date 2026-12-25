@@ -1,9 +1,12 @@
 import SwiftUI
+import WeatherFrogKit
 
 /// A condition's SF Symbol in the colours of its parts. Not multicolor: its white clouds vanish
 /// on a light background.
 struct WeatherSymbol: View {
     let name: String
+    /// The colours of the page it stands on, else the app's own.
+    var palette: Palette?
 
     /// Raised on the selected row of a list, where one light colour is all that stays readable.
     @Environment(\.backgroundProminence) private var backgroundProminence
@@ -18,18 +21,29 @@ struct WeatherSymbol: View {
 
     private func style(_ layers: [Layer], _ index: Int) -> AnyShapeStyle {
         if backgroundProminence == .increased { return AnyShapeStyle(.primary) }
-        return AnyShapeStyle(Color(layers[min(index, layers.count - 1)].color))
+        let layer = layers[min(index, layers.count - 1)]
+        return AnyShapeStyle(palette.map { Color(layer.color(in: $0)) } ?? Color(layer.color))
     }
 
     private enum Layer {
-        case cloud, sun, moon, rain
+        case cloud, sun, moon, star, rain
 
         var color: ColorResource {
             switch self {
             case .cloud: .cloud
             case .sun: .sun
-            case .moon: .moon
+            case .moon, .star: .moon
             case .rain: .rain
+            }
+        }
+
+        func color(in palette: Palette) -> LinearColor {
+            switch self {
+            case .cloud: palette.cloud
+            case .sun: palette.sun
+            case .moon: palette.moon
+            case .star: palette.star
+            case .rain: palette.drop
             }
         }
     }
@@ -40,7 +54,7 @@ struct WeatherSymbol: View {
     private static let layers: [String: [Layer]] = [
         "sun.max": [.sun],
         "moon": [.moon],
-        "moon.stars": [.moon],
+        "moon.stars": [.moon, .star],
         "moon.zzz": [.moon],
         "cloud": [.cloud],
         "cloud.sun": [.cloud, .sun],
