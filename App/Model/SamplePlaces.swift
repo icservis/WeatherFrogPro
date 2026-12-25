@@ -35,6 +35,9 @@ enum SamplePlaces {
         "brno": brno, "reykjavik": reykjavik, "tokyo": tokyo,
     ]
 
+    /// The town of that name, as `-place` and `SampleMood.townKey` write it.
+    static func town(_ key: String) -> Town? { named[key] }
+
     private static let prague = Town(
         id: 3067696, name: "Prague", czechName: "Praha", region: "Prague", czechRegion: "Hlavní město Praha",
         countryCode: "CZ", latitude: 50.088, longitude: 14.4208, timeZoneIdentifier: "Europe/Prague",

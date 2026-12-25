@@ -1,0 +1,69 @@
+import CoreGraphics
+import Foundation
+import WeatherFrogKit
+
+/// Stars, rain and snow, each over its own hours. They stand still: the chart is read, not watched.
+struct SkyMarks: Sendable, Hashable {
+    struct Dot: Sendable, Hashable {
+        let center: CGPoint
+        let radius: CGFloat
+        let light: Double
+    }
+
+    struct Drop: Sendable, Hashable {
+        let from: CGPoint
+        let length: CGFloat
+        let light: Double
+
+        static let slant: CGFloat = 0.24
+        var to: CGPoint { CGPoint(x: from.x - length * Self.slant, y: from.y + length) }
+    }
+
+    private(set) var dots: [Dot] = []
+    private(set) var drops: [Drop] = []
+
+    init(_ layout: GraphLayout) {
+        let (stage, sky) = (layout.stage, layout.sky)
+        // Nothing falls through the names.
+        let words = ([layout.title] + layout.days).filter { !$0.label.text.isEmpty }
+            .map { $0.label.frame.insetBy(dx: -10, dy: 0) }
+        func isWord(_ x: CGFloat, _ y: CGFloat) -> Bool {
+            words.contains { $0.minX < x && x < $0.maxX && $0.minY - 14 < y && y < $0.maxY + 2 }
+        }
+        var dice = Dice(11)
+        let width = stage.size.width
+        let depth = stage.low - 20
+
+        for _ in 0..<Int(190 * width * stage.low / 183_500) {
+            let x = dice.next() * width
+            let y = pow(dice.next(), 1.4) * depth + 4
+            let slot = min(max(stage.slot(x), 0), Double(GraphStage.hourCount - 1))
+            let light = sky.stars(slot) * (0.35 + dice.next() * 0.6)
+            let radius = dice.next() < 0.12 ? 1.1 : 0.5 + dice.next() * 0.25
+            guard light >= 0.05, !isWord(x, y) else { continue }
+            dots.append(Dot(center: CGPoint(x: x, y: y), radius: radius, light: light))
+        }
+
+        for spot in layout.spots where spot.hour.precipitationAmount > 0 && spot.hour.precipitationAmount.isFinite {
+            // The first hour rains on everything before it as well, but thinner.
+            let isFirst = spot.slot == 0
+            let half = stage.hourWidth / 2
+            let from = isFirst ? 0 : spot.point.x - half
+            let across = isFirst ? stage.first + half : stage.hourWidth
+            let room = across / (isFirst ? 267.8 / 11 : 7.535) * stage.low / 210
+            let isSnow = Falling(spot.hour.condition) == .snow
+            // A cloudburst of fifty millimetres would be a wall.
+            for _ in 0..<Int(((3 + min(spot.hour.precipitationAmount, 12) * 4) * room).rounded()) {
+                let x = from + dice.next() * across
+                let y = dice.next() * (layout.line.y(at: x) - 14)
+                let light = 0.22 + dice.next() * 0.4
+                if isWord(x, y) || isWord(x - 4, y + 16) { continue }
+                if isSnow {
+                    dots.append(Dot(center: CGPoint(x: x, y: y), radius: 0.7 + dice.next() * 1.3, light: light + 0.15))
+                } else {
+                    drops.append(Drop(from: CGPoint(x: x, y: y), length: 9 + dice.next() * 15, light: light))
+                }
+            }
+        }
+    }
+}

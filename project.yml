@@ -95,7 +95,7 @@ targets:
       - path: App/Model
         includes: [WeatherModel.swift, CreditModel.swift, PlaceListWeather.swift, PlacesModel.swift]
       - path: App/Support
-        includes: [AppClock.swift]
+        includes: [AppClock.swift, WeatherCondition+Name.swift]
       - path: App/Alerts
         includes: [AlertScheduler.swift, AlertsModel.swift, BackgroundRefresh.swift]
       - path: App/Views/Frog
@@ -110,6 +110,16 @@ targets:
           - Stage.swift
           - Motion.swift
           - RimStop.swift
+      - path: App/Views/Graph
+        includes:
+          - GraphType.swift
+          - GraphStage.swift
+          - GraphLine.swift
+          - HourSky.swift
+          - GraphLayout.swift
+          - GraphReading.swift
+          - GraphHeadline.swift
+          - SkyMarks.swift
     dependencies:
       - package: WeatherFrogKit
     settings:

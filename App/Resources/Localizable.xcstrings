@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ %@" : {
+      "comment" : "Chart readout: the time, then the temperature.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "%@ %@, %@" : {
       "comment" : "Chart readout: rain, snow or sleet, its amount in the hour, then its chance.",
       "localizations" : {
@@ -179,6 +196,40 @@
         }
       }
     },
+    "chart.rain" : {
+      "comment" : "Before the amount of rain or snow in one hour of the chart, as in Rain 2 mm.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Srážky"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain"
+          }
+        }
+      }
+    },
+    "chart.snow" : {
+      "comment" : "Before the amount of snow in one hour of the chart, as in Snow 2 mm.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sněžení"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snow"
+          }
+        }
+      }
+    },
     "Choose on a map" : {
       "comment" : "Link and title of the screen for marking a place on a map.",
       "localizations" : {
@@ -208,6 +259,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@: jasno"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "comment" : "Spoken for the cross that closes a page.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zavřít"
           }
         }
       }
@@ -252,6 +314,142 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@: mráz"
+          }
+        }
+      }
+    },
+    "compass.east" : {
+      "comment" : "Short for east, on a compass.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E"
+          }
+        }
+      }
+    },
+    "compass.north" : {
+      "comment" : "Short for north, on a compass.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N"
+          }
+        }
+      }
+    },
+    "compass.northEast" : {
+      "comment" : "Short for north-east, on a compass.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SV"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NE"
+          }
+        }
+      }
+    },
+    "compass.northWest" : {
+      "comment" : "Short for north-west, on a compass.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SZ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NW"
+          }
+        }
+      }
+    },
+    "compass.south" : {
+      "comment" : "Short for south, on a compass.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S"
+          }
+        }
+      }
+    },
+    "compass.southEast" : {
+      "comment" : "Short for south-east, on a compass.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JV"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SE"
+          }
+        }
+      }
+    },
+    "compass.southWest" : {
+      "comment" : "Short for south-west, on a compass.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JZ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SW"
+          }
+        }
+      }
+    },
+    "compass.west" : {
+      "comment" : "Short for west, on a compass.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W"
           }
         }
       }
@@ -1470,6 +1668,17 @@
         }
       }
     },
+    "Now" : {
+      "comment" : "In place of the time, under the running hour.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď"
+          }
+        }
+      }
+    },
     "Official warning" : {
       "comment" : "Spoken name of the warning sign beside an official weather warning.",
       "localizations" : {
@@ -2202,6 +2411,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Čas"
+          }
+        }
+      }
+    },
+    "Today" : {
+      "comment" : "Over the hours of the running day.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dnes"
           }
         }
       }

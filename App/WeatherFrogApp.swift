@@ -13,6 +13,7 @@ struct WeatherFrogApp: App {
                 .chartGalleryHook()
                 .rimGalleryHook()
                 .frogGalleryHook()
+                .graphGalleryHook()
                 .weatherFormatFromSettings()
             #if os(macOS)
                 .frame(minWidth: 360, minHeight: 480)

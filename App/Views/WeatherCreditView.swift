@@ -6,26 +6,28 @@ struct WeatherCreditView: View {
     let credit: CreditModel.Credit
     /// Side by side, for the foot of a list.
     var isCompact = false
+    /// On a page in the colours of its weather: from edge to edge at its foot, smaller when compact.
+    var palette: Palette?
 
     var body: some View {
         switch credit {
         case .none:
             EmptyView()
         case .unavailable:
-            CreditLines(isCompact: isCompact) {
+            CreditLines(isCompact: isCompact, palette: palette) {
                 Text(verbatim: "\u{F8FF} Weather")
             } link: {
                 Link("Other data sources", destination: credit.legalPageURL)
             }
         case .service(let service):
-            CreditLines(isCompact: isCompact) {
+            CreditLines(isCompact: isCompact, palette: palette) {
                 CreditMark(service: service)
             } link: {
                 Link("Other data sources", destination: service.legalPageURL)
             }
         #if SAMPLE_WEATHER
         case .sample:
-            CreditLines(isCompact: isCompact) {
+            CreditLines(isCompact: isCompact, palette: palette) {
                 SampleMark()
             } link: {
                 Link("Other data sources", destination: credit.legalPageURL)
@@ -37,12 +39,37 @@ struct WeatherCreditView: View {
 
 private struct CreditLines<Mark: View, LegalLink: View>: View {
     let isCompact: Bool
+    let palette: Palette?
     @ViewBuilder let mark: Mark
     @ViewBuilder let link: LegalLink
 
     var body: some View {
+        if let palette {
+            // Under each other where both do not fit on one line.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { paletteLines(palette) }
+                VStack(alignment: .leading, spacing: 4) { paletteLines(palette) }
+            }
+            .font(isCompact ? .footnote : .subheadline)
+            .foregroundStyle(Color(palette.ink))
+        } else {
+            lines
+        }
+    }
+
+    @ViewBuilder private func paletteLines(_ palette: Palette) -> some View {
+        mark
+        Spacer(minLength: 0)
+        link
+            .underline()
+            .foregroundStyle(Color(palette.ink2))
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+    }
+
+    private var lines: some View {
         let layout = isCompact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 4))
-        layout {
+        return layout {
             mark
             link
                 .foregroundStyle(Color(.leafText))
