@@ -85,6 +85,28 @@
         }
       }
     },
+    "Blinks and croaks." : {
+      "comment" : "VoiceOver hint: what the frog does when he is tapped.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mrkne a zakváká."
+          }
+        }
+      }
+    },
+    "Blinks." : {
+      "comment" : "VoiceOver hint: what the frog does when he is tapped and his sounds are off.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mrkne."
+          }
+        }
+      }
+    },
     "Bottom" : {
       "comment" : "Name of a value in the chart, never shown.",
       "localizations" : {
@@ -241,6 +263,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Poděkování"
+          }
+        }
+      }
+    },
+    "Croaks." : {
+      "comment" : "VoiceOver hint: what the frog does when he is tapped and nothing may move.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zakváká."
           }
         }
       }
@@ -511,6 +544,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@: mrznoucí déšť"
+          }
+        }
+      }
+    },
+    "Frog" : {
+      "comment" : "VoiceOver: the frog on the weather screen, who can be tapped.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žába"
           }
         }
       }

@@ -6,7 +6,7 @@ struct LoadingView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            WaitingFrogView()
+            WaitingFrog()
             if isSlow {
                 Text("The weather service is not answering. Check your internet connection.")
                     .font(.title3)

@@ -247,7 +247,7 @@ Limits checked on 2026-12-24:
 - [x] Background refresh on iPhone and iPad, `NSBackgroundActivityScheduler` on Mac
 - [x] Forecast for the place where the person was last found, or else the first place of the list, straight from WeatherKit
 - [x] Alert rules as pure, tested code: four levels, 12 hours ahead, one alert per spell, silent until something worse comes
-- [ ] Render the croak to a short audio file in the app bundle: notifications need a file, and today it exists only as Web Audio code
+- [x] The croak is a short audio file in the app bundle, for the notifications too. Several at the same moment croak once
 - [ ] Local notification with the frog's croak as its sound, mutable
 - [x] Safety net: whenever a forecast arrives, the coming alerts are scheduled from it and replaced when a newer one arrives. No alert outlives its forecast, which is valid for about an hour, so in the background most depends on the hourly check. `AlertPlan.mayOutliveForecast` is the one switch if clause 1.6 allows more
 - [x] Official warnings where Apple has them: text unaltered, agency named, link included
@@ -257,17 +257,18 @@ Limits checked on 2026-12-24:
 
 ## Phase 4: the frog
 
-- [ ] Start from `design/frog-animation-prototype` (layers, timing, sounds)
+- [x] Start from `design/frog-animation-prototype` (layers, timing, sounds)
 - [ ] The branch frog's right hand has a white highlight that spills past its outline, seen on the night sky: clean it in the layers
 - [ ] Use the original separate layers in `design/originals` for the branch frog (three heads, one log) in place of my cut-outs
-- [x] Waiting frog drums its fingers and blinks (asked for by the user, 2026-12-24): done in the prototype for the upright pose
+- [x] Waiting frog drums its fingers and blinks (asked for by the user, 2026-12-24): in the app on the first start and while loading
 - [ ] The same for the lying waiting frog, for wide windows
 - [ ] Cut out the deck-chair frog for hot, dry days (my suggestion, not decided)
 - [ ] Layers cut from the original images: branch frog (lids, gaze, breathing), crouching frog (lids, throat), stopwatch frog (both hands, foot)
-- [ ] SwiftUI animation of those layers, driven by the forecast: awake, rain, frost, night, old data. Still when Reduce Motion is on
-- [ ] Paused when off screen or in the background
+- [x] The frog on the edge blinks, breathes and lifts a finger, in five moods: awake, rain, heat, night and frost, asleep. Still when Reduce Motion is on
+- [ ] Put him on the Today page and into the chart in place of the still `EdgeFrog`, with the mood that follows from the weather
+- [x] Paused when off screen or in the background
 - [ ] Larger artwork, or enlarged and retouched layers, for full-width iPhone, Mac and the icon
-- [ ] Tiny sounds: only after a tap, quiet, in step with the animation, off switch in settings. Ambient audio session, so the silent switch mutes them and music keeps playing. Never from widgets
+- [ ] Tiny sounds: made and tested, still without their switch in the settings (phase 2b, step 8). Only after a tap, quiet, in step with the animation. Ambient audio session, so the silent switch mutes them and music keeps playing. Never from widgets
 - [ ] Ladder score with a visible explanation of why the frog sits where it does
 - [ ] Layered app icon in Icon Composer
 - [ ] Stopwatch frog for loading, sleeping frog for old data

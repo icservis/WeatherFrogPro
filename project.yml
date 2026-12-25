@@ -98,6 +98,8 @@ targets:
         includes: [AppClock.swift]
       - path: App/Alerts
         includes: [AlertScheduler.swift, AlertsModel.swift, BackgroundRefresh.swift]
+      - path: App/Views/Frog
+        includes: [FrogTiming.swift, FrogSchedule.swift, FrogBody.swift]
       - path: App/Views/Rim
         includes:
           - Palette.swift
