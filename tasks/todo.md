@@ -1,6 +1,8 @@
 # WeatherFrog reborn: plan
 
-Status: phase 1 (data core on WeatherKit) built and tested live on 2026-12-24. Phase 2 (the app) approved on 2026-12-24 and in progress. Later phases not started.
+Status: phase 1 (data core on WeatherKit) built and tested live on 2026-12-24. Phase 2 (the app) finished on 2026-12-24, with open checks listed there. Phase 2b (the new look) being built since 2026-12-25. On 2026-12-25 the user asked for the whole app to be finished: phases 3, 4 and 5 follow phase 2b without a further go-ahead. Phase 6 stays out, it was only ever a list of extras.
+
+What that go-ahead does not cover, each needs its own yes: pushes (local commits of each finished step were approved the same day); anything in the developer account (an app group, a widget App ID, devices); how clause 1.6 of the WeatherKit terms is read for background checks; days of testing on a real iPhone. Phases 3 to 5 are therefore built and tested as sample builds, and what is left is listed.
 
 Goal: a native app for macOS, iPhone and iPad with widgets, showing Apple WeatherKit forecasts, with the original frog as its identity.
 
@@ -162,6 +164,75 @@ Small things left as they are: the longest names break at the largest text size 
 - Four iPad simulators on this Mac have missing data. Checks use a temporary one, deleted afterwards.
 - This Mac has no iOS 18 simulator and no macOS 15, the oldest versions the app promises. Before release either test there or raise the minimum.
 - Not part of this phase: privacy policy, App Store page and screenshots.
+
+## Phase 2b: the new look, "Rim"
+
+Status: design chosen by the user on 2026-12-25. Build plan written the same day. **The user said go on 2026-12-25**, for all eleven steps.
+
+Goal: the whole app in the chosen look, on iPhone, iPad and Mac: a full sky, one giant temperature, the original frog holding the edge of a sheet, the forecast on that sheet. The data core, places, units, texts and tests of phases 1 and 2 stay; nearly all views are replaced.
+
+### What changes for a person using it
+
+- One page that scrolls, instead of one page per day. **Swiping sideways from day to day goes away** (decided for phase 2 as in 2014). A sideways swipe now moves the hours, and tapping a day opens it in place.
+- Places, chart and search sit in a floating capsule with three icons. Settings move to the places screen.
+- New: one sentence about what is coming ("Dry until Sunday. Warmest at 16:00.").
+- Glass on the capsule from iOS 26 and macOS 26. Before that, a frosted material.
+- iPad and Mac are redrawn too: places on the left, one sky across the window.
+- The frog stays still in this phase: eyes open, asleep when there is no weather. Blinking, half-closed lids, moving fingers and sounds remain phase 4.
+
+### Proven in a throwaway Swift app, 2026-12-25
+
+- The first screen matches the chosen picture: outlines of the number overlap by 98%, sky colours differ by at most 5 of 255.
+- Scrolling with the frog, sheet and number moving together: no late frame in 479 on the simulator, about 1 ms of main-thread work per frame.
+- Light and dark, five weathers, text sizes up to the largest, a very long town name, the same code on the Mac, the capsule with and without glass.
+
+Rules that came out of it:
+- Move the layers with `visualEffect`. Page state driven by the scroll offset redraws the whole page and costs more than twice as much.
+- `ScrollTargetBehavior` also catches `scrollTo` from code, so "Hour by hour" must aim at a resting position.
+- The clock turns white over a dark sky only through `preferredColorScheme` on the window, which flips every colour below it. The content's own scheme has to be set back.
+- Hide the system's blur at the scroll edge (iOS 27), it smears the town name.
+- The number is drawn from the font's outline: `Font.Width` has fixed steps only.
+
+Not proven: iOS 18 and macOS 15 (no simulator here), a real iPhone, scrolling on the Mac, the chart turned on its side, the frog travelling between screens.
+
+### Rules that do not move
+
+- Apple's mark and the link to the data sources wherever weather shows, also on the places screen, where the drawing forgot them.
+- Official warnings word for word, with agency, severity and link. No colour name of our own: the drawing's "Orange warning" was invented.
+- The label on sample weather stays, in a place that does not push the sky down.
+- The window's size decides, never the device. Expired weather is never shown.
+- Text contrast 4.5:1, the giant number 3:1, targets 44 pt, everything readable with Reduce Motion, Reduce Transparency and more contrast.
+- Nothing by Apple goes into this public repository: no exported symbols, no map pictures from the prototype.
+
+### Kept as they work today, only restyled
+
+The drawing does not show these. None is dropped: several warnings at once, "no official warnings" and when they were last checked, "Forecast for 14:00", local time of far places, slow loading, errors other than no network, location refused, rename / pin / unpin / reorder, the pin on the map, all unit choices, about, licence, credits, Mac menus and shortcuts, pull to refresh.
+
+### Decisions
+
+- [x] **The giant number: "Soft"** (chosen by the user, 2026-12-25, from three built in Swift): the system's rounded digits, 188 pt high on a phone, lit from above, with a short minus sign. It replaces the flat, condensed blue everywhere, also on iPad and Mac. The same height from 0 to 39 degrees, two-digit frost about 80%. The sheet starts higher than in the chosen picture, so more hours fit
+  - Contrast at least 3:1 in every weather. In dark mode its foot was still too pale on a sunny day (15% below): new colours for sun, heat and frost measured on 2026-12-25, all twelve skies now reach 3:1, built in step 4
+- [x] Day swiping goes away (above): confirmed by the user with the go-ahead, 2026-12-25
+- [x] Dew point and visibility also come from the hourly forecast, so they do not vanish when the 5-minute current weather runs out
+- [x] Heat has its own sky from 30 degrees up by day. Cloud and fog get a calm grey one, which the drawing lacks
+
+### Steps
+
+Each step leaves an app that runs, with passing tests, builds without warnings for Mac and iPhone, and a look at the running app beside the drawing. Old views stay until step 10, because the wide layout uses them until step 9.
+
+- [x] **1. Pictures.** The frog without its log (open, asleep) cut from the original into the app, with the script that cuts it, in `design/rim`. Done 2026-12-25: 163 package tests pass, Mac and iPhone builds without warnings
+- [ ] **2. Sample weather for every mood.** Sun, heat, clear night, rain, cloud, frost by day, a severe warning, midnight sun. Without them no sky can be checked
+- [ ] **3. Rules as pure, tested code (package).** The outlook sentence in English and Czech, which hours get a figure, colour of a temperature, rain spells and their sums, the next three parts of the day across midnight, "3 degrees warmer than Saturday", wind directions, length of the day, new skies, layout widths. Tests: missing hours, 23- and 25-hour days, polar day and night, twelve-hour clocks, every Czech weekday
+- [ ] **4. Building blocks.** Sky, rain and snow, sheet, frog on its edge, giant number, capsule. A hidden gallery shows each in every weather, light and dark
+- [ ] **5. Today on the iPhone.** Scrolling, hours, parts of the day, ten days that open in place, sun, wind, values, warnings, credit. Layout for the largest text sizes
+- [ ] **6. Places and search.** Skies as a list, search in the field, my location, the map
+- [ ] **7. Chart.** 72 hours with the line as the sheet's edge, on its side as in 2014
+- [ ] **8. First start, loading, errors, settings, about**
+- [ ] **9. iPad, Mac, iPhone Duo.** One column from 680 pt, places open from 1000 pt, the phone page below. Mac title bar, pointer, keyboard. Wide chart, search and map still need a drawing: made first, in this step
+- [ ] **10. Clean up.** Old views, colours and texts go. Czech complete. The accessibility audits are rewritten, since they tap buttons that no longer exist
+- [ ] **11. Check everything.** All sizes, light and dark, English and Czech, real weather, no network, performance, and the open points of phase 2 that this touches
+
+3 and 4 do not depend on each other. 6, 7 and 8 need 5's pieces but not each other.
 
 ## Phase 3: background weather alerts
 
