@@ -18,6 +18,13 @@ enum LocalHours {
             ?? DateInterval(start: calendar.startOfDay(for: date), duration: 24 * length)
     }
 
+    /// How many local days `date` lies after the one around `start`. Counted from day start to day start and
+    /// rounded, because a day without a midnight begins at 01:00 and the calendar would count one too few.
+    static func days(from start: Date, to date: Date, in calendar: Calendar) -> Int {
+        let distance = calendar.startOfDay(for: date).timeIntervalSince(calendar.startOfDay(for: start))
+        return Int((distance / (24 * length)).rounded())
+    }
+
     static func end(of hour: HourForecast) -> Date { hour.date.addingTimeInterval(length) }
 
     /// Sorted by time, one entry per start time: of two doubles the first one given wins.

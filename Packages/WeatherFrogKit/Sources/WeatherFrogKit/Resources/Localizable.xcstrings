@@ -1,6 +1,193 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ by midnight." : {
+      "comment" : "The temperature at the end of today.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O půlnoci %@."
+          }
+        }
+      }
+    },
+    "%@ colder than Friday" : {
+      "comment" : "The day's high against that of Friday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ chladněji než v pátek"
+          }
+        }
+      }
+    },
+    "%@ colder than Monday" : {
+      "comment" : "The day's high against that of Monday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ chladněji než v pondělí"
+          }
+        }
+      }
+    },
+    "%@ colder than Saturday" : {
+      "comment" : "The day's high against that of Saturday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ chladněji než v sobotu"
+          }
+        }
+      }
+    },
+    "%@ colder than Sunday" : {
+      "comment" : "The day's high against that of Sunday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ chladněji než v neděli"
+          }
+        }
+      }
+    },
+    "%@ colder than Thursday" : {
+      "comment" : "The day's high against that of Thursday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ chladněji než ve čtvrtek"
+          }
+        }
+      }
+    },
+    "%@ colder than Tuesday" : {
+      "comment" : "The day's high against that of Tuesday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ chladněji než v úterý"
+          }
+        }
+      }
+    },
+    "%@ colder than Wednesday" : {
+      "comment" : "The day's high against that of Wednesday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ chladněji než ve středu"
+          }
+        }
+      }
+    },
+    "%@ colder than today" : {
+      "comment" : "The day's high against that of today.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ chladněji než dnes"
+          }
+        }
+      }
+    },
+    "%@ warmer than Friday" : {
+      "comment" : "The day's high against that of Friday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ tepleji než v pátek"
+          }
+        }
+      }
+    },
+    "%@ warmer than Monday" : {
+      "comment" : "The day's high against that of Monday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ tepleji než v pondělí"
+          }
+        }
+      }
+    },
+    "%@ warmer than Saturday" : {
+      "comment" : "The day's high against that of Saturday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ tepleji než v sobotu"
+          }
+        }
+      }
+    },
+    "%@ warmer than Sunday" : {
+      "comment" : "The day's high against that of Sunday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ tepleji než v neděli"
+          }
+        }
+      }
+    },
+    "%@ warmer than Thursday" : {
+      "comment" : "The day's high against that of Thursday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ tepleji než ve čtvrtek"
+          }
+        }
+      }
+    },
+    "%@ warmer than Tuesday" : {
+      "comment" : "The day's high against that of Tuesday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ tepleji než v úterý"
+          }
+        }
+      }
+    },
+    "%@ warmer than Wednesday" : {
+      "comment" : "The day's high against that of Wednesday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ tepleji než ve středu"
+          }
+        }
+      }
+    },
+    "%@ warmer than today" : {
+      "comment" : "The day's high against that of today.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ tepleji než dnes"
+          }
+        }
+      }
+    },
     "%@, underlying %@" : {
       "comment" : "Technical detail under an error message: an error code, then the code of its cause.",
       "localizations" : {
@@ -62,6 +249,197 @@
         }
       }
     },
+    "Calm" : {
+      "comment" : "No wind to speak of.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezvětří"
+          }
+        }
+      }
+    },
+    "Daylight %lld h %lld min" : {
+      "comment" : "Time from sunrise to sunset.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daylight %1$lld h %2$lld min"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den trvá %1$lld h %2$lld min"
+          }
+        }
+      }
+    },
+    "Dry for the next %lld days." : {
+      "comment" : "No rain or snow for this many days after today.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dry for the next day."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dry for the next %lld days."
+                }
+              }
+            }
+          }
+        },
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Příští den beze srážek."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Příští %lld dny beze srážek."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Příštích %lld dne beze srážek."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Příštích %lld dní beze srážek."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Dry until %@." : {
+      "comment" : "No rain or snow before this time.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beze srážek do %@."
+          }
+        }
+      }
+    },
+    "Dry until Friday." : {
+      "comment" : "No rain or snow before Friday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beze srážek do pátku."
+          }
+        }
+      }
+    },
+    "Dry until Monday." : {
+      "comment" : "No rain or snow before Monday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beze srážek do pondělí."
+          }
+        }
+      }
+    },
+    "Dry until Saturday." : {
+      "comment" : "No rain or snow before Saturday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beze srážek do soboty."
+          }
+        }
+      }
+    },
+    "Dry until Sunday." : {
+      "comment" : "No rain or snow before Sunday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beze srážek do neděle."
+          }
+        }
+      }
+    },
+    "Dry until Thursday." : {
+      "comment" : "No rain or snow before Thursday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beze srážek do čtvrtka."
+          }
+        }
+      }
+    },
+    "Dry until Tuesday." : {
+      "comment" : "No rain or snow before Tuesday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beze srážek do úterý."
+          }
+        }
+      }
+    },
+    "Dry until Wednesday." : {
+      "comment" : "No rain or snow before Wednesday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beze srážek do středy."
+          }
+        }
+      }
+    },
+    "Dry until tomorrow." : {
+      "comment" : "No rain or snow before tomorrow.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beze srážek do zítřka."
+          }
+        }
+      }
+    },
+    "It stays wet." : {
+      "comment" : "No end of the rain or snow in sight.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Srážky potrvají."
+          }
+        }
+      }
+    },
     "Near %@" : {
       "comment" : "Name of a place marked on the map. The value is the nearest town.",
       "localizations" : {
@@ -84,6 +462,105 @@
         }
       }
     },
+    "Showers possible until %@." : {
+      "comment" : "Rain is forecast for this hour but none is observed.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do %@ možné přeháňky."
+          }
+        }
+      }
+    },
+    "Snow possible until %@." : {
+      "comment" : "Snow is forecast for this hour but none is observed.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do %@ možné sněžení."
+          }
+        }
+      }
+    },
+    "Stops on Friday." : {
+      "comment" : "Rain or snow ends on Friday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane v pátek."
+          }
+        }
+      }
+    },
+    "Stops on Monday." : {
+      "comment" : "Rain or snow ends on Monday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane v pondělí."
+          }
+        }
+      }
+    },
+    "Stops on Saturday." : {
+      "comment" : "Rain or snow ends on Saturday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane v sobotu."
+          }
+        }
+      }
+    },
+    "Stops on Sunday." : {
+      "comment" : "Rain or snow ends on Sunday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane v neděli."
+          }
+        }
+      }
+    },
+    "Stops on Thursday." : {
+      "comment" : "Rain or snow ends on Thursday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane ve čtvrtek."
+          }
+        }
+      }
+    },
+    "Stops on Tuesday." : {
+      "comment" : "Rain or snow ends on Tuesday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane v úterý."
+          }
+        }
+      }
+    },
+    "Stops on Wednesday." : {
+      "comment" : "Rain or snow ends on Wednesday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane ve středu."
+          }
+        }
+      }
+    },
     "The forecast had already expired when it arrived" : {
       "comment" : "Technical detail under an error message.",
       "localizations" : {
@@ -91,6 +568,419 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Předpověď přestala platit dřív, než dorazila"
+          }
+        }
+      }
+    },
+    "The same as Friday" : {
+      "comment" : "The day's high equals that of Friday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stejně jako v pátek"
+          }
+        }
+      }
+    },
+    "The same as Monday" : {
+      "comment" : "The day's high equals that of Monday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stejně jako v pondělí"
+          }
+        }
+      }
+    },
+    "The same as Saturday" : {
+      "comment" : "The day's high equals that of Saturday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stejně jako v sobotu"
+          }
+        }
+      }
+    },
+    "The same as Sunday" : {
+      "comment" : "The day's high equals that of Sunday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stejně jako v neděli"
+          }
+        }
+      }
+    },
+    "The same as Thursday" : {
+      "comment" : "The day's high equals that of Thursday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stejně jako ve čtvrtek"
+          }
+        }
+      }
+    },
+    "The same as Tuesday" : {
+      "comment" : "The day's high equals that of Tuesday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stejně jako v úterý"
+          }
+        }
+      }
+    },
+    "The same as Wednesday" : {
+      "comment" : "The day's high equals that of Wednesday.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stejně jako ve středu"
+          }
+        }
+      }
+    },
+    "The same as today" : {
+      "comment" : "The day's high equals that of today.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stejně jako dnes"
+          }
+        }
+      }
+    },
+    "The sun does not rise" : {
+      "comment" : "Polar night.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slunce nevychází"
+          }
+        }
+      }
+    },
+    "The sun does not set" : {
+      "comment" : "Polar day.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slunce nezapadá"
+          }
+        }
+      }
+    },
+    "Up to %@ tomorrow." : {
+      "comment" : "Tomorrow's highest temperature.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zítra až %@."
+          }
+        }
+      }
+    },
+    "Wind from the east" : {
+      "comment" : "The wind blows from the east.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Východní vítr"
+          }
+        }
+      }
+    },
+    "Wind from the north" : {
+      "comment" : "The wind blows from the north.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Severní vítr"
+          }
+        }
+      }
+    },
+    "Wind from the north-east" : {
+      "comment" : "The wind blows from the north-east.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Severovýchodní vítr"
+          }
+        }
+      }
+    },
+    "Wind from the north-west" : {
+      "comment" : "The wind blows from the north-west.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Severozápadní vítr"
+          }
+        }
+      }
+    },
+    "Wind from the south" : {
+      "comment" : "The wind blows from the south.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jižní vítr"
+          }
+        }
+      }
+    },
+    "Wind from the south-east" : {
+      "comment" : "The wind blows from the south-east.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jihovýchodní vítr"
+          }
+        }
+      }
+    },
+    "Wind from the south-west" : {
+      "comment" : "The wind blows from the south-west.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jihozápadní vítr"
+          }
+        }
+      }
+    },
+    "Wind from the west" : {
+      "comment" : "The wind blows from the west.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Západní vítr"
+          }
+        }
+      }
+    },
+    "outlook.stops" : {
+      "comment" : "Rain or snow ends at a time.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops at %@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane v %@."
+          }
+        }
+      }
+    },
+    "outlook.stops.ve" : {
+      "comment" : "Rain or snow ends at a time. Used where Czech says \"ve\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops at %@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane ve %@."
+          }
+        }
+      }
+    },
+    "outlook.stopsBack" : {
+      "comment" : "Rain or snow ends and returns past midnight.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops at %1$@, back at %2$@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane v %1$@, znovu v %2$@."
+          }
+        }
+      }
+    },
+    "outlook.stopsBack.veBack" : {
+      "comment" : "Rain or snow ends and returns past midnight. Czech says \"ve\" before the second time.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops at %1$@, back at %2$@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane v %1$@, znovu ve %2$@."
+          }
+        }
+      }
+    },
+    "outlook.stopsBack.veBoth" : {
+      "comment" : "Rain or snow ends and returns past midnight. Czech says \"ve\" before both times.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops at %1$@, back at %2$@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane ve %1$@, znovu ve %2$@."
+          }
+        }
+      }
+    },
+    "outlook.stopsBack.veStop" : {
+      "comment" : "Rain or snow ends and returns past midnight. Czech says \"ve\" before the first time.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops at %1$@, back at %2$@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane ve %1$@, znovu v %2$@."
+          }
+        }
+      }
+    },
+    "outlook.stopsBetween" : {
+      "comment" : "Rain or snow ends, then returns for a while.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops at %1$@, back from %2$@ to %3$@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane v %1$@, znovu od %2$@ do %3$@."
+          }
+        }
+      }
+    },
+    "outlook.stopsBetween.ve" : {
+      "comment" : "Rain or snow ends and returns for a while. Where Czech says \"ve\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops at %1$@, back from %2$@ to %3$@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane ve %1$@, znovu od %2$@ do %3$@."
+          }
+        }
+      }
+    },
+    "outlook.stopsTomorrow" : {
+      "comment" : "Rain or snow ends tomorrow.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops tomorrow at %@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane zítra v %@."
+          }
+        }
+      }
+    },
+    "outlook.stopsTomorrow.ve" : {
+      "comment" : "Rain or snow ends tomorrow. Used where Czech says \"ve\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops tomorrow at %@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustane zítra ve %@."
+          }
+        }
+      }
+    },
+    "outlook.warmest" : {
+      "comment" : "Today's warmest hour still to come.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warmest at %@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nejtepleji v %@."
+          }
+        }
+      }
+    },
+    "outlook.warmest.ve" : {
+      "comment" : "Today's warmest hour still to come. Used where Czech says \"ve\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warmest at %@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nejtepleji ve %@."
           }
         }
       }

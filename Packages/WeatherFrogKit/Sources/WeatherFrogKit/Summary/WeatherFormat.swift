@@ -154,7 +154,7 @@ public struct WeatherFormat: Sendable, Hashable {
 
     /// A bare number, for the labels of a scale whose values are already in the chosen unit.
     public func scaleNumber(_ value: Double) -> String {
-        (value + 0).formatted(.number.locale(locale))
+        withMinus((value + 0).formatted(.number.locale(locale)))
     }
 
     // MARK: Helpers
@@ -173,7 +173,12 @@ public struct WeatherFormat: Sendable, Hashable {
     }
 
     private func number(_ value: Double, decimals: Int) -> String {
-        value.formatted(style(decimals: decimals).locale(locale))
+        withMinus(value.formatted(style(decimals: decimals).locale(locale)))
+    }
+
+    /// Most locales write a hyphen, which is lost beside figures. The minus is as wide as the plus.
+    private func withMinus(_ number: String) -> String {
+        number.replacing("-", with: "\u{2212}")
     }
 
     private func measurement<U: Dimension>(_ value: Double, _ unit: U, decimals: Int, width: Width<U>) -> String {

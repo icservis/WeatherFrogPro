@@ -53,9 +53,9 @@ import Testing
     }
 
     @Test(arguments: [
-        (us, TemperatureChoice.celsius, "-5°"), (us, .fahrenheit, "23°"),
-        (gb, .celsius, "-5°"), (gb, .fahrenheit, "23°"),
-        (cz, .celsius, "-5°"), (cz, .fahrenheit, "23°"),
+        (us, TemperatureChoice.celsius, "−5°"), (us, .fahrenheit, "23°"),
+        (gb, .celsius, "−5°"), (gb, .fahrenheit, "23°"),
+        (cz, .celsius, "−5°"), (cz, .fahrenheit, "23°"),
     ])
     func temperatureChoices(locale: Locale, choice: TemperatureChoice, text: String) {
         let format = format(locale, UnitChoices(temperature: choice))
