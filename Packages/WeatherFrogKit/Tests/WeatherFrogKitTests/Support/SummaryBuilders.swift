@@ -33,7 +33,7 @@ func madeHour(
 ) -> HourForecast {
     HourForecast(
         date: date, condition: condition, symbolName: symbol, isDaylight: daylight,
-        temperature: temperature, feelsLike: temperature - 2, precipitation: kind,
+        temperature: temperature, feelsLike: temperature - 2, dewPoint: temperature - 5, precipitation: kind,
         precipitationChance: chance, precipitationAmount: amount, snowfall: snowfall,
         humidity: 0.7, pressure: 1012, cloudCover: 0.5, visibility: 10_000, uvIndex: 2,
         wind: Wind(speed: windSpeed, gust: nil, direction: 90))

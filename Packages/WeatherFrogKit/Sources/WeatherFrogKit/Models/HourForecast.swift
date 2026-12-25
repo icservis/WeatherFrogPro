@@ -8,6 +8,7 @@ public struct HourForecast: Sendable, Hashable, Codable, Identifiable {
     public let isDaylight: Bool
     public let temperature: Double
     public let feelsLike: Double
+    public let dewPoint: Double
     public let precipitation: PrecipitationKind
     public let precipitationChance: Double
     /// Water equivalent in mm, snow included.
@@ -25,7 +26,7 @@ public struct HourForecast: Sendable, Hashable, Codable, Identifiable {
 
     public init(
         date: Date, condition: WeatherCondition, symbolName: String, isDaylight: Bool,
-        temperature: Double, feelsLike: Double, precipitation: PrecipitationKind,
+        temperature: Double, feelsLike: Double, dewPoint: Double, precipitation: PrecipitationKind,
         precipitationChance: Double, precipitationAmount: Double, snowfall: Double,
         humidity: Double, pressure: Double, cloudCover: Double, visibility: Double,
         uvIndex: Int, wind: Wind
@@ -36,6 +37,7 @@ public struct HourForecast: Sendable, Hashable, Codable, Identifiable {
         self.isDaylight = isDaylight
         self.temperature = temperature
         self.feelsLike = feelsLike
+        self.dewPoint = dewPoint
         self.precipitation = precipitation
         self.precipitationChance = precipitationChance
         self.precipitationAmount = precipitationAmount

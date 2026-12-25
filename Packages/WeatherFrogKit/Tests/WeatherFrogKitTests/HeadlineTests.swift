@@ -36,6 +36,8 @@ import Testing
         #expect(!headline.isDaylight)
         #expect(headline.temperature == 4)
         #expect(headline.feelsLike == 1)
+        #expect(headline.dewPoint == 2)
+        #expect(headline.visibility == 500)
         #expect(headline.humidity == 0.9)
         #expect(headline.pressure == 999)
         #expect(headline.uvIndex == 0)
@@ -47,6 +49,8 @@ import Testing
         #expect(headline.source == .hour(try zone.at(6, 10, 10)))
         #expect(headline.temperature == 21)
         #expect(headline.feelsLike == 19)
+        #expect(headline.dewPoint == 16)
+        #expect(headline.visibility == 10_000)
         #expect(headline.pressure == 1012)
     }
 

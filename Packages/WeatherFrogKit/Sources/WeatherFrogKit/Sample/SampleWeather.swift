@@ -60,6 +60,7 @@ extension Forecast {
                 date: start, condition: condition,
                 symbolName: isSnow ? "cloud.snow" : isWet ? "cloud.rain" : isDaylight ? "cloud.sun" : "cloud",
                 isDaylight: isDaylight, temperature: temperature, feelsLike: temperature - 3,
+                dewPoint: temperature - 3,
                 precipitation: isSnow ? .snow : isWet ? .rain : .none,
                 precipitationChance: isWet ? 0.7 : isDaylight ? 0.1 : 0.03, precipitationAmount: isWet ? 1.2 : 0,
                 snowfall: isSnow ? 12 : 0, humidity: 0.8, pressure: 1015, cloudCover: isWet ? 1 : 0.5,
@@ -85,7 +86,7 @@ extension Forecast {
         let first = hours[0]
         let current = CurrentWeather(
             date: date, condition: first.condition, symbolName: first.symbolName, isDaylight: first.isDaylight,
-            temperature: first.temperature, feelsLike: first.feelsLike, dewPoint: first.temperature - 3,
+            temperature: first.temperature, feelsLike: first.feelsLike, dewPoint: first.dewPoint,
             humidity: first.humidity, pressure: first.pressure, cloudCover: first.cloudCover,
             visibility: first.visibility, uvIndex: first.uvIndex, wind: first.wind)
         let warnings = isPolar

@@ -95,6 +95,23 @@ import Testing
         #expect(await store.forecast(for: saved.place, at: clock.now) == saved)
     }
 
+    /// Hours saved by a version before the dew point must be fetched again, never read as 0 degrees.
+    @Test func aFileWithoutTheDewPointIsAMiss() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ForecastStore(directory: directory)
+        let saved = Forecast.sample(at: try Places.prague(), date: clock.now)
+        await store.save(saved, at: clock.now)
+        let file = directory.appending(path: try #require(files(in: directory).first))
+        let text = try String(contentsOf: file, encoding: .utf8)
+        let older = text.replacing(/"dewPoint":-?[0-9.e-]+,?/, with: "").replacing(",}", with: "}")
+        #expect(older != text)
+        #expect((try? JSONSerialization.jsonObject(with: Data(older.utf8))) != nil)
+        try Data(older.utf8).write(to: file)
+
+        #expect(await store.forecast(for: saved.place, at: clock.now) == nil)
+    }
+
     @Test func trimsTheOldestFetchFirst() async throws {
         let directory = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -138,7 +138,7 @@ private enum MeteogramCase: String, CaseIterable {
             }
             return HourForecast(
                 date: date, condition: condition, symbolName: symbol, isDaylight: isDaylight,
-                temperature: temperature, feelsLike: temperature - 3, precipitation: kind,
+                temperature: temperature, feelsLike: temperature - 3, dewPoint: temperature - 3, precipitation: kind,
                 precipitationChance: amount > 0 ? 0.7 : 0.1, precipitationAmount: amount,
                 snowfall: kind == .snow ? amount * 10 : 0, humidity: 0.8, pressure: 1015, cloudCover: 0.6,
                 visibility: 20_000, uvIndex: 0,

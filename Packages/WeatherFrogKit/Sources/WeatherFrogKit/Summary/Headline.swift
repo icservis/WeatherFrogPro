@@ -16,8 +16,10 @@ public struct Headline: Sendable, Hashable {
     public let isDaylight: Bool
     public let temperature: Double
     public let feelsLike: Double
+    public let dewPoint: Double
     public let humidity: Double
     public let pressure: Double
+    public let visibility: Double
     public let uvIndex: Int
     public let wind: Wind
 
@@ -28,8 +30,10 @@ public struct Headline: Sendable, Hashable {
         isDaylight = current.isDaylight
         temperature = current.temperature
         feelsLike = current.feelsLike
+        dewPoint = current.dewPoint
         humidity = current.humidity
         pressure = current.pressure
+        visibility = current.visibility
         uvIndex = current.uvIndex
         wind = current.wind
     }
@@ -41,8 +45,10 @@ public struct Headline: Sendable, Hashable {
         isDaylight = hour.isDaylight
         temperature = hour.temperature
         feelsLike = hour.feelsLike
+        dewPoint = hour.dewPoint
         humidity = hour.humidity
         pressure = hour.pressure
+        visibility = hour.visibility
         uvIndex = hour.uvIndex
         wind = hour.wind
     }

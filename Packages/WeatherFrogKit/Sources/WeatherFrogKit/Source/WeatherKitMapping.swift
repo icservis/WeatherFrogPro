@@ -29,6 +29,7 @@ enum WeatherKitMapping {
             isDaylight: hour.isDaylight,
             temperature: Metric.celsius(hour.temperature),
             feelsLike: Metric.celsius(hour.apparentTemperature),
+            dewPoint: Metric.celsius(hour.dewPoint),
             precipitation: precipitation(hour.precipitation),
             precipitationChance: hour.precipitationChance,
             // Liquid equivalent of everything that falls.
