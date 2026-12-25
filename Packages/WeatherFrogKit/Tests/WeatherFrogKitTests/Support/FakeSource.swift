@@ -5,6 +5,7 @@ import Foundation
 actor FakeSource: WeatherSource {
     private let clock: TestClock
     private var failure: ForecastError?
+    private var failsOnce = false
     private var lifetime: TimeInterval = 60 * 60
     private var isHeld = false
     private var held: [CheckedContinuation<Void, Never>] = []
@@ -17,7 +18,10 @@ actor FakeSource: WeatherSource {
         self.clock = clock
     }
 
-    func fail(with error: ForecastError?) { failure = error }
+    func fail(with error: ForecastError?, once: Bool = false) {
+        failure = error
+        failsOnce = once
+    }
     /// Zero or less gives an answer that has already expired.
     func setLifetime(_ seconds: TimeInterval) { lifetime = seconds }
     func hold() { isHeld = true }
@@ -31,7 +35,10 @@ actor FakeSource: WeatherSource {
     func forecast(at place: Coordinate) async throws(ForecastError) -> Forecast {
         places.append(place)
         await waitWhileHeld()
-        if let failure { throw failure }
+        if let failure {
+            if failsOnce { self.failure = nil }
+            throw failure
+        }
         return .sample(at: place, date: clock.now, lifetime: lifetime)
     }
 

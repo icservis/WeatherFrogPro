@@ -31,7 +31,10 @@ struct FrogFilesTests {
     }
 
     private func image(_ name: String, file: String? = nil) throws -> CGImage {
-        let url = Self.app.appending(path: "Assets.xcassets/\(name).imageset/\(file ?? "\(name)@2x.png")")
+        // What the widgets show as well lies in a catalogue of its own.
+        let url = try #require(["Assets", "Rim"]
+            .map { Self.app.appending(path: "\($0).xcassets/\(name).imageset/\(file ?? "\(name)@2x.png")") }
+            .first { FileManager.default.fileExists(atPath: $0.path) })
         let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
         return try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
     }

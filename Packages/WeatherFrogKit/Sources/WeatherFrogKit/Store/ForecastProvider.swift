@@ -1,11 +1,28 @@
 import Foundation
 
 /// How much of a forecast the caller has a use for.
-public enum ForecastNeed: Sendable {
+public enum ForecastNeed: Sendable, Hashable {
     /// Any expired part is a reason to ask.
     case everything
     /// A stored forecast whose hours have not expired is enough.
     case hours
+    /// The hours have to be still valid at the given time, or a new forecast is asked for before the old
+    /// one has run out.
+    case hoursValid(at: Date)
+
+    /// Whether a forecast without expired parts is enough without asking. `everything` is judged by the load.
+    fileprivate func isMet(by stored: Forecast) -> Bool {
+        switch self {
+        case .everything: false
+        case .hours: stored.hours != nil
+        case .hoursValid(let date): stored.hasHours(at: date)
+        }
+    }
+}
+
+extension Forecast {
+    /// Whether the hours have not expired by then.
+    public func hasHours(at date: Date) -> Bool { hours.map { !$0.isExpired(at: date) } ?? false }
 }
 
 /// The one place the app, widgets and alerts ask for weather.
@@ -47,8 +64,14 @@ public actor ForecastProvider {
     public func forecast(
         at place: Coordinate, askingNow: Bool = false, needing: ForecastNeed = .everything
     ) async throws(ForecastError) -> Forecast {
-        if needing == .hours, let stored = await storedForecast(at: place), stored.hours != nil {
+        if needing != .everything, let stored = await storedForecast(at: place), needing.isMet(by: stored) {
             return stored
+        }
+        if case .hoursValid = needing, let running = loads[place]?.task {
+            // It may have been started by a caller who is content with the old forecast.
+            loads[place]?.callers += 1
+            let answer = try await running.value.get()
+            if needing.isMet(by: answer) { return answer }
         }
         // No `await` between looking for a running load and starting one, or two callers could both start.
         let task: Load
@@ -61,7 +84,7 @@ public actor ForecastProvider {
         } else {
             // Its own task, so a cancelled caller does not cancel it for the others.
             task = Load {
-                let result = await self.load(place)
+                let result = await self.load(place, needing: needing)
                 self.loads[place] = nil
                 return result
             }
@@ -73,6 +96,12 @@ public actor ForecastProvider {
     /// The unexpired parts already stored for a place. Never asks the service.
     public func storedForecast(at place: Coordinate) async -> Forecast? {
         await store.forecast(for: place, at: now())
+    }
+
+    /// Whether the service answered for this place a moment ago. Tells a new forecast, however short its life,
+    /// from the rest that is given back when asking has failed.
+    public func hasJustAnswered(at place: Coordinate) -> Bool {
+        lastSuccess[place].map { now().timeIntervalSince($0) < Self.minimumInterval } ?? false
     }
 
     /// The credit to show with the weather, or `nil` for made-up weather.
@@ -110,9 +139,8 @@ public actor ForecastProvider {
 
     /// Why the source should be left alone for now, as the error to give when nothing is stored.
     private func reasonToWait(for place: Coordinate) -> ForecastError? {
-        let date = now()
-        if let pause, date < pause.until { return pause.error }
-        if let last = lastSuccess[place], date.timeIntervalSince(last) < Self.minimumInterval {
+        if let pause, now() < pause.until { return pause.error }
+        if hasJustAnswered(at: place) {
             return .unavailable(detail: String(
                 localized: "Nothing unexpired is stored and this place was asked under a minute ago", bundle: #bundle,
                 comment: "Technical detail under an error message."))
@@ -120,8 +148,11 @@ public actor ForecastProvider {
         return nil
     }
 
-    private func load(_ place: Coordinate) async -> Result<Forecast, ForecastError> {
-        if let stored = await store.forecast(for: place, at: now()), stored.isComplete(at: now()) {
+    private func load(_ place: Coordinate, needing: ForecastNeed) async -> Result<Forecast, ForecastError> {
+        // What is complete now may still run out too soon for this caller.
+        let hasToLast = if case .hoursValid = needing { true } else { false }
+        if let stored = await store.forecast(for: place, at: now()), stored.isComplete(at: now()),
+           !hasToLast || needing.isMet(by: stored) {
             return .success(stored)
         }
 

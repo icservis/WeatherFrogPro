@@ -70,6 +70,28 @@ struct TemperatureFigure: Sendable, Equatable {
         }
     }
 
+    /// A sign that stands where no temperature is known, such as "?" or "Z", with a small one beside it that
+    /// hangs from the cap line in the place of the ring.
+    init(sign: String, raised: String, raisedSize: CGFloat, height: CGFloat) {
+        let size = height / Self.capHeight
+        var pen = Pen(baseline: height)
+        pen.write(sign, Self.font(size, weight: Self.weight), tracking: Self.tracking * size)
+        let own = pen.path.boundingBoxOfPath
+        let edge = CGAffineTransform(translationX: -own.minX, y: 0)
+        outline = Path(pen.path).applying(edge)
+        self.height = height
+        digits = own.width
+
+        let small = Self.font(size * raisedSize, weight: raised == "°" ? Self.ringWeight : Self.weight)
+        let ink = Pen.ink(raised, small)
+        let left = pen.x + 0.045 * raisedSize * size
+        degree = CGRect(x: left + ink.minX - own.minX, y: 0, width: ink.width, height: ink.height)
+        pen = Pen(baseline: height, x: left)
+        pen.write(raised, small, raised: height - ink.maxY)
+        ring = Path(pen.path).applying(edge)
+        width = degree.maxX
+    }
+
     /// As high as asked. Lower only when the line cannot hold the number with its ring, or the digits
     /// with what stands `beside` them. All from 0 to 39 degrees are as high as the widest of them, and
     /// none is higher.

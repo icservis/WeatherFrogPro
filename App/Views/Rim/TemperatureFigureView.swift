@@ -20,9 +20,19 @@ struct TemperatureFigureView: View {
     }
 
     private func draw(_ path: Path) -> some View {
-        let scale = figure.height / Stage.figureHeight
+        FigurePaint(path: path, scale: figure.height / Stage.figureHeight, palette: palette)
+    }
+}
+
+/// The light on a number of any size. `scale` is its height over that of the full one.
+struct FigurePaint: View {
+    let path: Path
+    let scale: CGFloat
+    let palette: Palette
+
+    var body: some View {
         let stops = zip(palette.figure, Palette.figureStops).map { Gradient.Stop(color: Color($0), location: $1) }
-        return Outline(path: path)
+        Outline(path: path)
             .fill(LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
                 .shadow(.inner(color: .white.opacity(0.7), radius: 0.4 * scale, y: scale))
                 .shadow(.drop(color: Color(palette.shade).opacity(0.24), radius: 16 * scale, y: 10 * scale)))

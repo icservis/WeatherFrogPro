@@ -25,6 +25,25 @@ public actor PlaceStore {
     /// The last `load` could not open the file, so what is in it has not been seen.
     public var hasUnreadFile: Bool { missedLoad }
 
+    /// The saved book for a process that only looks, as a widget does. It never renames, repairs or writes
+    /// anything. Empty without a file, `nil` when there is one that cannot be opened or understood.
+    public static func peek(at file: URL) -> PlaceBook? {
+        do {
+            return decoded(try Data(contentsOf: file))
+        } catch CocoaError.fileReadNoSuchFile {
+            return PlaceBook()
+        } catch {
+            return nil
+        }
+    }
+
+    /// `nil` for a damaged file, or one from a newer app.
+    private static func decoded(_ data: Data) -> PlaceBook? {
+        let decoder = JSONDecoder()
+        guard let header = try? decoder.decode(Header.self, from: data), header.version == version else { return nil }
+        return try? decoder.decode(Contents.self, from: data).book
+    }
+
     /// The saved book, or an empty one when there is none that can be read.
     public func load() -> PlaceBook {
         do {
@@ -57,11 +76,7 @@ public actor PlaceStore {
             return nil
         }
 
-        let decoder = JSONDecoder()
-        if let header = try? decoder.decode(Header.self, from: data), header.version == Self.version,
-           let contents = try? decoder.decode(Contents.self, from: data) {
-            return contents.book
-        }
+        if let book = Self.decoded(data) { return book }
         try setAside()
         return nil
     }

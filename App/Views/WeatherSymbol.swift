@@ -7,6 +7,9 @@ struct WeatherSymbol: View {
     let name: String
     /// The colours of the page it stands on, else the app's own.
     var palette: Palette?
+    /// In one colour, as tinted widgets are: the parts are told apart by how opaque they are, and only what falls
+    /// has the second colour, given here.
+    var flatAccent: Color?
 
     /// Raised on the selected row of a list, where one light colour is all that stays readable.
     @Environment(\.backgroundProminence) private var backgroundProminence
@@ -22,6 +25,7 @@ struct WeatherSymbol: View {
     private func style(_ layers: [Layer], _ index: Int) -> AnyShapeStyle {
         if backgroundProminence == .increased { return AnyShapeStyle(.primary) }
         let layer = layers[min(index, layers.count - 1)]
+        if let flatAccent { return AnyShapeStyle(layer.flat(flatAccent)) }
         return AnyShapeStyle(palette.map { Color(layer.color(in: $0)) } ?? Color(layer.color))
     }
 
@@ -34,6 +38,15 @@ struct WeatherSymbol: View {
             case .sun: .sun
             case .moon, .star: .moon
             case .rain: .rain
+            }
+        }
+
+        func flat(_ accent: Color) -> Color {
+            switch self {
+            case .cloud: .white.opacity(0.72)
+            case .star: .white.opacity(0.8)
+            case .sun, .moon: .white
+            case .rain: accent
             }
         }
 

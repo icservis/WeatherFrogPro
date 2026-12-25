@@ -1,6 +1,10 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@" : {
+      "comment" : "The name of a place in the settings of a widget. Nothing to translate.",
+      "shouldTranslate" : false
+    },
     "%@ %@" : {
       "comment" : "Chart readout: the time, then the temperature.",
       "localizations" : {
@@ -1625,6 +1629,17 @@
         }
       }
     },
+    "No forecast" : {
+      "comment" : "On a Lock Screen widget while the frog sleeps. Very short.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bez předpovědi"
+          }
+        }
+      }
+    },
     "No hourly forecast" : {
       "comment" : "In place of the chart when there are no hours.",
       "localizations" : {
@@ -1643,6 +1658,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Žádné oficiální výstrahy."
+          }
+        }
+      }
+    },
+    "No place" : {
+      "comment" : "In the settings of a widget whose place was deleted.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žádné místo"
           }
         }
       }
@@ -1807,6 +1833,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Připnuté"
+          }
+        }
+      }
+    },
+    "Place" : {
+      "comment" : "The one setting of the widget: which place it shows.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Místo"
           }
         }
       }
@@ -1988,6 +2025,17 @@
         }
       }
     },
+    "Sample" : {
+      "comment" : "On the widgets of a test build: this weather is made up. Very short.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukázka"
+          }
+        }
+      }
+    },
     "Sample, not real weather" : {
       "comment" : "Banner of a test build.",
       "localizations" : {
@@ -2144,6 +2192,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zobrazí seznam dnů"
+          }
+        }
+      }
+    },
+    "Shows the weather of one of your places." : {
+      "comment" : "Description of the widget's settings.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukazuje počasí na jednom z vašich míst."
           }
         }
       }
@@ -2356,6 +2415,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Počasí teď není k dispozici."
+          }
+        }
+      }
+    },
+    "The weather of a place you choose." : {
+      "comment" : "Description of the widget in the system's gallery.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počasí na místě, které si vyberete."
           }
         }
       }
@@ -2621,6 +2691,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zdroje dat o počasí"
+          }
+        }
+      }
+    },
+    "Weather of a place" : {
+      "comment" : "Title of the widget's settings.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počasí na místě"
           }
         }
       }

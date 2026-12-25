@@ -26,8 +26,17 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     DEAD_CODE_STRIPPING: YES
-    # No App Intents yet. Without this every build warns that there is no metadata to extract.
+    # Only the widgets have App Intents. Without this every other build warns that there is no metadata to extract.
     LM_SKIP_METADATA_EXTRACTION: YES
+    # THE SWITCH FOR THE WIDGETS: whether the extension is signed and put into the app. On a real iPhone or iPad
+    # automatic signing would register its App ID in the developer account, so for now it is on only for the iOS
+    # simulator and the Mac's Debug build, both signed ad hoc. To ship the widgets, set the first line to YES and
+    # leave out the two of Debug. The entitlements they need then are in Config/Entitlements/Widgets-*.
+    WIDGETS_EMBEDDED: NO
+  configs:
+    Debug:
+      "WIDGETS_EMBEDDED[sdk=iphonesimulator*]": YES
+      "WIDGETS_EMBEDDED[sdk=macosx*]": YES
 
 packages:
   WeatherFrogKit:
@@ -39,8 +48,13 @@ targets:
     supportedDestinations: [iOS, macOS]
     sources:
       - path: App
+      # For the hidden page. Live and Release leave them out.
+      - path: Widgets/Views
+      - path: Widgets/Widgets.xcassets
     dependencies:
       - package: WeatherFrogKit
+      - target: WeatherFrogWidgets
+        embed: true
     info:
       path: App/Info.plist
       properties:
@@ -72,6 +86,10 @@ targets:
         CODE_SIGN_STYLE: Automatic
         # The preset says "iPhone Developer", which the Mac does not know.
         CODE_SIGN_IDENTITY: Apple Development
+        WIDGETS_LEFT_OUT_NO: WeatherFrogWidgets.appex
+        # The hidden page. A star does not reach into folders.
+        WIDGETS_PAGE: $(SRCROOT)/Widgets/* $(SRCROOT)/Widgets/Views/*
+        EXCLUDED_SOURCE_FILE_NAMES: $(WIDGETS_LEFT_OUT_$(WIDGETS_EMBEDDED))
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG SAMPLE_WEATHER
@@ -80,11 +98,78 @@ targets:
           "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/Sample-macOS.entitlements
         Live:
+          EXCLUDED_SOURCE_FILE_NAMES: $(WIDGETS_LEFT_OUT_$(WIDGETS_EMBEDDED)) $(WIDGETS_PAGE)
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS.entitlements
           "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS.entitlements
         Release:
+          EXCLUDED_SOURCE_FILE_NAMES: $(WIDGETS_LEFT_OUT_$(WIDGETS_EMBEDDED)) $(WIDGETS_PAGE)
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS.entitlements
           "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS.entitlements
+
+  # The widgets. See WIDGETS_EMBEDDED above for the builds that carry them.
+  WeatherFrogWidgets:
+    type: app-extension
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: Widgets
+        excludes: [Info.plist, Views/WidgetGallery.swift]
+      - path: App/Rim.xcassets
+      - path: App/Resources/Localizable.xcstrings
+      - path: App/Views/WeatherSymbol.swift
+      - path: App/Views/Rim
+        includes:
+          - Palette.swift
+          - SkyField.swift
+          - SkyView.swift
+          - Stage.swift
+          - EdgeFrog.swift
+          - TemperatureFigure.swift
+          - TemperatureFigureView.swift
+          - Follows.swift
+          - Motion.swift
+      - path: App/Support
+        includes: [PlaceText.swift, WeatherCondition+Name.swift, WarningSeverity+Name.swift]
+      - path: App/Model
+        includes: [DeviceLocation.swift, SamplePlaces.swift]
+    dependencies:
+      - package: WeatherFrogKit
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: WeatherFrog
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Lets "My location" be asked for when the person has allowed it to widgets.
+        NSWidgetWantsLocation: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ic-servis.WeatherFrogPro.Widgets
+        PRODUCT_NAME: WeatherFrogWidgets
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        LM_SKIP_METADATA_EXTRACTION: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        # Not signed where it is not carried, so that signing never asks for an App ID.
+        CODE_SIGNING_ALLOWED: $(WIDGETS_EMBEDDED)
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: Apple Development
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG SAMPLE_WEATHER
+          "CODE_SIGN_STYLE[sdk=macosx*]": Manual
+          "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
+          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/Widgets-Sample-macOS.entitlements
+        Live:
+          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/Widgets-WeatherKit-macOS.entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/Widgets-WeatherKit-iOS.entitlements
+        Release:
+          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/Widgets-WeatherKit-macOS.entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/Widgets-WeatherKit-iOS.entitlements
 
   # The models and the geometry without the app around them, so that no window opens.
   WeatherFrogTests:
@@ -95,7 +180,7 @@ targets:
       - path: App/Model
         includes: [WeatherModel.swift, CreditModel.swift, PlaceListWeather.swift, PlacesModel.swift]
       - path: App/Support
-        includes: [AppClock.swift, WeatherCondition+Name.swift]
+        includes: [AppClock.swift, PlaceText.swift, WeatherCondition+Name.swift, WarningSeverity+Name.swift]
       - path: App/Alerts
         includes: [AlertScheduler.swift, AlertsModel.swift, BackgroundRefresh.swift]
       - path: App/Views/Frog
@@ -120,6 +205,8 @@ targets:
           - GraphReading.swift
           - GraphHeadline.swift
           - SkyMarks.swift
+      - path: Widgets/Views
+        includes: [WidgetType.swift, WidgetContent.swift, WidgetStrips.swift, "WidgetPlan*.swift", WidgetLook.swift]
     dependencies:
       - package: WeatherFrogKit
     settings:

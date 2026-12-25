@@ -64,7 +64,7 @@ private struct WarningCard: View {
                     if let region = warning.region {
                         Text(verbatim: region)
                     }
-                    Text(severity)
+                    Text(warning.severity.name)
                     Text(verbatim: warning.agency)
                         .foregroundStyle(Color(.softText))
                     Link("Details of the warning", destination: warning.detailsURL)
@@ -77,15 +77,5 @@ private struct WarningCard: View {
         .padding(12)
         .background(Color(.card), in: .rect(cornerRadius: 12))
         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.temperatureLine), lineWidth: 1.5) }
-    }
-
-    private var severity: LocalizedStringResource {
-        switch warning.severity {
-        case .minor: "Severity: minor"
-        case .moderate: "Severity: moderate"
-        case .severe: "Severity: severe"
-        case .extreme: "Severity: extreme"
-        case .unknown: "Severity: unknown"
-        }
     }
 }

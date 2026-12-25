@@ -1,0 +1,105 @@
+import Foundation
+import WeatherFrogKit
+
+/// What a widget says, ready to be drawn: plain words and numbers for one moment at one place.
+struct WidgetContent: Sendable, Hashable {
+    enum State: Sendable, Hashable {
+        case weather(WidgetWeather)
+        /// There is a place but no valid forecast.
+        case asleep
+        /// No place at all, or the chosen one was deleted.
+        case noPlace
+    }
+
+    /// An official warning word for word.
+    struct Warning: Sendable, Hashable {
+        var title, severity, agency: String
+    }
+
+    /// Whose weather it is.
+    enum Source: Sendable, Hashable {
+        case service
+        /// Made up. Only builds with sample weather have it.
+        case sample
+    }
+
+    var state: State
+    var place = ""
+    /// The weather in a word or two.
+    var condition = ""
+    var warning: Warning?
+    var source = Source.service
+    var placeID: Place.ID?
+
+    var weather: WidgetWeather? {
+        if case .weather(let weather) = state { weather } else { nil }
+    }
+
+    /// Where a tap leads, `nil` for the app as usual.
+    var link: URL? { placeID.flatMap { PlaceLink(place: $0).url } }
+    var warningLink: URL? { warning == nil ? nil : placeID.flatMap { PlaceLink(place: $0, page: .warnings).url } }
+
+    static let noPlace = WidgetContent(state: .noPlace)
+
+    init(state: State) {
+        self.state = state
+    }
+
+    /// The forecast may hold expired parts. They are left out, and with them the weather.
+    /// - Parameter timeZone: that of the whole timeline, or the hours would jump when the days expire first.
+    init(place: Place, forecast: Forecast?, at now: Date, timeZone: TimeZone, source: Source, format: WeatherFormat) {
+        let weather = forecast.flatMap {
+            WidgetWeather(forecast: $0, now: now, timeZone: timeZone, format: format)
+        }
+        state = weather.map(State.weather) ?? .asleep
+        self.place = PlaceText.name(place)
+        condition = weather.map { String(localized: $0.condition.name) } ?? ""
+        warning = weather?.warning.map {
+            Warning(title: $0.summary, severity: String(localized: $0.severity.name), agency: $0.agency)
+        }
+        self.source = source
+        placeID = place.id
+    }
+}
+
+extension WidgetContent {
+    /// The whole widget in sentences.
+    var spoken: String {
+        var parts: [String]
+        switch state {
+        case .noPlace: parts = [WidgetWords.findTown, WidgetWords.pickTown]
+        case .asleep: parts = [place, WidgetWords.unavailable]
+        case .weather(let weather):
+            parts = [place, condition, weather.spokenTemperature] + weather.sentences
+            if let high = weather.high, let low = weather.low {
+                parts.insert(String(localized: "Low \(low), high \(high)"), at: 3)
+            }
+            if let warning {
+                parts += [String(localized: "Official warning"), warning.title, warning.severity, warning.agency]
+            }
+            parts.append(
+                source == .sample ? String(localized: "Sample, not real weather", comment: "Banner of a test build.")
+                    // The name of the service, the same in every language.
+                    : "Apple Weather")
+        }
+        // Before anything is known there is no place either.
+        return parts.filter { !$0.isEmpty }
+            .map { ".!?…".contains($0.last ?? " ") ? $0 : $0 + "." }.joined(separator: " ")
+    }
+}
+
+/// The words of the widgets that do not come from the weather.
+enum WidgetWords {
+    static var findTown: String { String(localized: "Find a town") }
+    static var pickTown: String { String(localized: "Pick a town, and the frog will tell you its weather.") }
+    static var unavailable: String { String(localized: "The weather is unavailable right now.") }
+    static var noForecast: String {
+        String(localized: "No forecast", comment: "On a Lock Screen widget while the frog sleeps. Very short.")
+    }
+    static var now: String {
+        String(localized: "Now", comment: "In place of the time, under the running hour. Very short.")
+    }
+    static var sample: String {
+        String(localized: "Sample", comment: "On the widgets of a test build: this weather is made up. Very short.")
+    }
+}

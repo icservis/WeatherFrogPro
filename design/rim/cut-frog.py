@@ -15,7 +15,7 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "design/frog-animation-prototype/img"
-ASSETS = ROOT / "App/Assets.xcassets"
+ASSETS = ROOT / "App/Rim.xcassets"
 
 # The part of the source that is kept. The app places the frog by these numbers: a picture of
 # 424 x 128 pt whose chin rests 93.5 pt below its top.

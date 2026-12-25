@@ -116,6 +116,90 @@ private struct Harness {
         #expect(await harness.source.calls == 1)
     }
 
+    /// Widgets ask before the old forecast has run out, or they would get it again every time.
+    @Test(arguments: [(600.0, 1), (3600.0, 0)])
+    func hoursThatRunOutTooSoonAreAskedForOnce(lifetime: TimeInterval, calls: Int) async throws {
+        let harness = Harness()
+        defer { harness.remove() }
+        let place = try Places.prague()
+        let saved = forecast(
+            at: place, date: harness.clock.now, current: lifetime, hours: lifetime, days: lifetime, warnings: lifetime)
+        await harness.store.save(saved, at: harness.clock.now)
+
+        let needed = ForecastNeed.hoursValid(at: harness.clock.now.addingTimeInterval(900))
+        for _ in 0..<2 {
+            let answer = try await harness.provider.forecast(at: place, needing: needed)
+            #expect(answer.hasHours(at: harness.clock.now.addingTimeInterval(900)))
+        }
+        #expect(await harness.source.calls == calls)
+    }
+
+    @Test(arguments: [ForecastError.offline, .unavailable(detail: "Broken 1")])
+    func whenAskingEarlyFailsTheRestIsReturned(error: ForecastError) async throws {
+        let harness = Harness()
+        defer { harness.remove() }
+        let saved = forecast(at: try Places.prague(), date: harness.clock.now, hours: 600)
+        await harness.store.save(saved, at: harness.clock.now)
+        await harness.source.fail(with: error)
+
+        let needed = ForecastNeed.hoursValid(at: harness.clock.now.addingTimeInterval(900))
+        #expect(try await harness.provider.forecast(at: saved.place, needing: needed) == saved)
+        #expect(await harness.source.calls == 1)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func aRunningLoadIsSharedWhenItsAnswerLastsLongEnough() async throws {
+        let harness = Harness()
+        defer { harness.remove() }
+        let place = try Places.prague()
+        let others = try await harness.start(1, at: place)
+        let needed = ForecastNeed.hoursValid(at: harness.clock.now.addingTimeInterval(900))
+        let widget = Task { try await harness.provider.forecast(at: place, needing: needed) }
+        while await harness.provider.callers(waitingFor: place) < 2 {
+            try Task.checkCancellation()
+            await Task.yield()
+        }
+        await harness.source.release()
+
+        #expect(try await widget.value == (try await others[0].value))
+        #expect(await harness.source.calls == 1)
+    }
+
+    /// The load was started by someone who is content with the rest of the old forecast. The widget is not.
+    @Test(.timeLimit(.minutes(1)))
+    func aRunningLoadWhoseAnswerRunsOutTooSoonIsFollowedByAnother() async throws {
+        let harness = Harness()
+        defer { harness.remove() }
+        let place = try Places.prague()
+        let saved = forecast(at: place, date: harness.clock.now, current: -60, hours: 600)
+        await harness.store.save(saved, at: harness.clock.now)
+        await harness.source.fail(with: .offline, once: true)
+        let others = try await harness.start(1, at: place)
+        let date = harness.clock.now.addingTimeInterval(900)
+        let widget = Task { try await harness.provider.forecast(at: place, needing: .hoursValid(at: date)) }
+        while await harness.provider.callers(waitingFor: place) < 2 {
+            try Task.checkCancellation()
+            await Task.yield()
+        }
+        await harness.source.release()
+
+        #expect(try await !others[0].value.hasHours(at: date))
+        #expect(try await widget.value.hasHours(at: date))
+        #expect(await harness.source.calls == 2)
+    }
+
+    @Test func anAnswerIsNewsForAMinute() async throws {
+        let harness = Harness()
+        defer { harness.remove() }
+        let place = try Places.prague()
+        #expect(await !harness.provider.hasJustAnswered(at: place))
+        _ = try await harness.provider.forecast(at: place)
+        #expect(await harness.provider.hasJustAnswered(at: place))
+        #expect(await !harness.provider.hasJustAnswered(at: try Places.oslo()))
+        harness.clock.advance(by: 60)
+        #expect(await !harness.provider.hasJustAnswered(at: place))
+    }
+
     @Test func lookingIntoTheStoreNeverAsks() async throws {
         let harness = Harness()
         defer { harness.remove() }

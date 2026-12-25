@@ -278,6 +278,32 @@ struct PlaceStoreTests {
         #expect(try Data(contentsOf: aside) == Data(content.utf8))
     }
 
+    /// A widget looks at the file from another process and must leave it as it is.
+    @Test(arguments: unreadable)
+    func peekingChangesNothing(content: String) throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appending(path: "places.json")
+        try Data(content.utf8).write(to: file)
+
+        #expect(PlaceStore.peek(at: file) == nil)
+        #expect(try Data(contentsOf: file) == Data(content.utf8))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["places.json"])
+    }
+
+    @Test func peekingReadsWhatWasSavedAndMakesNoFile() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appending(path: "places.json")
+        #expect(PlaceStore.peek(at: file) == PlaceBook())
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+        try await PlaceStore(file: file).save(try book())
+        #expect(PlaceStore.peek(at: file) == (try book()))
+        // A folder in the file's place stands for a file that cannot be opened.
+        #expect(PlaceStore.peek(at: directory) == nil)
+    }
+
     @Test func savingWithoutLoadingDoesNotWriteOverADamagedFile() async throws {
         let directory = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

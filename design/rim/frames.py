@@ -91,7 +91,7 @@ def with_finger(still, lift):
 
 
 def main():
-    still = load(ASSETS / "FrogEdgeOpen.imageset/FrogEdgeOpen@2x.png")
+    still = load(ROOT / "App/Rim.xcassets/FrogEdgeOpen.imageset/FrogEdgeOpen@2x.png")
     save(with_eyes(still, enlarged("frog-mid@2x.png")), "FrogEdgeHalf")
     save(with_eyes(still, enlarged("frog-close@2x.png")), "FrogEdgeClosed")
     for level in range(1, LEVELS + 1):
