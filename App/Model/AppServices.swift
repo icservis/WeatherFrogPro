@@ -9,6 +9,7 @@ final class AppServices {
     let listWeather: PlaceListWeather
     let towns: TownList?
     let location: LocationModel
+    let alerts: AlertsModel
     /// A place asked for by a launch argument. It wins over what a window remembers, which may arrive
     /// after the window has appeared, until a person picks a place.
     var launchPlaceID: Place.ID?
@@ -22,6 +23,8 @@ final class AppServices {
         listWeather = PlaceListWeather(provider: provider, places: places, credit: self.credit)
         towns = try? TownList()
         location = LocationModel(places: places, towns: towns)
+        alerts = .standard(provider: provider, places: places)
+        listWeather.onForecast = { [alerts] in alerts.receive($0, for: $1) }
     }
 
     func makeWeatherModel() -> WeatherModel {

@@ -64,7 +64,7 @@ enum WeatherKitMapping {
     }
 
     /// The text is passed on unaltered.
-    static func warning(_ alert: WeatherAlert) -> OfficialWarning {
+    static func warning(_ alert: WeatherKit.WeatherAlert) -> OfficialWarning {
         OfficialWarning(
             agency: alert.source,
             summary: alert.summary,

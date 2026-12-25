@@ -19,6 +19,9 @@ final class PlaceListWeather {
 
     private(set) var rows: [Place.ID: Row] = [:]
 
+    /// Told of every forecast that is fetched for the list.
+    @ObservationIgnored var onForecast: ((Forecast, Place) -> Void)?
+
     @ObservationIgnored private let provider: ForecastProvider
     @ObservationIgnored private let places: PlacesModel
     @ObservationIgnored private let credit: CreditModel
@@ -71,7 +74,9 @@ final class PlaceListWeather {
             guard !watchers.isEmpty else { return }
             if let next = nextAsk[coordinate], .now < next { continue }
             credit.load()
-            hours[coordinate] = try? await provider.forecast(at: coordinate, needing: .hours).hours
+            let forecast = try? await provider.forecast(at: coordinate, needing: .hours)
+            hours[coordinate] = forecast?.hours
+            if let forecast { onForecast?(forecast, place) }
             // Noted for a failure too.
             nextAsk[coordinate] = .now.addingTimeInterval(Self.shortestInterval)
             publish()

@@ -984,6 +984,346 @@
           }
         }
       }
+    },
+    "alert.gusts" : {
+      "comment" : "Notification: the strongest gust, then when the strong wind starts.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nárazy větru až %1$@ od %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gusts up to %1$@ from %2$@."
+          }
+        }
+      }
+    },
+    "alert.heavierRain" : {
+      "comment" : "Notification: rain that is already falling, or was announced, gets stronger. The time, then how much falls from then on.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silnější déšť od %1$@, asi %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heavier rain from %1$@, about %2$@."
+          }
+        }
+      }
+    },
+    "alert.heavierSnow" : {
+      "comment" : "Notification: snow that is already falling, or was announced, gets stronger. The time, then how much falls from then on, as melted water.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silnější sněžení od %1$@, asi %2$@ vody."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heavier snow from %1$@, about %2$@ of water."
+          }
+        }
+      }
+    },
+    "alert.heavyRain" : {
+      "comment" : "Notification: when heavy rain starts and how much falls.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silný déšť od %1$@, asi %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heavy rain from %1$@, about %2$@."
+          }
+        }
+      }
+    },
+    "alert.heavySnow" : {
+      "comment" : "Notification: when heavy snow starts and how much falls, as melted water.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Husté sněžení od %1$@, asi %2$@ vody."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heavy snow from %1$@, about %2$@ of water."
+          }
+        }
+      }
+    },
+    "alert.ice" : {
+      "comment" : "Notification: when freezing rain starts.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mrznoucí déšť od %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freezing rain from %@."
+          }
+        }
+      }
+    },
+    "alert.rain" : {
+      "comment" : "Notification: when rain starts and how much falls.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déšť od %1$@, asi %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain from %1$@, about %2$@."
+          }
+        }
+      }
+    },
+    "alert.rainThenHeavyRain" : {
+      "comment" : "Notification: rain starts and later becomes heavy. The values are the two times and how much falls in all.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déšť od %1$@, silný od %2$@, asi %3$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain from %1$@, heavy from %2$@, about %3$@."
+          }
+        }
+      }
+    },
+    "alert.rainThenHeavySnow" : {
+      "comment" : "Notification: rain starts and later turns to heavy snow. The values are the two times and how much falls in all.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déšť od %1$@, husté sněžení od %2$@, asi %3$@ vody."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain from %1$@, heavy snow from %2$@, about %3$@ of water."
+          }
+        }
+      }
+    },
+    "alert.rainThenSnow" : {
+      "comment" : "Notification: rain starts and later turns to snow. The values are the two times and how much falls in all.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déšť od %1$@, sněžení od %2$@, asi %3$@ vody."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain from %1$@, snow from %2$@, about %3$@ of water."
+          }
+        }
+      }
+    },
+    "alert.severeStorm" : {
+      "comment" : "Notification: when a severe storm comes.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silná bouřka v %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Severe storm at %@."
+          }
+        }
+      }
+    },
+    "alert.severeStorm.ve" : {
+      "comment" : "Notification: when a severe storm comes. Used where Czech says \"ve\".",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silná bouřka ve %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Severe storm at %@."
+          }
+        }
+      }
+    },
+    "alert.snow" : {
+      "comment" : "Notification: when snow starts and how much falls, as melted water.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sněžení od %1$@, asi %2$@ vody."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snow from %1$@, about %2$@ of water."
+          }
+        }
+      }
+    },
+    "alert.snowThenHeavyRain" : {
+      "comment" : "Notification: snow starts and later turns to heavy rain. The values are the two times and how much falls in all.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sněžení od %1$@, silný déšť od %2$@, asi %3$@ vody."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snow from %1$@, heavy rain from %2$@, about %3$@ of water."
+          }
+        }
+      }
+    },
+    "alert.snowThenHeavySnow" : {
+      "comment" : "Notification: snow starts and later becomes heavy. The values are the two times and how much falls in all.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sněžení od %1$@, husté od %2$@, asi %3$@ vody."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snow from %1$@, heavy from %2$@, about %3$@ of water."
+          }
+        }
+      }
+    },
+    "alert.snowThenRain" : {
+      "comment" : "Notification: snow starts and later turns to rain. The values are the two times and how much falls in all.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sněžení od %1$@, déšť od %2$@, asi %3$@ vody."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snow from %1$@, rain from %2$@, about %3$@ of water."
+          }
+        }
+      }
+    },
+    "alert.thunderstorm" : {
+      "comment" : "Notification: when a thunderstorm comes.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouřka v %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thunderstorm at %@."
+          }
+        }
+      }
+    },
+    "alert.thunderstorm.ve" : {
+      "comment" : "Notification: when a thunderstorm comes. Used where Czech says \"ve\".",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouřka ve %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thunderstorm at %@."
+          }
+        }
+      }
+    },
+    "alert.thunderstormThenSevere" : {
+      "comment" : "Notification: a thunderstorm comes and later becomes severe. The values are the two times.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouřka v %1$@, silná od %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thunderstorm at %1$@, severe from %2$@."
+          }
+        }
+      }
+    },
+    "alert.thunderstormThenSevere.ve" : {
+      "comment" : "Notification: a thunderstorm comes and later becomes severe. The values are the two times. Used where Czech says \"ve\".",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouřka ve %1$@, silná od %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thunderstorm at %1$@, severe from %2$@."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

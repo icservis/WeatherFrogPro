@@ -66,7 +66,12 @@ struct RootView: View {
             .onChange(of: wantsHere, initial: true) {
                 if wantsHere { services.location.refreshIfDue() }
             }
-            .onChange(of: weather.state) { services.listWeather.refresh() }
+            .onChange(of: weather.state) {
+                services.listWeather.refresh()
+                if case .forecast(let forecast) = weather.state, let place = weather.place {
+                    services.alerts.receive(forecast, for: place)
+                }
+            }
             .onDisappear { services.listWeather.watch(id, false) }
     }
 
@@ -167,6 +172,7 @@ struct RootView: View {
         if attention == .front {
             services.places.reloadIfUnread()
             services.location.reviewPermission()
+            Task { await services.alerts.review() }
             if wantsHere { services.location.refreshIfDue() }
             // Looking at a recent place counts as using it.
             if let place = weather.place { services.places.use(place) }

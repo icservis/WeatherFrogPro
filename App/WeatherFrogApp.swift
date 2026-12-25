@@ -25,8 +25,12 @@ struct WeatherFrogApp: App {
         #if os(iOS)
         // Nothing looks for the device once the last window is away.
         .onChange(of: scenePhase) {
-            if scenePhase == .background { services.location.cancel() }
+            if scenePhase == .background {
+                services.location.cancel()
+                services.alerts.keepWatching()
+            }
         }
+        .backgroundTask(.appRefresh(BackgroundCheck.identifier)) { await services.alerts.runInBackground() }
         #endif
 
         #if os(macOS)

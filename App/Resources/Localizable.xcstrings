@@ -2481,6 +2481,39 @@
           }
         }
       }
+    },
+    "Add a place to get alerts." : {
+      "comment" : "Under the switch for weather alerts.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro upozornění přidejte místo."
+          }
+        }
+      }
+    },
+    "For %@." : {
+      "comment" : "Under the switch for weather alerts. The value is the name of a place.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro místo %@."
+          }
+        }
+      }
+    },
+    "For the last place where the app found you. Open the app after you travel." : {
+      "comment" : "Under the switch for weather alerts. The app does not look for the device in the background.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro místo, kde vás aplikace naposledy našla. Po cestě ji otevřete."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

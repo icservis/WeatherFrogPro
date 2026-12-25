@@ -244,14 +244,15 @@ Limits checked on 2026-12-24:
 - Location: only the "Always" permission lets iOS relaunch a closed app after a move of roughly 500 m.
 - Mac: `BGTaskScheduler` is not available natively. `NSBackgroundActivityScheduler` is, but Apple does not say it relaunches a quit app, so plan on the app staying open, for example in the menu bar.
 
-- [ ] Background refresh on iPhone and iPad, `NSBackgroundActivityScheduler` on Mac
-- [ ] Forecast for the current location, straight from WeatherKit
-- [ ] Alert rules as pure, tested code: five levels mapped to our own conditions, look several hours ahead, one alert per spell, silent until something changes
+- [x] Background refresh on iPhone and iPad, `NSBackgroundActivityScheduler` on Mac
+- [x] Forecast for the place where the person was last found, or else the first place of the list, straight from WeatherKit
+- [x] Alert rules as pure, tested code: four levels, 12 hours ahead, one alert per spell, silent until something worse comes
 - [ ] Render the croak to a short audio file in the app bundle: notifications need a file, and today it exists only as Web Audio code
 - [ ] Local notification with the frog's croak as its sound, mutable
-- [ ] Safety net: whenever a forecast arrives, schedule the coming alerts from it, in the frog's own words, and replace them when a newer one arrives. Open: whether an alert may outlive the forecast's expiry under clause 1.6
-- [ ] Official warnings where Apple has them: text unaltered, agency named, link included
-- [ ] Ask for notification and background location permission only when the user turns alerts on
+- [x] Safety net: whenever a forecast arrives, the coming alerts are scheduled from it and replaced when a newer one arrives. No alert outlives its forecast, which is valid for about an hour, so in the background most depends on the hourly check. `AlertPlan.mayOutliveForecast` is the one switch if clause 1.6 allows more
+- [x] Official warnings where Apple has them: text unaltered, agency named, link included
+- [x] Notifications are asked for only when the person turns alerts on. The app never asks for location in the background
+- [ ] The switch for alerts and their sound in the settings (phase 2b, step 8). Until then only `-sampleAlert YES` turns them on
 - [ ] Verify: rules tested on hand-written forecasts, then a real iPhone left alone for several days
 
 ## Phase 4: the frog

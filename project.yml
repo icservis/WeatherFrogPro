@@ -53,6 +53,8 @@ targets:
         NSLocationWhenInUseUsageDescription: "To show the weather where you are."
         NSLocationUsageDescription: "To show the weather where you are."
         NSLocationDefaultAccuracyReduced: true
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.ic-servis.WeatherFrogPro.refresh]
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown
@@ -91,7 +93,11 @@ targets:
     sources:
       - path: AppTests
       - path: App/Model
-        includes: [WeatherModel.swift, CreditModel.swift]
+        includes: [WeatherModel.swift, CreditModel.swift, PlaceListWeather.swift, PlacesModel.swift]
+      - path: App/Support
+        includes: [AppClock.swift]
+      - path: App/Alerts
+        includes: [AlertScheduler.swift, AlertsModel.swift, BackgroundRefresh.swift]
       - path: App/Views/Rim
         includes:
           - Palette.swift
