@@ -226,7 +226,7 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
 - [x] **4. Building blocks.** Sky, rain and snow, sheet, frog on its edge, giant number, capsule. A hidden gallery shows each in every weather, light and dark. Done 2026-12-25: 32 app tests pass, `-showRimGallery YES` shows them. Not looked at yet: Reduce Motion, Reduce Transparency, systems before 26, the Mac's mouse wheel (steps 9 and 11). In a language written from right to left, high and low would touch the number
 - [ ] **5. Today on the iPhone.** Scrolling, hours, parts of the day, ten days that open in place, sun, wind, values, warnings, credit. Layout for the largest text sizes
 - [ ] **6. Places and search.** Skies as a list, search in the field, my location, the map
-- [ ] **7. Chart.** 72 hours with the line as the sheet's edge, on its side as in 2014
+- [ ] **7. Chart.** 72 hours with the line as the sheet's edge. Works however the phone is held, never turned by 90 degrees on an upright phone, and the hours are moved sideways with a finger (the owner's wish, 2026-12-25)
 - [ ] **8. First start, loading, errors, settings, about**
 - [ ] **9. iPad, Mac, iPhone Duo.** One column from 680 pt, places open from 1000 pt, the phone page below. Mac title bar, pointer, keyboard. Wide chart, search and map still need a drawing: made first, in this step
 - [ ] **10. Clean up.** Old views, colours and texts go. Czech complete. The accessibility audits are rewritten, since they tap buttons that no longer exist
