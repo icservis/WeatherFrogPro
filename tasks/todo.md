@@ -274,7 +274,7 @@ Limits checked on 2026-12-24:
 
 ## Phase 5: widgets
 
-- [ ] Small, medium and large, Lock Screen, Mac desktop. Drawn 2026-12-25 for every size, weather and state, not built yet
+- [ ] Small, medium and large, Lock Screen, Mac desktop. Drawn 2026-12-25 for every size, weather and state, not built yet. Chosen by the owner the same day: as drawn, the frog may touch the number a little, on the Lock Screen only the wide widget
 - [ ] App and widgets share one unexpired forecast through an app group. A widget asks WeatherKit itself when that copy has expired or is about to: Apple's data lasts up to an hour, and without asking a little early the frog would sleep at the end of every hour. One switch, because clause 1.6 names pre-fetched data
 - [ ] Apple Weather credit inside widgets. Found 2026-12-25: no text of Apple's names widgets or exempts them, and the general rule covers any display of the weather, so every widget carries the mark. The round and the one-line Lock Screen widgets have no room for it: left out for now
 - [ ] Sleeping frog when the forecast has expired
