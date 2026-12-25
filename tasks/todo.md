@@ -280,7 +280,8 @@ Limits checked on 2026-12-24:
 ## Phase 5: widgets
 
 - [x] Small, medium and large, Lock Screen, Mac desktop. Chosen by the owner on 2026-12-25: as drawn, the frog may touch the number a little, on the Lock Screen only the wide widget. Built 2026-12-26 as an extension with a choice of place, all sizes on a hidden page, `-showWidgetGallery YES`. 398 package tests and 150 app tests pass. Looked at there in every mood, light and dark, English and Czech, tinted, clear, StandBy, large text, the sizes of small phones, iPad mini and Mac
-- [ ] Put them on a real Home Screen, Lock Screen and desktop. So far only the hidden page has been looked at. `WIDGETS_EMBEDDED` in `project.yml` keeps the extension out of builds for a real iPhone, because signing would register its App ID in the developer account: needs the owner's yes
+- [x] On the Home Screen of the iPhone simulator, 2026-12-26: placed from the app's icon, medium and large, another town chosen in its settings, in the system's own default, dark, clear and tinted styles. The next reload is asked for ten minutes before the hours expire
+- [ ] On the Lock Screen, in StandBy, on the Mac's desktop, and on a real iPhone. `WIDGETS_EMBEDDED` in `project.yml` keeps the extension out of builds for a real iPhone, because signing would register its App ID in the developer account: needs the owner's yes
 - [ ] A tap opens the place, or its warnings. The links exist (`PlaceLink`), the app does not follow them yet
 - [ ] Reload the widgets when the app has a new forecast or another place
 - [ ] The link to the other data sources: a widget has no room for it, so a tap has to lead to a page that has it. Check against Apple's rules before the release
