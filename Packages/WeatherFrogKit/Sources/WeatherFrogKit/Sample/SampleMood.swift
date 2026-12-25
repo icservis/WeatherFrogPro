@@ -217,7 +217,7 @@ private struct SamplePattern {
 
     func hour(index: Int, day: Int, clock: Int, start: Date, isDaylight: Bool) -> HourForecast {
         let weather = drawn.map { drawnWeather($0, index: index, day: day, clock: clock) }
-            ?? inventedWeather(index: index, clock: clock)
+            ?? inventedWeather(index: index, day: day, clock: clock)
         let kind: PrecipitationKind = weather.amount > 0 ? (drawn?.isSnow == true ? .snow : .rain) : .none
         return HourForecast(
             date: start, condition: weather.condition,
@@ -236,7 +236,7 @@ private struct SamplePattern {
         let table = day % drawn.high.count
         let high = drawn.high[table], low = drawn.low[table], dayChance = drawn.chance[table]
 
-        let course = sin(Double(clock - 9) / 24 * 2 * .pi) * 0.5 + 0.5
+        let course = Self.warmth(clock) * 0.5 + 0.5
         var temperature = low + (high - low) * course + sin(Double(index) * 1.7) * 0.4
         if index < 7 {
             temperature = drawn.temperature + (temperature - drawn.temperature) * (Double(index) / 7)
@@ -273,10 +273,18 @@ private struct SamplePattern {
             visibility: air.visibility)
     }
 
-    private func inventedWeather(index: Int, clock: Int) -> Weather {
+    /// The course of a day, from -1 at three at night to 1 at three in the afternoon.
+    private static func warmth(_ clock: Int) -> Double {
+        sin(Double(clock - 9) / 24 * 2 * .pi)
+    }
+
+    private func inventedWeather(index: Int, day: Int, clock: Int) -> Weather {
+        // The running hour has the mood's own temperature, whatever the time.
+        let course = Self.warmth(clock) - Self.warmth(clock - index)
+        let drift = [0.0, 1, 2, 1, 0, -1, -2, -1, 0, 1][day % 10]
         var weather = Weather(
-            temperature: temperature, condition: .clear, wind: air.wind, gust: air.gust,
-            direction: air.direction, visibility: air.visibility)
+            temperature: Self.roundedHalfUp(temperature + swing * course + drift), condition: .clear,
+            wind: air.wind, gust: air.gust, direction: air.direction, visibility: air.visibility)
         switch mood {
         case .cloud:
             weather.condition = .cloudy
@@ -306,7 +314,7 @@ private struct SamplePattern {
         return weather
     }
 
-    /// The one temperature of a mood the drawing does not have.
+    /// Of the running hour, in a mood the drawing does not have.
     private var temperature: Double {
         switch mood {
         case .cloud: 12
@@ -314,6 +322,15 @@ private struct SamplePattern {
         case .frostDay: -6
         case .severe: 24
         default: 7
+        }
+    }
+
+    /// Half the way from the night to the afternoon, in degrees.
+    private var swing: Double {
+        switch mood {
+        case .cloud: 3
+        case .severe: 4
+        default: 2
         }
     }
 
@@ -339,8 +356,8 @@ private struct SamplePattern {
         let isSnow = drawn?.isSnow == true
         return DayForecast(
             date: start, condition: condition, symbolName: condition.sampleSymbol(isDaylight: sun.noon != nil),
-            high: drawn.map { $0.high[day % $0.high.count] } ?? temperature,
-            low: drawn.map { $0.low[day % $0.low.count] } ?? temperature,
+            high: drawn.map { $0.high[day % $0.high.count] } ?? hours.map(\.temperature).max() ?? temperature,
+            low: drawn.map { $0.low[day % $0.low.count] } ?? hours.map(\.temperature).min() ?? temperature,
             precipitation: amount > 0 ? (isSnow ? .snow : .rain) : .none,
             precipitationChance: chance, precipitationAmount: amount, snowfall: isSnow ? amount * 10 : 0,
             uvIndex: sun.noon == nil ? 0 : air.uvIndex,

@@ -183,6 +183,17 @@ import Testing
         #expect(result.text(format("cs_CZ")) == "Do 10:00 možné sněžení.")
     }
 
+    /// Apart, so that a narrow screen can give each its own line.
+    @Test func theSentencesComeApart() throws {
+        let start = try zone.at(6, 10, 9)
+        let result = try #require(Outlook(
+            hours: rainyHours(from: start, count: 24, wet: [0]), days: [], headline: nil, now: start,
+            timeZone: zone.timeZone))
+        #expect(result.sentences(format("en_GB")) == ["Stops at 10:00.", "10° by midnight."])
+        #expect(result.sentences(format("cs_CZ")) == ["Ustane v 10:00.", "O půlnoci 10°."])
+        #expect(result.text(format("en_GB")) == "Stops at 10:00. 10° by midnight.")
+    }
+
     /// The coming night, said before 06:00.
     @Test func tomorrowBeforeSix() throws {
         let start = try zone.at(6, 10, 2)

@@ -1,8 +1,13 @@
 import Foundation
 
 extension Outlook {
-    /// The sentences in the language of the format's locale, the precipitation first.
+    /// The sentences in the language of the format's locale, the precipitation first, in one line.
     public func text(_ format: WeatherFormat) -> String {
+        sentences(format).joined(separator: " ")
+    }
+
+    /// The same sentences apart, for a screen that would break the line within one of them.
+    public func sentences(_ format: WeatherFormat) -> [String] {
         let words = Wording(for: format.locale)
         let sentences = [
             precipitation.map { text($0, format: format, words: words) },
@@ -11,7 +16,6 @@ extension Outlook {
         return sentences.compactMap(\.self)
             // A 12-hour clock may end in a full stop of its own, as Czech "odp." does.
             .map { $0.hasSuffix("..") ? String($0.dropLast()) : $0 }
-            .joined(separator: " ")
     }
 
     private func clock(_ date: Date, _ format: WeatherFormat) -> ClockTime {

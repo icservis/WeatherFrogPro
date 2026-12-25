@@ -108,6 +108,18 @@ struct SampleMoodTests {
         }
     }
 
+    /// Without a warm and a cold end no line or colour of a day can be judged.
+    @Test(arguments: SampleMood.allCases)
+    func everyDayWarmsUpAndCoolsDown(mood: SampleMood) throws {
+        let made = try Made(mood)
+        for day in made.days.dropFirst() {
+            let hours = made.hours(of: day)
+            #expect(day.high - day.low >= 3)
+            #expect(Set(hours.map(\.temperature)).count >= 3)
+        }
+        #expect(Set(made.days.map(\.high)).count >= 3)
+    }
+
     /// Exactly, in whole degrees: the drawing's wobble of 0.4 degrees is rounded away.
     @Test(arguments: SampleMood.allCases)
     func everyHourLiesBetweenItsDaysLowAndHigh(mood: SampleMood) throws {
@@ -187,7 +199,8 @@ struct SampleMoodTests {
 
     @Test func theMoodsHaveWhatTheirNamesSay() throws {
         let cloud = try Made(.cloud)
-        #expect(cloud.hours.allSatisfy { $0.condition == .cloudy && $0.temperature == 12 })
+        #expect(cloud.hours.allSatisfy { $0.condition == .cloudy })
+        #expect(cloud.current.temperature == 12)
         #expect(cloud.days.allSatisfy { $0.precipitationAmount == 0 })
 
         let fog = try Made(.fog)
@@ -195,8 +208,8 @@ struct SampleMoodTests {
             let isFoggy = fog.clock(hour.date)[2] < 18
             #expect((hour.condition == .fog) == isFoggy)
             #expect((hour.visibility == 200) == isFoggy)
-            #expect(hour.temperature == 4)
         }
+        #expect(fog.current.temperature == 4)
         #expect(fog.current.visibility == 200)
 
         let frostDay = try Made(.frostDay)
@@ -210,7 +223,8 @@ struct SampleMoodTests {
 
         let midnight = try Made(.midnightSun)
         #expect(midnight.current.isDaylight)
-        #expect(midnight.hours.allSatisfy { $0.isDaylight && $0.temperature == 7 && $0.condition == .clear })
+        #expect(midnight.hours.allSatisfy { $0.isDaylight && $0.condition == .clear })
+        #expect(midnight.current.temperature == 7)
         #expect(midnight.days.allSatisfy { $0.sun.sunset == nil && $0.sun.sunrise == nil && $0.sun.noon != nil })
 
         let dry = try Made(.dryWeek)
