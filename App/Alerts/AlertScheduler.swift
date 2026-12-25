@@ -41,12 +41,15 @@ struct AlertScheduler {
         if !plan.withdraw.isEmpty { center.removeWaiting(plan.withdraw) }
         if !plan.finished.isEmpty { center.removeShown(plan.finished) }
         var refused: Set<String> = []
+        // What comes at the same moment croaks once.
+        var croaked: Set<Date> = []
         for notice in plan.schedule {
             do {
                 try await center.add(AlertMessage(
                     id: notice.id, title: title, body: notice.alert.text(format, timeZone: timeZone),
-                    link: notice.alert.link, hasSound: hasSound,
+                    link: notice.alert.link, hasSound: hasSound && !croaked.contains(notice.fireAt),
                     delay: max(0, notice.fireAt.timeIntervalSince(now))))
+                croaked.insert(notice.fireAt)
             } catch {
                 refused.insert(notice.id)
             }

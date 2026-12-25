@@ -190,6 +190,23 @@ struct AlertsModelTests {
         #expect(Set(center.added.map(\.id)).count == 2)
     }
 
+    /// Rain and wind begin together, twice.
+    @Test func whatComesAtTheSameMomentCroaksOnce() async {
+        weather.made = rain(at: 1, 4, gust: 30)
+        await model().turnOn()
+        #expect(center.added.count == 4)
+        let moments = Dictionary(grouping: center.added, by: \.delay)
+        #expect(Set(moments.keys) == [0, 2.5 * 3600])
+        #expect(moments.values.allSatisfy { $0.count { $0.hasSound } == 1 })
+    }
+
+    @Test func aNoticeTheSystemRefusedDoesNotTakeTheCroakWithIt() async {
+        weather.made = rain(at: 1, gust: 30)
+        center.failures = 1
+        await model().turnOn()
+        #expect(center.added.map(\.hasSound) == [true])
+    }
+
     @Test func aNoticeThatIsNoLongerTrueIsTakenFromTheSystem() async {
         let model = model()
         await model.turnOn()
@@ -375,6 +392,8 @@ private final class FakeCenter: AlertCenter {
     var isFull = false
     /// How many more it takes.
     var room = Int.max
+    /// How many it refuses before it takes one.
+    var failures = 0
     var slowness = Duration.zero
     var isAddHeld = false
     private(set) var isAdding = false
@@ -404,6 +423,10 @@ private final class FakeCenter: AlertCenter {
         if isAddHeld {
             isAdding = true
             await withCheckedContinuation { adder = $0 }
+        }
+        if failures > 0 {
+            failures -= 1
+            throw CancellationError()
         }
         if isFull || room == 0 { throw CancellationError() }
         room -= 1
@@ -476,8 +499,8 @@ private final class FakeWeather {
 }
 
 extension AlertsModelTests {
-    /// Dry hours from 16:00 on, with a millimetre of rain in the given ones.
-    fileprivate func rain(at wet: Int...) -> [HourForecast] {
+    /// Dry hours from 16:00 on, with a millimetre of rain in the given ones, and gusts.
+    fileprivate func rain(at wet: Int..., gust: Double? = nil) -> [HourForecast] {
         (0..<30).map { index in
             let isWet = wet.contains(index)
             return HourForecast(
@@ -486,7 +509,7 @@ extension AlertsModelTests {
                 feelsLike: 15, dewPoint: 8, precipitation: isWet ? .rain : .none,
                 precipitationChance: isWet ? 0.9 : 0, precipitationAmount: isWet ? 1 : 0, snowfall: 0, humidity: 0.7,
                 pressure: 1010, cloudCover: 1, visibility: 10_000, uvIndex: 1,
-                wind: Wind(speed: 2, gust: nil, direction: 90))
+                wind: Wind(speed: 2, gust: isWet ? gust : nil, direction: 90))
         }
     }
 
