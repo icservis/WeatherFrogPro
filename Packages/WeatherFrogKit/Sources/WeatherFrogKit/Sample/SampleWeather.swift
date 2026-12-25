@@ -1,24 +1,45 @@
 #if DEBUG
 import Foundation
 
+/// The mood one place gets in place of the usual sample, with the zone its days are counted in.
+public struct SampleSpot: Sendable, Hashable {
+    public let mood: SampleMood
+    public let timeZone: TimeZone
+
+    public init(mood: SampleMood, timeZone: TimeZone) {
+        self.mood = mood
+        self.timeZone = timeZone
+    }
+}
+
 /// Made-up weather for previews, tests and a build that may not use WeatherKit yet.
 /// Written by hand: no answer from Apple is saved in this public repository.
 public struct SampleWeatherSource: WeatherSource {
     private let failure: ForecastError?
     private let lifetime: TimeInterval
     private let delay: TimeInterval
+    private let moods: [Coordinate: SampleSpot]
+    private let everywhere: SampleMood?
     private let now: @Sendable () -> Date
 
-    /// - Parameter delay: how long every forecast takes, for looking at a slow service.
+    /// - Parameters:
+    ///   - delay: how long every forecast takes, for looking at a slow service.
+    ///   - moods: places with a mood of their own. A `Coordinate` is rounded to hundredths of a
+    ///     degree, so places match here as they do in the store.
+    ///   - everywhere: the mood of every other place, its days counted by the longitude.
     public init(
         failure: ForecastError? = nil,
         lifetime: TimeInterval = 60 * 60,
         delay: TimeInterval = 0,
+        moods: [Coordinate: SampleSpot] = [:],
+        everywhere: SampleMood? = nil,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.failure = failure
         self.lifetime = lifetime
         self.delay = delay
+        self.moods = moods
+        self.everywhere = everywhere
         self.now = now
     }
 
@@ -27,6 +48,13 @@ public struct SampleWeatherSource: WeatherSource {
             do { try await Task.sleep(for: .seconds(delay)) } catch { throw .cancelled }
         }
         if let failure { throw failure }
+        if let spot = moods[place] {
+            return .sample(spot.mood, at: place, date: now(), timeZone: spot.timeZone, lifetime: lifetime)
+        }
+        if let everywhere {
+            let zone = TimeZone(secondsFromGMT: Int((place.longitude / 15).rounded()) * 3600) ?? .gmt
+            return .sample(everywhere, at: place, date: now(), timeZone: zone, lifetime: lifetime)
+        }
         return .sample(at: place, date: now(), lifetime: lifetime)
     }
 

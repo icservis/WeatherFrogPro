@@ -8,6 +8,13 @@ extension AppServices {
             path: Bundle.main.bundleIdentifier ?? "WeatherFrog", directoryHint: .isDirectory)
         #if SAMPLE_WEATHER
         // Launch arguments for testing, such as `-sampleFailure offline -place oslo`.
+        // -place prague|oslo|longyearbyen|sydney|seville|brno|reykjavik|tokyo|here: the opened place.
+        // -samplePlaces none|many|moods: another list; `moods` has a different mood in each place.
+        // -sampleMood sun|heat|clearNight|rain|cloud|fog|frost|frostDay|severe|midnightSun|dryWeek|missingHours:
+        //   the opened place's weather; without -place it opens the mood's own town. With -place here it
+        //   is the weather of every place that -samplePlaces moods does not list.
+        // -sampleNow 2026-12-25T07:30:00Z: the clock, else the moment of the mood or of the list of moods.
+        // -sampleFailure offline|notPermitted|unavailable, -sampleLifetime and -sampleDelay in seconds.
         let arguments = UserDefaults.standard
         let failure: ForecastError? = switch arguments.string(forKey: "sampleFailure") {
         case "offline": .offline
@@ -16,16 +23,20 @@ extension AppServices {
         default: nil
         }
         let lifetime = arguments.double(forKey: "sampleLifetime")
+        let opened = openedPlaceKey
         let source = SampleWeatherSource(
             failure: failure,
             // A past `-sampleNow` would otherwise make everything expired on arrival.
             lifetime: (lifetime > 0 ? lifetime : 60 * 60) + max(0, -AppClock.offset),
-            delay: arguments.double(forKey: "sampleDelay"), now: { AppClock.now })
+            delay: arguments.double(forKey: "sampleDelay"),
+            moods: SamplePlaces.spots(arguments.string(forKey: "samplePlaces"), opened: opened),
+            // Where the person is cannot be listed beforehand, so every unlisted place gets the mood.
+            everywhere: opened == "here" ? SamplePlaces.mood : nil, now: { AppClock.now })
         // Folders and files of their own, so that a WeatherKit build never reads made-up things as real.
         // Emptied at launch, so that the arguments above always take effect.
         let directory = URL.cachesDirectory.appending(path: "SampleForecasts", directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: directory)
-        let credit = CreditModel.Credit.none
+        let credit = CreditModel.Credit.sample
         #else
         let source = WeatherKitSource()
         let directory = URL.cachesDirectory.appending(path: "Forecasts", directoryHint: .isDirectory)
@@ -53,7 +64,7 @@ extension AppServices {
         guard hasPlaceArguments else { return nil }
         #endif
         let arguments = UserDefaults.standard
-        return SamplePlaces.book(arguments.string(forKey: "samplePlaces"), first: arguments.string(forKey: "place"))
+        return SamplePlaces.book(arguments.string(forKey: "samplePlaces"), first: openedPlaceKey)
         #else
         return nil
         #endif
@@ -61,7 +72,22 @@ extension AppServices {
 
     #if DEBUG
     private static var hasPlaceArguments: Bool {
-        ["place", "samplePlaces"].contains { UserDefaults.standard.string(forKey: $0) != nil }
+        #if SAMPLE_WEATHER
+        let keys = ["place", "samplePlaces", "sampleMood"]
+        #else
+        let keys = ["place", "samplePlaces"]
+        #endif
+        return keys.contains { UserDefaults.standard.string(forKey: $0) != nil }
+    }
+
+    /// The place to open: `-place`, or else the town of `-sampleMood`.
+    private static var openedPlaceKey: String? {
+        let place = UserDefaults.standard.string(forKey: "place")
+        #if SAMPLE_WEATHER
+        return place ?? SamplePlaces.mood?.townKey
+        #else
+        return place
+        #endif
     }
     #endif
 }

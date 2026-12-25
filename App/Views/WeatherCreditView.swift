@@ -23,6 +23,14 @@ struct WeatherCreditView: View {
             } link: {
                 Link("Other data sources", destination: service.legalPageURL)
             }
+        #if SAMPLE_WEATHER
+        case .sample:
+            CreditLines(isCompact: isCompact) {
+                SampleMark()
+            } link: {
+                Link("Other data sources", destination: credit.legalPageURL)
+            }
+        #endif
         }
     }
 }
@@ -43,6 +51,25 @@ private struct CreditLines<Mark: View, LegalLink: View>: View {
         .padding(isCompact ? 8 : 0)
     }
 }
+
+#if SAMPLE_WEATHER
+/// Where the mark of the service would stand. Never its mark or name on made-up weather.
+private struct SampleMark: View {
+    @ScaledMetric(relativeTo: .footnote) private var height = 16
+
+    var body: some View {
+        Text(verbatim: "MARK")
+            .frame(width: height * 4.75, height: height)
+            .overlay {
+                Rectangle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+            }
+            .foregroundStyle(Color(.ink))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "MARK"))
+            .accessibilityAddTraits(.isImage)
+    }
+}
+#endif
 
 private struct CreditMark: View {
     let service: WeatherCredit

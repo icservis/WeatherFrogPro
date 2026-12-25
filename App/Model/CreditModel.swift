@@ -11,6 +11,10 @@ final class CreditModel {
         /// Made-up weather, which carries nobody's name.
         case none
         case service(WeatherCredit)
+        #if SAMPLE_WEATHER
+        /// Made-up weather on screen: a stand-in takes the mark's room, so that the room can be checked.
+        case sample
+        #endif
 
         /// Apple's page about the sources of the weather. The service names it; until then it is known.
         var legalPageURL: URL {

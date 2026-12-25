@@ -7,12 +7,19 @@ enum SamplePlaces {
     static func book(_ kind: String?, first: String?) -> PlaceBook {
         var book = PlaceBook()
         guard kind != "none" else { return book }
-        let named = ["prague": prague, "oslo": oslo, "longyearbyen": longyearbyen, "sydney": sydney]
         if let first = first.flatMap({ named[$0] }).flatMap(Place.init(town:)) {
             book.pin(first)
         }
-        let pinned = kind == "many" ? [prague, oslo, brno, reykjavik, tokyo, springfieldMissouri] : [prague, oslo]
-        let recent = kind == "many" ? [springfieldMassachusetts, sydney, longyearbyen] : [longyearbyen, sydney]
+        let pinned = switch kind {
+        case "many": [prague, oslo, brno, reykjavik, tokyo, springfieldMissouri]
+        case "moods": [prague, seville, oslo, longyearbyen, sydney, brno, reykjavik, tokyo]
+        default: [prague, oslo]
+        }
+        let recent = switch kind {
+        case "many": [springfieldMassachusetts, sydney, longyearbyen]
+        case "moods": [Town]()
+        default: [longyearbyen, sydney]
+        }
         for place in pinned.compactMap(Place.init(town:)) {
             book.pin(place)
         }
@@ -21,6 +28,12 @@ enum SamplePlaces {
         }
         return book
     }
+
+    /// The towns that `-place` can name.
+    private static let named = [
+        "prague": prague, "oslo": oslo, "longyearbyen": longyearbyen, "sydney": sydney, "seville": seville,
+        "brno": brno, "reykjavik": reykjavik, "tokyo": tokyo,
+    ]
 
     private static let prague = Town(
         id: 3067696, name: "Prague", czechName: "Praha", region: "Prague", czechRegion: "Hlavní město Praha",
@@ -50,6 +63,10 @@ enum SamplePlaces {
         id: 1850147, name: "Tokyo", czechName: "Tokio", region: "Tokyo", czechRegion: "Tokio",
         countryCode: "JP", latitude: 35.6895, longitude: 139.6917, timeZoneIdentifier: "Asia/Tokyo",
         population: 9_733_276)
+    private static let seville = Town(
+        id: 2510911, name: "Sevilla", czechName: nil, region: "Andalusia", czechRegion: "Andalusie",
+        countryCode: "ES", latitude: 37.3828, longitude: -5.9732, timeZoneIdentifier: "Europe/Madrid",
+        population: 686_741)
     private static let springfieldMissouri = Town(
         id: 4409896, name: "Springfield", czechName: nil, region: "Missouri", czechRegion: nil,
         countryCode: "US", latitude: 37.2153, longitude: -93.2982, timeZoneIdentifier: "America/Chicago",
@@ -59,4 +76,42 @@ enum SamplePlaces {
         countryCode: "US", latitude: 42.1015, longitude: -72.5898, timeZoneIdentifier: "America/New_York",
         population: 154_341)
 }
+
+#if SAMPLE_WEATHER
+extension SamplePlaces {
+    /// `-sampleMood`, the mood of the opened place; with `-place here`, of every place without one.
+    static var mood: SampleMood? {
+        UserDefaults.standard.string(forKey: "sampleMood").flatMap(SampleMood.init)
+    }
+
+    /// Where the clock starts without `-sampleNow`: one time for the whole list of moods, else the mood's own.
+    static var startMoment: Date? {
+        if UserDefaults.standard.string(forKey: "samplePlaces") == "moods" {
+            return try? Date("2026-06-12T13:41:00Z", strategy: .iso8601)
+        }
+        return mood?.moment
+    }
+
+    /// The places with a mood of their own: each in the list of moods, and the opened one, which wins.
+    static func spots(_ kind: String?, opened: String?) -> [Coordinate: SampleSpot] {
+        var moods: [(town: Town, mood: SampleMood)] = []
+        if kind == "moods" {
+            moods = [
+                (prague, .sun), (seville, .heat), (oslo, .rain), (longyearbyen, .frostDay), (sydney, .clearNight),
+                (brno, .cloud), (reykjavik, .fog), (tokyo, .severe),
+            ]
+        }
+        if let mood, let town = opened.flatMap({ named[$0] }) {
+            moods.append((town, mood))
+        }
+        var spots: [Coordinate: SampleSpot] = [:]
+        for (town, mood) in moods {
+            let zone = TimeZone(identifier: town.timeZoneIdentifier)
+            guard let place = town.coordinate, let zone else { continue }
+            spots[place] = SampleSpot(mood: mood, timeZone: zone)
+        }
+        return spots
+    }
+}
+#endif
 #endif
