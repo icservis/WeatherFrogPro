@@ -13,7 +13,7 @@ struct WidgetDrawing: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.clear
-            if let ledge = plan.ledge { Ledge(width: plan.size.width).offset(y: ledge) }
+            if let ledge = plan.ledge { WidgetLedge(ledge: ledge, width: plan.size.width) }
             if let number = plan.number {
                 WidgetNumber(figure: number.figure, look: look).offset(x: number.x, y: number.y)
             }
@@ -231,7 +231,8 @@ private struct WidgetFrog: View {
 }
 
 /// The edge the frog of the Lock Screen holds. It fades out downwards.
-private struct Ledge: View {
+private struct WidgetLedge: View {
+    let ledge: WidgetPlan.Ledge
     let width: CGFloat
 
     var body: some View {
@@ -240,9 +241,13 @@ private struct Ledge: View {
             .path(in: CGRect(origin: .zero, size: size))
             .upperEdge(1.5)
             .fill(LinearGradient(
-                stops: [.init(color: .white.opacity(0.6), location: 0.4), .init(color: .white.opacity(0), location: 1)],
+                stops: [
+                    .init(color: .white.opacity(0.6), location: 0.4 * ledge.fall / size.height),
+                    .init(color: .white.opacity(0), location: ledge.fall / size.height),
+                ],
                 startPoint: .top, endPoint: .bottom))
             .frame(width: size.width, height: size.height)
+            .offset(y: ledge.y)
     }
 }
 

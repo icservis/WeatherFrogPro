@@ -50,6 +50,34 @@ struct WidgetType: Sendable, Hashable {
         return CTLineGetTypographicBounds(line, nil, nil, nil) - CTLineGetTrailingWhitespaceWidth(line)
     }
 
+    /// Where the ink of each letter lies, with its accent and what hangs from it, for a line drawn in the middle of
+    /// `frame`.
+    func letters(of text: String, in frame: CGRect) -> [CGRect] {
+        let line = CTLineCreateWithAttributedString(attributed(text))
+        var ascent: CGFloat = 0, descent: CGFloat = 0
+        CTLineGetTypographicBounds(line, &ascent, &descent, nil)
+        let baseline = frame.midY + (ascent - descent) / 2
+        let runs = CTLineGetGlyphRuns(line) as? [CTRun] ?? []
+        return runs.flatMap { run -> [CGRect] in
+            let count = CTRunGetGlyphCount(run)
+            var glyphs = [CGGlyph](repeating: 0, count: count)
+            var places = [CGPoint](repeating: .zero, count: count)
+            CTRunGetGlyphs(run, CFRange(), &glyphs)
+            CTRunGetPositions(run, CFRange(), &places)
+            // The font of the run, which is another one for a sign the system's font does not have.
+            let attributes = CTRunGetAttributes(run) as NSDictionary
+            guard let value = attributes[kCTFontAttributeName] else { return [] }
+            let font = value as! CTFont
+            var bounds = [CGRect](repeating: .zero, count: count)
+            CTFontGetBoundingRectsForGlyphs(font, .horizontal, glyphs, &bounds, count)
+            return zip(bounds, places).compactMap { box, place in
+                box.isEmpty ? nil : CGRect(
+                    x: frame.minX + place.x + box.minX, y: baseline - place.y - box.maxY, width: box.width,
+                    height: box.height)
+            }
+        }
+    }
+
     /// The text in lines no wider than `width`, the first shorter by `indent`. A word breaks only when it is
     /// wider than a whole line, and nothing is ever left out.
     func lines(of text: String, width: CGFloat, indent: CGFloat = 0) -> [String] {

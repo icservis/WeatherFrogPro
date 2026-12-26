@@ -284,11 +284,13 @@ Limits checked on 2026-12-24:
 
 - [x] Small, medium and large, Lock Screen, Mac desktop. Chosen by the owner on 2026-12-25: as drawn, the frog may touch the number a little, on the Lock Screen only the wide widget. Built 2026-12-26 as an extension with a choice of place, all sizes on a hidden page, `-showWidgetGallery YES`. 398 package tests and 150 app tests pass. Looked at there in every mood, light and dark, English and Czech, tinted, clear, StandBy, large text, the sizes of small phones, iPad mini and Mac
 - [x] On the Home Screen of the iPhone simulator, 2026-12-26: placed from the app's icon, medium and large, another town chosen in its settings, in the system's own default, dark, clear and tinted styles. The next reload is asked for ten minutes before the hours expire
-- [ ] On the Lock Screen, in StandBy, on the Mac's desktop, and on a real iPhone. `WIDGETS_EMBEDDED` in `project.yml` keeps the extension out of builds for a real iPhone, because signing would register its App ID in the developer account: needs the owner's yes
+- [x] On the Lock Screen of the simulator, 2026-12-26: the system keeps a margin of 7 points at every side whatever the widget says, which had left the temperature 5 points high. Under a height of 71 points there is now a second arrangement with a number of 20 points or more. Tests cover the sizes with the margin taken off
+- [ ] Official warnings on the Lock Screen: long ones go under 11 points (8 for a title of 100 letters), because nothing of a warning may be left out. Decide whether the agency or the end of a long title should give way instead
+- [ ] In StandBy, on the Mac's desktop, and on a real iPhone. `WIDGETS_EMBEDDED` in `project.yml` keeps the extension out of builds for a real iPhone, because signing would register its App ID in the developer account: needs the owner's yes
 - [ ] A tap opens the place, or its warnings. The links exist (`PlaceLink`), the app does not follow them yet
 - [ ] Reload the widgets when the app has a new forecast or another place
 - [ ] The link to the other data sources: a widget has no room for it, so a tap has to lead to a page that has it. Check against Apple's rules before the release
-- [ ] In sample builds only: a long agency's name comes close to the word "Sample" on the Lock Screen
+- [x] In sample builds only: a long agency's name came close to the word "Sample" on the Lock Screen. The letters are measured now, 2026-12-26
 - [ ] App and widgets share one unexpired forecast through an app group. A widget asks WeatherKit itself when that copy has expired or is about to: Apple's data lasts up to an hour, and without asking a little early the frog would sleep at the end of every hour. One switch, because clause 1.6 names pre-fetched data
 - [ ] Apple Weather credit inside widgets. Found 2026-12-25: no text of Apple's names widgets or exempts them, and the general rule covers any display of the weather, so every widget carries the mark. The round and the one-line Lock Screen widgets have no room for it: left out for now
 - [x] Sleeping frog when the forecast has expired

@@ -53,7 +53,15 @@ struct WidgetGallery: View {
             GalleryWidget(content: content, family: .small, size: sizes.small, corner: sizes.corner, mode: mode)
             GalleryWidget(content: content, family: .medium, size: sizes.medium, corner: sizes.corner, mode: mode)
             GalleryWidget(content: content, family: .large, size: sizes.large, corner: sizes.corner, mode: mode)
-            GalleryWidget(content: content, family: .rectangular, size: sizes.rectangular, corner: 0, mode: .lockScreen)
+            VStack(alignment: .leading, spacing: 24) {
+                GalleryWidget(
+                    content: content, family: .rectangular, size: sizes.rectangular, corner: 0, mode: .lockScreen)
+                // As the phone shows it. The plate is the one of the system's widget list.
+                GalleryWidget(
+                    content: content, family: .rectangular, size: sizes.lockScreen, corner: 0, mode: .lockScreen)
+                    .padding(GallerySizes.lockScreenMargin)
+                    .background(.white.opacity(0.12), in: .rect(cornerRadius: 12))
+            }
         }
         .dynamicTypeSize(typeSize ?? systemTypeSize)
         .environment(\.colorScheme, scheme ?? systemScheme)
@@ -73,6 +81,13 @@ private enum GallerySizes: String {
     var medium: CGSize { size(pick((364, 170), (344, 164), (329, 155), (305.5, 141))) }
     var large: CGSize { size(pick((364, 382), (344, 344), (329, 345), (305.5, 305.5))) }
     var rectangular: CGSize { size(pick((172, 76), (172, 76), (153, 68), (153, 68))) }
+    /// Kept by the system at every side of the rectangle, measured on an iPhone 18 Pro: of its 162 x 72 points the
+    /// widget gets 148 x 58, on the Lock Screen and in the widget list.
+    static let lockScreenMargin: CGFloat = 7
+    var lockScreen: CGSize {
+        let whole = size(pick((162, 72), (162, 72), (153, 68), (153, 68)))
+        return CGSize(width: whole.width - 2 * Self.lockScreenMargin, height: whole.height - 2 * Self.lockScreenMargin)
+    }
     var corner: CGFloat { pick(26, 20, 22, 20) }
 
     private func size(_ sides: (CGFloat, CGFloat)) -> CGSize { CGSize(width: sides.0, height: sides.1) }

@@ -15,7 +15,13 @@ private enum Sizes {
         (364, 382), (344, 344), (329, 345), (378.5, 378.5), (342, 342), (327.5, 327.5), (321, 324), (320.5, 320.5),
         (305.5, 305.5), (292, 311),
     ].map { CGSize(width: $0.0, height: $0.1) }
-    static let rectangular = [(172, 76), (153, 68), (160, 72), (157, 72)].map { CGSize(width: $0.0, height: $0.1) }
+    static let rectangular = [
+        (172, 76), (153, 68), (160, 72), (157, 72), (162, 72),
+        // What an iPhone 18 Pro gives of its 162 x 72, on the Lock Screen and in the system's widget list.
+        (148, 58),
+        // All of them without a margin of 8, a point more than measured there.
+        (156, 60), (137, 52), (144, 56), (141, 56), (146, 56),
+    ].map { CGSize(width: $0.0, height: $0.1) }
 
     static func of(_ family: WidgetLine.Family) -> [CGSize] {
         switch family {
@@ -76,7 +82,8 @@ struct WidgetPlanTests {
                 guard hasWarning == (content.warning != nil) else { continue }
                 for typeSize in [DynamicTypeSize.large, .xxxLarge, .accessibility5] {
                     // The middle text size only at the drawn sizes, to save time.
-                    for size in typeSize == .xxxLarge ? Array(Sizes.of(family).prefix(3)) : Sizes.of(family) {
+                    let isDrawnOnly = typeSize == .xxxLarge && family != .rectangular
+                    for size in isDrawnOnly ? Array(Sizes.of(family).prefix(3)) : Sizes.of(family) {
                         for isFlat in family == .rectangular ? [true] : typeSize == .large ? [false, true] : [false] {
                             check(family, .init(
                                 content: content, size: size, isFlat: isFlat, typeSize: typeSize))
@@ -96,7 +103,9 @@ struct WidgetPlanTests {
         var problems: [String] = []
         for (index, line) in lines.enumerated() {
             if !whole.contains(line.frame) { problems.append("\(line.text) leaves the widget: \(line.frame)") }
-            if line.type.size < WidgetType.smallest { problems.append("\(line.text) is too small") }
+            // How small a warning may get in a low Lock Screen has a test of its own.
+            let isLowWarning = family == .rectangular && plan.titleType != nil && request.size.height < 72
+            if line.type.size < WidgetType.smallest, !isLowWarning { problems.append("\(line.text) is too small") }
             for other in lines[(index + 1)...] {
                 // Lines have air of their own above and below the letters.
                 let touch = line.frame.insetBy(dx: 0.5, dy: 2).intersects(other.frame.insetBy(dx: 0.5, dy: 2))
@@ -119,6 +128,166 @@ struct WidgetPlanTests {
                 guard number.x + number.figure.digits > edge - 4 else { continue }
                 let hidden = max(0, number.bottom - (frog.rim - frog.height)) / number.figure.height
                 #expect(hidden <= (isFlat ? 0 : WidgetPlan.frogMayCover) + 0.001, "\(size) flat \(isFlat)")
+            }
+        }
+    }
+
+    // MARK: The Lock Screen
+
+    /// A margin of the system once left 5 points for it.
+    @Test(arguments: Sizes.rectangular, typeSizes)
+    func theNumberIsTheLargestOnTheLockScreen(size: CGSize, typeSize: DynamicTypeSize) throws {
+        for content in try lockScreenContents() {
+            let plan = WidgetPlan(for: .rectangular, .init(
+                content: content, size: size, isFlat: true, typeSize: typeSize))
+            let number = try #require(plan.number)
+            #expect(number.figure.height >= 20, "\(content.place) \(number.figure.height)")
+            // Without a place the words may grow as large as the question mark.
+            #expect(content.state == .noPlace || plan.lines.allSatisfy { $0.type.size < number.figure.height })
+        }
+    }
+
+    /// Every part inside the frame, the mark and all words free of the frog and of the number.
+    @Test(arguments: Sizes.rectangular, typeSizes)
+    func nothingCoversAWordOnTheLockScreen(size: CGSize, typeSize: DynamicTypeSize) throws {
+        for content in try lockScreenContents() {
+            let plan = WidgetPlan(for: .rectangular, .init(
+                content: content, size: size, isFlat: true, typeSize: typeSize))
+            let number = try #require(plan.number), frog = try #require(plan.frog)
+            let figure = CGRect(x: number.x, y: number.y, width: number.figure.width, height: number.figure.height)
+            let mark = plan.mark.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
+            // Above the rim his head, under it his hands. Between them there is only the rim.
+            let hand = frog.width * 0.21
+            let fingers = frog.frame.maxY - frog.rim
+            let body = [
+                CGRect(x: frog.eyeEdge, y: frog.frame.minY, width: frog.width * 0.51, height: frog.height),
+                CGRect(x: frog.x, y: frog.rim, width: hand, height: fingers),
+                CGRect(x: frog.frame.maxX - hand, y: frog.rim, width: hand, height: fingers),
+            ]
+            let whole = CGRect(origin: .zero, size: size)
+            let note = "\(content.place) \(content.source)"
+            #expect(([figure, frog.frame] + [mark].compactMap(\.self)).allSatisfy(whole.contains), "\(note)")
+            // From the top of the capitals to the baseline. Only what hangs deeper may lie over it.
+            let letters = plan.lines.map { line in
+                let top = line.frame.midY - 0.35 * line.type.size
+                return (line.text, CGRect(
+                    x: line.frame.minX, y: top, width: line.frame.width, height: 0.705 * line.type.size))
+            }
+            for (text, frame) in letters + [mark].compactMap(\.self).map({ ("mark", $0) }) {
+                #expect(!body.contains { $0.intersects(frame) }, "\(note) the frog lies on \(text)")
+                #expect(!figure.intersects(frame), "\(note) the number lies on \(text)")
+                #expect(text == "mark" || mark?.intersects(frame) != true, "\(note) the mark lies on \(text)")
+            }
+            #expect(plan.lines.allSatisfy { $0.type.size >= WidgetType.smallest })
+            // A "y" hangs 0.21 of the size below its baseline. What leaves the frame is cut off.
+            #expect(plan.lines.allSatisfy { $0.frame.midY + (0.355 + 0.21) * $0.type.size <= size.height }, "\(note)")
+        }
+    }
+
+    /// 9, 21 and -14 degrees, in Fahrenheit up to 102, long names, with the mark alone and with the word "Sample",
+    /// and both states without weather.
+    private func lockScreenContents() throws -> [WidgetContent] {
+        var contents = [WidgetContent.noPlace]
+        for place in ["Praha", "Longyearbyen", "Ústí nad Labem"] {
+            for mood in [SampleMood.sun, .rain, .frost, .heat] {
+                for locale in languages {
+                    for source in [WidgetContent.Source.service, .sample] {
+                        var content = try content(mood, locale: locale, source: source)
+                        content.place = place
+                        contents.append(content)
+                    }
+                }
+            }
+            var asleep = WidgetContent(state: .asleep)
+            asleep.place = place
+            contents.append(asleep)
+        }
+        return contents
+    }
+
+    /// The least type at any size, with the mark alone and with the word "Sample" beside it. Where nothing has room
+    /// beside the mark at 11 points, the letters give way before the mark or a word does.
+    @Test(arguments: [
+        ("Silný vítr", "Severity: severe", "Český hydrometeorologický ústav", 10 as CGFloat, 10 as CGFloat),
+        ("Severe Thunderstorm Warning", "Severity: severe", "National Weather Service", 11, 11),
+        ("Sample warning: strong wind", "Severity: moderate", "Sample Weather Service", 11, 9.5),
+        ("Sample warning: violent thunderstorms", "Severity: extreme", "Sample Weather Service", 8.5, 8.5),
+    ])
+    func aWarningStaysLegibleOnTheLockScreen(
+        title: String, severity: String, agency: String, least: CGFloat, leastInSample: CGFloat
+    ) throws {
+        for (source, least) in [(WidgetContent.Source.service, least), (.sample, leastInSample)] {
+            var content = try content(.rain, source: source)
+            content.warning = WidgetContent.Warning(title: title, severity: severity, agency: agency)
+            for size in Sizes.rectangular {
+                let plan = WidgetPlan(for: .rectangular, .init(content: content, size: size, isFlat: true))
+                #expect(plan.lines.allSatisfy { $0.type.size >= least }, "\(source) \(size)")
+                let mark = try #require(plan.mark)
+                let frame = CGRect(x: mark.x, y: mark.y, width: mark.width, height: mark.height)
+                #expect(CGRect(origin: .zero, size: size).contains(frame))
+                #expect(!plan.lines.contains { $0.frame.insetBy(dx: 0, dy: 2).intersects(frame) }, "\(source) \(size)")
+            }
+        }
+    }
+
+    /// Where there is room it is as drawn.
+    @Test(arguments: [CGSize(width: 172, height: 76), CGSize(width: 162, height: 72)])
+    func theFullLockScreenIsAsDrawn(size: CGSize) throws {
+        let plan = WidgetPlan(for: .rectangular, .init(content: try content(.sun), size: size, isFlat: true))
+        #expect(plan.lines.first?.frame.origin == CGPoint(x: 1, y: 0))
+        #expect(plan.lines.last?.y == size.height - 18)
+        #expect(plan.number?.y == 20 && plan.number?.figure.height == size.height - 51)
+        #expect(plan.frog == .init(x: size.width - 93, rim: size.height - 27, width: 92))
+    }
+
+    /// A warning as well: the mark beside the severity, else at the lower edge, even where another place for it would
+    /// allow larger details.
+    @Test(arguments: [
+        ("Sample warning: strong wind", "Severity: moderate", WidgetContent.Source.service, 11, 39),
+        ("Sample warning: strong wind", "Severity: moderate", .sample, 11, 65),
+        ("Severe Thunderstorm Warning", "Severity: severe", .service, 12, 40),
+        ("Severe Thunderstorm Warning", "Severity: severe", .sample, 11, 65),
+    ] as [(String, String, WidgetContent.Source, CGFloat, CGFloat)])
+    func aWarningOnTheFullLockScreenIsAsDrawn(
+        title: String, severity: String, source: WidgetContent.Source, details: CGFloat, mark: CGFloat
+    ) throws {
+        var content = try content(.rain, source: source)
+        content.warning = WidgetContent.Warning(
+            title: title, severity: severity, agency: "Sample Weather Service")
+        let plan = WidgetPlan(for: .rectangular, .init(content: content, size: Sizes.rectangular[0], isFlat: true))
+        #expect(plan.titleType?.size == 14)
+        #expect(plan.mark?.y == mark)
+        #expect(plan.lines.first { $0.text == severity }?.type.size == details)
+    }
+
+    /// Neither the frame of the mark nor the word "Sample" touches the ink of a letter, not even of a "p" above.
+    @Test(arguments: Sizes.rectangular + [CGSize(width: 158, height: 62), CGSize(width: 143, height: 58)])
+    func theMarkTouchesNoLetterOfAWarning(size: CGSize) throws {
+        let short = [
+            ("Severe Thunderstorm Warning", "Severity: severe", "National Weather Service"),
+            ("Sample warning: strong wind", "Severity: moderate", "Sample Weather Service"),
+            ("Sample warning: violent thunderstorms", "Severity: extreme", "Sample Weather Service"),
+            ("Silné bouřky s krupobitím", "Závažnost: vysoká", "Slovenský hydrometeorologický ústav"),
+            ("Povodňová pohotovost", "Závažnost: extrémní", "Český hydrometeorologický ústav"),
+        ]
+        let all = short + longTitles.map { ($0, "Závažnost: extrémní", "Ukázková meteorologická služba") }
+        for source in [WidgetContent.Source.service, .sample] {
+            for (title, severity, agency) in all {
+                var content = try content(.rain, source: source)
+                content.warning = WidgetContent.Warning(title: title, severity: severity, agency: agency)
+                let plan = WidgetPlan(for: .rectangular, .init(content: content, size: size, isFlat: true))
+                let mark = try #require(plan.mark)
+                let frame = CGRect(x: mark.x, y: mark.y, width: mark.width, height: mark.height)
+                func ink(_ lines: [WidgetPlan.Line]) -> [CGRect] {
+                    lines.flatMap { $0.type.letters(of: $0.text, in: $0.frame) }
+                }
+                let words = ink(plan.lines.filter { $0.ink == .onWarning })
+                let sample = ink(plan.lines.filter { $0.ink == .sky })
+                #expect(!words.isEmpty && sample.isEmpty == (source == .service))
+                // Half a point of air, because drawing moves a line to the next pixel.
+                let space = frame.insetBy(dx: 0, dy: -0.5)
+                #expect(!(words + sample).contains { $0.intersects(space) }, "\(source) \(title)")
+                #expect(!sample.contains { letter in words.contains { $0.intersects(letter) } }, "\(source) \(title)")
             }
         }
     }
@@ -218,7 +387,8 @@ struct WidgetPlanTests {
         (.medium, .service, Array(repeating: 13, count: 13)), (.medium, .sample, Array(repeating: 13, count: 13)),
         (.large, .service, [15, 13, 13, 15, 13, 13, 13, 13, 13, 13]),
         (.large, .sample, [15, 13, 13, 15, 13, 13, 13, 13, 13, 13]),
-        (.rectangular, .service, [9.5, 8.5, 9, 8.5]), (.rectangular, .sample, [8.5, 7, 7.5, 7.5]),
+        (.rectangular, .service, [9.5, 8.5, 9, 8.5, 9, 8, 8.5, 6.5, 7.5, 7, 7.5]),
+        (.rectangular, .sample, [9.5, 8.5, 9, 8.5, 9, 7, 8, 6, 6.5, 6.5, 6.5]),
     ])
     func howSmallALongTitleGets(
         _ family: WidgetLine.Family, source: WidgetContent.Source, least: [CGFloat]

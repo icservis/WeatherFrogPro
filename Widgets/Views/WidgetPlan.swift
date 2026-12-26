@@ -86,6 +86,13 @@ struct WidgetPlan: Sendable, Equatable {
         }
     }
 
+    /// A line whose ends bend down and fade out.
+    struct Ledge: Sendable, Hashable {
+        var y: CGFloat
+        /// How far down its ends can be seen.
+        var fall: CGFloat
+    }
+
     /// The mark of the weather service.
     struct Mark: Sendable, Hashable {
         var x, y, height: CGFloat
@@ -113,7 +120,7 @@ struct WidgetPlan: Sendable, Equatable {
     /// A field to look for a town, only drawn.
     var field: CGRect?
     /// The line the frog of the Lock Screen holds.
-    var ledge: CGFloat?
+    var ledge: Ledge?
     /// The type of a warning's title.
     private(set) var titleType: WidgetType?
 
@@ -186,8 +193,7 @@ struct WidgetPlan: Sendable, Equatable {
         let mark = Mark(x: x, y: y, height: height, ink: ink, side: sample == .after ? .leading : .trailing)
         self.mark = mark
         guard content.source == .sample else { return }
-        // On the smallest Lock Screen the frog's eyes come up to it.
-        let type = WidgetType(size: ledge != nil && size.height < 76 ? 9 : 11, line: 13, weight: .semibold, tracking: 0)
+        let type = WidgetType(size: 11, line: 13, weight: .semibold, tracking: 0)
         let middle = y + height / 2 - type.line / 2
         switch sample {
         case .after:
@@ -196,19 +202,25 @@ struct WidgetPlan: Sendable, Equatable {
             lines.append(Line(
                 text: WidgetWords.sample, type: type, ink: ink, x: mark.x - 6, y: middle, side: .trailing))
         case .below:
-            let gap: CGFloat = type.size < 11 ? -1 : 1
+            // On a lower Lock Screen the frog's eyes come up to it.
+            let gap: CGFloat = ledge != nil && size.height < 76 ? -1 : 1
             lines.append(Line(
                 text: WidgetWords.sample, type: type, ink: ink, x: mark.x + mark.width, y: y + height + gap,
                 side: .trailing))
+        case .at(let end):
+            lines.append(Line(
+                text: WidgetWords.sample, type: type, ink: ink, x: end.x, y: end.y - type.line / 2, side: .trailing))
         }
     }
 
-    enum SampleWord { case after, before, below }
+    /// Where the word stands: at a side of the mark, or apart from it, given the middle of its right end.
+    enum SampleWord: Equatable { case after, before, below, at(CGPoint) }
 
     /// An official warning, its words as they came, severity and agency under them. Gives back its foot.
     @discardableResult
     mutating func add(
-        _ warning: WidgetContent.Warning, x: CGFloat, y: CGFloat, width: CGFloat, title: WidgetType, details: WidgetType
+        _ warning: WidgetContent.Warning, x: CGFloat, y: CGFloat, width: CGFloat, title: WidgetType,
+        details: WidgetType, gap: CGFloat = 3
     ) -> CGFloat {
         titleType = title
         let icon = (title.size * 1.15).rounded()
@@ -222,7 +234,7 @@ struct WidgetPlan: Sendable, Equatable {
                 text: text, type: title, ink: .onWarning, x: index == 0 ? x + indent : x,
                 y: y + CGFloat(index) * title.line))
         }
-        var foot = y + CGFloat(texts.count) * title.line + 3
+        var foot = y + CGFloat(texts.count) * title.line + gap
         for text in [warning.severity, warning.agency] {
             // A long word reaches a hair into the margin rather than being torn.
             let widest = text.split(whereSeparator: \.isWhitespace).map { details.width(of: String($0)) }.max() ?? 0
@@ -235,9 +247,10 @@ struct WidgetPlan: Sendable, Equatable {
     /// High and low with their arrows. Gives back the right end.
     @discardableResult
     mutating func addRange(
-        _ weather: WidgetWeather, x: CGFloat, y: CGFloat, size: CGFloat, ink: Ink, isStacked: Bool
+        _ weather: WidgetWeather, x: CGFloat, y: CGFloat, size: CGFloat, line: CGFloat? = nil, ink: Ink,
+        isStacked: Bool
     ) -> CGFloat {
-        let type = WidgetType(size: size, line: (size * 1.24).rounded(), weight: .semibold, tracking: -0.02)
+        let type = WidgetType(size: size, line: line ?? (size * 1.24).rounded(), weight: .semibold, tracking: -0.02)
         let arrow = size * 0.72
         var x = x, y = y, end = x
         for (name, text) in [("arrow.up", weather.high), ("arrow.down", weather.low)] {
