@@ -41,11 +41,6 @@ extension WeatherSymbol {
     }
 }
 
-extension DayPart {
-    /// From here on the chance of rain or snow is worth a word. Below it a part counts as dry.
-    var showsChance: Bool { precipitationChance >= 0.3 }
-}
-
 extension WindFrom {
     /// "Wind from the north-west", which no line may break at its hyphen.
     func line(locale: Locale) -> String {
@@ -56,10 +51,11 @@ extension WindFrom {
 /// The quiet line over or under a value.
 struct SmallLabel: ViewModifier {
     let palette: Palette
+    var font = Font.subheadline
 
     func body(content: Content) -> some View {
         content
-            .font(.subheadline)
+            .font(font)
             .tracking(-0.25)
             .foregroundStyle(Color(palette.ink2))
     }

@@ -8,9 +8,9 @@ struct PlacesSidebar: View {
     let credit: CreditModel
     let window: WindowState
     let windowID: UUID
-    let columnVisibility: NavigationSplitViewVisibility
     @Binding var selection: Place.ID?
 
+    @Environment(\.isPlaceListAlone) private var isAlone
     @State private var isOnScreen = false
     @State private var renaming: Place?
 
@@ -53,7 +53,7 @@ struct PlacesSidebar: View {
         #if SAMPLE_WEATHER
         .safeAreaInset(edge: .top, spacing: 0) { SampleBanner() }
         #endif
-        .navigationTitle("Places")
+        .modifier(PlacesTitle(isShown: isAlone || !Self.hasWindowToolbar))
         .toolbar {
             #if os(iOS)
             ToolbarItem(placement: .topBarLeading) {
@@ -63,8 +63,11 @@ struct PlacesSidebar: View {
                 ToolbarItem(placement: .topBarLeading) { EditButton() }
             }
             #endif
-            ToolbarItem(placement: .primaryAction) {
-                Button("Find a town", systemImage: "magnifyingglass") { window.isFinding = true }
+            // Beside the weather on a Mac it stands over the list, not in the window's own toolbar.
+            if isAlone || !Self.hasWindowToolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Find a town", systemImage: "magnifyingglass") { window.isFinding = true }
+                }
             }
         }
         .onAppear { isOnScreen = true }
@@ -77,8 +80,14 @@ struct PlacesSidebar: View {
         .onChange(of: places.all) { listWeather.refresh() }
     }
 
+    #if os(macOS)
+    private static let hasWindowToolbar = true
+    #else
+    private static let hasWindowToolbar = false
+    #endif
+
     private var isWatched: Bool {
-        isOnScreen && window.attention != .hidden && columnVisibility != .detailOnly
+        isOnScreen && window.attention != .hidden
     }
 }
 
@@ -201,5 +210,14 @@ private struct RenameButton: View {
         if case .pin = place.kind {
             Button("Rename", systemImage: "pencil") { renaming = place }
         }
+    }
+}
+
+/// Beside the weather on a Mac the window is named after the place.
+private struct PlacesTitle: ViewModifier {
+    let isShown: Bool
+
+    func body(content: Content) -> some View {
+        if isShown { content.navigationTitle("Places") } else { content }
     }
 }

@@ -67,7 +67,20 @@ struct DayCourse: Sendable, Hashable {
                 x: banks.lowerBound + air + (banks.upperBound - banks.lowerBound - 2 * air) * stop.share,
                 y: stop.time * hour)
         }
-        return Path { path in
+        return path(through: point)
+    }
+
+    /// The same from left to right, for a river that lies on its side: warm is up.
+    func path(acrossFrom start: CGFloat, hour: CGFloat, between banks: ClosedRange<CGFloat>) -> Path {
+        let height = banks.upperBound - banks.lowerBound
+        let air = min(7, 0.24 * height)
+        return path(through: { stop in
+            CGPoint(x: start + stop.time * hour, y: banks.upperBound - air - (height - 2 * air) * stop.share)
+        })
+    }
+
+    private func path(through point: (Stop) -> CGPoint) -> Path {
+        Path { path in
             for run in runs where run.count > 1 {
                 let points = run.map(point)
                 path.move(to: points[0])

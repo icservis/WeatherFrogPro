@@ -253,6 +253,18 @@ targets:
           - SunTagRooms.swift
           - DateNames.swift
           - WarningRules.swift
+          - DayTale.swift
+      - path: App/Views/Wide
+        includes: [WideStage.swift, WideNumber.swift]
+      - path: App/Views/WideSheet
+        includes:
+          - SheetPlan.swift
+          - WideType.swift
+          - DayWords.swift
+          - DayForm.swift
+          - WideHours.swift
+          - LyingRiver.swift
+          - WarningColumns.swift
     dependencies:
       - package: WeatherFrogKit
     settings:

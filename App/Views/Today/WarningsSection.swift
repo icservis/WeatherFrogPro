@@ -263,21 +263,16 @@ private struct NoWarnings: View {
     let palette: Palette
 
     var body: some View {
-        if report != nil || checkedAt != nil {
+        let note = NoWarningWords(report: report, checkedAt: checkedAt, timeZone: timeZone)
+        if !note.isEmpty {
             SmallLines {
-                switch report?.coverage {
-                case .available:
-                    Text("No official warnings.")
+                if let none = note.none {
+                    Text(verbatim: none)
                         .font(.headline)
                         .tracking(-0.34)
                         .foregroundStyle(Color(palette.ink))
-                    lastCheck
-                case .temporarilyUnavailable: Text("Official warnings are temporarily unavailable.")
-                case .unsupported: Text("Official warnings are not available for this place.")
-                case .unknown: Text("It is not known whether there are official warnings.")
-                // They have expired, so only the time they were last received is left to say.
-                case nil: lastCheck
                 }
+                if let rest = note.rest { Text(verbatim: rest) }
             }
             .font(.subheadline)
             .tracking(-0.25)
@@ -286,14 +281,6 @@ private struct NoWarnings: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
             .accessibilityElement(children: .combine)
-        }
-    }
-
-    @ViewBuilder private var lastCheck: some View {
-        if let checkedAt {
-            Text(
-                "Official warnings last checked at \(checkedAt.formatted(.inZone(timeZone).hour().minute()))",
-                comment: "The variable is a time of day.")
         }
     }
 }

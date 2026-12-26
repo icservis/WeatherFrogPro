@@ -32,6 +32,20 @@ struct HourRun: Sendable, Hashable {
         var hasRain = false
     }
 
+    /// How far apart the hours are, how far in the first one stands and what follows the last one.
+    struct Grid: Sendable, Hashable {
+        var column = HourRun.column
+        var lead = HourRun.lead
+        var trailing: CGFloat = 40
+    }
+
+    /// The upper end of the line and its height, then the tops of the hour labels and of the rain columns, and
+    /// the room for the longest of those.
+    struct Levels: Sendable, Hashable {
+        var top, height, labels, rain, rainRoom: CGFloat
+    }
+
+    /// On the phone.
     static let column: CGFloat = 50
     static let lead: CGFloat = 38
     private static let hourLength: TimeInterval = 60 * 60
@@ -43,6 +57,7 @@ struct HourRun: Sendable, Hashable {
     let days: [Day]
     /// The first hour is the running one.
     let startsNow: Bool
+    let grid: Grid
     /// How much larger than at the standard size the texts are.
     let textScale: CGFloat
 
@@ -62,6 +77,29 @@ struct HourRun: Sendable, Hashable {
         hours: [HourForecast], timeZone: TimeZone, now: Date, textScale: CGFloat = 1, isUnderWarning: Bool = false,
         hasDayLine: Bool = false, figure: (HourForecast) -> String
     ) {
+        self.init(
+            hours: hours, timeZone: timeZone, now: now, textScale: textScale, grid: Grid(), figure: figure
+        ) { temperatures in
+            let warmest = temperatures.max() ?? 0
+            let coldest = temperatures.min() ?? 0
+            let spread = Self.spread(warmest, coldest)
+            // A cool start would lie far below the frog's hands, so the line gets lower then.
+            let gap = ((warmest + coldest) / 2 + spread / 2 - (temperatures.prefix(8).max() ?? 0)) / spread
+            let highest: CGFloat = isUnderWarning ? 40 : hasDayLine ? 50 : 60
+            let height = min(max(26 / max(gap, 0.01), 36), highest)
+            let top: CGFloat = isUnderWarning ? 46 : 72
+            let labels = top + height + (isUnderWarning ? 52 : 54) * textScale
+            return Levels(
+                top: top, height: height, labels: labels, rain: labels + 20 * textScale,
+                rainRoom: isUnderWarning ? 34 : 46)
+        }
+    }
+
+    /// - Parameter levels: worked out from the temperatures shown.
+    init(
+        hours: [HourForecast], timeZone: TimeZone, now: Date, textScale: CGFloat, grid: Grid,
+        figure: (HourForecast) -> String, levels: ([Double]) -> Levels
+    ) {
         let marks = HourMark.marks(for: hours, timeZone: timeZone, now: now, figure: figure)
         let known = Dictionary(hours.map { ($0.date, $0) }, uniquingKeysWith: { first, _ in first })
         let start = marks.first?.date ?? now
@@ -77,18 +115,10 @@ struct HourRun: Sendable, Hashable {
         let warmest = temperatures.max() ?? 0
         let coldest = temperatures.min() ?? 0
         let middle = (warmest + coldest) / 2
-        // Fewer than eight degrees do not fill the height, or a calm day would look wild.
-        let spread = max(8, warmest - coldest)
-
-        // A cool start would lie far below the frog's hands, so the line gets lower then.
-        let gap = (middle + spread / 2 - (temperatures.prefix(8).max() ?? 0)) / spread
-        let highest: CGFloat = isUnderWarning ? 40 : hasDayLine ? 50 : 60
-        let height = min(max(26 / max(gap, 0.01), 36), highest)
-        let top: CGFloat = isUnderWarning ? 46 : 72
-        self.top = top
-        labels = top + height + (isUnderWarning ? 52 : 54) * textScale
-        rain = labels + 20 * textScale
-        rainRoom = isUnderWarning ? 34 : 46
+        let spread = Self.spread(warmest, coldest)
+        let levels = levels(temperatures)
+        (top, labels, rain, rainRoom) = (levels.top, levels.labels, levels.rain, levels.rainRoom)
+        self.grid = grid
         // A drizzle must not look like a downpour only because nothing heavier follows.
         mostRain = max(1.8, shown.map(\.hour.precipitationAmount).max() ?? 0)
 
@@ -97,8 +127,8 @@ struct HourRun: Sendable, Hashable {
             let (mark, hour) = shown[index]
             return Stop(
                 hour: hour, mark: mark,
-                x: Self.lead + CGFloat(hour.date.timeIntervalSince(start) / Self.hourLength) * Self.column,
-                y: top + height * (0.5 - (line[index] - middle) / spread), isStart: starts[index])
+                x: grid.lead + CGFloat(hour.date.timeIntervalSince(start) / Self.hourLength) * grid.column,
+                y: levels.top + levels.height * (0.5 - (line[index] - middle) / spread), isStart: starts[index])
         }
 
         var calendar = Calendar(identifier: .gregorian)
@@ -117,13 +147,16 @@ struct HourRun: Sendable, Hashable {
         self.textScale = textScale
     }
 
+    /// Fewer than eight degrees do not fill the height, or a calm day would look wild.
+    private static func spread(_ warmest: Double, _ coldest: Double) -> Double { max(8, warmest - coldest) }
+
     /// Up to here the strip shows the hours, counted from the running one or, without it, from the next.
     static func end(for hours: [HourForecast], now: Date) -> Date {
         let start = hours.lazy.map(\.date).filter { $0.addingTimeInterval(hourLength) > now }.min() ?? now
         return start.addingTimeInterval(Double(count) * hourLength)
     }
 
-    var width: CGFloat { (stops.last?.x ?? Self.lead) + 40 }
+    var width: CGFloat { (stops.last?.x ?? grid.lead) + grid.trailing }
     /// The height without rain in view, and with it.
     var dryHeight: CGFloat { labels + 18 * textScale }
     var wetHeight: CGFloat { rain + rainRoom + 36 * textScale }
@@ -137,9 +170,9 @@ struct HourRun: Sendable, Hashable {
     ///   - column: how many hours the strip is swiped.
     ///   - isWet: whether an hour's rain or snow is shown.
     func look(at column: Int, isWet: (HourForecast) -> Bool) -> Look {
-        let x = Self.lead + CGFloat(column) * Self.column
+        let x = grid.lead + CGFloat(column) * grid.column
         // Within a gap, the next hour there is.
-        let index = stops.firstIndex { $0.x > x - Self.column / 2 } ?? stops.endIndex - 1
+        let index = stops.firstIndex { $0.x > x - grid.column / 2 } ?? stops.endIndex - 1
         guard stops.indices.contains(index) else { return Look() }
         return Look(
             day: days.first { $0.stops.contains(index) }?.date, hasRain: hasRain(after: index, isWet: isWet))
@@ -152,7 +185,7 @@ struct HourRun: Sendable, Hashable {
     }
 
     private func hasRain(after index: Int, isWet: (HourForecast) -> Bool) -> Bool {
-        let end = stops[index].x + CGFloat(Self.hoursAhead) * Self.column
+        let end = stops[index].x + CGFloat(Self.hoursAhead) * grid.column
         return stops[(index + 1)...].contains { $0.x <= end && isWet($0.hour) }
     }
 
@@ -167,7 +200,7 @@ struct HourRun: Sendable, Hashable {
         } else {
             day.stops.first { calendar.component(.hour, from: stops[$0].hour.date) >= 6 } ?? first
         }
-        return stops[index].x - Self.lead
+        return stops[index].x - grid.lead
     }
 
     // MARK: The line
@@ -197,22 +230,24 @@ struct HourRun: Sendable, Hashable {
     /// The line through the hours. It never swings past one, and it breaks off where an hour is missing.
     var line: CGPath {
         let path = CGMutablePath()
-        for piece in pieces { Self.draw(piece, in: path, isStart: true) }
+        for piece in pieces { Self.draw(piece, column: grid.column, in: path, isStart: true) }
         return path
     }
 
     /// Everything between the line and the hour labels.
-    var ground: CGPath {
+    var ground: CGPath { ground(to: labels) }
+
+    func ground(to floor: CGFloat) -> CGPath {
         let path = CGMutablePath()
         for piece in pieces {
             guard let first = piece.first, let last = piece.last else { continue }
             // The first hour stands on ground that reaches to the edge of the page.
-            let left = first.x == Self.lead ? 0 : first.x
-            path.move(to: CGPoint(x: left, y: labels))
+            let left = first.x == grid.lead ? 0 : first.x
+            path.move(to: CGPoint(x: left, y: floor))
             path.addLine(to: CGPoint(x: left, y: first.y))
             path.addLine(to: first)
-            Self.draw(piece, in: path, isStart: false)
-            path.addLine(to: CGPoint(x: last.x, y: labels))
+            Self.draw(piece, column: grid.column, in: path, isStart: false)
+            path.addLine(to: CGPoint(x: last.x, y: floor))
             path.closeSubpath()
         }
         return path
@@ -226,7 +261,9 @@ struct HourRun: Sendable, Hashable {
         }
     }
 
-    private static func draw(_ points: [CGPoint], in path: CGMutablePath, isStart: Bool) {
+    private static func draw(
+        _ points: [CGPoint], column: CGFloat, in path: CGMutablePath, isStart: Bool
+    ) {
         guard let first = points.first else { return }
         if isStart {
             path.move(to: first)
@@ -248,4 +285,8 @@ struct HourRun: Sendable, Hashable {
                 control2: CGPoint(x: to.x - third, y: to.y - slopes[index] * third))
         }
     }
+}
+
+extension WeatherFormat {
+    func showsRain(_ hour: HourForecast) -> Bool { showsRain(hour.precipitationAmount) }
 }

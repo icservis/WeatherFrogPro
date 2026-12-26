@@ -19,35 +19,16 @@ struct ValuesSection: View {
                 columns: Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .topLeading), count: columns),
                 alignment: .leading, spacing: columns == 1 ? 22 : 19
             ) {
-                ForEach(values(headline)) { value in
+                ForEach(WeatherValue.all(headline, format: format)) { value in
                     ValueCell(value: value, palette: palette)
                 }
             }
             .padding(.horizontal, 20)
         }
     }
-
-    private func values(_ headline: Headline) -> [WeatherValue] {
-        let pressure = format.pressureParts(headline.pressure)
-        let visibility = format.visibilityParts(headline.visibility)
-        let uvIndex = Double(headline.uvIndex)
-        let all: [(Double, WeatherValue)] = [
-            (headline.feelsLike, temperature(.feelsLike, headline.feelsLike)),
-            (headline.pressure, WeatherValue(kind: .pressure, text: pressure.value, unit: pressure.unit)),
-            (headline.humidity, WeatherValue(kind: .humidity, text: format.percent(headline.humidity))),
-            (uvIndex, WeatherValue(kind: .uvIndex, text: format.scaleNumber(uvIndex))),
-            (headline.visibility, WeatherValue(kind: .visibility, text: visibility.value, unit: visibility.unit)),
-            (headline.dewPoint, temperature(.dewPoint, headline.dewPoint)),
-        ]
-        return all.filter { $0.0.isFinite }.map(\.1)
-    }
-
-    private func temperature(_ kind: WeatherValue.Kind, _ celsius: Double) -> WeatherValue {
-        WeatherValue(kind: kind, text: format.temperature(celsius), spoken: format.spokenTemperature(celsius))
-    }
 }
 
-private struct WeatherValue: Identifiable {
+struct WeatherValue: Identifiable {
     enum Kind { case feelsLike, pressure, humidity, uvIndex, visibility, dewPoint }
 
     let kind: Kind
@@ -67,24 +48,46 @@ private struct WeatherValue: Identifiable {
         case .dewPoint: "Dew point"
         }
     }
+
+    /// The six of a moment, without those that are not a number.
+    static func all(_ headline: Headline, format: WeatherFormat) -> [WeatherValue] {
+        func temperature(_ kind: Kind, _ celsius: Double) -> WeatherValue {
+            WeatherValue(kind: kind, text: format.temperature(celsius), spoken: format.spokenTemperature(celsius))
+        }
+        let pressure = format.pressureParts(headline.pressure)
+        let visibility = format.visibilityParts(headline.visibility)
+        let uvIndex = Double(headline.uvIndex)
+        let all: [(Double, WeatherValue)] = [
+            (headline.feelsLike, temperature(.feelsLike, headline.feelsLike)),
+            (headline.pressure, WeatherValue(kind: .pressure, text: pressure.value, unit: pressure.unit)),
+            (headline.humidity, WeatherValue(kind: .humidity, text: format.percent(headline.humidity))),
+            (uvIndex, WeatherValue(kind: .uvIndex, text: format.scaleNumber(uvIndex))),
+            (headline.visibility, WeatherValue(kind: .visibility, text: visibility.value, unit: visibility.unit)),
+            (headline.dewPoint, temperature(.dewPoint, headline.dewPoint)),
+        ]
+        return all.filter { $0.0.isFinite }.map(\.1)
+    }
 }
 
-private struct ValueCell: View {
+struct ValueCell: View {
     let value: WeatherValue
     let palette: Palette
+    var name = Font.subheadline
+    var number = Font.title2.weight(.medium)
+    var unit = Font.subheadline.weight(.medium)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value.name)
-                .modifier(SmallLabel(palette: palette))
+                .modifier(SmallLabel(palette: palette, font: name))
             Group {
-                if let unit = value.unit {
-                    UnitText(value: value.text, unit: unit, unitFont: .subheadline.weight(.medium))
+                if let sign = value.unit {
+                    UnitText(value: value.text, unit: sign, unitFont: unit)
                 } else {
                     Text(value.text)
                 }
             }
-            .font(.title2.weight(.medium))
+            .font(number)
             .tracking(-0.44)
             .foregroundStyle(Color(palette.ink))
             .accessibilityLabel(value.spoken ?? [value.text, value.unit].compactMap(\.self).joined(separator: " "))

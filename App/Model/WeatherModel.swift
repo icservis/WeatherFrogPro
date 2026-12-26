@@ -32,6 +32,8 @@ final class WeatherModel {
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var expiryTask: Task<Void, Never>?
     @ObservationIgnored private var slowTask: Task<Void, Never>?
+    /// Those in `refresh()`. Every way a load can end lets them go.
+    @ObservationIgnored private var waiting: [CheckedContinuation<Void, Never>] = []
     /// Counts loads and places, so that a late answer to an earlier one is dropped.
     @ObservationIgnored private var generation = 0
 
@@ -54,6 +56,7 @@ final class WeatherModel {
         warningsCheckedAt = nil
         trouble = nil
         state = newPlace == nil ? .noPlace : .loading(isSlow: false)
+        stopWaiting()
         // A window that nobody sees asks when it comes into sight.
         if attention != .hidden { load() }
     }
@@ -80,10 +83,18 @@ final class WeatherModel {
         load(askingNow: true)
     }
 
-    /// The same, returning when the answer is there, for pull to refresh.
+    /// The same, returning when the answer is there, for pull to refresh, or when the window shows another place,
+    /// whose weather nobody asked for anew.
     func refresh() async {
+        guard place != nil else { return }
         tryAgain()
-        await loadTask?.value
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    private func stopWaiting() {
+        let done = waiting
+        waiting = []
+        for one in done { one.resume() }
     }
 
     /// - Parameter quietly: a failure stays on screen until the answer is there, instead of
@@ -120,6 +131,7 @@ final class WeatherModel {
     /// The provider answers even a cancelled caller, so only the latest load may change the screen.
     private func finish(_ result: Result<ForecastAnswer, ForecastError>, generation: Int) {
         guard generation == self.generation else { return }
+        defer { stopWaiting() }
         loadTask = nil
         stopSlowTimer()
         switch result {

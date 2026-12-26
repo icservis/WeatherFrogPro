@@ -61,13 +61,15 @@ struct DayRangeView: View {
     let range: DayRange
     let format: WeatherFormat
     let isStacked: Bool
+    /// Where the page sets its own instead of the system's title size.
+    var fontSize: CGFloat?
 
     var body: some View {
         let layout = isStacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 24))
         layout {
-            Reach(symbol: "arrow.up", text: format.temperature(range.high))
-            Reach(symbol: "arrow.down", text: format.temperature(range.low))
+            Reach(symbol: "arrow.up", text: format.temperature(range.high), fontSize: fontSize)
+            Reach(symbol: "arrow.down", text: format.temperature(range.low), fontSize: fontSize)
         }
         .accessibilityElement()
         .accessibilityLabel(Text(
@@ -79,10 +81,28 @@ struct DayRangeView: View {
 private struct Reach: View {
     let symbol: String
     let text: String
+    let fontSize: CGFloat?
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        if let fontSize { set(fontSize) } else { usual }
+    }
+
+    private func set(_ size: CGFloat) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.5, weight: .semibold))
+                .frame(width: size * 0.69)
+            Text(verbatim: text)
+                .font(.system(size: size, weight: .semibold))
+                .tracking(-0.02 * size)
+        }
+        .fixedSize()
+        .frame(height: (size * 1.3).rounded())
+    }
+
+    private var usual: some View {
         HStack(spacing: typeSize.isAccessibilitySize ? 8 : 3) {
             Image(systemName: symbol)
                 .imageScale(.small)

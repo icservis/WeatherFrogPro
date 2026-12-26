@@ -32,7 +32,7 @@ struct GraphType: Sendable, Hashable {
 
 /// One way of writing on the chart, the same for measuring and for drawing.
 struct GraphFont: Sendable, Hashable {
-    enum Weight: Sendable, Hashable { case regular, medium, semibold }
+    enum Weight: Sendable, Hashable { case regular, medium, semibold, bold }
 
     var size: CGFloat
     var weight: Weight
@@ -41,7 +41,7 @@ struct GraphFont: Sendable, Hashable {
     func width(_ text: String) -> CGFloat { attributed(text).size().width.rounded(.up) }
 
     private func attributed(_ text: String) -> NSAttributedString {
-        let font = DigitFont.of(size: size, weight: [.regular, .medium, .semibold][index])
+        let font = DigitFont.of(size: size, weight: [.regular, .medium, .semibold, .bold][index])
         return NSAttributedString(string: text, attributes: [.font: font, .kern: tracking])
     }
 
@@ -58,7 +58,7 @@ struct GraphFont: Sendable, Hashable {
     }
 
     var font: Font {
-        .system(size: size, weight: [.regular, .medium, .semibold][index]).monospacedDigit()
+        .system(size: size, weight: [.regular, .medium, .semibold, .bold][index]).monospacedDigit()
     }
 
     private var index: Int {
@@ -66,6 +66,7 @@ struct GraphFont: Sendable, Hashable {
         case .regular: 0
         case .medium: 1
         case .semibold: 2
+        case .bold: 3
         }
     }
 }

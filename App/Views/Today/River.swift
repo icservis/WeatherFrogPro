@@ -129,6 +129,8 @@ struct RiverStretch: Sendable, Hashable {
 }
 
 extension ForecastDay {
+    var reach: DayReach? { forecast.flatMap(DayReach.init) }
+
     /// Every day from the first to the last with a forecast. One that is missing between them is there
     /// without a forecast, so that its neighbours are not taken for consecutive days.
     static func unbroken(_ days: [DayForecast], timeZone: TimeZone, now: Date) -> [ForecastDay] {

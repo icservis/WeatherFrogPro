@@ -95,21 +95,27 @@ extension String {
 
 extension WindFrom {
     /// The letters of a compass. None for calm air.
-    fileprivate var short: String? {
+    var short: String? { short(in: .main) }
+
+    func short(in bundle: Bundle) -> String? {
         switch self {
         case .calm: nil
-        case .north: String(localized: "compass.north", defaultValue: "N", comment: "Short for north, on a compass.")
+        case .north: String(
+            localized: "compass.north", defaultValue: "N", bundle: bundle, comment: "Short for north, on a compass.")
         case .northEast: String(
-            localized: "compass.northEast", defaultValue: "NE", comment: "Short for north-east, on a compass.")
-        case .east: String(localized: "compass.east", defaultValue: "E", comment: "Short for east, on a compass.")
+            localized: "compass.northEast", defaultValue: "NE", bundle: bundle, comment: "Short for north-east, on a compass.")
+        case .east: String(
+            localized: "compass.east", defaultValue: "E", bundle: bundle, comment: "Short for east, on a compass.")
         case .southEast: String(
-            localized: "compass.southEast", defaultValue: "SE", comment: "Short for south-east, on a compass.")
-        case .south: String(localized: "compass.south", defaultValue: "S", comment: "Short for south, on a compass.")
+            localized: "compass.southEast", defaultValue: "SE", bundle: bundle, comment: "Short for south-east, on a compass.")
+        case .south: String(
+            localized: "compass.south", defaultValue: "S", bundle: bundle, comment: "Short for south, on a compass.")
         case .southWest: String(
-            localized: "compass.southWest", defaultValue: "SW", comment: "Short for south-west, on a compass.")
-        case .west: String(localized: "compass.west", defaultValue: "W", comment: "Short for west, on a compass.")
+            localized: "compass.southWest", defaultValue: "SW", bundle: bundle, comment: "Short for south-west, on a compass.")
+        case .west: String(
+            localized: "compass.west", defaultValue: "W", bundle: bundle, comment: "Short for west, on a compass.")
         case .northWest: String(
-            localized: "compass.northWest", defaultValue: "NW", comment: "Short for north-west, on a compass.")
+            localized: "compass.northWest", defaultValue: "NW", bundle: bundle, comment: "Short for north-west, on a compass.")
         }
     }
 }

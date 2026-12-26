@@ -17,24 +17,25 @@ struct OpenDay: View {
 
     var body: some View {
         let allHours = forecast.hours?.value ?? []
-        let hours = DayPart.hours(of: date, in: allHours, timeZone: timeZone, now: now)
+        let tale = DayTale(date: date, day: day, forecast: forecast, timeZone: timeZone, now: now, format: format)
+        let hours = tale.hours
         let course = DayCourse(hours, reach: stretch.day)
         // Only for a day the strip of hours reaches.
         let end = HourRun.end(for: allHours, now: now)
         let button = hours.contains { $0.date < end } ? showHours : nil
         VStack(alignment: .leading, spacing: 0) {
             DayHead(
-                date: date, day: day, timeZone: timeZone, comparison: comparison, showsChance: hours.isEmpty,
+                date: date, day: day, timeZone: timeZone, comparison: tale.comparison, showsChance: tale.showsChance,
                 palette: palette, format: format)
                 .frame(maxWidth: textWidth, alignment: .leading)
                 .padding(.leading, 20)
             // The largest text has the hours for this, and no river to draw on.
             if !isStacked, let course {
                 DayRun(
-                    course: course, parts: DayPart.parts(of: date, hours: allHours, timeZone: timeZone, now: now),
+                    course: course, parts: tale.parts,
                     date: date, timeZone: timeZone, palette: palette, format: format, stretch: stretch)
             }
-            DayFacts(sun: sun, wind: day.wind, palette: palette, format: format)
+            DayFacts(sun: tale.sun, wind: day.wind, palette: palette, format: format)
                 .frame(maxWidth: textWidth, alignment: .leading)
                 .padding(.leading, 20)
                 .padding(.top, 16)
@@ -53,17 +54,6 @@ struct OpenDay: View {
     }
 
     private var textWidth: CGFloat { isStacked ? .infinity : 188 * stretch.scale.text }
-
-    private var sun: SunLabels {
-        let arc = SunArc(
-            day: LocalDay(date, timeZone: timeZone).interval, place: forecast.place, daylight: Daylight(day.sun))
-        return SunLabels(day.sun, kind: arc.kind, timeZone: timeZone, locale: format.locale)
-    }
-
-    private var comparison: String? {
-        DayComparison(day: day, days: forecast.days?.value ?? [], timeZone: timeZone, unit: format.temperatureUnit)?
-            .text(format, now: now)
-    }
 }
 
 /// The date, the sky in words and how the day differs from the one before.
@@ -86,7 +76,7 @@ private struct DayHead: View {
             if let comparison {
                 Text(comparison)
             }
-            if showsChance, !format.showsRain(day.precipitationAmount) {
+            if showsChance {
                 Text(
                     "Chance of precipitation \(format.percent(day.precipitationChance))",
                     comment: "The variable is a percentage.")
@@ -252,9 +242,10 @@ private struct DayFacts: View {
     }
 }
 
-private struct HoursButton: View {
+struct HoursButton: View {
     let palette: Palette
     let hasSymbol: Bool
+    var font = Font.body.weight(.semibold)
     let action: () -> Void
 
     var body: some View {
@@ -266,7 +257,7 @@ private struct HoursButton: View {
                 }
                 Text("Hour by hour")
             }
-            .font(.body.weight(.semibold))
+            .font(font)
             .tracking(-0.34)
             .foregroundStyle(Color(palette.blue))
             .frame(minHeight: 44)

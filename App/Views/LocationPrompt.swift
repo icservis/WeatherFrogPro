@@ -6,14 +6,15 @@ import UIKit
 /// "Use my location", and what came of it when nothing did.
 struct LocationPrompt: View {
     let location: LocationModel
+    var alignment = HorizontalAlignment.center
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(alignment: alignment, spacing: 12) {
             if location.isLocating {
                 ProgressView("Looking for where you are…")
             } else {
                 if let problem = location.problem {
-                    LocationProblemView(problem: problem)
+                    LocationProblemView(problem: problem, alignment: alignment)
                 }
                 Button("Use my location", systemImage: "location") { location.ask() }
                     .buttonStyle(.bordered)
@@ -24,11 +25,12 @@ struct LocationPrompt: View {
 
 private struct LocationProblemView: View {
     let problem: LocationFailure
+    let alignment: HorizontalAlignment
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: alignment, spacing: 8) {
             Text(message)
-                .multilineTextAlignment(.center)
+                .multilineTextAlignment(alignment == .leading ? .leading : .center)
                 .fixedSize(horizontal: false, vertical: true)
             if problem == .denied || problem == .switchedOff || problem == .restricted {
                 SettingsButton()

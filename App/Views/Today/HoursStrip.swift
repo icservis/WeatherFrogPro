@@ -64,7 +64,7 @@ private struct TrailingFade: View {
 
 extension HourRun {
     /// The colours of the temperatures along the line, for a shape as wide as the run.
-    fileprivate var colors: LinearGradient {
+    var colors: LinearGradient {
         let first = stops.first?.x ?? 0
         let last = stops.last?.x ?? 0
         let stops = stops.map { stop in
@@ -158,12 +158,8 @@ private struct HourRain: View {
     }
 }
 
-extension WeatherFormat {
-    fileprivate func showsRain(_ hour: HourForecast) -> Bool { showsRain(hour.precipitationAmount) }
-}
-
 /// An amount whose unit takes less room than its number.
-private struct RainAmount: View {
+struct RainAmount: View {
     let text: String
     let scale: CGFloat
 
@@ -331,7 +327,7 @@ private struct StaysInView: ViewModifier {
 }
 
 /// One element for each hour, with a whole sentence, after a word about their clock.
-private struct SpokenHours: View {
+struct SpokenHours: View {
     let run: HourRun
     let format: WeatherFormat
     let timeZone: TimeZone
@@ -341,13 +337,13 @@ private struct SpokenHours: View {
         if let note {
             // Before the first hour, which begins half a column in front of its middle.
             Color.clear
-                .frame(width: HourRun.lead - HourRun.column / 2)
+                .frame(width: run.grid.lead - run.grid.column / 2)
                 .accessibilityElement()
                 .accessibilityLabel(Text(note))
         }
         ForEach(run.stops) { stop in
             Color.clear
-                .frame(width: HourRun.column)
+                .frame(width: run.grid.column)
                 .accessibilityElement()
                 .accessibilityLabel(HourSentence.text(
                     stop.hour, isNow: run.startsNow && stop.id == run.stops.first?.id,
@@ -355,7 +351,7 @@ private struct SpokenHours: View {
                         $0.stops.lowerBound > 0 && run.stops[$0.stops.lowerBound] == stop
                     },
                     timeZone: timeZone, format: format))
-                .offset(x: stop.x - HourRun.column / 2)
+                .offset(x: stop.x - run.grid.column / 2)
         }
     }
 }

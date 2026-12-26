@@ -201,29 +201,6 @@ private struct TodayScreen: View {
     }
 }
 
-extension Moment {
-    /// `nil` while the place has no valid weather.
-    @MainActor
-    init?(weather: WeatherModel, credit: CreditModel.Credit, now: Date) {
-        guard case .forecast(let forecast) = weather.state, let place = weather.place else { return nil }
-        self.init(
-            forecast: forecast, timeZone: place.timeZone(startOfDay: forecast.days?.value.first?.date), now: now,
-            place: place, warningsCheckedAt: weather.warningsCheckedAt, credit: credit)
-    }
-
-    /// The sky of now, or of the whole day when nothing is known of now.
-    var scenery: Scenery? {
-        headline.map { Scenery(condition: $0.condition, temperature: $0.temperature, isDaylight: $0.isDaylight) }
-            ?? today.map { Scenery(day: $0) }
-    }
-
-    fileprivate var today: DayForecast? { days.first.flatMap { isToday($0) ? $0.forecast : nil } }
-
-    fileprivate var range: DayRange? { today.map { DayRange(high: $0.high, low: $0.low) } }
-
-    fileprivate var hasWarnings: Bool { forecast.warnings?.value.warnings.isEmpty == false }
-}
-
 extension Stage {
     /// The rim hangs under the number, so a lower one brings it up.
     fileprivate func under(_ figure: TemperatureFigure) -> Stage {
@@ -282,7 +259,7 @@ private struct TodaySky: View {
             }
             // The words come first for VoiceOver, too.
             TodayHeader(
-                name: moment.placeName, words: words, trouble: trouble, isRefreshing: isRefreshing, stage: stage,
+                name: moment.placeName, words: moment.words(format), trouble: trouble, isRefreshing: isRefreshing, stage: stage,
                 palette: palette, height: $header, title: $title, saying: $saying)
                 .opacity(isHeld ? 0 : 1)
             TodayNumber(
@@ -316,13 +293,6 @@ private struct TodaySky: View {
             places.append(CGRect(origin: CGPoint(x: pose.x, y: pose.y), size: reach))
         }
         return places
-    }
-
-    private var words: TodayWords? {
-        moment.headline.map {
-            TodayWords(
-                forecast: moment.forecast, headline: $0, now: moment.now, timeZone: moment.timeZone, format: format)
-        }
     }
 
     /// The frog's shadow falls on the warning then, see `TodayFrog`.

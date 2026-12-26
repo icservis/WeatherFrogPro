@@ -24,6 +24,36 @@ struct WeatherModelTests {
         #expect(model.forecast?.place == oslo.coordinate)
     }
 
+    @Test func aRefreshIsOverWhenTheWindowShowsAnotherPlace() async throws {
+        let source = ScriptedSource { [prague] coordinate in
+            Answer(after: coordinate == prague.coordinate ? 2 : 0.05)
+        }
+        let model = model(source)
+        let window = WindowState()
+        model.attend(.front)
+        model.show(prague)
+        let refresh = Task { await window.refresh(model) }
+        try await until { window.isRefreshing }
+        model.show(oslo)
+        try await until { !window.isRefreshing }
+        #expect(await source.answered < 2)
+        #expect(model.place == oslo)
+        await refresh.value
+    }
+
+    @Test func aRefreshLastsUntilTheAnswer() async throws {
+        let source = ScriptedSource { _ in Answer(after: 0.2) }
+        let model = model(source)
+        model.attend(.front)
+        model.show(prague)
+        await model.refresh()
+        #expect(model.forecast?.place == prague.coordinate)
+        // Without a place there is nothing to wait for.
+        model.show(nil)
+        await model.refresh()
+        #expect(model.state == .noPlace)
+    }
+
     @Test func aHiddenWindowAsksOnlyWhenItComesIntoSight() async throws {
         let source = ScriptedSource { _ in Answer() }
         let model = model(source)

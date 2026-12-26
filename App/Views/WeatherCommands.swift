@@ -15,14 +15,32 @@ struct WeatherCommands: Commands {
             Button("About WeatherFrog") { openWindow(id: "about") }
         }
         #endif
-        SidebarCommands()
-        CommandGroup(after: .sidebar) {
-            Button("Refresh") { weather?.tryAgain() }
+        CommandGroup(replacing: .sidebar) {
+            Button { window?.togglePlaces() } label: { PlacesToggleTitle(isShown: window?.showsPlaces == true) }
+                .keyboardShortcut("s", modifiers: [.command, .control])
+                .disabled(window == nil)
+            Divider()
+            Button("Refresh") {
+                if let weather, let window { Task { await window.refresh(weather) } }
+            }
                 .keyboardShortcut("r")
                 .disabled(weather?.place == nil)
             Button("Find a Town…") { window?.isFinding = true }
                 .keyboardShortcut("f")
                 .disabled(window == nil)
         }
+    }
+}
+
+/// What the button and the command for the list say.
+struct PlacesToggleTitle: View {
+    let isShown: Bool
+
+    var body: some View { title }
+
+    var title: Text {
+        isShown
+            ? Text("Hide Places", comment: "Menu command and button that close the list of places beside the weather.")
+            : Text("Show Places", comment: "Menu command that opens the list of places beside the weather.")
     }
 }

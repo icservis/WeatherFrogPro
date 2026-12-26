@@ -13,29 +13,50 @@ struct FloatingCapsule: View {
         var id: String { symbol }
     }
 
+    /// How large it is and how far its buttons can be pressed.
+    struct Size {
+        var button = CGSize(width: 66, height: 50)
+        /// Around the buttons, less than nothing where they can be pressed further than they are drawn.
+        var sides: CGFloat = 4
+        var ends: CGFloat = 4
+        var symbol: CGFloat = 17
+    }
+
     let items: [Item]
     let palette: Palette
+    var size = Size()
+    /// It floats over the sky and not over paper.
+    var isOnSky = false
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(items) { CapsuleButton(item: $0) }
+        if isOnSky {
+            buttons.modifier(SkyGlass(palette: palette, shape: .capsule))
+        } else {
+            buttons.modifier(CapsuleGround(palette: palette))
         }
-        .padding(4)
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 0) {
+            ForEach(items) { CapsuleButton(item: $0, size: size) }
+        }
+        .padding(.vertical, size.sides)
+        .padding(.horizontal, size.ends)
         .foregroundStyle(Color(palette.ink))
-        .modifier(CapsuleGround(palette: palette))
     }
 }
 
 private struct CapsuleButton: View {
     let item: FloatingCapsule.Item
+    let size: FloatingCapsule.Size
 
     var body: some View {
         Button(action: item.action) {
             label
                 .labelStyle(.iconOnly)
                 // Does not grow with the text. A long press shows it large instead.
-                .font(.system(size: 17, weight: .semibold))
-                .frame(width: 66, height: 50)
+                .font(.system(size: size.symbol, weight: .semibold))
+                .frame(width: size.button.width, height: size.button.height)
                 .contentShape(.rect)
         }
         .buttonStyle(CapsuleButtonStyle())

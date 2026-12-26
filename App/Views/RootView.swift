@@ -1,26 +1,23 @@
 import SwiftUI
 import WeatherFrogKit
 
-/// One window: the places beside the weather of the chosen one.
+/// One window: the weather of a place, and the places to choose from.
 struct RootView: View {
     let services: AppServices
 
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var widthClass
-    #else
+    #if os(macOS)
     @Environment(\.appearsActive) private var isActive
     #endif
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var weather: WeatherModel
     @State private var window = WindowState()
     @SceneStorage("place") private var placeID: String?
+    /// Whether the list beside the page was closed, for a window that is wide enough for it.
+    @SceneStorage("hidesPlaces") private var hidesPlaces = false
     /// The row the list highlights. Not the same as `placeID`: going back on a narrow screen clears it.
     @State private var selection: Place.ID?
     /// Not a phone's page. False until the size of the window is known.
     @State private var isWide = false
-    @State private var column = NavigationSplitViewColumn.sidebar
-    @State private var columnVisibility = NavigationSplitViewVisibility.automatic
-    @State private var id = UUID()
     /// What the app last highlighted, to tell it from a person's tap.
     @State private var highlighted: Place.ID?
     /// "My location" was chosen with no position yet, so what arrives is not the window's first place.
@@ -63,8 +60,9 @@ struct RootView: View {
             .onChange(of: selection) {
                 if let selection {
                     if selection != services.launchPlaceID { services.launchPlaceID = nil }
+                    // Beside the page the list also marks the place that is already there, which chooses nothing.
+                    if !window.hasPlacesOpen || selection != placeID { showWeather() }
                     placeID = selection
-                    showWeather()
                     if selection == Place.hereID, selection != highlighted,
                        services.places.book.isHereOld(at: .now) {
                         services.location.ask()
@@ -72,6 +70,9 @@ struct RootView: View {
                 }
                 highlighted = nil
             }
+            .onAppear { window.hidesPlaces = hidesPlaces }
+            .onChange(of: window.hidesPlaces) { hidesPlaces = window.hidesPlaces }
+            .onChange(of: window.hasPlacesOpen, initial: true) { mark() }
             .onChange(of: wantsHere, initial: true) {
                 if wantsHere { services.location.refreshIfDue() }
             }
@@ -81,7 +82,6 @@ struct RootView: View {
                     services.alerts.receive(forecast, for: place)
                 }
             }
-            .onDisappear { services.listWeather.watch(id, false) }
     }
 
     private var wanted: Place.ID? { services.launchPlaceID ?? placeID }
@@ -107,6 +107,8 @@ struct RootView: View {
                             services: services, weather: weather, window: window,
                             isSearchingHere: isSearchingHere, isOnSide: layout == .chart,
                             selection: $selection, choose: choose)
+                    } else if layout == .chart {
+                        lying
                     } else {
                         wideContent
                     }
@@ -119,7 +121,13 @@ struct RootView: View {
                     if isPhone { window.openAsked() }
                     #endif
                 }
-                .onChange(of: isPhone(layout)) { _, isPhone in arrange(isPhone: isPhone) }
+                .onChange(of: layout, initial: true) { old, new in
+                    guard old == new || old == .phone || old == .chart else { return window.arrange(new) }
+                    // A wide page that has only just come begins with its list, which does not slide in.
+                    var transaction = Transaction()
+                    transaction.disablesAnimations = true
+                    withTransaction(transaction) { window.arrange(new) }
+                }
             }
         } else {
             GeometryReader { space in
@@ -168,25 +176,25 @@ struct RootView: View {
         if services.places.all.isEmpty {
             WelcomeView(window: window, location: services.location)
         } else {
-            wide
+            WideRoot(
+                services: services, weather: weather, window: window, isSearchingHere: isSearchingHere,
+                selection: $selection)
         }
     }
 
-    /// The list beside the weather, or on a phone on its side in place of it.
-    private var wide: some View {
-        NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $column) {
-            PlacesSidebar(
-                places: services.places, listWeather: services.listWeather, credit: services.credit,
-                window: window, windowID: id, columnVisibility: columnVisibility, selection: $selection)
-                .navigationSplitViewColumnWidth(min: 180, ideal: 260)
-                #if os(iOS)
-                .environment(\.isPlaceListAlone, widthClass == .compact)
-                #endif
-        } detail: {
-            if isSearchingHere {
-                MyLocationDetail(location: services.location, window: window)
-            } else {
-                WeatherDetail(weather: weather, credit: services.credit)
+    /// A phone on its side with nothing to draw a chart from, or with the list open.
+    @ViewBuilder private var lying: some View {
+        if services.places.all.isEmpty {
+            WelcomeView(window: window, location: services.location)
+        } else if window.page == .places {
+            LyingPlaces(services: services, window: window, selection: $selection)
+        } else {
+            NavigationStack {
+                if isSearchingHere {
+                    MyLocationDetail(location: services.location, window: window)
+                } else {
+                    WeatherDetail(weather: weather, credit: services.credit)
+                }
             }
         }
     }
@@ -195,36 +203,18 @@ struct RootView: View {
 
     /// Brings the weather to the front where the list and the weather do not both fit.
     private func showWeather() {
-        column = .detail
         window.page = .today
     }
 
-    /// The list takes the place of the weather and does not stand beside it.
-    private var isCompact: Bool {
-        #if os(iOS)
-        widthClass == .compact
-        #else
-        false
-        #endif
-    }
-
-    /// The window got another width: a phone's page and the columns stand for the same.
-    private func arrange(isPhone: Bool) {
-        if isPhone {
-            if isCompact, column == .sidebar {
-                window.page = .places
-            } else if window.page == .places {
-                window.page = .today
-            }
-        } else if isCompact, window.page == .places {
-            column = .sidebar
+    /// A list that stands beside the page marks its place. One that comes over it marks none, because a row that is
+    /// still highlighted could not be chosen.
+    private func mark() {
+        if window.hasPlacesOpen {
+            guard selection == nil, let place = weather.place else { return }
+            highlighted = place.id
+            selection = place.id
         } else {
-            column = .detail
-            // The list is on show again and marks the place beside it.
-            if let place = weather.place, selection == nil {
-                highlighted = place.id
-                selection = place.id
-            }
+            selection = nil
         }
     }
 
@@ -273,6 +263,30 @@ struct RootView: View {
             if let place = weather.place { services.places.use(place) }
         }
         services.listWeather.refresh()
+    }
+}
+
+/// The list alone, with a way back to the weather.
+private struct LyingPlaces: View {
+    let services: AppServices
+    let window: WindowState
+    @Binding var selection: Place.ID?
+
+    /// Not the window's: the page that comes begins to watch before this one ends.
+    @State private var id = UUID()
+
+    var body: some View {
+        NavigationStack {
+            PlacesSidebar(
+                places: services.places, listWeather: services.listWeather, credit: services.credit,
+                window: window, windowID: id, selection: $selection)
+                .environment(\.isPlaceListAlone, true)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { window.page = .today }
+                    }
+                }
+        }
     }
 }
 

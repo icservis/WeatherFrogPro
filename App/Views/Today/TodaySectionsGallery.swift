@@ -7,8 +7,8 @@ extension View {
     ///
     /// Needs `-sampleMood`. Further arguments: `-sampleNow`, `-openDay 2` for an open day, counted from 0,
     /// `-sectionsFrom river|sun|wind|values|warnings` to begin further down, `-sectionsWidth 320`,
-    /// `-sampleCoverage unsupported` for another reason why there is no warning, `-sectionsGaps YES` for a
-    /// forecast without its fourth and fifth day and without hours after the second.
+    /// `-sampleCoverage unsupported` for another reason why there is no warning, `-sampleWarnings 2` for as many,
+    /// `-sectionsGaps YES` for a forecast without its fourth and fifth day and without hours after the second.
     /// Only builds with sample weather have it.
     @ViewBuilder func todaySectionsHook() -> some View {
         #if SAMPLE_WEATHER
@@ -93,18 +93,27 @@ private struct TodaySectionsGallery: View {
 }
 
 /// The weather of the mood asked for, at the mood's own town.
-private struct SectionsSample {
+struct SectionsSample {
     let forecast: Forecast
     let now: Date
     let timeZone: TimeZone
     let opened: Date?
+    private let place: Place
+
+    /// As a whole page gets it.
+    var moment: Moment {
+        Moment(
+            forecast: forecast, timeZone: timeZone, now: now, place: place, warningsCheckedAt: forecast.fetchedAt,
+            credit: .sample)
+    }
 
     init?() {
         let arguments = UserDefaults.standard
         guard let mood = SamplePlaces.mood,
-              let (place, spot) = SamplePlaces.spots(nil, opened: mood.townKey).first else { return nil }
+              let place = SamplePlaces.town(mood.townKey).flatMap(Place.init(town:)),
+              let (spot, own) = SamplePlaces.spots(nil, opened: mood.townKey).first else { return nil }
         let now = arguments.string(forKey: "sampleNow").flatMap { try? Date($0, strategy: .iso8601) } ?? mood.moment
-        let made = Forecast.sample(mood, at: place, date: now, timeZone: spot.timeZone)
+        let made = Forecast.sample(mood, at: spot, date: now, timeZone: own.timeZone)
         let coverage = arguments.string(forKey: "sampleCoverage").flatMap(WarningReport.Coverage.init)
         let hasGaps = arguments.bool(forKey: "sectionsGaps")
         let allDays = made.days?.value ?? []
@@ -117,14 +126,23 @@ private struct SectionsSample {
         forecast = Forecast(
             place: made.place, fetchedAt: made.fetchedAt, current: made.current, hours: hours,
             days: made.days.map { Expiring(known, expires: $0.expires) },
-            warnings: coverage.map {
-                Expiring(WarningReport(coverage: $0, warnings: []), expires: now + 3600)
+            warnings: (coverage.map { WarningReport(coverage: $0, warnings: []) } ?? Self.warnings(at: spot)).map {
+                Expiring($0, expires: now + 3600)
             } ?? made.warnings)
         let days = forecast.days?.value ?? []
         let index = arguments.object(forKey: "openDay") == nil ? -1 : arguments.integer(forKey: "openDay")
         self.now = now
-        timeZone = spot.timeZone
+        self.place = place
+        timeZone = own.timeZone
         opened = days.indices.contains(index) ? days[index].date : nil
+    }
+
+    /// The first ones of the storm, with any weather.
+    private static func warnings(at spot: Coordinate) -> WarningReport? {
+        let count = UserDefaults.standard.integer(forKey: "sampleWarnings")
+        guard count > 0, let zone = TimeZone(identifier: "Asia/Tokyo") else { return nil }
+        let storm = Forecast.sample(.severe, at: spot, date: SampleMood.severe.moment, timeZone: zone)
+        return WarningReport(coverage: .available, warnings: Array((storm.warnings?.value.warnings ?? []).prefix(count)))
     }
 }
 #endif

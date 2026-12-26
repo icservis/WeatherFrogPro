@@ -79,20 +79,21 @@ struct DaysRiver: View {
     }
 
     private func toggle(_ date: Date) {
-        withAnimation(reduceMotion ? nil : .timingCurve(0.22, 0.61, 0.36, 1, duration: 0.34)) {
+        withAnimation(reduceMotion ? nil : .dayOpens) {
             opened = opened == date ? nil : date
         }
     }
+}
+
+extension Animation {
+    /// While a day opens or closes.
+    static let dayOpens = Animation.timingCurve(0.22, 0.61, 0.36, 1, duration: 0.34)
 }
 
 /// Where a day stands on the page, and how far the page was scrolled then.
 struct DayStand: Sendable, Equatable {
     let frame: CGRect
     let scrolled: CGFloat
-}
-
-extension ForecastDay {
-    fileprivate var reach: DayReach? { forecast.flatMap(DayReach.init) }
 }
 
 /// One day: its row, what it tells once it is open, and its piece of the river behind both.
@@ -155,10 +156,15 @@ private struct RiverDay: View {
 
     private var name: Text { DayName.short(date, now: now, timeZone: timeZone) }
 
-    private var spoken: Text {
+    private var spoken: Text { day.spoken(on: date, timeZone: timeZone, format: format) }
+}
+
+extension DayForecast {
+    /// The whole day in one sentence.
+    func spoken(on date: Date, timeZone: TimeZone, format: WeatherFormat) -> Text {
         let weekday = date.formatted(.inZone(timeZone).weekday(.wide).day())
         return Text(
-            "\(weekday), \(Text(day.condition.name)), low \(format.spokenTemperature(day.low)), high \(format.spokenTemperature(day.high)), chance of precipitation \(format.percent(day.precipitationChance)), amount \(format.spokenRainAmount(day.precipitationAmount))",
+            "\(weekday), \(Text(condition.name)), low \(format.spokenTemperature(low)), high \(format.spokenTemperature(high)), chance of precipitation \(format.percent(precipitationChance)), amount \(format.spokenRainAmount(precipitationAmount))",
             comment: "Spoken for one day. In order: weekday, condition, low, high, chance of rain or snow, its amount.")
     }
 }
@@ -352,7 +358,7 @@ private struct RiverView: View {
     }
 }
 
-private struct NowDot: View {
+struct NowDot: View {
     var body: some View {
         Circle()
             .fill(.white)

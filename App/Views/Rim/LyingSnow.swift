@@ -5,18 +5,37 @@ import WeatherFrogKit
 struct LyingSnow: View {
     nonisolated static let edge: CGFloat = 20
 
+    /// On a wide sheet there are more heaps, not wider ones.
+    var isWide = false
+
+    private typealias Heap = (x: CGFloat, width: CGFloat, height: CGFloat)
+
     /// The heaps: where, how far to either side, how high.
-    private static let heaps: [(x: CGFloat, width: CGFloat, height: CGFloat)] = [
+    private static let heaps: [Heap] = [
         (52, 30, 7), (84, 18, 5), (120, 26, 5), (170, 60, 4), (250, 60, 4), (312, 24, 5), (346, 22, 6.5), (372, 14, 4),
     ]
     /// The width of the drawing they were set on.
     private static let drawnWidth: CGFloat = 402
 
+    private static func scattered(over width: CGFloat) -> [Heap] {
+        var dice = Dice(31)
+        var heaps: [Heap] = []
+        var x: CGFloat = 48
+        while x < width - 20 {
+            heaps.append((x, 18 + dice.next() * 44, 3 + dice.next() * 5))
+            x += 34 + dice.next() * 60
+        }
+        return heaps
+    }
+
     var body: some View {
         Canvas { context, size in
             context.addFilter(.shadow(color: Color(red: 0.31, green: 0.14, blue: 0).opacity(0.35), radius: 1.5, y: 1.5))
             context.translateBy(x: 0, y: Self.edge)
-            context.fill(Self.shape(width: size.width), with: .linearGradient(
+            let shape = isWide
+                ? Self.shape(Self.scattered(over: size.width), drawnWidth: size.width, width: size.width)
+                : Self.shape(Self.heaps, drawnWidth: Self.drawnWidth, width: size.width)
+            context.fill(shape, with: .linearGradient(
                 Gradient(stops: [
                     .init(color: .white, location: 0),
                     .init(color: Color(LinearColor(hex: 0xeef2fc)), location: 0.6),
@@ -29,7 +48,7 @@ struct LyingSnow: View {
         .accessibilityHidden(true)
     }
 
-    private static func shape(width: CGFloat) -> Path {
+    private static func shape(_ heaps: [Heap], drawnWidth: CGFloat, width: CGFloat) -> Path {
         let places = Array(stride(from: 16, through: width - 10, by: 1.5))
         /// The snow thins out where the edge goes down.
         func share(_ x: CGFloat) -> CGFloat { min(1, max(0, (x - 16) / 26)) * min(1, max(0, (width - 10 - x) / 22)) }

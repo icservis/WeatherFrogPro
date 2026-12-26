@@ -1139,6 +1139,17 @@
         }
       }
     },
+    "Hide Places" : {
+      "comment" : "Menu command and button that close the list of places beside the weather.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt místa"
+          }
+        }
+      }
+    },
     "Hour by hour" : {
       "comment" : "Spoken heading over the list of hours.",
       "localizations" : {
@@ -2418,6 +2429,17 @@
         }
       }
     },
+    "Show Places" : {
+      "comment" : "Menu command that opens the list of places beside the weather.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit místa"
+          }
+        }
+      }
+    },
     "Show weather" : {
       "comment" : "Button that shows the weather of the marked place.",
       "localizations" : {
@@ -2657,6 +2679,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deset dní"
+          }
+        }
+      }
+    },
+    "The sun does not rise." : {
+      "comment" : "A sentence about today, during the polar night.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slunce nevychází."
           }
         }
       }
@@ -3064,6 +3097,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vítr %@"
+          }
+        }
+      }
+    },
+    "Wind %@, gusts %@" : {
+      "comment" : "Wind speed with its unit and direction, then the speed of gusts without a unit.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vítr %1$@, nárazy %2$@"
           }
         }
       }

@@ -31,7 +31,7 @@ struct SheetPaper<Shadow: View>: View {
             .fill(LinearGradient(
                 stops: [
                     .init(color: Color(palette.lit), location: 0),
-                    .init(color: Color(palette.paper), location: 300 / size.height),
+                    .init(color: Color(palette.paper), location: 300 / max(300, size.height)),
                 ],
                 startPoint: .top, endPoint: .bottom))
             .overlay(alignment: .topLeading) { shadow }

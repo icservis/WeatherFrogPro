@@ -10,14 +10,16 @@ struct FallingView: View {
     var quiet: [CGRect] = []
     /// Something else lies over the page, or another page is on show.
     var isCovered = false
+    /// The width over that of a phone. As many more fall, and none crosses the sky faster.
+    var spread: CGFloat = 1
 
     var body: some View {
         if falling != .none {
             FallingClock(isCovered: isCovered) { time in
                 Canvas { context, size in
-                    for particle in Particle.all(falling, gust: gust, height: size.height) {
+                    for particle in Particle.all(falling, gust: gust, height: size.height * spread) {
                         if falling == .snow {
-                            particle.drawSnow(in: context, size: size, time: time, gust: gust, quiet: quiet)
+                            particle.drawSnow(in: context, size: size, time: time, gust: gust, spread: spread, quiet: quiet)
                         } else {
                             particle.drawRain(in: context, size: size, time: time, quiet: quiet)
                         }
@@ -40,7 +42,7 @@ struct StandingFall: View {
         Canvas { context, size in
             for particle in Particle.few(falling, seed: seed) {
                 if falling == .snow {
-                    particle.drawSnow(in: context, size: size, time: 3.1, gust: 0, quiet: quiet)
+                    particle.drawSnow(in: context, size: size, time: 3.1, gust: 0, spread: 1, quiet: quiet)
                 } else {
                     particle.drawRain(in: context, size: size, time: 3.1, quiet: quiet)
                 }
@@ -54,15 +56,16 @@ struct StandingFall: View {
 /// Drops that burst on the upper edge of the sheet, which lies `Splashes.edge` below the top of this view.
 struct Splashes: View {
     var isCovered = false
+    var count = 16
 
     nonisolated static let edge: CGFloat = 20
 
-    private static let drops = Drop.scattered(16)
+    private static let drops = Drop.scattered(64)
 
     var body: some View {
         FallingClock(isCovered: isCovered) { time in
             Canvas { context, size in
-                for drop in Self.drops { drop.draw(in: context, width: size.width, time: time) }
+                for drop in Self.drops.prefix(count) { drop.draw(in: context, width: size.width, time: time) }
             }
         }
         .frame(height: Self.edge + Stage.corner)
@@ -127,10 +130,10 @@ private struct Particle {
 
     /// So many fall on a sky of this height, and as many points a second.
     private static let usualHeight: CGFloat = 534
-    // More than the tallest screen needs.
-    private static let rain = make(300, near: 4)
-    private static let snow = make(230, near: 4)
-    private static let blizzard = make(350, near: 6)
+    // More than the largest iPad needs. Over a larger window on a Mac they fall a little thinner.
+    private static let rain = make(1000, near: 4)
+    private static let snow = make(750, near: 4)
+    private static let blizzard = make(1150, near: 6)
 
     static func all(_ falling: Falling, gust: Double, height: CGFloat) -> ArraySlice<Particle> {
         let share = height / usualHeight
@@ -167,12 +170,12 @@ private struct Particle {
             * (size.height + beyond) - beyond * 2 / 3
     }
 
-    func drawSnow(in context: GraphicsContext, size: CGSize, time: Double, gust: Double, quiet: [CGRect]) {
+    func drawSnow(in context: GraphicsContext, size: CGSize, time: Double, gust: Double, spread: CGFloat, quiet: [CGRect]) {
         let strength = 0.35 + strength * 0.4
         let radius = isNear ? 1.8 + length * 2.4 : 0.7 + length * 1.1
         let fallen = time * (isNear ? 0.1 + speed * 0.05 : 0.05 + speed * 0.03) * (1 + abs(gust) * 0.8)
         // Calm snow drifts a little to the left and sways.
-        let drift = (x + fallen * (gust * 1.5 - 0.3)).truncatingRemainder(dividingBy: 1)
+        let drift = (x + fallen * (gust * 1.5 - 0.3) / spread).truncatingRemainder(dividingBy: 1)
         let sway = sin(time * 0.8 + length * 7) * 6 * (1 - abs(gust))
         let place = CGPoint(
             x: (drift < 0 ? drift + 1 : drift) * (size.width + 40) - 20 + sway, y: y(size, fallen: fallen, beyond: 20))

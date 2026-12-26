@@ -3,9 +3,11 @@ import SwiftUI
 
 /// Says that the weather is made up, over the buttons at the foot, where it pushes nothing away.
 struct SampleLabel: View {
+    var font = Font.footnote
+
     var body: some View {
         Text("Sample, not real weather", comment: "Banner of a test build.")
-            .font(.footnote.weight(.semibold))
+            .font(font.weight(.semibold))
             .foregroundStyle(.black)
             .padding(.vertical, 6)
             .padding(.horizontal, 13)

@@ -8,26 +8,28 @@ struct WeatherCreditView: View {
     var isCompact = false
     /// On a page in the colours of its weather: from edge to edge at its foot, smaller when compact.
     var palette: Palette?
+    /// Where the page sets its own.
+    var font: Font?
 
     var body: some View {
         switch credit {
         case .none:
             EmptyView()
         case .unavailable:
-            CreditLines(isCompact: isCompact, palette: palette) {
+            CreditLines(isCompact: isCompact, palette: palette, font: font) {
                 Text(verbatim: "\u{F8FF} Weather")
             } link: {
                 SourcesLink(page: credit.legalPageURL)
             }
         case .service(let service):
-            CreditLines(isCompact: isCompact, palette: palette) {
+            CreditLines(isCompact: isCompact, palette: palette, font: font) {
                 CreditMark(service: service)
             } link: {
                 SourcesLink(page: service.legalPageURL)
             }
         #if SAMPLE_WEATHER
         case .sample:
-            CreditLines(isCompact: isCompact, palette: palette) {
+            CreditLines(isCompact: isCompact, palette: palette, font: font) {
                 SampleMark()
             } link: {
                 SourcesLink(page: credit.legalPageURL)
@@ -51,6 +53,7 @@ private struct SourcesLink: View {
 private struct CreditLines<Mark: View, LegalLink: View>: View {
     let isCompact: Bool
     let palette: Palette?
+    let font: Font?
     @ViewBuilder let mark: Mark
     @ViewBuilder let link: LegalLink
 
@@ -61,7 +64,7 @@ private struct CreditLines<Mark: View, LegalLink: View>: View {
                 HStack(spacing: 12) { paletteLines(palette) }
                 VStack(alignment: .leading, spacing: 4) { paletteLines(palette) }
             }
-            .font(isCompact ? .footnote : .subheadline)
+            .font(font ?? (isCompact ? .footnote : .subheadline))
             .foregroundStyle(Color(palette.ink))
         } else {
             lines

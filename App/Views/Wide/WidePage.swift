@@ -1,0 +1,236 @@
+import SwiftUI
+import WeatherFrogKit
+
+/// The weather of one place in a wide window: one sky across it, the words and the number on it, and the sheet that
+/// the frog holds. The places lie over it or beside it, see `WideRoot`.
+struct WidePage: View {
+    let weather: WeatherModel
+    let credit: CreditModel.Credit
+    let window: WindowState
+    let search: LocationModel?
+    let sounds: FrogSounds
+    /// The window, without anything measured on the page.
+    let frame: WideStage
+    let now: Date
+
+    @State private var wordsHeight: CGFloat = 118
+    @State private var lines: [CGRect] = []
+    @State private var ranges = WideNumber.RangeSizes(
+        large: CGSize(width: 62.6, height: 68), small: CGSize(width: 54.5, height: 54))
+    @State private var warningsHeight: CGFloat?
+    @State private var openDay: Date?
+    @State private var cache = WideNumberCache()
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.weatherFormat) private var format
+    @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let subject = PageSubject(weather: weather, credit: credit, search: search, now: now)
+        let moment = subject.moment
+        let scenery = moment?.scenery
+        let mood = subject.mood(under: scenery?.backdrop)
+        let palette = Palette(
+            scenery?.backdrop ?? .cloud, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
+        let stage = stage(moment)
+        let words = lines.map { $0.offsetBy(dx: stage.margin, dy: stage.wordsTop) }
+        let range = moment?.range
+        let number = cache.number(
+            moment?.headline.map { format.temperature($0.temperature) }, on: stage, ranges: range == nil ? nil : ranges,
+            words: words, isFrost: scenery?.backdrop == .frost, isMirrored: layoutDirection == .rightToLeft)
+        ZStack(alignment: .topLeading) {
+            WideSky(fields: palette.sky, light: WideLight(stage, isMirrored: layoutDirection == .rightToLeft))
+            WideWeather(
+                moment: moment, stage: stage, quiet: quiet(moment, stage, words, number), isCovered: isCovered)
+            page(subject, moment, palette, mood, stage, number)
+                .offset(x: stage.origin + stage.push)
+        }
+        .frame(width: stage.size.width, height: stage.size.height, alignment: .topLeading)
+        .background(alignment: .topLeading) { WideRangeRuler(range: range, format: format, sizes: $ranges) }
+        .background { escape(stage) }
+        .background(Color(palette.paper))
+        .clipped()
+        .animation(reduceMotion ? nil : .placesSlide, value: stage.isPushed)
+        .modifier(ChartOverPage(moment: moment, window: window))
+        .clockScheme(palette.words.isLight ? .dark : .light)
+        .onChange(of: weather.place?.id) { openDay = nil }
+        .onChange(of: stage.isPushed) { if stage.isPushed { openDay = nil } }
+    }
+
+    private func page(
+        _ subject: PageSubject, _ moment: Moment?, _ palette: Palette, _ mood: FrogMood, _ stage: WideStage,
+        _ number: WideNumber
+    ) -> some View {
+        ZStack(alignment: .topLeading) {
+            WideWords(
+                name: subject.name, words: moment?.words(format), notes: moment.map(notes) ?? [],
+                trouble: moment == nil ? nil : weather.trouble.map { String(localized: $0.sentence) },
+                width: stage.wordsWidth, lines: $lines, height: $wordsHeight)
+                .foregroundStyle(Color(palette.words))
+                .offset(x: stage.margin, y: stage.wordsTop)
+                .accessibilitySortPriority(9)
+            if let moment {
+                WideFigure(figure: number.figure, palette: palette)
+                    .accessibilityElement()
+                    .accessibilityLabel(spoken(moment))
+                    .accessibilityHidden(moment.headline == nil)
+                    .offset(x: number.origin.x, y: number.origin.y)
+                    .opacity(stage.isPushed ? 0 : 1)
+                    .accessibilitySortPriority(8)
+                if let range = moment.range {
+                    WideRange(range: range, format: format, isSmall: number.isRangeSmall)
+                        .foregroundStyle(Color(palette.range))
+                        .dynamicTypeSize(...WideRange.largest)
+                        .offset(x: number.range.x, y: number.range.y)
+                        .opacity(stage.isPushed ? 0 : 1)
+                        .accessibilitySortPriority(7)
+                }
+            }
+            WideTools(window: window, hasChart: moment?.hours.isEmpty == false, stage: stage, palette: palette)
+                .accessibilitySortPriority(6)
+            if moment?.scenery?.falling == .rain {
+                Splashes(isCovered: isCovered, count: Int(stage.sheetWidth / 24))
+                    .frame(width: stage.sheetWidth)
+                    .offset(y: stage.rim - Splashes.edge)
+            }
+            WideSheetFrame(
+                weather: weather, window: window, search: search, sounds: sounds, moment: moment, stage: stage,
+                palette: palette, format: format, isFrogAwake: mood != .asleep, frogX: number.frogX,
+                openDay: $openDay, warningsHeight: $warningsHeight)
+                // Its parts have places of their own in the order that is read, or the mark would come before the hours.
+                .offset(y: stage.rim)
+            LivingFrog(mood: mood, isResting: isCovered, size: stage.frogSize, sounds: sounds)
+                .offset(x: number.frogX, y: stage.frogTop)
+        }
+        .frame(width: stage.sheetWidth, height: stage.height, alignment: .topLeading)
+        .accessibilityElement(children: .contain)
+        .accessibilityHidden(stage.isPushed)
+    }
+
+    /// The page with what is measured on it.
+    private func stage(_ moment: Moment?) -> WideStage {
+        var stage = frame
+        stage.wordsFoot = stage.wordsTop + wordsHeight
+        stage.hasSnow = moment?.scenery?.falling == .snow
+        // Until its height is known, that of a warning with two lines.
+        stage.warnings = moment?.hasWarnings == true ? warningsHeight ?? 67 : nil
+        return stage
+    }
+
+    private func notes(_ moment: Moment) -> [String] {
+        let today = LocalDay(moment.now, timeZone: moment.timeZone)
+        let arc = SunArc(
+            day: today.interval, place: moment.forecast.place, daylight: moment.today.flatMap { Daylight($0.sun) })
+        let sun = arc.kind == .staysDown
+            ? String(localized: "The sun does not rise.", comment: "A sentence about today, during the polar night.")
+            : nil
+        return [sun, moment.localTimeNote.map { String(localized: $0) + "." }].compactMap(\.self)
+    }
+
+    private func spoken(_ moment: Moment) -> Text {
+        Text(verbatim: moment.headline.map { format.spokenTemperature($0.temperature) } ?? "")
+    }
+
+    /// Nobody sees the rain then.
+    private var isCovered: Bool { window.isFinding || window.isShowingSettings || window.page == .chart }
+
+    /// Where words stand in the window.
+    private func quiet(
+        _ moment: Moment?, _ stage: WideStage, _ words: [CGRect], _ number: WideNumber
+    ) -> [CGRect] {
+        let tools = stage.capsuleWidth(stage.hasPlacesOpen ? 1 : 3)
+        var places = words
+        places.append(CGRect(
+            x: stage.page - stage.capsuleMargin - tools, y: stage.capsuleTop, width: tools,
+            height: stage.capsuleHeight))
+        if moment?.range != nil, !stage.isPushed {
+            places.append(CGRect(origin: number.range, size: number.isRangeSmall ? ranges.small : ranges.large))
+        }
+        places = places.map { $0.offsetBy(dx: stage.origin + stage.push, dy: 0) }
+        // The system's own signs.
+        let signs: CGFloat = stage.isMac ? 40 : 28
+        places.append(CGRect(x: 0, y: 0, width: stage.isMac ? 90 : 180, height: signs))
+        if !stage.isMac { places.append(CGRect(x: stage.size.width - 90, y: 0, width: 90, height: signs)) }
+        guard layoutDirection == .rightToLeft else { return places }
+        return places.map {
+            CGRect(x: stage.size.width - $0.maxX, y: $0.minY, width: $0.width, height: $0.height)
+        }
+    }
+
+    /// Escape closes the day first, then the list.
+    private func escape(_ stage: WideStage) -> some View {
+        Button {
+            if openDay != nil {
+                withAnimation(reduceMotion ? nil : .dayOpens) { openDay = nil }
+            } else {
+                window.togglePlaces()
+            }
+        } label: {
+            Text(verbatim: "")
+        }
+        .keyboardShortcut(.cancelAction)
+        .disabled(openDay == nil && !stage.isPushed)
+        .opacity(0)
+        .accessibilityHidden(true)
+    }
+}
+
+extension Animation {
+    /// The list comes in and the page moves aside.
+    static let placesSlide = Animation.timingCurve(0.25, 0.85, 0.3, 1, duration: 0.38)
+}
+
+/// Rain or snow over the whole window, as dense as on a phone.
+private struct WideWeather: View {
+    let moment: Moment?
+    let stage: WideStage
+    let quiet: [CGRect]
+    let isCovered: Bool
+
+    var body: some View {
+        FallingView(
+            falling: moment?.scenery?.falling ?? .none, gust: moment?.headline?.wind.push ?? 0, quiet: quiet,
+            isCovered: isCovered, spread: stage.size.width / 402)
+            .frame(
+                width: stage.size.width,
+                // Beside the places it can be seen down to the foot.
+                height: stage.hasPlacesOpen ? stage.height : min(stage.height, stage.rim + Stage.corner + 20))
+    }
+}
+
+/// The buttons at the upper end of the page. With the places open those have the others.
+private struct WideTools: View {
+    let window: WindowState
+    let hasChart: Bool
+    let stage: WideStage
+    let palette: Palette
+
+    var body: some View {
+        let items = items
+        if !items.isEmpty {
+            FloatingCapsule(items: items, palette: palette, size: size(items.count), isOnSky: true)
+                // Or VoiceOver would keep the frame of a single button, as wide as the capsule, once there are three.
+                .id(items.count)
+                .frame(width: stage.capsuleWidth(items.count), height: stage.capsuleHeight)
+                .offset(
+                    x: stage.page - stage.capsuleMargin - stage.capsuleWidth(items.count), y: stage.capsuleTop)
+        }
+    }
+
+    private func size(_ count: Int) -> FloatingCapsule.Size {
+        let button = count == 1 ? CGSize(width: 44, height: 44) : stage.buttonSize
+        return FloatingCapsule.Size(
+            button: button, sides: (stage.capsuleHeight - button.height) / 2, ends: count == 1 ? 0 : 6,
+            symbol: stage.isMac ? 15.5 : 17)
+    }
+
+    private var items: [FloatingCapsule.Item] {
+        let places = FloatingCapsule.Item(title: Text("Places"), symbol: "list.bullet") { window.togglePlaces() }
+        let chart = FloatingCapsule.Item(title: Text("Chart"), symbol: "chart.xyaxis.line") { window.page = .chart }
+        let find = FloatingCapsule.Item(title: Text("Find a town"), symbol: "magnifyingglass") {
+            window.isFinding = true
+        }
+        return (stage.hasPlacesOpen ? [] : [places]) + (hasChart ? [chart] : []) + (stage.hasPlacesOpen ? [] : [find])
+    }
+}

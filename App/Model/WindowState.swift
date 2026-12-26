@@ -36,7 +36,7 @@ enum SettingsStep: String, CaseIterable, Sendable {
 /// What one window is doing, shared with its menu commands.
 @MainActor @Observable
 final class WindowState {
-    /// The pages of a phone-sized window.
+    /// The pages of a phone-sized window. In a wide one `places` is the list that moved the page aside.
     enum Page: Sendable, Hashable {
         case today, places, chart
     }
@@ -57,6 +57,11 @@ final class WindowState {
     var isShowingMap = false
     var isShowingWarnings = false
     var attention = Attention.hidden
+    var layout = PageLayout.phone
+    /// The person closed the list that stands beside the page in a large window.
+    var hidesPlaces = false
+    /// Somebody asked for new weather with a command, and it is on its way.
+    private(set) var isRefreshing = false
 
     /// A raised sheet has picked up the frog of the page below, which then shows none.
     var isFrogOnSheet = false
@@ -84,6 +89,37 @@ final class WindowState {
     /// Where Today came to rest, so that it stands there again after another page or another width of
     /// the window. Not observed: nothing is drawn anew for it.
     @ObservationIgnored var todayRest: TodayRest?
+
+    /// The list stands beside the page and takes nothing from it.
+    var hasPlacesOpen: Bool { layout == .places && !hidesPlaces }
+    var showsPlaces: Bool { hasPlacesOpen || page == .places }
+
+    func togglePlaces() {
+        if layout == .places {
+            hidesPlaces.toggle()
+        } else {
+            page = page == .places ? .today : .places
+        }
+    }
+
+    /// As often as it is called: a finger that swipes the page back may press it as well.
+    func closePlaces() {
+        if showsPlaces { togglePlaces() }
+    }
+
+    /// The window got another width. The list stays where it was, beside the page or in its place.
+    func arrange(_ new: PageLayout) {
+        guard new != layout else { return }
+        layout = new
+        if new == .places, page == .places { page = .today }
+    }
+
+    func refresh(_ weather: WeatherModel) async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        await weather.refresh()
+        isRefreshing = false
+    }
 
     /// The hour that is read in the chart. Not observed: the chart keeps its own.
     @ObservationIgnored private var hourRest: HourRest?

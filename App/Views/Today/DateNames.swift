@@ -1,9 +1,11 @@
 import SwiftUI
+import WeatherFrogKit
 
 /// The weekday on a line of its own. Some languages write it small within a sentence.
 enum WeekdayName {
-    static func text(_ date: Date, timeZone: TimeZone) -> String {
+    static func text(_ date: Date, timeZone: TimeZone, locale: Locale? = nil) -> String {
         var style = Date.FormatStyle.inZone(timeZone).weekday(.wide)
+        if let locale { style.locale = locale }
         style.capitalizationContext = .beginningOfSentence
         return date.formatted(style)
     }
@@ -45,7 +47,27 @@ enum DayName {
     /// "Today", else the short weekday, with a capital also where the language writes it small.
     static func short(_ date: Date, now: Date, timeZone: TimeZone) -> Text {
         if isToday(date, now: now, timeZone: timeZone) { return Text("Today") }
+        return Text(verbatim: weekday(date, timeZone: timeZone))
+    }
+
+    /// The same where the name is measured.
+    static func shortText(_ date: Date, now: Date, timeZone: TimeZone) -> String {
+        isToday(date, now: now, timeZone: timeZone)
+            ? String(localized: "Today") : weekday(date, timeZone: timeZone)
+    }
+
+    private static func weekday(_ date: Date, timeZone: TimeZone) -> String {
         let name = date.formatted(.inZone(timeZone).weekday(.abbreviated))
-        return Text(verbatim: name.prefix(1).localizedUppercase + name.dropFirst())
+        return name.prefix(1).localizedUppercase + name.dropFirst()
+    }
+}
+
+extension DayPart.Name {
+    var title: LocalizedStringResource {
+        switch self {
+        case .morning: "Morning"
+        case .day: LocalizedStringResource("Day", comment: "The part of the day between morning and evening.")
+        case .evening: "Evening"
+        }
     }
 }

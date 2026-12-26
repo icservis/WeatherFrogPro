@@ -252,6 +252,9 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [ ] In the largest texts the gear and the capsule did not react to a simulated tap. The cause is open
   - [ ] The chart opens again by itself when weather returns after it ran out
 - [ ] **9. iPad, Mac, iPhone Duo.** One column from 680 pt, places open from 1000 pt, the phone page below. Mac title bar, pointer, keyboard. Wide chart, search and map still need a drawing: made first, in this step
+  - [x] The page itself, from 680 pt, with the places beside it from 1000 pt or pushed in before that. Ten days side by side, one opens in place; hours, wind and values below one sky. Joined with the new phone pages on 2026-12-26: 409 package tests and 2,717 app tests pass. Looked at as pictures the Mac app draws of its own window, 834 to 1600 pt wide: dark, sun, rain, snow, two warnings, no network, no position, Czech. The phone page is the same to the pixel as before
+  - [ ] Not looked at yet: an iPad (only the iPhone app laid out in iPad size), the page in light on the joined app, a live Mac window with its glass, scrolling and keyboard, iPhone Duo
+  - [ ] The list of places, the first start, the search, the map, the settings and the chart still have their old look in a wide window
 - [ ] **10. Clean up.** Old views, colours and texts go. Czech complete. The accessibility audits are rewritten, since they tap buttons that no longer exist
   - [ ] The test `theTextOfWeatherFormatIsUnderstood` failed once in about fifteen runs: the same digits came out 0.14 pt wider. 48,000 fonts made side by side were all alike, so the cause is still open
 - [ ] **11. Check everything.** All sizes, light and dark, English and Czech, real weather, no network, performance, and the open points of phase 2 that this touches

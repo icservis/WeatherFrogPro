@@ -11,7 +11,7 @@ public struct DayPart: Sendable, Hashable, Identifiable {
         case evening
 
         /// Local clock hours in which an hour of this part starts.
-        var clockHours: Range<Int> {
+        public var clockHours: Range<Int> {
             switch self {
             case .morning: 6..<10
             case .day: 10..<18
