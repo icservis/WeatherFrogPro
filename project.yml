@@ -188,6 +188,7 @@ targets:
           - PlaceListWeather.swift
           - PlacesModel.swift
           - WindowState.swift
+          - TownSearch.swift
           - DeviceLocation.swift
       - path: App/Support
         includes:
@@ -215,6 +216,8 @@ targets:
           - SheetMotion.swift
       - path: App/Views/Phone
         includes: [PhonePage.swift]
+      - path: App/Views/Places
+        includes: [PlacesPlan.swift, PlaceFlight.swift, PlaceSearch.swift, PlaceDesk.swift, TouchPan.swift]
       - path: App/Views/Graph
         includes:
           - GraphType.swift

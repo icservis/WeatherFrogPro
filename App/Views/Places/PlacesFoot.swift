@@ -1,0 +1,504 @@
+import SwiftUI
+import WeatherFrogKit
+
+/// The low sheet over the end of the list: the search, the two other ways to a place, and a pin's new name.
+struct PlacesFoot: View {
+    let services: AppServices
+    let window: WindowState
+    let look: PhoneLook
+    let size: CGSize
+    let safeTop: CGFloat
+    /// From the safe area down to the first strip.
+    let headHeight: CGFloat
+    /// Of the window's lower edge, with the keyboard.
+    let inset: CGFloat
+    let hasHere: Bool
+    /// He sits on this sheet, for lack of a strip.
+    let hasFrog: Bool
+    @Binding var renaming: Place?
+    /// What it covers of the list while nobody types.
+    @Binding var restHeight: CGFloat
+    let find: (Place) -> Void
+    let openHere: () -> Void
+
+    @State private var search: TownSearch
+    /// The last answer, kept while the next one is on its way, so that the sheet does not jump at every letter.
+    @State private var answer: TownAnswer?
+    /// "Use my location" was tapped here, so its weather opens once it is found.
+    @State private var isAskingHere = false
+    /// As high as their words.
+    @State private var fieldHeight: CGFloat = 54
+    @State private var waysHeight: CGFloat = 44
+    @FocusState private var isTyping: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(
+        services: AppServices, window: WindowState, look: PhoneLook, size: CGSize, safeTop: CGFloat,
+        headHeight: CGFloat, inset: CGFloat, hasHere: Bool, hasFrog: Bool, renaming: Binding<Place?>,
+        restHeight: Binding<CGFloat>, find: @escaping (Place) -> Void, openHere: @escaping () -> Void
+    ) {
+        self.services = services
+        self.window = window
+        self.look = look
+        self.size = size
+        self.safeTop = safeTop
+        self.headHeight = headHeight
+        self.inset = inset
+        self.hasHere = hasHere
+        self.hasFrog = hasFrog
+        _renaming = renaming
+        _restHeight = restHeight
+        self.find = find
+        self.openHere = openHere
+        _search = State(initialValue: TownSearch(towns: services.towns))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            sheet
+                .background {
+                    // Longer than the window, so that its end stays out of sight when it moves.
+                    PaperSheet(palette: look.palette).padding(.bottom, -80)
+                }
+                .overlay(alignment: .topTrailing) { if hasFrog { frog } }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    if !isBusy { restHeight = height }
+                }
+        }
+        .frame(width: size.width, height: size.height)
+        .animation(move, value: answer)
+        .animation(move, value: isBusy)
+        .onChange(of: search.outcome) {
+            let next = TownAnswer(search.outcome)
+            if next != nil || search.text.trimmingCharacters(in: .whitespaces).isEmpty { answer = next }
+        }
+        .onChange(of: isTyping) {
+            if isTyping {
+                window.isFinding = true
+            } else if search.text.isEmpty, renaming == nil {
+                window.isFinding = false
+            }
+        }
+        // A place was renamed during a search, which goes on.
+        .onChange(of: renaming) { if renaming == nil, window.isFinding { isTyping = true } }
+        // Not while the page is still on its way: the keyboard would come up through it.
+        .onChange(of: window.isFinding && !window.isTurning, initial: true) { _, isFinding in
+            if isFinding { isTyping = true }
+        }
+        .onChange(of: window.isFinding) {
+            guard !window.isFinding else { return }
+            isTyping = false
+            search.text = ""
+        }
+        .onChange(of: hasHere) {
+            if hasHere, isAskingHere { openHere() }
+            isAskingHere = false
+        }
+    }
+
+    private var isBusy: Bool { window.isFinding || renaming != nil }
+    private var move: Animation? { reduceMotion ? nil : .timingCurve(0.25, 0.85, 0.3, 1, duration: 0.38) }
+    private var hasKeyboard: Bool { inset > 100 }
+
+    private var sheet: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            #if SAMPLE_WEATHER
+            SampleLabel()
+                .frame(maxWidth: .infinity)
+                .frame(height: 26)
+                .padding(.top, -6)
+                .padding(.bottom, 12)
+            #endif
+            if let renaming {
+                FootScroll(room: size.height - limit - own, last: 0) {
+                    RenameForm(pin: renaming, places: services.places, palette: look.palette) { self.renaming = nil }
+                }
+                .id(renaming.id)
+            } else {
+                finder
+            }
+        }
+        .padding(.top, 20)
+        .padding(.horizontal, Stage.margin)
+        .padding(.bottom, end)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    @ViewBuilder private var finder: some View {
+        @Bindable var search = search
+        if window.isFinding, let answer {
+            TownAnswers(
+                answer: answer, pinned: Set(services.places.book.pinned.map(\.id)), palette: look.palette,
+                room: roomForTowns, choose: find, pin: { services.places.pin($0) }, showMap: showMap)
+        }
+        if !window.isFinding, let sentence = way.sentence {
+            FootScroll(room: roomForSentence, last: .infinity) {
+                Text(sentence)
+                    .foregroundStyle(Color(look.palette.ink2))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .dynamicTypeSize(...Self.largestSize)
+            .padding(.bottom, 12)
+        }
+        SheetField(
+            prompt: Text("Find a town"), text: $search.text, symbol: "magnifyingglass", palette: look.palette)
+            .focused($isTyping)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fieldHeight = $0 }
+            .autocorrectionDisabled()
+            .submitLabel(.search)
+            .onSubmit { if case .found(let hits) = answer, let best = hits.first { find(best.place) } }
+        if !window.isFinding {
+            ways
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { waysHeight = $0 }
+                .padding(.top, 6)
+        }
+    }
+
+    // MARK: How high it may get
+
+    private var end: CGFloat { hasKeyboard ? inset + 16 : max(16, inset - 6) }
+
+    /// What it needs without anything on it.
+    private var own: CGFloat {
+        #if SAMPLE_WEATHER
+        20 + 32 + end
+        #else
+        20 + end
+        #endif
+    }
+
+    /// Under the clock, with the frog if he sits on it.
+    private var limit: CGFloat { safeTop + (hasFrog ? PlacesPlan.frogRise : 8) }
+
+    /// Up to the hands of the frog on the first strip, so that he and the buttons stay in sight.
+    private var roomForTowns: FootRoom {
+        FootRoom(
+            page: size.height, own: own + fieldHeight + 6, edge: safeTop + max(126, headHeight + 32), limit: limit)
+    }
+
+    /// So that the first place can still be opened.
+    private var roomForSentence: CGFloat {
+        let edge = safeTop + headHeight + (hasFrog ? 80 + PlacesPlan.frogRise : 60)
+        return FootRoom(
+            page: size.height, own: own + 12 + fieldHeight + 6 + waysHeight, edge: edge, limit: edge
+        ).height
+    }
+
+    /// Of what stands beside the field. Two more lines each would leave nothing of the list.
+    fileprivate static let largestSize = DynamicTypeSize.accessibility2
+
+    // MARK: Other ways to a place
+
+    private var way: LocationWay {
+        LocationWay(isLocating: services.location.isLocating, problem: services.location.problem, hasHere: hasHere)
+    }
+
+    private var ways: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                locationWay
+                Spacer(minLength: 0)
+                mapWay
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                locationWay
+                mapWay
+            }
+        }
+        .buttonStyle(WayButtonStyle(palette: look.palette))
+        .dynamicTypeSize(...Self.largestSize)
+    }
+
+    @ViewBuilder private var locationWay: some View {
+        switch way.button {
+        case .use:
+            Button("Use my location", systemImage: "location.fill") {
+                isAskingHere = true
+                services.location.ask()
+            }
+        case .looking:
+            Button {} label: {
+                Label { Text("Use my location") } icon: { ProgressView().controlSize(.small) }
+            }
+            .accessibilityLabel("Looking for where you are…")
+            .disabled(true)
+        case .settings: LocationSettingsButton()
+        case nil: EmptyView()
+        }
+    }
+
+    private var mapWay: some View {
+        Button("Choose on a map", systemImage: "map.fill", action: showMap)
+    }
+
+    private func showMap() {
+        isTyping = false
+        window.isShowingMap = true
+    }
+
+    /// Without a place there is no strip for him to hold.
+    private var frog: some View {
+        let height = SheetMotion.frogWidth * Stage.frogPicture.height / Stage.frogPicture.width
+        return LivingFrog(
+            mood: look.mood, isResting: window.isFinding,
+            size: CGSize(width: SheetMotion.frogWidth, height: height), sounds: services.sounds)
+            .pageFrog(window)
+            .padding(.trailing, 12)
+            .offset(y: -height * Stage.frogChin / Stage.frogPicture.height)
+    }
+}
+
+private struct LocationSettingsButton: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button("Open Settings", systemImage: "arrow.up.right") {
+            #if os(iOS)
+            let address = UIApplication.openSettingsURLString
+            #else
+            let address = "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices"
+            #endif
+            if let url = URL(string: address) { openURL(url) }
+        }
+    }
+}
+
+/// 44 high, with a blue symbol before 17 pt words, or 19 pt in line with others.
+private struct WayButtonStyle: ButtonStyle {
+    let palette: Palette
+    /// Room for the symbol, where the words stand in line with others.
+    var symbolWidth: CGFloat?
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(WayLabelStyle(palette: palette, symbolWidth: symbolWidth))
+            .foregroundStyle(Color(isEnabled ? palette.ink : palette.ink2))
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+            .opacity(configuration.isPressed ? 0.5 : 1)
+    }
+}
+
+private struct WayLabelStyle: LabelStyle {
+    let palette: Palette
+    let symbolWidth: CGFloat?
+
+    @ScaledMetric(relativeTo: .title3) private var size = 19
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 10) {
+            configuration.icon.imageScale(.small).foregroundStyle(Color(palette.blue)).frame(minWidth: symbolWidth)
+            configuration.title.tracking(-0.25).multilineTextAlignment(.leading)
+        }
+        .font(symbolWidth == nil ? .body.weight(.medium) : .system(size: size, weight: .medium))
+    }
+}
+
+/// A new name for a pin of one's own. An empty one gives it back the name of its town.
+private struct RenameForm: View {
+    let pin: Place
+    let places: PlacesModel
+    let palette: Palette
+    let close: () -> Void
+
+    @State private var name: String
+    @ScaledMetric(relativeTo: .title3) private var size = 19
+    @FocusState private var isTyping: Bool
+
+    init(pin: Place, places: PlacesModel, palette: Palette, close: @escaping () -> Void) {
+        self.pin = pin
+        self.places = places
+        self.palette = palette
+        self.close = close
+        let own: String? = if case .pin(_, let own, _) = pin.kind { own } else { nil }
+        _name = State(initialValue: own ?? "")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Name of the place")
+                .font(.headline)
+                .foregroundStyle(Color(palette.ink2))
+                .accessibilityAddTraits(.isHeader)
+            SheetField(prompt: Text(verbatim: pin.unnamedPinName()), text: $name, palette: palette)
+                .focused($isTyping)
+                .submitLabel(.done)
+                .onSubmit(rename)
+                .accessibilityLabel("Name of the place")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { buttons }
+                VStack(spacing: 10) { buttons }
+            }
+            .font(.system(size: size, weight: .semibold))
+            .buttonStyle(WideButtonStyle(palette: palette))
+        }
+        .onAppear { isTyping = true }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        Group {
+            Button("Cancel", action: close).keyboardShortcut(.cancelAction)
+            Button("Rename", action: rename)
+        }
+        // One word each, which would break anywhere.
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+    }
+
+    private func rename() {
+        if case .pin(let id, _, _) = pin.kind { places.rename(pin: id, to: name) }
+        close()
+    }
+}
+
+/// The towns over the field, or why there are none.
+private struct TownAnswers: View {
+    let answer: TownAnswer
+    let pinned: Set<Place.ID>
+    let palette: Palette
+    let room: FootRoom
+    let choose: (Place) -> Void
+    let pin: (Place) -> Void
+    let showMap: () -> Void
+
+    @State private var bestHeight: CGFloat = 0
+    @State private var mapHeight: CGFloat = 44
+    @ScaledMetric(relativeTo: .title3) private var nameSize = 19
+    /// Where the words of the field begin.
+    private static let indent: CGFloat = 49
+
+    var body: some View {
+        Group {
+            switch answer {
+            case .found(let hits): list(hits)
+            case .nothing: empty(Text("No town found. Very small villages are not in the list."))
+            case .unread: empty(Text("The town list could not be read."))
+            }
+        }
+        .padding(.bottom, 6)
+    }
+
+    private func list(_ hits: [TownHit]) -> some View {
+        FootScroll(room: room.height, last: bestHeight) {
+            VStack(spacing: 0) {
+                ForEach(Array(hits.enumerated().reversed()), id: \.element.id) { index, hit in
+                    row(hit)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                            if hit.id == hits.first?.id { bestHeight = height }
+                        }
+                        .accessibilitySortPriority(Double(hits.count - index))
+                }
+            }
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    private func row(_ hit: TownHit) -> some View {
+        let isPinned = pinned.contains(hit.id)
+        return HStack(spacing: 0) {
+            Button { choose(hit.place) } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: hit.name).font(.system(size: nameSize, weight: .medium))
+                    Text(verbatim: hit.area).font(.subheadline).foregroundStyle(Color(palette.ink2))
+                }
+                .multilineTextAlignment(.leading)
+                .padding(.vertical, 6)
+                .padding(.leading, Self.indent)
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .accessibilityElement(children: .combine)
+            Button { pin(hit.place) } label: {
+                PinLabel(isPinned: isPinned)
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(Color(isPinned ? palette.ink2 : palette.blue))
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .disabled(isPinned)
+        }
+        .buttonStyle(FadingButtonStyle())
+        // One element for each town: choosing it, with pinning among its actions.
+        .accessibilityElement(children: .combine)
+    }
+
+    private func empty(_ sentence: Text) -> some View {
+        // The button stays in sight under the sentence.
+        var room = room
+        room.own += 12 + mapHeight
+        return VStack(alignment: .leading, spacing: 4) {
+            FootScroll(room: room.height, last: .infinity) {
+                sentence
+                    .tracking(-0.25)
+                    .foregroundStyle(Color(palette.ink2))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.leading, Self.indent)
+            .padding(.trailing, 8)
+            Button("Choose on a map", systemImage: "map.fill", action: showMap)
+                .buttonStyle(WayButtonStyle(palette: palette, symbolWidth: 21))
+                .padding(.leading, 18)
+                .dynamicTypeSize(...PlacesFoot.largestSize)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { mapHeight = $0 }
+        }
+        .padding(.top, 8)
+    }
+}
+
+/// Words on the low sheet, as high as they are up to their room. Then they scroll, soft where they go on.
+private struct FootScroll<Content: View>: View {
+    let room: CGFloat
+    /// How high the part at the end is that is read first: 0 for the end itself, infinite for all of it.
+    let last: CGFloat
+    @ViewBuilder let content: Content
+
+    @State private var height: CGFloat = 0
+    @State private var position = ScrollPosition()
+
+    var body: some View {
+        let offset = FootRoom.offset(of: height, last: last, in: room)
+        UpTo(room: room) {
+            ScrollView {
+                content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            }
+            .scrollPosition($position)
+            .defaultScrollAnchor(last == .infinity ? .top : .bottom)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+            // So that the keyboard does not leave large text a single row.
+            .scrollDismissesKeyboard(.immediately)
+        }
+        .mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: offset > 0 ? 14 : 0)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: height - offset > room + 1 ? 14 : 0)
+            }
+        }
+        .onChange(of: [height, last]) { position.scrollTo(y: offset) }
+        // The keyboard comes. When it goes, a finger has scrolled.
+        .onChange(of: room) { old, new in if new < old { position.scrollTo(y: offset) } }
+    }
+}
+
+/// Its one view at its own height, but not higher than `room`.
+private struct UpTo: Layout {
+    let room: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let own = subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? own.width, height: min(own.height, max(0, room)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}

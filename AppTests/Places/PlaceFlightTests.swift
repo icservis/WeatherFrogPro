@@ -1,0 +1,79 @@
+import CoreGraphics
+import Testing
+
+struct PlaceFlightTests {
+    private static let list = FrogStand(x: 160, rim: 156, width: 230)
+    private static let today = FrogStand(x: 62, rim: 408, width: 320)
+    private static let strip = CGRect(x: 0, y: 510, width: 402, height: 128)
+    private static let size = CGSize(width: 402, height: 874)
+
+    private func flight(_ way: PlaceFlight.Way, strip: CGRect? = strip) -> PlaceFlight {
+        PlaceFlight(way: way, size: Self.size, start: way == .opens ? Self.list : Self.today, strip: strip)
+    }
+
+    private func end(_ way: PlaceFlight.Way) -> FrogStand { way == .opens ? Self.today : Self.list }
+
+    @Test(arguments: [PlaceFlight.Way.opens, .closes])
+    func theFrogGoesFromOneEdgeToTheOtherWithoutAJump(way: PlaceFlight.Way) {
+        let flight = flight(way)
+        #expect(flight.picture(at: 0, end: end(way)).frog == flight.start)
+        #expect(flight.picture(at: 1, end: end(way)).frog == end(way))
+        var last = flight.start.rim
+        for step in 1...35 {
+            let rim = flight.picture(at: CGFloat(step) / 35, end: end(way)).frog.rim
+            #expect(abs(rim - last) < 30)
+            last = rim
+        }
+    }
+
+    @Test func onArrivalOnlyAFewPointsAreLeft() {
+        for way in [PlaceFlight.Way.opens, .closes] {
+            let frog = flight(way).picture(at: PlaceFlight.arrival, end: end(way)).frog
+            #expect(abs(frog.rim - end(way).rim) < 5)
+        }
+    }
+
+    @Test func theStripGrowsToTheWholeScreen() {
+        let flight = flight(.opens)
+        let first = flight.picture(at: 0, end: Self.today)
+        #expect(first.sky == Self.strip)
+        #expect(first.skyCorner == Stage.corner)
+        #expect(first.paperOpacity == 0)
+        let last = flight.picture(at: 1, end: Self.today)
+        #expect(last.sky.minY == 0)
+        #expect(last.sky.maxY >= Self.today.rim + Stage.corner)
+        #expect(last.skyCorner == 0)
+        // The same light as on the page: its fields end at the edge of the sheet.
+        #expect(last.skyUnit == Self.today.rim)
+        #expect(last.paperOpacity == 1)
+    }
+
+    @Test func itShrinksBackToTheStrip() {
+        let last = flight(.closes).picture(at: 1, end: Self.list)
+        #expect(last.sky.minY == Self.strip.minY)
+        #expect(last.skyCorner == Stage.corner)
+        #expect(last.skyUnit == Self.strip.height - PlaceFlight.stripFoot)
+    }
+
+    /// The pages change only while neither can be seen.
+    @Test(arguments: [PlaceFlight.Way.opens, .closes])
+    func thePagesChangeUnderCover(way: PlaceFlight.Way) {
+        let flight = flight(way)
+        #expect(!flight.showsNew(at: 0))
+        #expect(flight.showsNew(at: 1))
+        for step in 0...100 where flight.showsNew(at: CGFloat(step) / 100) {
+            let picture = flight.picture(at: CGFloat(step) / 100, end: end(way))
+            #expect(picture.paperOpacity == 1)
+            #expect(picture.skyOpacity == 1)
+            break
+        }
+    }
+
+    @Test func aTownFromTheSearchHasNoStrip() {
+        let first = flight(.opens, strip: nil).picture(at: 0, end: Self.today)
+        #expect(first.skyOpacity == 0)
+        let last = flight(.opens, strip: nil).picture(at: 1, end: Self.today)
+        #expect(last.skyOpacity == 1)
+        #expect(last.sky.minY == 0)
+    }
+}

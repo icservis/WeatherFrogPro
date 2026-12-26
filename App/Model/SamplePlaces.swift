@@ -13,20 +13,38 @@ enum SamplePlaces {
         let pinned = switch kind {
         case "many": [prague, oslo, brno, reykjavik, tokyo, springfieldMissouri]
         case "moods": [prague, seville, oslo, longyearbyen, sydney, brno, reykjavik, tokyo]
+        case "twenty": [prague, oslo, longyearbyen, seville, brno, tokyo, springfieldMissouri] + more
         default: [prague, oslo]
         }
         let recent = switch kind {
         case "many": [springfieldMassachusetts, sydney, longyearbyen]
+        case "twenty": [sydney, reykjavik, springfieldMassachusetts]
         case "moods": [Town]()
         default: [longyearbyen, sydney]
         }
         for place in pinned.compactMap(Place.init(town:)) {
             book.pin(place)
         }
+        if kind == "twenty", let hut = Coordinate(latitude: 49.43, longitude: 14.02) {
+            // A pin of one's own, second in the list, so that it can be renamed.
+            book.pin(Place(kind: .pin(id: UUID(), name: "Cottage", near: prague), coordinate: hut))
+            book.movePinned(fromOffsets: [book.pinned.count - 1], toOffset: 2)
+        }
         for (age, place) in recent.compactMap(Place.init(town:)).enumerated() {
             book.use(place, at: .now.addingTimeInterval(Double(-age) * 60))
         }
         return book
+    }
+
+    /// Enough to fill the list. The first has a long name.
+    private static let more = [
+        ("Brandýs nad Labem-Stará Boleslav", 50.18, 14.66), ("Kolín", 50.03, 15.2), ("Tábor", 49.41, 14.66),
+        ("Písek", 49.31, 14.15), ("Zlín", 49.22, 17.67), ("Opava", 49.94, 17.9), ("Cheb", 50.08, 12.37),
+        ("Most", 50.5, 13.64), ("Louny", 50.36, 13.8),
+    ].enumerated().map { index, town in
+        Town(
+            id: 9_000_000 + index, name: town.0, czechName: nil, region: nil, czechRegion: nil, countryCode: "CZ",
+            latitude: town.1, longitude: town.2, timeZoneIdentifier: "Europe/Prague", population: 1)
     }
 
     /// The towns that `-place` can name.
@@ -89,7 +107,7 @@ extension SamplePlaces {
 
     /// Where the clock starts without `-sampleNow`: one time for the whole list of moods, else the mood's own.
     static var startMoment: Date? {
-        if UserDefaults.standard.string(forKey: "samplePlaces") == "moods" {
+        if UserDefaults.standard.string(forKey: "samplePlaces").map(["moods", "twenty"].contains) == true {
             return try? Date("2026-06-12T13:41:00Z", strategy: .iso8601)
         }
         return mood?.moment
@@ -98,7 +116,7 @@ extension SamplePlaces {
     /// The places with a mood of their own: each in the list of moods, and the opened one, which wins.
     static func spots(_ kind: String?, opened: String?) -> [Coordinate: SampleSpot] {
         var moods: [(town: Town, mood: SampleMood)] = []
-        if kind == "moods" {
+        if kind == "moods" || kind == "twenty" {
             moods = [
                 (prague, .sun), (seville, .heat), (oslo, .rain), (longyearbyen, .frostDay), (sydney, .clearNight),
                 (brno, .cloud), (reykjavik, .fog), (tokyo, .severe),

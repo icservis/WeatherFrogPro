@@ -28,6 +28,29 @@ struct FallingView: View {
     }
 }
 
+/// Rain or snow that stands still in a small sky, such as that of a place in the list.
+struct StandingFall: View {
+    let falling: Falling
+    /// Another picture for every number.
+    let seed: Int
+    /// Where words stand.
+    var quiet: [CGRect] = []
+
+    var body: some View {
+        Canvas { context, size in
+            for particle in Particle.few(falling, seed: seed) {
+                if falling == .snow {
+                    particle.drawSnow(in: context, size: size, time: 3.1, gust: 0, quiet: quiet)
+                } else {
+                    particle.drawRain(in: context, size: size, time: 3.1, quiet: quiet)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Drops that burst on the upper edge of the sheet, which lies `Splashes.edge` below the top of this view.
 struct Splashes: View {
     var isCovered = false
@@ -119,9 +142,18 @@ private struct Particle {
         }
     }
 
+    /// For a sky as low as a strip, which has more of them than its share.
+    static func few(_ falling: Falling, seed: Int) -> [Particle] {
+        switch falling {
+        case .none: []
+        case .rain: make(52, near: 4, seed: seed)
+        case .snow: make(31, near: 4, seed: seed)
+        }
+    }
+
     /// Every one of so many is a near one.
-    private static func make(_ count: Int, near: Int) -> [Particle] {
-        var dice = Dice(42)
+    private static func make(_ count: Int, near: Int, seed: Int = 42) -> [Particle] {
+        var dice = Dice(seed)
         return (0..<count).map { index in
             Particle(
                 isNear: index.isMultiple(of: near), x: dice.next(), start: dice.next(), length: dice.next(),

@@ -315,6 +315,17 @@
         }
       }
     },
+    "Change the order" : {
+      "comment" : "Spoken for the handle that moves a place in the list.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Změnit pořadí"
+          }
+        }
+      }
+    },
     "Chart" : {
       "comment" : "Toolbar button that shows the chart, a noun.",
       "localizations" : {
@@ -755,6 +766,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "beze srážek"
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "comment" : "Button over the list of places that shows the ways to change it.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upravit"
           }
         }
       }
@@ -1344,6 +1366,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@: oblačno"
+          }
+        }
+      }
+    },
+    "Move down" : {
+      "comment" : "VoiceOver action: moves a pinned place one down in the list.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posunout níž"
+          }
+        }
+      }
+    },
+    "Move up" : {
+      "comment" : "VoiceOver action: moves a pinned place one up in the list.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posunout výš"
           }
         }
       }

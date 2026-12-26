@@ -41,9 +41,13 @@ final class WindowState {
         case today, places, chart
     }
 
-    var page = Page.today
+    var page = Page.today {
+        didSet { if page != oldValue { leavePage() } }
+    }
     /// On a phone the places with their search field active, elsewhere the search on a sheet of its own.
-    var isFinding = false
+    var isFinding = false {
+        didSet { if isFinding != oldValue { leavePage() } }
+    }
     var isShowingSettings = false {
         // Not when they close: the page is still on the sheet while that goes down.
         didSet { if isShowingSettings, !oldValue { settingsStep = .settings } }
@@ -57,7 +61,16 @@ final class WindowState {
     /// A raised sheet has picked up the frog of the page below, which then shows none.
     var isFrogOnSheet = false
     /// Where the page's frog holds its edge. Not observed: it changes with every point of scrolling.
-    @ObservationIgnored var pageFrog: (id: UUID, stand: FrogStand)?
+    var pageFrog: (id: UUID, stand: FrogStand)? { frogs.last }
+    /// In the order they came. While one page gives way to another there are two, and the one that goes is laid
+    /// out once more after the other has come.
+    @ObservationIgnored private var frogs: [(id: UUID, stand: FrogStand)] = []
+    /// The strip of the open place in the list, or the one that was tapped, in the window. Not observed either.
+    @ObservationIgnored var strip: (frame: CGRect, backdrop: Backdrop?)?
+    /// Where the frog sat when the page before was left.
+    @ObservationIgnored private(set) var lastFrog: (id: UUID, stand: FrogStand)?
+    /// One page is on its way to another, see `PageTurn`.
+    var isTurning = false
 
     /// What stands on the screen, for the page that comes in its place. Not observed: read once by that page.
     @ObservationIgnored var departure: (page: UUID, look: Departure)?
@@ -92,6 +105,19 @@ final class WindowState {
     /// The same for a page without weather: over that one there is no chart, even if the window comes back to it.
     var isSceneCovered: Bool {
         isFinding || isShowingSettings || isShowingMap || isShowingWarnings || page == .places
+    }
+
+    private func leavePage() { lastFrog = pageFrog }
+
+    /// - Parameter stand: `nil` when he is gone, or scrolled away.
+    func setFrog(_ id: UUID, at stand: FrogStand?) {
+        let index = frogs.firstIndex { $0.id == id }
+        switch (index, stand) {
+        case (let index?, let stand?): frogs[index].stand = stand
+        case (let index?, nil): frogs.remove(at: index)
+        case (nil, let stand?): frogs.append((id, stand))
+        case (nil, nil): break
+        }
     }
 
     #if DEBUG

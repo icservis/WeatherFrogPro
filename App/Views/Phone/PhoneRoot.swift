@@ -55,17 +55,22 @@ private struct PhonePages: View {
                         .transition(isOnSide || reduceMotion ? .opacity : .move(edge: .bottom))
                 }
                 if !isOnSide {
-                    ZStack { show(page, look) }
+                    PageTurn(page: page, window: window, look: look) { show($0, look) }
                         .overlay {
-                            if page != .places, hasPlaces {
-                                VStack {
-                                    Spacer(minLength: 0)
-                                    PhoneFoot(
-                                        window: window, hasWeather: moment != nil,
-                                        hasChart: moment?.hours.isEmpty == false, palette: look.palette)
+                            ZStack {
+                                if page != .places, hasPlaces {
+                                    VStack {
+                                        Spacer(minLength: 0)
+                                        PhoneFoot(
+                                            window: window, hasWeather: moment != nil,
+                                            hasChart: moment?.hours.isEmpty == false, palette: look.palette)
+                                    }
+                                    .ignoresSafeArea()
+                                    .transition(.opacity)
                                 }
-                                .ignoresSafeArea()
                             }
+                            // It goes and comes with the places, not from one moment to the next.
+                            .animation(.easeOut(duration: 0.25), value: page == .places)
                         }
                         // Not `accessibilityHidden(condition)`: a `false` would show what is hidden further in.
                         .accessibilityHidden(true, isEnabled: window.page == .chart && moment != nil)
@@ -118,8 +123,8 @@ private struct PhonePages: View {
                 isSearchingHere: isSearchingHere && !services.places.all.isEmpty, look: look)
         case .places:
             PlacesPage(
-                services: services, window: window, start: weather.place?.coordinate, look: look,
-                selection: $selection, choose: choose)
+                services: services, window: window, openID: isSearchingHere ? Place.hereID : weather.place?.id,
+                look: look, selection: $selection, choose: choose)
         }
     }
 

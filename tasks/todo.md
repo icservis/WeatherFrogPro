@@ -229,6 +229,10 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [ ] Drawn but not built: small stars in a clear night sky. Built differently: the sentence can take one line more than drawn, so the rim sits lower
   - [ ] Not looked at: VoiceOver by ear, Reduce Motion in the running app
 - [ ] **6. Places and search.** Skies as a list, search in the field, my location, the map
+  - [x] Places and search, 2026-12-26: every place is a strip of its own sky with its temperature, and the frog sits on the open one. A tapped strip grows into the page and takes the frog along. Order, names and pins change in place, towns are found while typing. 2400 app tests pass, builds for Mac and iPhone without warnings. Filmed on the simulator and looked at picture by picture
+  - [ ] "Ostr" lists East Jerusalem before Ostrava, because of a Swedish name in the town list. A town's own name should come first
+  - [ ] The minus in edit mode removes a place at once, without a way back
+  - [ ] The frog sits on the low sheet when "My location" is open without a position
   - [x] The pieces that 6 and 8 share, 2026-12-26: a sheet that rises over any page and takes the frog along, its field, wide button and rows, and every page of a phone in its place with its old content. The app now knows why there is no newer weather, for the page and for each place in the list. 409 package tests and 1946 app tests pass, builds for Mac and iPhone without warnings
   - [ ] Not proven: whether VoiceOver stays on a risen sheet (the buttons of the page below are still in the raw tree), and pulling it down with a pointer on the Mac. Closed with the keyboard up, the map changes its scale in the last moment
 - [ ] **7. Chart.** 72 hours with the line as the sheet's edge. Works however the phone is held, never turned by 90 degrees on an upright phone, and the hours are moved sideways with a finger (the owner's wish, 2026-12-25)

@@ -11,6 +11,7 @@ final class PlaceListWeather {
         let temperature: Double
         let symbolName: String
         let condition: WeatherCondition
+        let isDaylight: Bool
     }
 
     /// How it stands with the weather of a place.
@@ -113,7 +114,8 @@ final class PlaceListWeather {
                 wakes.append(held.expires)
                 if let hour = held.value.hour(containing: now + AppClock.offset) {
                     newRows[place.id] = Row(
-                        temperature: hour.temperature, symbolName: hour.symbolName, condition: hour.condition)
+                        temperature: hour.temperature, symbolName: hour.symbolName, condition: hour.condition,
+                        isDaylight: hour.isDaylight)
                     wakes.append(hour.date.addingTimeInterval(Self.hourLength))
                 }
                 // Once these hours have run out, new ones are on their way again.

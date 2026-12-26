@@ -38,11 +38,11 @@ private struct PageFrog: ViewModifier {
             .accessibilityHidden(true, isEnabled: window.isFrogOnSheet)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                 let chin = Stage.frogChin / Stage.frogPicture.height
-                window.pageFrog = (id, FrogStand(
+                // Scrolled away he is nowhere, and a sheet brings its own.
+                window.setFrog(id, at: frame.maxY <= 0 ? nil : FrogStand(
                     x: frame.minX, rim: frame.minY + frame.height * chin, width: frame.width))
             }
-            // Not the one of the page that came in its place.
-            .onDisappear { if window.pageFrog?.id == id { window.pageFrog = nil } }
+            .onDisappear { window.setFrog(id, at: nil) }
     }
 }
 

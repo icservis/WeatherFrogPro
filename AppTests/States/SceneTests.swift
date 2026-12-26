@@ -55,10 +55,10 @@ struct SceneTests {
 
 @MainActor
 struct ArrivalTests {
-    private func window(_ sky: PageSky = .off) -> WindowState {
+    private func window(_ sky: PageSky = .off, rim: CGFloat = 568) -> WindowState {
         let window = WindowState()
         window.departure = (UUID(), Departure(sky: sky))
-        window.pageFrog = (UUID(), FrogStand(x: 31, rim: 568, width: 340))
+        window.setFrog(UUID(), at: FrogStand(x: 31, rim: rim, width: 340))
         return window
     }
 
@@ -75,8 +75,7 @@ struct ArrivalTests {
     /// Also from a page that stood lower or higher.
     @Test(arguments: [150.0, 408, 700])
     func theWayMayLeadUpOrDown(rim: CGFloat) throws {
-        let window = window()
-        window.pageFrog?.stand.rim = rim
+        let window = window(rim: rim)
         let layout = SceneLayout(
             .waiting, sign: .asleep, size: CGSize(width: 402, height: 874), safeTop: 62, header: 134)
         #expect(abs(try #require(Arrival(in: window, place: nil, name: nil)).begin(layout.stage).rim - rim) < 0.001)

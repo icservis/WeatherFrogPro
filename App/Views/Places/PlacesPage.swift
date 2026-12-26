@@ -1,13 +1,13 @@
 import SwiftUI
 import WeatherFrogKit
 
-/// The places of a phone-sized window, with the search among them while `window.isFinding`.
-/// For now the list as it is beside the weather, and the search on its old sheet.
+/// The places of a phone-sized window, each a strip of its own sky, and on the low sheet the search among all
+/// towns, which `window.isFinding` starts.
 struct PlacesPage: View {
     let services: AppServices
     let window: WindowState
-    /// Where the map starts.
-    let start: Coordinate?
+    /// The place whose weather the window shows.
+    let openID: Place.ID?
     let look: PhoneLook
     @Binding var selection: Place.ID?
     let choose: (Place) -> Void
@@ -15,27 +15,112 @@ struct PlacesPage: View {
     /// Not the window's: when that gets wider, the list beside the weather comes before this one goes, which
     /// would stop the weather of both.
     @State private var id = UUID()
+    @State private var isOnScreen = false
+    @State private var isEditing = false
+    @State private var renaming: Place?
+    @State private var footHeight: CGFloat = 152
+    /// From the safe area down to the first edge, with large text further than planned.
+    @State private var headHeight: CGFloat = 94
+    @State private var desk = PlaceDesk()
+    /// The page as it was when a place was opened. That place has its own colours and stands elsewhere in the
+    /// list at once, but not on a page that goes.
+    @State private var held: (plan: PlacesPlan, look: PhoneLook)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        @Bindable var window = window
-        NavigationStack {
-            PlacesSidebar(
-                places: services.places, listWeather: services.listWeather, credit: services.credit,
-                window: window, windowID: id,
-                // A search from another page does not ask for the weather of the places behind it.
-                columnVisibility: window.page == .places ? .all : .detailOnly, selection: $selection)
-                .environment(\.isPlaceListAlone, true)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { window.page = .today }
-                    }
-                }
+        let plan = held?.plan ?? plan
+        let look = held?.look ?? look
+        GeometryReader { space in
+            let insets = space.safeAreaInsets
+            // The keyboard is among the insets.
+            let size = CGSize(width: space.size.width, height: space.size.height + insets.top + insets.bottom)
+            ZStack {
+                PlacesList(
+                    plan: plan, look: look, size: size, safeTop: insets.top,
+                    foot: footHeight + (plan.isFrogBelow ? PlacesPlan.frogRise : 0), headHeight: $headHeight,
+                    credit: services.credit.credit, sounds: services.sounds, window: window, desk: desk,
+                    isEditing: $isEditing, open: open, act: act, move: move)
+                PlacesFoot(
+                    services: services, window: window, look: look, size: size, safeTop: insets.top,
+                    headHeight: headHeight, inset: insets.bottom, hasHere: services.places.book.here != nil,
+                    hasFrog: plan.isFrogBelow, renaming: $renaming, restHeight: $footHeight, find: find,
+                    openHere: { open(Place.hereID) })
+            }
+            .frame(width: size.width, height: size.height)
+            .ignoresSafeArea()
         }
-        .sheet(isPresented: $window.isFinding) {
-            FindTownView(places: services.places, towns: services.towns, start: start, choose: choose)
-                .modifier(OwnAppearance(isPresented: true))
+        .background { Color(look.palette.paper).ignoresSafeArea() }
+        .foregroundStyle(Color(look.palette.ink))
+        .tint(Color(look.palette.blue))
+        .modifier(SkyToTheTop())
+        .clockScheme(look.palette.isDark ? .dark : .light)
+        .accessibilityAction(.escape, leave)
+        .onAppear {
+            isOnScreen = true
+            // A row that is still highlighted could not be chosen.
+            selection = nil
         }
-        // A row that is still highlighted could not be chosen.
-        .onAppear { selection = nil }
+        .onDisappear {
+            isOnScreen = false
+            // A view that is gone is not told of its own change any more.
+            services.listWeather.watch(id, false)
+        }
+        .onChange(of: isWatched, initial: true) { services.listWeather.watch(id, isWatched) }
+        .onChange(of: services.places.all) { services.listWeather.refresh() }
+        // Called back while it was going.
+        .onChange(of: isLeft) { if !isLeft { held = nil } }
+    }
+
+    private var plan: PlacesPlan {
+        var book = services.places.book
+        if let id = desk.draggedID, let change = desk.order?.change(of: id, in: book.pinned.map(\.id)) {
+            book.movePinned(fromOffsets: [change.from], toOffset: change.to)
+        }
+        return PlacesPlan(
+            book: book, statuses: services.listWeather.statuses, openID: openID, isEditing: isEditing,
+            isFrogFirst: desk.isFrogFirst, isAsking: window.page == .places || !window.isFinding)
+    }
+
+    /// Not for a search from another page, which needs no weather.
+    private var isWatched: Bool { isOnScreen && window.page == .places && window.attention != .hidden }
+    private var isLeft: Bool { window.page != .places && !window.isFinding }
+
+    private func open(_ id: Place.ID) {
+        if renaming != nil {
+            renaming = nil
+            return
+        }
+        let backdrop = plan.strips.first { $0.id == id }?.scenery?.backdrop
+        window.strip = desk.frameInWindow(id).map { ($0, backdrop) }
+        held = (plan, look)
+        window.isFinding = false
+        selection = id
+    }
+
+    /// A town from the search has no strip that could grow.
+    private func find(_ place: Place) {
+        window.strip = nil
+        held = (plan, look)
+        choose(place)
+    }
+
+    private func leave() {
+        if window.isFinding { window.isFinding = false } else { window.page = .today }
+    }
+
+    private func act(_ action: PlaceAction, _ place: Place) {
+        let places = services.places
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
+            switch action {
+            case .rename: renaming = place
+            case .pin: places.pin(place)
+            case .unpin: places.unpin(place)
+            case .remove: places.remove(place)
+            }
+        }
+    }
+
+    private func move(_ id: Place.ID, _ change: (from: Int, to: Int)) {
+        services.places.movePinned(fromOffsets: [change.from], toOffset: change.to)
     }
 }

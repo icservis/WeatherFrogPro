@@ -9,7 +9,7 @@ extension AppServices {
         #if SAMPLE_WEATHER
         // Launch arguments for testing, such as `-sampleFailure offline -place oslo`.
         // -place prague|oslo|longyearbyen|sydney|seville|brno|reykjavik|tokyo|here: the opened place.
-        // -samplePlaces none|many|moods: another list; `moods` has a different mood in each place.
+        // -samplePlaces none|many|moods|twenty: another list; `moods` has a different mood in each place.
         // -sampleMood sun|heat|clearNight|rain|cloud|fog|frost|frostDay|severe|midnightSun|dryWeek|missingHours:
         //   the opened place's weather; without -place it opens the mood's own town. With -place here it
         //   is the weather of every place that -samplePlaces moods does not list.

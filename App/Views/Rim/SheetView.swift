@@ -46,7 +46,7 @@ struct SheetPaper<Shadow: View>: View {
 }
 
 /// A hairline and a soft glow under it, both fading out down the sides.
-private struct RimLight: View {
+struct RimLight: View {
     let shape: UnevenRoundedRectangle
     let isDark: Bool
 

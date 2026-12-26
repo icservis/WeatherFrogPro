@@ -67,7 +67,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testPlaces() throws {
         let app = launch(Self.weather)
         app.buttons["Místa"].tap()
-        XCTAssert(app.staticTexts["Moje poloha"].waitForExistence(timeout: 5))
+        XCTAssert(app.staticTexts["Připnuté"].waitForExistence(timeout: 5))
         try audit(app)
     }
 
