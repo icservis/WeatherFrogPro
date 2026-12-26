@@ -20,7 +20,7 @@ struct RoundButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(Color(palette.ink))
-        .modifier(RoundGround(palette: palette))
+        .modifier(SkyGlass(palette: palette, shape: .circle))
         #if os(iOS)
         .accessibilityShowsLargeContentViewer { label }
         #else
@@ -43,38 +43,5 @@ struct CloseButton: View {
             title: Text("Close", comment: "Spoken for the cross that closes a page."), symbol: "xmark",
             palette: palette, action: action)
             .keyboardShortcut(.cancelAction)
-    }
-}
-
-/// Clear glass, through which the sky still shows. The glass of `FloatingCapsule` is made for paper and
-/// would be a white disc here, or in the dark not enough ground for a light cross on a hot sky.
-private struct RoundGround: ViewModifier {
-    let palette: Palette
-
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    func body(content: Content) -> some View {
-        Group {
-            if reduceTransparency || palette.outline != nil {
-                content.background(Color(palette.paper), in: .circle)
-            } else if #available(iOS 26, macOS 26, *) {
-                content.glassEffect(.clear.tint(tint).interactive(), in: .circle)
-            } else {
-                content
-                    .background(tint, in: .circle)
-                    .background(.ultraThinMaterial, in: .circle)
-                    .overlay { Circle().strokeBorder(.white.opacity(palette.isDark ? 0.2 : 0.6), lineWidth: 1) }
-            }
-        }
-        .overlay {
-            if let outline = palette.outline {
-                Circle().strokeBorder(Color(outline), lineWidth: 1.5).allowsHitTesting(false)
-            }
-        }
-        .shadow(color: .black.opacity(0.14), radius: 14, y: 9)
-    }
-
-    private var tint: Color {
-        palette.isDark ? Color(LinearColor(hex: 0x465260)).opacity(0.5) : .white.opacity(0.36)
     }
 }

@@ -100,25 +100,34 @@ struct RootView: View {
                     width: space.size.width, height: space.size.height + insets.top + insets.bottom,
                     hasLargeText: typeSize.isAccessibilitySize)
                 ZStack {
-                    if layout == .phone {
+                    if isPhone(layout) {
                         PhoneRoot(
                             services: services, weather: weather, window: window,
-                            isSearchingHere: isSearchingHere, selection: $selection, choose: choose)
+                            isSearchingHere: isSearchingHere, isOnSide: layout == .chart,
+                            selection: $selection, choose: choose)
                     } else {
                         wideContent
                     }
                 }
                 .onChange(of: layout == .phone, initial: true) { old, isPhone in
                     isWide = !isPhone
-                    if old != isPhone { arrange(isPhone: isPhone) }
+                    // The search and the settings go on in the other kind of window, these two are the phone's.
+                    if old != isPhone { (window.isShowingMap, window.isShowingWarnings) = (false, false) }
                     #if DEBUG
                     if isPhone { window.openAsked() }
                     #endif
                 }
+                .onChange(of: isPhone(layout)) { _, isPhone in arrange(isPhone: isPhone) }
             }
         } else {
             Color(.page)
         }
+    }
+
+    /// A phone's page. On its side a phone keeps it and shows the chart alone, as long as there is one to show.
+    private func isPhone(_ layout: PageLayout) -> Bool {
+        guard layout == .chart, case .forecast = weather.state else { return layout == .phone }
+        return !isSearchingHere && window.page != .places
     }
 
     /// Set only by the wide window's own sheet: one that closes because the window got narrow says nothing.
@@ -189,9 +198,6 @@ struct RootView: View {
 
     /// The window got another width: a phone's page and the columns stand for the same.
     private func arrange(isPhone: Bool) {
-        // The search and the settings go on in the other kind of window, these two are the phone's.
-        window.isShowingMap = false
-        window.isShowingWarnings = false
         if isPhone {
             if isCompact, column == .sidebar {
                 window.page = .places

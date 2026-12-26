@@ -216,6 +216,11 @@ targets:
           - GraphReading.swift
           - GraphHeadline.swift
           - SkyMarks.swift
+          - HourRoad.swift
+          - HourStops.swift
+          - HourWalk.swift
+          - HourStage.swift
+          - HourNames.swift
       - path: Widgets/Views
         includes: [WidgetType.swift, WidgetContent.swift, WidgetStrips.swift, "WidgetPlan*.swift", WidgetLook.swift]
       - path: App/Views/Today

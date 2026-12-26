@@ -27,10 +27,7 @@ struct GraphReading: Hashable {
         if isNow {
             time = String(localized: "Now", comment: "In place of the time, under the running hour.")
         } else {
-            var style = Date.FormatStyle(locale: format.locale, timeZone: timeZone)
-                .weekday(.abbreviated).hour().minute()
-            style.capitalizationContext = .beginningOfSentence
-            time = hour.date.formatted(style)
+            time = Self.clock(hour.date, timeZone: timeZone, format: format)
         }
         temperature = format.temperature(current?.temperature ?? hour.temperature)
         condition = String(localized: (current?.condition ?? hour.condition).name)
@@ -53,6 +50,20 @@ struct GraphReading: Hashable {
                 value: [format.windSpeed(air.speed), from].compactMap(\.self).joined(separator: " "))
             : nil
         gust = air.gust.map(format.windSpeed)
+    }
+
+    /// An hour the forecast has nothing for.
+    init(missing date: Date, timeZone: TimeZone, format: WeatherFormat) {
+        time = Self.clock(date, timeZone: timeZone, format: format)
+        temperature = "\u{2013}"
+        condition = String(localized: "No hourly forecast")
+        (rain, isWet, wind, gust) = (Row(name: "", value: ""), false, nil, nil)
+    }
+
+    private static func clock(_ date: Date, timeZone: TimeZone, format: WeatherFormat) -> String {
+        var style = Date.FormatStyle(locale: format.locale, timeZone: timeZone).weekday(.abbreviated).hour().minute()
+        style.capitalizationContext = .beginningOfSentence
+        return date.formatted(style)
     }
 }
 

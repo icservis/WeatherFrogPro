@@ -10,6 +10,15 @@ struct TodayRest {
     let travel: CGFloat
 }
 
+/// Where the chart of a place stands. It outlives the page, which goes while there is no valid weather.
+@MainActor
+final class HourRest {
+    let place: Place.ID
+    var walk = HourWalk()
+
+    init(place: Place.ID) { self.place = place }
+}
+
 /// The pages of the settings on a phone, which change in place on one sheet.
 enum SettingsStep: String, CaseIterable, Sendable {
     case settings, about, licence, credits
@@ -53,6 +62,20 @@ final class WindowState {
     /// Where Today came to rest, so that it stands there again after another page or another width of
     /// the window. Not observed: nothing is drawn anew for it.
     @ObservationIgnored var todayRest: TodayRest?
+
+    /// The hour that is read in the chart. Not observed: the chart keeps its own.
+    @ObservationIgnored private var hourRest: HourRest?
+
+    /// That of a place, which begins at Now.
+    func hourRest(for place: Place.ID) -> HourRest {
+        if let hourRest, hourRest.place == place { return hourRest }
+        let rest = HourRest(place: place)
+        hourRest = rest
+        return rest
+    }
+
+    /// The chart was closed. The page that goes keeps the old one, for it may still roll on.
+    func forgetHour() { hourRest = nil }
 
     /// Something lies over the pages of a phone, or takes their place.
     var isCovered: Bool {

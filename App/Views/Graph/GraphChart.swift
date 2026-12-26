@@ -14,16 +14,25 @@ struct GraphChart: View {
             if stage.frogWidth > 0 {
                 GraphFrog(layout: layout, palette: palette)
             }
-            ForEach(layout.symbols) { symbol in
-                WeatherSymbol(name: symbol.name, palette: colors(symbol))
-                    // As large as it was drawn, at every size of the text.
-                    .font(.system(size: 19.5))
-                    .position(x: layout.x(symbol.center.x), y: symbol.center.y)
-            }
+            GraphSymbols(layout: layout, palette: palette)
         }
         .frame(width: stage.size.width, height: stage.size.height, alignment: .topLeading)
         .clipped()
         .accessibilityHidden(true)
+    }
+}
+
+struct GraphSymbols: View {
+    let layout: GraphLayout
+    let palette: Palette
+
+    var body: some View {
+        ForEach(layout.symbols) { symbol in
+            WeatherSymbol(name: symbol.name, palette: colors(symbol))
+                // As large as it was drawn, at every size of the text.
+                .font(.system(size: 19.5))
+                .position(x: layout.x(symbol.center.x), y: symbol.center.y)
+        }
     }
 
     /// The symbols stand on the sky of their hour, not on paper.
@@ -52,22 +61,27 @@ struct GraphChart: View {
         let stage = layout.stage
         return [-12, 0, 12].map { side in
             color.contrast(
-                layout.sky.light(stage.slot(symbol.center.x + side), down: symbol.center.y / stage.horizon))
+                layout.sky.light(stage.slot(symbol.center.x + side), down: stage.skyShare(symbol.center.y)))
         }.min() ?? 1
     }
 }
 
-private struct GraphSky: View {
+struct GraphSky: View {
     let layout: GraphLayout
+    /// The stage of moving hours.
+    var hours: HourStage?
 
     var body: some View {
-        let marks = SkyMarks(layout)
+        let marks = SkyMarks(layout, hours: hours)
         ZStack(alignment: .topLeading) {
             if let picture = layout.sky.picture(layout.stage) {
                 Image(decorative: picture, scale: 1)
                     .interpolation(.high)
+                    .scaleEffect(x: layout.isMirrored ? -1 : 1)
             }
             Canvas { context, _ in
+                var context = context
+                context.mirror(layout)
                 for dot in marks.dots {
                     let edge = 2 * dot.radius
                     let frame = CGRect(
@@ -86,7 +100,6 @@ private struct GraphSky: View {
             }
         }
         .frame(width: layout.stage.size.width, height: layout.stage.skyHeight, alignment: .topLeading)
-        .scaleEffect(x: layout.isMirrored ? -1 : 1)
     }
 }
 
@@ -95,63 +108,100 @@ private struct GraphSheet: View {
     let palette: Palette
 
     var body: some View {
-        let stage = layout.stage
         Canvas { context, size in
-            let sheet = Path(layout.line.sheet(size))
-            let end = stage.kind == .side ? size.height - 72 : max(size.height - 72, stage.hours)
-            context.fill(
-                sheet,
-                with: .linearGradient(
-                    Gradient(colors: [Color(palette.lit), Color(palette.paper)]),
-                    startPoint: CGPoint(x: 0, y: stage.top - 8), endPoint: CGPoint(x: 0, y: end)))
-            context.drawLayer { context in
-                context.clip(to: sheet)
-                for night in layout.nights {
-                    let shade = CGRect(
-                        x: night.lowerBound, y: 0, width: night.upperBound - night.lowerBound, height: size.height)
-                    context.fill(Path(shade), with: .color(Color(palette.ink).opacity(palette.isDark ? 0.055 : 0.045)))
-                }
-            }
-            let line = Path(layout.line.path)
-            let colors = GraphicsContext.Shading.linearGradient(
-                colors, startPoint: CGPoint(x: stage.first, y: 0), endPoint: CGPoint(x: stage.last, y: 0))
-            context.drawLayer { ground($0, size, colors) }
-
-            let edge = Path(layout.line.edge(size.width))
-            context.stroke(edge, with: .color(.white.opacity(palette.isDark ? 0.28 : 0.75)), lineWidth: 1.2)
-            if let outline = palette.outline { context.stroke(edge, with: .color(Color(outline)), lineWidth: 1.5) }
-
-            for bar in layout.bars {
-                let rain = Color(palette.rain)
-                context.fill(
-                    Path(roundedRect: bar, cornerRadius: bar.width * 0.45),
-                    with: .linearGradient(
-                        Gradient(stops: [
-                            .init(color: rain.opacity(0.45), location: 0), .init(color: rain, location: 0.5),
-                            .init(color: rain, location: 1),
-                        ]),
-                        startPoint: CGPoint(x: 0, y: stage.rain),
-                        endPoint: CGPoint(x: 0, y: stage.rain + stage.rainRoom)))
-            }
-            context.stroke(line, with: colors, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+            var context = context
+            context.mirror(layout)
+            let paint = SheetPaint(layout: layout, palette: palette, size: size)
+            paint.paper(in: context)
+            paint.nights(in: context)
+            paint.ground(in: context)
+            paint.edge(in: context)
+            paint.bars(in: context)
+            paint.line(in: context)
             if let first = layout.spots.first { GraphDot.draw(first, palette: palette, in: context) }
         }
-        .scaleEffect(x: layout.isMirrored ? -1 : 1)
+    }
+}
+
+/// The parts of the sheet, for a canvas that is mirrored already.
+struct SheetPaint {
+    let layout: GraphLayout
+    let palette: Palette
+    let size: CGSize
+
+    private var stage: GraphStage { layout.stage }
+
+    func paper(in context: GraphicsContext) {
+        context.fill(
+            Path(layout.line.sheet(size)),
+            with: .linearGradient(
+                Gradient(colors: [Color(palette.lit), Color(palette.paper)]),
+                startPoint: CGPoint(x: 0, y: stage.top - 8), endPoint: CGPoint(x: 0, y: stage.paper)))
+    }
+
+    /// - Parameter foot: where the shade begins to fade out. Without it the shade goes on to the lower edge.
+    func nights(in context: GraphicsContext, foot: CGFloat? = nil) {
+        let ink = Color(palette.ink).opacity(palette.isDark ? 0.055 : 0.045)
+        let shade = foot.map { foot in
+            GraphicsContext.Shading.linearGradient(
+                Gradient(colors: [ink, ink.opacity(0)]), startPoint: CGPoint(x: 0, y: foot),
+                endPoint: CGPoint(x: 0, y: foot + HourStage.nightFade))
+        } ?? .color(ink)
+        context.drawLayer { context in
+            context.clip(to: Path(layout.line.sheet(size)))
+            for night in layout.nights {
+                let frame = CGRect(
+                    x: night.lowerBound, y: 0, width: night.upperBound - night.lowerBound, height: size.height)
+                context.fill(Path(frame), with: shade)
+            }
+        }
+    }
+
+    func ground(in context: GraphicsContext) {
+        context.drawLayer { ground($0, size, colors) }
+    }
+
+    /// The light along the edge of the sheet.
+    func edge(in context: GraphicsContext) {
+        let edge = Path(layout.line.edge(size.width))
+        context.stroke(edge, with: .color(.white.opacity(palette.isDark ? 0.28 : 0.75)), lineWidth: 1.2)
+        if let outline = palette.outline { context.stroke(edge, with: .color(Color(outline)), lineWidth: 1.5) }
+    }
+
+    func bars(in context: GraphicsContext) {
+        let rain = Color(palette.rain)
+        for bar in layout.bars {
+            context.fill(
+                Path(roundedRect: bar, cornerRadius: stage.isMoving ? min(3.4, bar.width / 2) : bar.width * 0.45),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: rain.opacity(0.45), location: 0), .init(color: rain, location: 0.5),
+                        .init(color: rain, location: 1),
+                    ]),
+                    startPoint: CGPoint(x: 0, y: stage.rain),
+                    endPoint: CGPoint(x: 0, y: stage.rain + stage.rainRoom)))
+        }
+    }
+
+    func line(in context: GraphicsContext) {
+        context.stroke(
+            Path(layout.line.path), with: colors, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
     }
 
     /// The colour of every hour at its place.
-    private var colors: Gradient {
-        Gradient(stops: layout.spots.map { spot in
-            .init(
+    private var colors: GraphicsContext.Shading {
+        let stops = layout.spots.map { spot in
+            Gradient.Stop(
                 color: Color(TemperatureScale.color(celsius: spot.hour.temperature)),
                 location: Double(spot.slot) / Double(GraphStage.hourCount - 1))
-        })
+        }
+        return .linearGradient(
+            Gradient(stops: stops), startPoint: CGPoint(x: stage.first, y: 0), endPoint: CGPoint(x: stage.last, y: 0))
     }
 
     /// The colours go on under the line and fade out before the labels and towards both ends.
     private func ground(_ layer: GraphicsContext, _ size: CGSize, _ colors: GraphicsContext.Shading) {
         var layer = layer
-        let stage = layout.stage
         layer.fill(Path(layout.line.ground(stage.hours)), with: colors)
         layer.blendMode = .destinationIn
         let strength = palette.isDark ? 0.5 : 0.46
@@ -176,6 +226,16 @@ private struct GraphSheet: View {
     }
 }
 
+extension GraphicsContext {
+    /// Turns round what a page draws that reads from the right. Not with `scaleEffect` on the canvas: while it is
+    /// scrolled a canvas draws only the part in view, and round an effect it takes the wrong one for it.
+    mutating func mirror(_ layout: GraphLayout) {
+        guard layout.isMirrored else { return }
+        translateBy(x: layout.stage.size.width, y: 0)
+        scaleBy(x: -1, y: 1)
+    }
+}
+
 /// The dot on the line at one hour.
 enum GraphDot {
     static func draw(_ spot: GraphLayout.Spot, palette: Palette, in context: GraphicsContext) {
@@ -187,9 +247,11 @@ enum GraphDot {
 }
 
 /// He holds the shelf before the first hour. His light comes from the same side however the page runs.
-private struct GraphFrog: View {
+struct GraphFrog: View {
     let layout: GraphLayout
     let palette: Palette
+    /// The hours have taken him away.
+    var isResting = false
 
     var body: some View {
         let stage = layout.stage
@@ -208,7 +270,7 @@ private struct GraphFrog: View {
                 .frame(width: shelf.width, height: shelf.height, alignment: .topLeading)
                 .clipped()
                 .offset(x: shelf.minX, y: shelf.minY)
-            LivingFrog(mood: FrogMood(layout.sky.backdrop), size: stage.frogSize)
+            LivingFrog(mood: FrogMood(layout.sky.backdrop), isResting: isResting, size: stage.frogSize)
                 .offset(x: frog.minX, y: frog.minY)
         }
     }
@@ -283,10 +345,7 @@ struct GraphWords: View {
 
     private func drawLine(_ spot: GraphLayout.Spot, in context: GraphicsContext) {
         var context = context
-        if layout.isMirrored {
-            context.translateBy(x: layout.stage.size.width, y: 0)
-            context.scaleBy(x: -1, y: 1)
-        }
+        context.mirror(layout)
         let foot = layout.stage.wind - 4
         context.stroke(
             Path { $0.move(to: spot.point); $0.addLine(to: CGPoint(x: spot.point.x, y: foot)) },

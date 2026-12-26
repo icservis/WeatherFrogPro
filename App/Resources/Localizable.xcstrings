@@ -221,6 +221,17 @@
         }
       }
     },
+    "Back to now" : {
+      "comment" : "Spoken for the button that moves the chart back to the running hour.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zpět na teď"
+          }
+        }
+      }
+    },
     "Blinks and croaks." : {
       "comment" : "VoiceOver hint: what the frog does when he is tapped.",
       "localizations" : {

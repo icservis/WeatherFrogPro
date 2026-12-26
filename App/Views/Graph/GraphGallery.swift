@@ -7,7 +7,7 @@ extension View {
     ///
     /// Further arguments: `-graphHour 30` to read that hour, `-graphNote YES` for the note about the times,
     /// `-graphEmpty YES` for weather that has expired, `-graphSize 693x320` for a window of that
-    /// size. Only builds with sample weather have it.
+    /// size, a phone's with what its housing and its home bar take. Only builds with sample weather have it.
     @ViewBuilder func graphGalleryHook() -> some View {
         #if SAMPLE_WEATHER
         if UserDefaults.standard.bool(forKey: "showGraph") {
@@ -45,12 +45,41 @@ private struct GraphGallery: View {
                 now: isEmpty ? mood.moment.addingTimeInterval(86400) : mood.moment, format: format, credit: .sample,
                 localTimeNote: hasNote ? "Shown in local time" : nil, pinned: hour
             ) { isClosed = true }
-            .frame(width: size.first.map { CGFloat($0) }, height: size.last.map { CGFloat($0) })
+            .modifier(WindowOfSize(size: size))
+            .modifier(OwnAppearance())
             #if os(macOS)
             // Takes the picture when started with `-snapshot YES`.
             .modifier(AttentionObserver { _, _ in })
             #endif
         }
+    }
+}
+
+/// Stands for another window than the app's own.
+private struct WindowOfSize: ViewModifier {
+    /// Width and height, or nothing for the window there is.
+    let size: [Double]
+
+    func body(content: Content) -> some View {
+        if size.count == 2 {
+            let (width, height) = (CGFloat(size[0]), CGFloat(size[1]))
+            // A phone without a home button.
+            let isTall = min(width, height) < 480 && max(width, height) >= 740
+            content
+                .safeAreaPadding(isTall ? insets(isSide: width > height) : EdgeInsets())
+                .frame(width: width, height: height)
+                .clipped()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .ignoresSafeArea()
+        } else {
+            content
+        }
+    }
+
+    private func insets(isSide: Bool) -> EdgeInsets {
+        isSide
+            ? EdgeInsets(top: 0, leading: 62, bottom: 21, trailing: 62)
+            : EdgeInsets(top: 62, leading: 0, bottom: 34, trailing: 0)
     }
 }
 #endif

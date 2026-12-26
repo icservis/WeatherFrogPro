@@ -3,8 +3,8 @@ import WeatherFrogKit
 
 /// The next 72 hours. The edge of the sheet is the temperature, and the sky above carries the weather.
 ///
-/// It fills the window it is given. In a window as narrow as a phone held upright it lies on its side, to
-/// be read by turning the phone.
+/// It fills the window it is given. A window as small as a phone shows a part of the hours, which a finger moves,
+/// see `HourPage`. A larger one shows them all.
 struct GraphPage: View {
     let placeName: String
     let forecast: Forecast
@@ -13,13 +13,38 @@ struct GraphPage: View {
     let format: WeatherFormat
     let credit: CreditModel.Credit
     /// Says that the times are those of the place, when they differ from the device's.
-    var localTimeNote: LocalizedStringResource?
+    let localTimeNote: LocalizedStringResource?
     /// Reads this many hours after the first one from the start. For the gallery.
-    var pinned: Int?
+    let pinned: Int?
+    /// Without it there is another way out, as turning the phone back.
+    let hasClose: Bool
+    /// Where the page finds its hour again after it was gone for lack of weather.
+    private let rest: HourRest?
     let close: () -> Void
 
+    /// Kept here, so that the hour stays when the phone is turned.
+    @State private var walk: HourWalk
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.layoutDirection) private var direction
+
+    init(
+        placeName: String, forecast: Forecast, timeZone: TimeZone, now: Date, format: WeatherFormat,
+        credit: CreditModel.Credit, localTimeNote: LocalizedStringResource? = nil, pinned: Int? = nil,
+        hasClose: Bool = true, rest: HourRest? = nil, close: @escaping () -> Void
+    ) {
+        self.placeName = placeName
+        self.forecast = forecast
+        self.timeZone = timeZone
+        self.now = now
+        self.format = format
+        self.credit = credit
+        self.localTimeNote = localTimeNote
+        self.pinned = pinned
+        self.hasClose = hasClose
+        self.rest = rest
+        self.close = close
+        _walk = State(initialValue: rest?.walk ?? HourWalk())
+    }
 
     var body: some View {
         GeometryReader { space in
@@ -27,27 +52,69 @@ struct GraphPage: View {
             let size = CGSize(
                 width: space.size.width + insets.leading + insets.trailing,
                 height: space.size.height + insets.top + insets.bottom)
-            let isTurned = GraphStage.isTurned(size, typeSize: typeSize)
-            GraphSide(
-                page: self, size: isTurned ? CGSize(width: size.height, height: size.width) : size,
-                margin: isTurned ? max(insets.top, insets.bottom) : max(insets.leading, insets.trailing),
-                top: isTurned ? 0 : insets.top, bottom: isTurned ? 0 : insets.bottom,
-                isMirrored: direction == .rightToLeft)
-                .rotationEffect(.degrees(isTurned ? 90 : 0))
-                .frame(width: size.width, height: size.height)
-                .ignoresSafeArea()
-                #if os(iOS)
-                // The clock would lie across the page, as it never does on a phone on its side.
-                .statusBarHidden(isTurned)
-                #endif
+            let margin = max(insets.leading, insets.trailing)
+            Group {
+                switch PageLayout(
+                    width: space.size.width, height: size.height, hasLargeText: typeSize.isAccessibilitySize) {
+                case .phone, .chart:
+                    HourSide(
+                        page: self, size: size,
+                        safe: HourStage.Safe(top: insets.top, bottom: insets.bottom, side: margin),
+                        isMirrored: direction == .rightToLeft, walk: $walk)
+                case .column, .places:
+                    GraphSide(
+                        page: self, size: size, margin: margin, top: insets.top, bottom: insets.bottom,
+                        isMirrored: direction == .rightToLeft)
+                }
+            }
+            .frame(width: size.width, height: size.height)
+            .ignoresSafeArea()
         }
+        .onChange(of: walk) { rest?.walk = walk }
         .environment(\.weatherFormat, format)
         // Everything has its place already, turned round where that is needed.
         .environment(\.layoutDirection, .leftToRight)
     }
 }
 
-/// The page as it is read, however the phone is held.
+// MARK: What every arrangement shows
+
+extension GraphPage {
+    func backdrop(_ forecast: Forecast?) -> Backdrop {
+        if let current = forecast?.current?.value {
+            return Backdrop(
+                condition: current.condition, temperature: current.temperature, isDaylight: current.isDaylight)
+        }
+        let hours = forecast?.hours?.value ?? []
+        guard let hour = hours.hour(containing: now) ?? hours.first else { return .cloud }
+        return Backdrop(condition: hour.condition, temperature: hour.temperature, isDaylight: hour.isDaylight)
+    }
+
+    func meteogram(_ forecast: Forecast) -> Meteogram? {
+        Meteogram(
+            hours: forecast.hours?.value ?? [], days: forecast.days?.value ?? [], timeZone: timeZone,
+            now: now, unit: format.temperatureUnit, rainUnit: format.rainUnit)
+    }
+
+    func layout(
+        _ meteogram: Meteogram, _ forecast: Forecast, stage: GraphStage, isDark: Bool, isMirrored: Bool
+    ) -> GraphLayout {
+        var layout = GraphLayout(
+            meteogram: meteogram, place: forecast.place, days: forecast.days?.value ?? [],
+            backdrop: backdrop(forecast), isDark: isDark, stage: stage, title: placeName, format: format,
+            timeZone: timeZone, now: now, words: GraphLayout.Words(now: Self.nowWord, today: Self.todayWord))
+        layout.isMirrored = isMirrored
+        return layout
+    }
+
+    static var nowWord: String {
+        String(localized: "Now", comment: "In place of the time, under the running hour.")
+    }
+
+    static var todayWord: String { String(localized: "Today", comment: "Over the hours of the running day.") }
+}
+
+/// All of the hours at once.
 private struct GraphSide: View {
     let page: GraphPage
     let size: CGSize
@@ -62,19 +129,20 @@ private struct GraphSide: View {
     var body: some View {
         // What has expired is never shown.
         let forecast = page.forecast.unexpired(at: page.now)
-        let backdrop = backdrop(forecast)
+        let backdrop = page.backdrop(forecast)
         let palette = Palette(
             backdrop, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
         let stage = stage
         Group {
             if !stage.hasRoom {
                 Color.clear
-            } else if let forecast, let meteogram = meteogram(forecast) {
-                let layout = layout(meteogram, forecast, stage: stage, backdrop: backdrop)
+            } else if let forecast, let meteogram = page.meteogram(forecast) {
+                let layout = page.layout(
+                    meteogram, forecast, stage: stage, isDark: colorScheme == .dark, isMirrored: isMirrored)
                 let parts = GraphParts(
                     page: page, forecast: forecast, meteogram: meteogram, layout: layout, palette: palette)
                 if stage.kind == .stacked {
-                    GraphStack(
+                    HeldStack(
                         parts: parts,
                         headline: GraphHeadline(
                             layout.spots.compactMap(parts.reading), width: size.width - 2 * stage.margin,
@@ -112,40 +180,10 @@ private struct GraphSide: View {
         36
         #endif
     }
-
-    private func backdrop(_ forecast: Forecast?) -> Backdrop {
-        if let current = forecast?.current?.value {
-            return Backdrop(
-                condition: current.condition, temperature: current.temperature, isDaylight: current.isDaylight)
-        }
-        let hours = forecast?.hours?.value ?? []
-        guard let hour = hours.hour(containing: page.now) ?? hours.first else { return .cloud }
-        return Backdrop(condition: hour.condition, temperature: hour.temperature, isDaylight: hour.isDaylight)
-    }
-
-    private func meteogram(_ forecast: Forecast) -> Meteogram? {
-        Meteogram(
-            hours: forecast.hours?.value ?? [], days: forecast.days?.value ?? [], timeZone: page.timeZone,
-            now: page.now, unit: page.format.temperatureUnit, rainUnit: page.format.rainUnit)
-    }
-
-    private func layout(
-        _ meteogram: Meteogram, _ forecast: Forecast, stage: GraphStage, backdrop: Backdrop
-    ) -> GraphLayout {
-        var layout = GraphLayout(
-            meteogram: meteogram, place: forecast.place, days: forecast.days?.value ?? [], backdrop: backdrop,
-            isDark: colorScheme == .dark, stage: stage, title: page.placeName, format: page.format,
-            timeZone: page.timeZone, now: page.now,
-            words: GraphLayout.Words(
-                now: String(localized: "Now", comment: "In place of the time, under the running hour."),
-                today: String(localized: "Today", comment: "Over the hours of the running day.")))
-        layout.isMirrored = isMirrored
-        return layout
-    }
 }
 
-/// What both arrangements of the page need.
-private struct GraphParts {
+/// What every arrangement of the page needs.
+struct GraphParts {
     let page: GraphPage
     let forecast: Forecast
     let meteogram: Meteogram
@@ -175,6 +213,14 @@ private struct GraphParts {
                 spot.hour, isFirst: spot.slot == 0, current: forecast.current?.value, layout: layout,
                 outlook: outlook, timeZone: page.timeZone, format: page.format)
         }
+    }
+
+    /// Of an hour counted from the first one, which can be missing.
+    func reading(at hour: Int) -> GraphReading {
+        layout.spots.first { $0.slot == hour }.flatMap(reading)
+            ?? GraphReading(
+                missing: meteogram.start.addingTimeInterval(Double(hour) * 3600), timeZone: page.timeZone,
+                format: page.format)
     }
 
     var pinned: GraphLayout.Spot? {
@@ -278,7 +324,7 @@ private struct GraphShelf: View {
     }
 }
 
-private struct GraphHourLine: View {
+struct GraphHourLine: View {
     let reading: GraphReading
     let size: CGFloat
 
@@ -290,7 +336,7 @@ private struct GraphHourLine: View {
     }
 }
 
-private struct GraphRow: View {
+struct GraphRow: View {
     let row: GraphReading.Row
     let value: LinearColor
     let palette: Palette
@@ -326,14 +372,18 @@ private struct GraphGust: View {
 
 /// The hour that is read stands over the chart, on paper. What does not fit is scrolled, but the readout stays,
 /// so that whoever holds a finger on the chart sees what it reads.
-private struct GraphStack: View {
+struct GraphStack<Chart: View, Foot: View>: View {
     let parts: GraphParts
+    let reading: GraphReading?
     let headline: GraphHeadline
     let size: CGSize
     let margin: CGFloat
     let top: CGFloat
-
-    @State private var selected: GraphLayout.Spot?
+    /// The chart says the hour itself to VoiceOver.
+    var isReadingSpoken = true
+    @ViewBuilder let chart: Chart
+    /// Between the chart and the credit.
+    @ViewBuilder let foot: Foot
 
     var body: some View {
         let (layout, palette) = (parts.layout, parts.palette)
@@ -350,18 +400,19 @@ private struct GraphStack: View {
                 .frame(width: size.width, alignment: .leading)
                 .environment(\.layoutDirection, direction)
                 Section {
-                    ZStack(alignment: .topLeading) {
-                        GraphChart(layout: layout, palette: palette)
-                        GraphReader(parts: parts, isHeldFirst: true, selected: $selected)
+                    chart
+                    VStack(alignment: .leading, spacing: 0) {
+                        foot
+                        GraphFoot(page: parts.page, palette: palette)
                     }
-                    GraphFoot(page: parts.page, palette: palette)
-                        .padding(.horizontal, margin)
-                        .padding(.bottom, 24)
-                        .frame(width: size.width, alignment: .leading)
-                        .environment(\.layoutDirection, direction)
+                    .padding(.horizontal, margin)
+                    .padding(.bottom, 24)
+                    .frame(width: size.width, alignment: .leading)
+                    .environment(\.layoutDirection, direction)
                 } header: {
-                    if let reading = parts.reading(selected ?? parts.pinned) {
+                    if let reading {
                         GraphHeadlines(reading: reading, headline: headline, palette: palette)
+                            .accessibilityHidden(true, isEnabled: !isReadingSpoken)
                             .padding(.horizontal, margin)
                             .padding(.top, 10)
                             .padding(.bottom, 14)
@@ -386,7 +437,7 @@ private struct GraphStack: View {
 
     @ViewBuilder private var heading: some View {
         let title = parts.layout.stage.type.title
-        CloseButton(palette: parts.palette, action: parts.page.close)
+        if parts.page.hasClose { CloseButton(palette: parts.palette, action: parts.page.close) }
         Text(verbatim: parts.page.placeName)
             .font(.system(size: title, weight: .semibold))
             .tracking(-0.02 * title)
@@ -395,7 +446,31 @@ private struct GraphStack: View {
     }
 }
 
-private struct GraphHeadlines: View {
+/// All of the hours, read with a finger that rests.
+private struct HeldStack: View {
+    let parts: GraphParts
+    let headline: GraphHeadline
+    let size: CGSize
+    let margin: CGFloat
+    let top: CGFloat
+
+    @State private var selected: GraphLayout.Spot?
+
+    var body: some View {
+        GraphStack(
+            parts: parts, reading: parts.reading(selected ?? parts.pinned), headline: headline, size: size,
+            margin: margin, top: top
+        ) {
+            ZStack(alignment: .topLeading) {
+                GraphChart(layout: parts.layout, palette: parts.palette)
+                GraphReader(parts: parts, isHeldFirst: true, selected: $selected)
+            }
+        } foot: {
+        }
+    }
+}
+
+struct GraphHeadlines: View {
     let reading: GraphReading
     let headline: GraphHeadline
     let palette: Palette
@@ -556,7 +631,7 @@ private struct GraphHold: UIGestureRecognizerRepresentable {
 // MARK: Around the chart
 
 /// The credit, with the notes that belong to the whole page between its two ends.
-private struct GraphFoot: View {
+struct GraphFoot: View {
     let page: GraphPage
     let palette: Palette
 
@@ -603,7 +678,7 @@ private struct GraphFoot: View {
 }
 
 /// Without hours there is nothing to draw, but the way back and the credit stay.
-private struct GraphMissing: View {
+struct GraphMissing: View {
     let page: GraphPage
     let palette: Palette
     let size: CGSize
@@ -621,7 +696,7 @@ private struct GraphMissing: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                CloseButton(palette: palette, action: page.close)
+                if page.hasClose { CloseButton(palette: palette, action: page.close) }
                 Text(verbatim: page.placeName)
                     .font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)

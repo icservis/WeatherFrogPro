@@ -116,6 +116,14 @@ struct HourSky: Sendable, Hashable {
         return upper.mixed(lower, Self.fall(share))
     }
 
+    /// The colours of a shade behind words that neither ink fits: night under white ones, day under dark ones.
+    func shade(underWhite isWhite: Bool, down share: Double) -> LinearColor {
+        let (upper, lower) = isWhite
+            ? (colors.night.upper.mixed(colors.dusk.upper, 0.5), colors.night.lower.mixed(colors.dusk.lower, 0.5))
+            : (colors.day.upper, colors.day.lower)
+        return upper.mixed(lower, Self.fall(share))
+    }
+
     // MARK: Colours
 
     private struct Pair: Sendable, Hashable {
@@ -171,7 +179,7 @@ extension HourSky {
     func picture(_ stage: GraphStage) -> CGImage? {
         let (width, height) = (Int(stage.size.width.rounded(.up)), Int(stage.skyHeight.rounded(.up)))
         guard width > 0, height > 0 else { return nil }
-        let falls = (0..<height).map { Float(Self.fall(Double($0) / stage.horizon)) }
+        let falls = (0..<height).map { Float(Self.fall(stage.skyShare(CGFloat($0)))) }
         var pixels = [UInt8](repeating: 255, count: width * height * 4)
         var noise = Dice(7)
         pixels.withUnsafeMutableBufferPointer { pixels in

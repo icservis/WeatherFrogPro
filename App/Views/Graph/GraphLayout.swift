@@ -97,7 +97,7 @@ struct GraphLayout: Sendable, Hashable {
         self.stage = stage
         let start = meteogram.start
         func slot(_ date: Date) -> Double { date.timeIntervalSince(start) / 3600 }
-        let points = meteogram.points.filter { slot($0.date) < Double(GraphStage.hourCount) - 0.5 }
+        let points = Self.points(meteogram)
 
         // The line.
         let runs = Dictionary(grouping: points, by: \.segment).sorted { $0.key < $1.key }.map(\.value)
@@ -127,9 +127,9 @@ struct GraphLayout: Sendable, Hashable {
             backdrop: backdrop, isDark: isDark, place: place, start: start,
             conditions: Dictionary(spots.map { ($0.slot, $0.hour.condition) }, uniquingKeysWith: { first, _ in first }))
         self.sky = sky
-        let inks = SkyInk(sky: sky, stage: stage)
 
-        // Names on the sky.
+        // Names on the sky. Over moving hours they stand still, see `HourNames`.
+        let inks = stage.isMoving ? nil : SkyInk(sky: sky, stage: stage)
         let titleFont = GraphFont(size: stage.titleSize, weight: .semibold, tracking: -0.02 * stage.titleSize)
         let titleHeight = (stage.titleSize * 28 / 22).rounded()
         // It leaves the first day its room, and that day its name if half of it is still to come.
@@ -145,11 +145,17 @@ struct GraphLayout: Sendable, Hashable {
             titleSpace = min(titleSpace, room - titleWidth)
         }
         let titleFrame = CGRect(origin: stage.title, size: CGSize(width: titleWidth, height: titleHeight))
-        self.title = inks.name(Label(text: title, font: titleFont, frame: titleFrame), in: inks.ink(titleFrame))
-        let free = stage.kind == .stacked ? stage.margin : titleFrame.maxX + titleSpace
-        self.days = Self.dayNames(
-            meteogram: meteogram, days: days, spots: spots, stage: stage, inks: inks, free: free, format: format,
-            timeZone: timeZone, startsNow: start <= now, today: words.today)
+        let titleLabel = Label(text: title, font: titleFont, frame: titleFrame)
+        if let inks {
+            self.title = inks.name(titleLabel, in: inks.ink(titleFrame))
+            let free = stage.kind == .stacked ? stage.margin : titleFrame.maxX + titleSpace
+            self.days = Self.dayNames(
+                meteogram: meteogram, days: days, spots: spots, stage: stage, inks: inks, free: free, format: format,
+                timeZone: timeZone, startsNow: start <= now, today: words.today)
+        } else {
+            self.title = Name(label: titleLabel, ink: LinearColor(red: 1, green: 1, blue: 1))
+            self.days = []
+        }
 
         // Symbols and rows.
         var calendar = Calendar(identifier: .gregorian)
@@ -157,7 +163,7 @@ struct GraphLayout: Sendable, Hashable {
         let clocks = spots.map { calendar.component(.hour, from: $0.hour.date) }
         /// The hours of the clock that have a mark. Where a clock is turned back the same hour comes twice, and
         /// a mark that finds no room of `width` after the one before it is left out.
-        func marks(every step: Int, width: CGFloat, after first: Int = 3) -> [Int] {
+        func marks(every step: Int, width: CGFloat, after first: Int = stage.isMoving ? 1 : 3) -> [Int] {
             let offset = step == 3 ? 0 : step == 24 ? 15 : 3
             var marks: [Int] = []
             for index in spots.indices where spots[index].slot > first && clocks[index] % step == offset {
@@ -170,8 +176,14 @@ struct GraphLayout: Sendable, Hashable {
         func step(_ width: CGFloat, from steps: [Int]) -> Int {
             steps.first { CGFloat($0) * stage.hourWidth >= width } ?? 24
         }
-        symbols = marks(every: step(Self.symbolWidth, from: [6, 12]), width: Self.symbolWidth, after: 1)
-            .filter { spots[$0].slot < 70 }
+        let lastSlot = spots.last?.slot ?? 0
+        func isClear(_ index: Int, by room: CGFloat) -> Bool {
+            !stage.isMoving || spots[index].point.x - stage.first > room
+        }
+        symbols = marks(
+            every: step(Self.symbolWidth, from: stage.isMoving ? [3, 6, 12] : [6, 12]), width: Self.symbolWidth,
+            after: 1)
+            .filter { stage.isMoving ? spots[$0].slot < lastSlot && isClear($0, by: 24) : spots[$0].slot < 70 }
             .map { Self.symbol(at: $0, in: spots, line: line, stage: stage) }
 
         let small = stage.type.smallLine
@@ -184,15 +196,16 @@ struct GraphLayout: Sendable, Hashable {
                 x: stage.first - 12, y: stage.hours, width: stage.type.smallFont.width(firstText), height: small))
         let widestHour = spots.map { hourFont.width(time($0)) }.max() ?? 0
         let steps = switch stage.kind {
-        case .side: [6, 12]
+        case .side, .upright: stage.isMoving ? [3, 6, 12] : [6, 12]
         case .wide: stage.hourWidth >= 8 ? [3, 6, 12] : [6, 12]
-        case .stacked: [12]
+        case .stacked: stage.isMoving ? [3, 6, 12] : [12]
         }
         let hourMarks = marks(every: step(widestHour + 6, from: steps), width: widestHour + 6)
         hours = [firstHour] + hourMarks.compactMap { index in
             let text = time(spots[index])
             let label = Self.centered(
                 text, hourFont, at: spots[index].point.x, y: stage.hours, height: small)
+            guard isClear(index, by: 40) else { return nil }
             return label.frame.minX < firstHour.frame.maxX + 5 || label.frame.maxX > stage.end ? nil : label
         }
 
@@ -205,8 +218,9 @@ struct GraphLayout: Sendable, Hashable {
             let font = stage.type.smallFont
             let widest = values.compactMap { $0.map(font.width) }.max() ?? 0
             let room = widest + Self.arrow + 9
-            winds = marks(every: step(room, from: [6, 12]), width: room).compactMap { index in
-                guard let value = values[index] else { return nil }
+            let steps = stage.isMoving && stage.hourWidth * 3 >= 40 ? [3, 6, 12] : [6, 12]
+            winds = marks(every: step(room, from: steps), width: room).compactMap { index in
+                guard isClear(index, by: 40), let value = values[index] else { return nil }
                 let wind = spots[index].hour.wind
                 let isCalm = WindFrom(wind).map { $0 == .calm } ?? true
                 let width = font.width(value)
@@ -228,7 +242,9 @@ struct GraphLayout: Sendable, Hashable {
         let wet = spots.filter { $0.hour.precipitationAmount.isFinite && format.showsRain($0.hour.precipitationAmount) }
         // A drizzle must not look like a downpour only because nothing heavier follows.
         let most = max(1.8, wet.map(\.hour.precipitationAmount).max() ?? 0)
-        let barWidth = min(max(stage.hourWidth - 1.7, min(4, stage.hourWidth * 0.77)), 10)
+        let barWidth = stage.isMoving
+            ? min(10, stage.hourWidth * 0.72)
+            : min(max(stage.hourWidth - 1.7, min(4, stage.hourWidth * 0.77)), 10)
         let bars = wet.map { spot in
             CGRect(
                 x: spot.point.x - barWidth / 2, y: stage.rain, width: barWidth,
@@ -243,10 +259,21 @@ struct GraphLayout: Sendable, Hashable {
             let (from, to) = (max(slot(night.start), 0), min(slot(night.end), Double(GraphStage.hourCount - 1)))
             // A night without an end is no shade but the whole page.
             guard to - from > 0.5, night.duration < 60 * 3600 else { return nil }
-            let left = from == 0 ? 0 : stage.x(from)
-            let right = to == Double(GraphStage.hourCount - 1) ? stage.size.width : stage.x(to)
+            let left = from > 0 ? stage.x(from) : stage.isMoving ? stage.first : 0
+            let right = to >= Double(stage.isMoving ? lastSlot : GraphStage.hourCount - 1)
+                ? stage.size.width : stage.x(to)
             return left...right
         }
+    }
+
+    private static func points(_ meteogram: Meteogram) -> [Meteogram.Point] {
+        let end = meteogram.start.addingTimeInterval((Double(GraphStage.hourCount) - 0.5) * 3600)
+        return meteogram.points.filter { $0.date < end }
+    }
+
+    /// The last hour there is, counted from the first.
+    static func lastSlot(_ meteogram: Meteogram) -> Int {
+        points(meteogram).last.map { Int(($0.date.timeIntervalSince(meteogram.start) / 3600).rounded()) } ?? 0
     }
 
     // MARK: Reading
@@ -308,7 +335,9 @@ struct GraphLayout: Sendable, Hashable {
     /// The weather of six hours: their rain, if there is any worth a word, else the hour's own.
     private static func symbol(at index: Int, in spots: [Spot], line: GraphLine, stage: GraphStage) -> Symbol {
         let spot = spots[index]
-        let near = spots.filter { ($0.slot - spot.slot) >= -3 && ($0.slot - spot.slot) < 3 }
+        // Over moving hours there is one every three hours.
+        let reach = stage.isMoving ? -1..<2 : -3..<3
+        let near = spots.filter { reach.contains($0.slot - spot.slot) }
         // No moon by day and no sun at night.
         func fits(_ other: Spot) -> Bool {
             other.hour.isDaylight == spot.hour.isDaylight
@@ -318,8 +347,10 @@ struct GraphLayout: Sendable, Hashable {
             .max { $0.hour.precipitationAmount < $1.hour.precipitationAmount }
         let shown = wettest.flatMap { $0.hour.precipitationAmount > 0.3 ? $0 : nil } ?? spot
         // Over the whole width of the symbol, which in narrow windows is more than these hours.
-        let hours = spots.filter { abs($0.slot - spot.slot) <= 2 }.map(\.point.y).min() ?? spot.point.y
-        let top = min(hours, line.highest(spot.point.x - 12...spot.point.x + 12))
+        let half: CGFloat = stage.isMoving ? 17 : 12
+        let beside = stage.isMoving ? Int((half / stage.hourWidth).rounded(.up)) : 2
+        let hours = spots.filter { abs($0.slot - spot.slot) <= beside }.map(\.point.y).min() ?? spot.point.y
+        let top = min(hours, line.highest(spot.point.x - half...spot.point.x + half))
         return Symbol(
             slot: spot.slot, name: shown.hour.symbolName, isDaylight: spot.hour.isDaylight,
             center: CGPoint(x: spot.point.x, y: top - 40 + symbolHeight / 2))
@@ -354,7 +385,8 @@ struct GraphLayout: Sendable, Hashable {
             spots.indices.map { (calendar.startOfDay(for: spots[$0].hour.date), $0) }, uniquingKeysWith: min)
         func isHighest(_ y: CGFloat, _ all: [CGFloat]) -> Bool { all.allSatisfy { y <= $0 + level } }
         func isLowest(_ y: CGFloat, _ all: [CGFloat]) -> Bool { all.allSatisfy { y >= $0 - level } }
-        for index in spots.indices where (3..<70).contains(spots[index].slot) {
+        let inner = 3..<max(3, stage.isMoving ? (spots.last?.slot ?? 0) - 1 : 70)
+        for index in spots.indices where inner.contains(spots[index].slot) {
             let spot = spots[index]
             let heights = near(index, -8...8).map(\.point.y)
             let close = near(index, -2...2).map(\.point.y)
@@ -382,8 +414,9 @@ struct GraphLayout: Sendable, Hashable {
             let values = near(turn.index, -2...2).map(\.hour.temperature)
             let text = format.temperature((turn.isHill ? values.max() : values.min()) ?? 0)
             let width = stage.type.nameFont.width(text)
+            let least: CGFloat = stage.isMoving ? 52 : 44
             func isFree(_ middle: CGFloat) -> Bool {
-                kept.allSatisfy { abs($0.frame.midX - middle) > max(44, ($0.frame.width + width) / 2 + 6) }
+                kept.allSatisfy { abs($0.frame.midX - middle) > max(least, ($0.frame.width + width) / 2 + 6) }
             }
             guard isFree(center) else { continue }
             let beside = near(turn.index, -2...2).map(\.point.y).max() ?? 0
@@ -419,7 +452,7 @@ struct GraphLayout: Sendable, Hashable {
             let text = format.rainAmount(spell.amount)
             let half = stage.type.sumFont.width(text) / 2
             // Clear of the readout before them, and of the safe edge after them.
-            let right = min(stage.last - 9, stage.end - half)
+            let right = stage.isMoving ? stage.size.width - 40 : min(stage.last - 9, stage.end - half)
             let left = max(stage.first + 18, stage.start + half)
             let center = min(max((spell.from + spell.to) / 2, left), right)
             let above = min(spell.from, center - half)...max(spell.to, center + half)
@@ -553,7 +586,7 @@ struct SkyInk: Sendable {
     /// The worst contrast an ink has anywhere behind some words.
     func contrast(_ ink: LinearColor, _ frame: CGRect, on shade: GraphLayout.Shade? = nil) -> Double {
         var worst = Double.infinity
-        let falls = [frame.minY + 2, frame.maxY - 2].map { HourSky.fall($0 / stage.horizon) }
+        let falls = [frame.minY + 2, frame.maxY - 2].map { HourSky.fall(stage.skyShare($0)) }
         let first = max(0, Int(frame.minX / Self.step)), last = Int((frame.maxX / Self.step).rounded(.up))
         for (upper, lower) in columns.dropFirst(first).prefix(last - first + 1) {
             for fall in falls {

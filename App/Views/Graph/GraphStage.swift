@@ -11,6 +11,8 @@ struct GraphStage: Sendable, Hashable {
         case wide
         /// For the largest texts and for narrow windows: the readout stands above the chart.
         case stacked
+        /// A phone held upright: the frog's shelf goes away with the hours, and the readout stands below them.
+        case upright
     }
 
     let kind: Kind
@@ -32,6 +34,11 @@ struct GraphStage: Sendable, Hashable {
     let frogWidth: CGFloat
     /// The close button, a circle of 44.
     let button: CGPoint
+    /// Where the sky begins to change towards its lower colours, and where the sheet has become plain paper.
+    let skyTop, paper: CGFloat
+    /// Wider than the window and moved with a finger, see `HourStage`. The name of the place, the days and the
+    /// buttons are the page's then.
+    let isMoving: Bool
 
     /// How many hours the chart is wide.
     static let hourCount = 72
@@ -70,8 +77,10 @@ struct GraphStage: Sendable, Hashable {
         self.kind = kind
         self.size = size
         self.type = type
+        skyTop = 0
+        isMoving = false
         switch kind {
-        case .side:
+        case .side, .upright:
             // On the lowest phones and with large text everything moves together a little, or the line would
             // have no height. From 0 to 1.
             let down = max(0, bar - 8)
@@ -131,6 +140,7 @@ struct GraphStage: Sendable, Hashable {
             title = .zero
             titleSize = type.title
         }
+        paper = kind == .side ? height - 72 : max(height - 72, hours)
     }
 
     /// Between the warmest and the coldest hour.
@@ -152,16 +162,6 @@ struct GraphStage: Sendable, Hashable {
         return 10 + type.nameLine + 51 + 120 + 20 + type.figureLine + 2 * type.smallLine + 53
     }
 
-    /// The narrow window of a phone held upright gets the page as if the phone lay on its side. The largest
-    /// texts are read as the phone is held.
-    static func isTurned(_ size: CGSize, typeSize: DynamicTypeSize) -> Bool {
-        #if os(iOS)
-        size.height > size.width && size.width < 680 && !typeSize.isAccessibilitySize
-        #else
-        false
-        #endif
-    }
-
     func x(_ slot: Double) -> CGFloat { first + CGFloat(slot) * hourWidth }
     func slot(_ x: CGFloat) -> Double { Double((x - first) / hourWidth) }
 
@@ -173,13 +173,15 @@ struct GraphStage: Sendable, Hashable {
 
     /// Nothing of the chart comes before this, and nothing passes the safe edge.
     var start: CGFloat { kind == .stacked ? margin : first - 4 }
-    var end: CGFloat { size.width - margin }
+    var end: CGFloat { isMoving ? size.width : size.width - margin }
     /// In a large window the close button stands after the names.
     var namesEnd: CGFloat { kind == .wide ? button.x - 14 : end }
 
     /// Where the sky's colours have reached the horizon, and where its picture ends behind the sheet.
     var horizon: CGFloat { low + 5 }
     var skyHeight: CGFloat { hours + 12 }
+    /// How far down the way from the top of the sky to the horizon.
+    func skyShare(_ y: CGFloat) -> Double { Double((y - skyTop) / (horizon - skyTop)) }
 
     /// Upper edge of the running hour's words: under the frog's hands, over the caption of the rain.
     func reading(below edge: CGFloat) -> CGFloat {

@@ -8,6 +8,8 @@ struct PhoneRoot: View {
     let window: WindowState
     /// "My location" is chosen and there is no position yet.
     let isSearchingHere: Bool
+    /// The phone lies on its side, where the chart is all there is.
+    var isOnSide = false
     @Binding var selection: Place.ID?
     /// Opens a place that was found, on whatever page.
     let choose: (Place) -> Void
@@ -15,7 +17,7 @@ struct PhoneRoot: View {
     var body: some View {
         PhonePages(
             services: services, weather: weather, window: window, isSearchingHere: isSearchingHere,
-            selection: $selection, choose: choose)
+            isOnSide: isOnSide, selection: $selection, choose: choose)
             .modifier(OwnAppearance())
     }
 }
@@ -26,11 +28,14 @@ private struct PhonePages: View {
     let weather: WeatherModel
     let window: WindowState
     let isSearchingHere: Bool
+    let isOnSide: Bool
     @Binding var selection: Place.ID?
     let choose: (Place) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.weatherFormat) private var format
 
     var body: some View {
         // The colours go with the hour, as those of Today.
@@ -43,20 +48,37 @@ private struct PhonePages: View {
                 window: window.page, isFinding: window.isFinding, hasPlaces: hasPlaces,
                 isSearchingHere: isSearchingHere, hasWeather: moment != nil)
             ZStack {
-                show(page, look)
-            }
-            .overlay {
-                if page != .places, hasPlaces {
-                    VStack {
-                        Spacer(minLength: 0)
-                        PhoneFoot(window: window, hasChart: moment?.hours.isEmpty == false, palette: look.palette)
-                    }
-                    .ignoresSafeArea()
+                // First, because the first one here says how the clock is written.
+                if let moment, window.page == .chart || isOnSide {
+                    chart(moment)
+                        .zIndex(1)
+                        .transition(isOnSide || reduceMotion ? .opacity : .move(edge: .bottom))
                 }
+                if !isOnSide {
+                    ZStack { show(page, look) }
+                        .overlay {
+                            if page != .places, hasPlaces {
+                                VStack {
+                                    Spacer(minLength: 0)
+                                    PhoneFoot(
+                                        window: window, hasChart: moment?.hours.isEmpty == false,
+                                        palette: look.palette)
+                                }
+                                .ignoresSafeArea()
+                            }
+                        }
+                        // Not `accessibilityHidden(condition)`: a `false` would show what is hidden further in.
+                        .accessibilityHidden(true, isEnabled: window.page == .chart && moment != nil)
+                }
+            }
+            .animation(.smooth(duration: 0.4), value: window.page == .chart)
+            // Opened anew the chart begins at Now. Gone for lack of weather it comes back at its hour.
+            .onChange(of: window.page == .chart || isOnSide, initial: true) { _, isOpen in
+                if !isOpen { window.forgetHour() }
             }
             .modifier(WarningsOverPage(moment: moment, window: window, look: look, sounds: services.sounds))
             .raisedSheet(
-                isPresented: window.isShowingSettings, look: look, window: window, sounds: services.sounds,
+                isPresented: window.isShowingSettings && !isOnSide, look: look, window: window, sounds: services.sounds,
                 close: closeSettings
             ) {
                 SettingsPage(window: window, credit: services.credit, palette: look.palette, close: closeSettings)
@@ -69,6 +91,18 @@ private struct PhonePages: View {
                     close: closeMap)
             }
         }
+    }
+
+    /// The same page however the phone is held, so that it stays at its hour. Opened with the button it has a way
+    /// back; where the phone was only turned, turning it back is the way.
+    private func chart(_ moment: Moment) -> some View {
+        GraphPage(
+            placeName: moment.placeName, forecast: moment.forecast, timeZone: moment.timeZone, now: moment.now,
+            format: format, credit: moment.credit, localTimeNote: moment.localTimeNote,
+            hasClose: window.page == .chart, rest: window.hourRest(for: moment.place.id)
+        ) { window.page = .today }
+            .modifier(SkyToTheTop())
+            .id(moment.place.id)
     }
 
     @ViewBuilder private func show(_ page: PhonePage, _ look: PhoneLook) -> some View {

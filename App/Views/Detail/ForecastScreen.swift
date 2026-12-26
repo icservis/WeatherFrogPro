@@ -26,9 +26,7 @@ struct ForecastScreen: View {
                     forecast: forecast, timeZone: timeZone, now: context.date + AppClock.offset,
                     place: place, warningsCheckedAt: weather.warningsCheckedAt, credit: credit)
                 switch layout {
-                case .chart:
-                    ChartOnlyView(moment: moment)
-                case .pages:
+                case .chart, .pages:
                     DayPagesView(moment: moment, weather: weather, selection: $selectedDay)
                 case .wide:
                     WideForecastView(

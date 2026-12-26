@@ -54,8 +54,20 @@ private struct WindowAppearance: UIViewRepresentable {
 
     final class Setter: UIView {
         var style = UIUserInterfaceStyle.unspecified {
-            didSet { window?.overrideUserInterfaceStyle = style }
+            didSet {
+                guard style != oldValue, window != nil else { return }
+                wait?.cancel()
+                wait = Task { [weak self] in
+                    try? await Task.sleep(for: Self.fade)
+                    guard !Task.isCancelled, let self else { return }
+                    window?.overrideUserInterfaceStyle = style
+                }
+            }
         }
+        /// The system looks at what is behind the clock when the appearance changes, and again soon after. While
+        /// a dark sky still fades it goes back to white, and stays so on the light one that follows.
+        private static let fade = Duration.milliseconds(400)
+        private var wait: Task<Void, Never>?
 
         override func willMove(toWindow new: UIWindow?) {
             super.willMove(toWindow: new)
