@@ -10,6 +10,8 @@ extension EnvironmentValues {
 struct RaisedPage<Rows: View>: View {
     /// Without one the page has its own first line, level with the round button, and starts at the edge.
     let title: Text?
+    /// A name is made smaller rather than broken over two lines.
+    var isName = false
     let palette: Palette
     /// Leads one step up, when there is one.
     var back: (() -> Void)?
@@ -20,7 +22,7 @@ struct RaisedPage<Rows: View>: View {
     /// Sample builds say on the sheet, too, that its weather is made up.
     var showsWeather = false
     let close: () -> Void
-    /// Starts 72 under the edge. Add 26 over a heading and 20 over plain text.
+    /// Starts 72 under the edge, or right under a title of two lines. Add 26 over a heading and 20 over plain text.
     @ViewBuilder let rows: Rows
 
     @State private var titleHeight: CGFloat = 0
@@ -31,6 +33,8 @@ struct RaisedPage<Rows: View>: View {
     var body: some View {
         // The largest title needs the room, so it goes away with the page, from under the buttons.
         let isTitleLoose = typeSize.isAccessibilitySize && scrolls && title != nil
+        // What a second line of the title takes. It stands 38 under the edge.
+        let extra = isTitleLoose || title == nil ? 0 : max(0, 38 + titleHeight - 72)
         ZStack(alignment: .topLeading) {
             head(hasTitle: !isTitleLoose)
                 .zIndex(1)
@@ -40,12 +44,14 @@ struct RaisedPage<Rows: View>: View {
                         if isTitleLoose { titleText.padding(.horizontal, Stage.margin) }
                         rows.frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(.top, title == nil ? 0 : isTitleLoose ? 85 : 72)
+                    .padding(.top, title == nil ? 0 : isTitleLoose ? 85 : 72 + extra)
                     .padding(.bottom, foot)
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .plainScrollEdge()
-                .mask { RunOut(fade: title == nil ? 0...0 : isTitleLoose ? 14...34 : SheetMotion.fade) }
+                .mask {
+                    RunOut(fade: title == nil ? 0...0 : isTitleLoose ? 14...34 : SheetMotion.fade, extra: extra)
+                }
                 #if os(iOS)
                 .onScrollGeometryChange(for: Bool.self) {
                     $0.contentOffset.y + $0.contentInsets.top <= 0.5
@@ -108,6 +114,8 @@ struct RaisedPage<Rows: View>: View {
         title?
             .font(.title.weight(.semibold))
             .tracking(-0.7)
+            .lineLimit(isName ? 1 : nil)
+            .minimumScaleFactor(isName ? 0.6 : 1)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
             .accessibilityFocused($isTitleSpoken)
@@ -130,10 +138,11 @@ private struct PaperGlow: ViewModifier {
 /// Hides what has scrolled up under the title and the buttons.
 private struct RunOut: View {
     let fade: ClosedRange<CGFloat>
+    let extra: CGFloat
 
     var body: some View {
         VStack(spacing: 0) {
-            Color.clear.frame(height: fade.lowerBound)
+            Color.clear.frame(height: fade.lowerBound + extra)
             LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
                 .frame(height: fade.upperBound - fade.lowerBound)
             Color.black

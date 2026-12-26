@@ -86,7 +86,8 @@ private struct PhonePages: View {
                 isPresented: window.isShowingSettings && !isOnSide, look: look, window: window, sounds: services.sounds,
                 close: closeSettings
             ) {
-                SettingsPage(window: window, credit: services.credit, palette: look.palette, close: closeSettings)
+                SettingsPage(
+                    services: services, window: window, moment: moment, palette: look.palette, close: closeSettings)
             }
             .raisedSheet(
                 isPresented: window.isShowingMap, look: look, window: window, sounds: services.sounds, close: closeMap

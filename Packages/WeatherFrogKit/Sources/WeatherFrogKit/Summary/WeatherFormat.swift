@@ -98,6 +98,12 @@ public struct WeatherFormat: Sendable, Hashable {
         rain(millimeters, width: .wide)
     }
 
+    /// The number and the unit of `rainAmount` apart.
+    public func rainParts(_ millimeters: Double) -> (value: String, unit: String) {
+        let (value, unit, decimals) = rainValue(millimeters)
+        return parts(value, unit, decimals: decimals)
+    }
+
     /// Whether `rainAmount` would say more than zero.
     public func showsRain(_ millimeters: Double) -> Bool {
         rainValue(millimeters).value > 0

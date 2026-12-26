@@ -19,6 +19,8 @@ extension AlertsModel {
                 place: { places.alertPlace }, name: PlaceText.name, format: { .stored() },
                 forecast: { try await provider.forecast(at: $0) }, now: { AppClock.now }),
             prefix: prefix)
+        // One switch in the settings is for these and for the frog. He is silent on a Mac at first, and so are they.
+        model.hasSound = FrogSounds().isOn
         #if os(macOS)
         refresh.run = { [weak model] in await model?.runInBackground() }
         model.keepWatching()

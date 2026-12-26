@@ -199,6 +199,17 @@
         }
       }
     },
+    "Automatic" : {
+      "comment" : "A choice of unit, under a value in the unit it means now.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automaticky"
+          }
+        }
+      }
+    },
     "Automatic (%@)" : {
       "comment" : "A choice of unit. The variable is the unit it means now, such as m/s.",
       "localizations" : {
@@ -3158,6 +3169,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vlastní název (nepovinné)"
+          }
+        }
+      }
+    },
+    "Weather alerts" : {
+      "comment" : "Setting: notifications when rain, storm or other bad weather comes.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upozornění na počasí"
+          }
+        }
+      }
+    },
+    "WeatherFrog is not allowed to send notifications." : {
+      "comment" : "Under the switch for weather alerts, which stays off.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace WeatherFrog nemá povolení posílat oznámení."
+          }
+        }
+      }
+    },
+    "Sound" : {
+      "comment" : "Setting: whether the frog and the weather alerts may be heard.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk"
           }
         }
       }

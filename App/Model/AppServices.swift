@@ -14,6 +14,10 @@ final class AppServices {
     /// A place asked for by a launch argument. It wins over what a window remembers, which may arrive
     /// after the window has appeared, until a person picks a place.
     var launchPlaceID: Place.ID?
+    #if os(macOS)
+    /// The weather of the windows, for the settings window beside them.
+    var windows = WindowOrder<WeatherModel>()
+    #endif
 
     @ObservationIgnored private let provider: ForecastProvider
 

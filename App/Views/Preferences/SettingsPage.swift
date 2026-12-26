@@ -1,32 +1,51 @@
 import SwiftUI
+import WeatherFrogKit
 
-/// The settings on a phone's raised sheet, with the way to about, licence and credits on the same sheet.
-/// For now with the contents of the old pages.
+/// The settings on a sheet, with the way to about, licence and credits on the same sheet.
 struct SettingsPage: View {
+    let services: AppServices
     let window: WindowState
-    let credit: CreditModel
+    /// `nil` without weather.
+    let moment: Moment?
     let palette: Palette
     let close: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         let step = window.settingsStep
+        let sample = moment?.unitSample
         RaisedPage(
-            title: title(step), palette: palette, back: step.back.map { up in { window.settingsStep = up } },
-            scrolls: step != .settings, close: close
+            title: title(step), isName: step == .about, palette: palette,
+            back: step.back.map { up in { window.settingsStep = up } },
+            showsWeather: step == .settings && sample != nil, close: close
         ) {
-            switch step {
-            case .settings: SettingsRows(window: window, palette: palette)
-            case .about:
-                AboutContent(credit: credit) { page in
-                    window.settingsStep = page == .licence ? .licence : .credits
+            Group {
+                switch step {
+                case .settings:
+                    SettingsRows(services: services, window: window, sample: sample, palette: palette)
+                case .about:
+                    AboutContent(credit: services.credit, palette: palette) { page in
+                        window.settingsStep = page == .licence ? .licence : .credits
+                    }
+                case .licence: LicenceContent(palette: palette)
+                case .credits: CreditsContent(credit: services.credit, palette: palette)
                 }
-                .padding(20)
-            case .licence: LicenceContent().padding(20)
-            case .credits: CreditsContent(credit: credit).padding(20)
             }
+            .padding(.horizontal, Stage.margin)
+            .padding(.top, top(step))
         }
         // Each page starts at its top, with its title read out.
         .id(step)
+    }
+
+    /// More air over a heading than over a text. The largest title moves with the page and needs its own under it.
+    private func top(_ step: SettingsStep) -> CGFloat {
+        if typeSize.isAccessibilitySize { return 40 }
+        return switch step {
+        case .settings, .credits: 26
+        case .about, .licence: 20
+        }
     }
 
     private func title(_ step: SettingsStep) -> Text {
@@ -40,33 +59,32 @@ struct SettingsPage: View {
 }
 
 private struct SettingsRows: View {
+    let services: AppServices
     let window: WindowState
+    let sample: UnitSample?
     let palette: Palette
 
     var body: some View {
-        Group {
-            #if os(iOS)
-            // The largest text chooses its units on a page behind.
-            NavigationStack {
-                form
-                    .toolbarVisibility(.hidden, for: .navigationBar)
-                    .containerBackground(.clear, for: .navigation)
+        VStack(alignment: .leading, spacing: 0) {
+            UnitTiles(sample: sample, palette: palette)
+                .padding(.bottom, 30)
+            SettingsSwitches(alerts: services.alerts, sounds: services.sounds, palette: palette)
+            Button { window.settingsStep = .about } label: {
+                Text("About WeatherFrog").sheetText(.body, .medium)
             }
-            #else
-            form.formStyle(.grouped)
-            #endif
+            .buttonStyle(RowButtonStyle(palette: palette, trailing: "chevron.forward"))
+            if sample != nil {
+                WeatherCreditView(credit: services.credit.credit, palette: palette)
+                    .padding(.top, 18)
+            }
         }
-        .padding(.top, SheetMotion.fade.upperBound)
     }
+}
 
-    private var form: some View {
-        Form {
-            UnitSettingsSection()
-                .listRowBackground(Color(palette.well).opacity(palette.wellOpacity))
-            Button("About WeatherFrog") { window.settingsStep = .about }
-                .buttonStyle(RowButtonStyle(palette: palette, trailing: "chevron.forward"))
-                .listRowBackground(Color.clear)
-        }
-        .scrollContentBackground(.hidden)
+extension Moment {
+    /// `nil` when nothing is known that could stand in the tiles.
+    var unitSample: UnitSample? {
+        let sample = UnitSample(headline: headline, days: days.compactMap(\.forecast))
+        return sample.isEmpty ? nil : sample
     }
 }

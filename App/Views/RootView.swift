@@ -7,6 +7,8 @@ struct RootView: View {
 
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var widthClass
+    #else
+    @Environment(\.appearsActive) private var isActive
     #endif
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var weather: WeatherModel
@@ -42,9 +44,13 @@ struct RootView: View {
             }
             #if os(iOS)
             .sheet(isPresented: inWideWindow($window.isShowingSettings)) {
-                SettingsSheet(credit: services.credit)
+                SettingsSheet(services: services, weather: weather, window: window)
                     .modifier(OwnAppearance(isPresented: true))
             }
+            #endif
+            #if os(macOS)
+            .onChange(of: isActive, initial: true) { services.windows.show(weather, isActive: isActive) }
+            .onDisappear { services.windows.close(weather) }
             #endif
             .focusedSceneValue(weather)
             .focusedSceneValue(window)
@@ -149,7 +155,7 @@ struct RootView: View {
                 MapPinView(places: services.places, towns: services.towns, start: weather.place?.coordinate) { _ in }
             }
         } else if let page = UserDefaults.standard.string(forKey: "showPage") {
-            PictureOfPage(name: page, credit: services.credit)
+            PictureOfPage(name: page, services: services, weather: weather, window: window)
         } else {
             main
         }
@@ -275,20 +281,22 @@ struct RootView: View {
 /// of its own.
 private struct PictureOfPage: View {
     let name: String
-    let credit: CreditModel
+    let services: AppServices
+    let weather: WeatherModel
+    let window: WindowState
 
     var body: some View {
+        #if os(macOS)
         switch name {
-        case "about": NavigationStack { AboutView(credit: credit) }
-        case "licence": NavigationStack { LicenceView() }
-        case "credits": NavigationStack { CreditsView(credit: credit) }
-        default:
-            #if os(macOS)
-            SettingsView()
-            #else
-            SettingsSheet(credit: credit)
-            #endif
+        case "about": AboutView(credit: services.credit)
+        case "licence": LicenceView()
+        case "credits": CreditsView(credit: services.credit)
+        default: SettingsView(services: services)
         }
+        #else
+        SettingsSheet(services: services, weather: weather, window: window)
+            .onAppear { window.settingsStep = SettingsStep(rawValue: name) ?? .settings }
+        #endif
     }
 }
 #endif

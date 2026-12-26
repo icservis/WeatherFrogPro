@@ -228,7 +228,7 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [ ] The accessibility audits ran for the first time: 5 of 11 pass. On this page they complain about contrast at the pinned header and about header texts that stop growing. Sort out which are real
   - [ ] Drawn but not built: small stars in a clear night sky. Built differently: the sentence can take one line more than drawn, so the rim sits lower
   - [ ] Not looked at: VoiceOver by ear, Reduce Motion in the running app
-- [ ] **6. Places and search.** Skies as a list, search in the field, my location, the map
+- [x] **6. Places and search.** Skies as a list, search in the field, my location, the map
   - [x] Places and search, 2026-12-26: every place is a strip of its own sky with its temperature, and the frog sits on the open one. A tapped strip grows into the page and takes the frog along. Order, names and pins change in place, towns are found while typing. 2400 app tests pass, builds for Mac and iPhone without warnings. Filmed on the simulator and looked at picture by picture
   - [x] The map and the warnings, 2026-12-26: a map over the page, a pin with the nearest town and a name of one's own, and the weather of the pinned places on it. Several official warnings stand as a stack, each with its own words, agency and link. 2435 app tests pass, builds for Mac and iPhone without warnings
   - [ ] In the largest texts the map's form is lower than drawn, so that Apple's mark stays. A place under that mark is hidden until the map moves
@@ -244,9 +244,12 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [ ] Not proven: a real iPhone (smoothness at 120 Hz, the tick under the finger), iOS 18, VoiceOver by ear. Colour of the clock over a changing sky waits 0.4 s, found by trying on iOS 27.2 only
   - [ ] A phone on its side still shows the old loading page for a moment when a forecast has run out
   - [ ] Not looked at yet: VoiceOver's order, a real iPad window, the Mac, how smoothly it scrolls. Names of days are small in the largest texts
-- [ ] **8. First start, loading, errors, settings, about**
+- [x] **8. First start, loading, errors, settings, about**
+  - [x] Settings and about, 2026-12-26: every unit is a tile with a number of its own, so the choice shows what it does. Switches for the alerts and for the sounds. About, licence and credits on the same sheet, and in windows of their own on the Mac. All four pages together: 409 package tests and 2496 app tests pass, builds for Mac and iPhone without warnings, tried on an iPhone 18 Pro simulator
   - [x] First start, loading and errors, 2026-12-26: a sky, one giant sign (a question mark, three dots, a sleeping frog's Zzz) and the frog on the sheet. When the weather comes, the page turns into Today without a cut. 2318 app tests pass, builds for Mac and iPhone without warnings
   - [ ] Changes of these pages are announced to VoiceOver, but nobody has heard it yet
+  - [ ] American units at 375 pt stand in two columns. In Czech the header still says "mi/h" where the settings say "mph"
+  - [ ] In the largest texts the gear and the capsule did not react to a simulated tap. The cause is open
   - [ ] The chart opens again by itself when weather returns after it ran out
 - [ ] **9. iPad, Mac, iPhone Duo.** One column from 680 pt, places open from 1000 pt, the phone page below. Mac title bar, pointer, keyboard. Wide chart, search and map still need a drawing: made first, in this step
 - [ ] **10. Clean up.** Old views, colours and texts go. Czech complete. The accessibility audits are rewritten, since they tap buttons that no longer exist
@@ -273,7 +276,7 @@ Limits checked on 2026-12-24:
 - [x] Safety net: whenever a forecast arrives, the coming alerts are scheduled from it and replaced when a newer one arrives. No alert outlives its forecast, which is valid for about an hour, so in the background most depends on the hourly check. `AlertPlan.mayOutliveForecast` is the one switch if clause 1.6 allows more
 - [x] Official warnings where Apple has them: text unaltered, agency named, link included
 - [x] Notifications are asked for only when the person turns alerts on. The app never asks for location in the background
-- [ ] The switch for alerts and their sound in the settings (phase 2b, step 8). Until then only `-sampleAlert YES` turns them on
+- [x] The switch for alerts and their sound in the settings (phase 2b, step 8), 2026-12-26
 - [ ] Verify: rules tested on hand-written forecasts, then a real iPhone left alone for several days
 
 ## Phase 4: the frog
@@ -289,7 +292,7 @@ Limits checked on 2026-12-24:
 - [x] Put him on the Today page and into the chart in place of the still `EdgeFrog`, with the mood that follows from the weather. Done 2026-12-26: he goes on blinking while the page is scrolled, and a tap makes him blink and croak. Pulling the page down to refresh plays the drip
 - [x] Paused when off screen or in the background
 - [ ] Larger artwork, or enlarged and retouched layers, for full-width iPhone, Mac and the icon
-- [ ] Tiny sounds: made and tested, still without their switch in the settings (phase 2b, step 8). Only after a tap, quiet, in step with the animation. Ambient audio session, so the silent switch mutes them and music keeps playing. Never from widgets
+- [x] Tiny sounds, with their switch in the settings (phase 2b, step 8, 2026-12-26). Not heard on a real device yet. Only after a tap, quiet, in step with the animation. Ambient audio session, so the silent switch mutes them and music keeps playing. Never from widgets
 - [ ] Ladder score with a visible explanation of why the frog sits where it does
 - [ ] Layered app icon in Icon Composer
 - [ ] Stopwatch frog for loading, sleeping frog for old data

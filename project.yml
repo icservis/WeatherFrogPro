@@ -190,6 +190,7 @@ targets:
           - WindowState.swift
           - TownSearch.swift
           - DeviceLocation.swift
+          - WindowOrder.swift
       - path: App/Support
         includes:
           - AppClock.swift
@@ -220,6 +221,8 @@ targets:
         includes: [PlacesPlan.swift, PlaceFlight.swift, PlaceSearch.swift, PlaceDesk.swift, TouchPan.swift]
       - path: App/Views/Map
         includes: [PinModel.swift, MapFormStand.swift, LabelSide.swift]
+      - path: App/Views/Preferences
+        includes: [UnitSample.swift, AlertSwitch.swift]
       - path: App/Views/Graph
         includes:
           - GraphType.swift

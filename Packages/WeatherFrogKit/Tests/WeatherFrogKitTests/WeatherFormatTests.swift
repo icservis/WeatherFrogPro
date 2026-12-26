@@ -86,6 +86,8 @@ import Testing
     func rainChoices(locale: Locale, choice: RainChoice, text: String) {
         let format = format(locale, UnitChoices(rain: choice))
         #expect(format.rainAmount(3) == text)
+        let parts = format.rainParts(3)
+        #expect("\(parts.value) \(parts.unit)" == text)
         #expect(format.rainUnit == (choice == .inches ? .inches : .millimeters))
     }
 

@@ -1,75 +1,5 @@
 import SwiftUI
-
-/// What the app is and whose, with the way to its licence and credits.
-struct AboutView: View {
-    let credit: CreditModel
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 8) {
-                FrogView(isAwake: true)
-                    .frame(maxWidth: 240)
-                Text(verbatim: "WeatherFrog")
-                    .font(.title.bold())
-                    .accessibilityAddTraits(.isHeader)
-                AboutContent(credit: credit)
-            }
-            .padding()
-            .frame(maxWidth: .infinity)
-        }
-        .foregroundStyle(Color(.ink))
-        .background(Color(.page))
-        #if os(iOS)
-        .navigationTitle("About")
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-    }
-}
-
-/// Version, owner and links.
-struct AboutContent: View {
-    let credit: CreditModel
-    /// Opens a page behind this one where neither a navigation stack nor a window does.
-    var open: ((AboutPage) -> Void)?
-
-    var body: some View {
-        VStack(spacing: 8) {
-            VersionLine()
-            Text(verbatim: "© 2013–2026 IC Servis, s.r.o.")
-                .font(.footnote)
-                .foregroundStyle(Color(.softText))
-            VStack(spacing: 4) {
-                AboutPageLink(page: .licence, credit: credit, open: open)
-                AboutPageLink(page: .credits, credit: credit, open: open)
-                Link("Weather data sources", destination: credit.credit.legalPageURL)
-                    .frame(minHeight: rowHeight)
-            }
-            .foregroundStyle(Color(.leafText))
-            .padding(.top, 8)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-    }
-
-    private var rowHeight: CGFloat {
-        #if os(iOS)
-        44
-        #else
-        24
-        #endif
-    }
-}
-
-private struct VersionLine: View {
-    var body: some View {
-        let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? ""
-        let build = info?["CFBundleVersion"] as? String ?? ""
-        Text("Version \(version) (\(build))", comment: "The version of the app, then its build number.")
-            .font(.subheadline)
-            .textSelection(.enabled)
-    }
-}
+import WeatherFrogKit
 
 /// The pages behind the about page.
 enum AboutPage: String {
@@ -83,43 +13,75 @@ enum AboutPage: String {
     }
 }
 
-/// Pushed on a phone, a window of its own on a Mac.
-private struct AboutPageLink: View {
-    let page: AboutPage
+/// Whose the app is: version, owner and links.
+struct AboutContent: View {
     let credit: CreditModel
-    let open: ((AboutPage) -> Void)?
-
-    #if os(macOS)
-    @Environment(\.openWindow) private var openWindow
-    #endif
+    let palette: Palette
+    /// Rows of 44 and not 52, for the Mac's window.
+    var isPanel = false
+    let open: (AboutPage) -> Void
 
     var body: some View {
-        if let open {
-            Button { open(page) } label: {
-                Text(page.title)
-                    .frame(minHeight: 44)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: isPanel ? 0 : 4) {
+                VersionLine()
+                Text(verbatim: "© 2013–2026 IC Servis, s.r.o.")
+                    .sheetText(.small)
             }
-            .buttonStyle(.plain)
-        } else {
-            link
+            .foregroundStyle(Color(palette.ink2))
+            .padding(.bottom, isPanel ? 14 : 30)
+            VStack(alignment: .leading, spacing: isPanel ? -8 : 0) {
+                row(.licence)
+                row(.credits)
+                Link(destination: credit.credit.legalPageURL) {
+                    Text("Weather data sources").sheetText(.body, .medium)
+                }
+                .buttonStyle(RowButtonStyle(palette: palette, trailing: "arrow.up.right"))
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder private var link: some View {
-        #if os(macOS)
-        Button { openWindow(id: page.rawValue) } label: { Text(page.title) }
-            .buttonStyle(.link)
-            .frame(minHeight: 24)
-        #else
-        NavigationLink {
-            switch page {
-            case .licence: LicenceView()
-            case .credits: CreditsView(credit: credit)
-            }
-        } label: {
-            Text(page.title)
-                .frame(minHeight: 44)
+    private func row(_ page: AboutPage) -> some View {
+        Button { open(page) } label: {
+            Text(page.title).sheetText(.body, .medium)
         }
-        #endif
+        .buttonStyle(RowButtonStyle(palette: palette, trailing: "chevron.forward"))
     }
 }
+
+private struct VersionLine: View {
+    var body: some View {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? ""
+        let build = info?["CFBundleVersion"] as? String ?? ""
+        Text("Version \(version) (\(build))", comment: "The version of the app, then its build number.")
+            .sheetText(.small)
+            .textSelection(.enabled)
+    }
+}
+
+#if os(macOS)
+/// The Mac's about window: the frog on the edge of the paper, under a sky that is always fair, because it says
+/// nothing about the weather.
+struct AboutView: View {
+    let credit: CreditModel
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        let palette = Palette(.sun, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
+        PanelWindow(size: CGSize(width: 340, height: 480), rim: 176, frog: 270, palette: palette) {
+            VStack(alignment: .leading, spacing: 0) {
+                PanelTitle(text: Text(verbatim: "WeatherFrog"))
+                    .padding(.bottom, 4)
+                AboutContent(credit: credit, palette: palette, isPanel: true) { openWindow(id: $0.rawValue) }
+            }
+            .padding(.top, 62)
+            .padding(.horizontal, PanelTitle.margin)
+        }
+    }
+}
+#endif

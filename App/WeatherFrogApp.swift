@@ -39,11 +39,10 @@ struct WeatherFrogApp: App {
 
         #if os(macOS)
         Settings {
-            SettingsView()
+            SettingsView(services: services)
         }
         Window("About WeatherFrog", id: "about") {
             AboutView(credit: services.credit)
-                .frame(width: 340, height: 460)
         }
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)

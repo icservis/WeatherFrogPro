@@ -1,73 +1,58 @@
 import SwiftUI
 
 /// The user licence. Its words are in Licence.xcstrings, one key for each paragraph.
-struct LicenceView: View {
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                LicenceText(key: LocalizedStringResource("licence.title", table: "Licence"))
-                    .font(.title.bold())
-                    .accessibilityAddTraits(.isHeader)
-                LicenceContent()
-            }
-            .textSelection(.enabled)
-            .padding()
-            .frame(maxWidth: 640, alignment: .leading)
-            .frame(maxWidth: .infinity)
-        }
-        .foregroundStyle(Color(.ink))
-        .background(Color(.page))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-    }
-}
-
-/// Everything under the title.
 struct LicenceContent: View {
+    let palette: Palette
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 26) {
             LicenceText(key: LocalizedStringResource("licence.intro", table: "Licence"))
             LicenceSection(
                 heading: LocalizedStringResource("licence.use.heading", table: "Licence"),
-                text: LocalizedStringResource("licence.use.body", table: "Licence"))
+                text: LocalizedStringResource("licence.use.body", table: "Licence"), palette: palette)
             LicenceSection(
                 heading: LocalizedStringResource("licence.weather.heading", table: "Licence"),
-                text: LocalizedStringResource("licence.weather.body", table: "Licence"))
-            LicenceNotice()
+                text: LocalizedStringResource("licence.weather.body", table: "Licence"), palette: palette)
+            LicenceNotice(palette: palette)
+                .padding(.top, 14 - 26)
+                .padding(.bottom, 22 - 26)
             LicenceSection(
                 heading: LocalizedStringResource("licence.emergencies.heading", table: "Licence"),
-                text: LocalizedStringResource("licence.emergencies.body", table: "Licence"))
+                text: LocalizedStringResource("licence.emergencies.body", table: "Licence"), palette: palette)
             LicenceSection(
                 heading: LocalizedStringResource("licence.reverseEngineering.heading", table: "Licence"),
-                text: LocalizedStringResource("licence.reverseEngineering.body", table: "Licence"))
+                text: LocalizedStringResource("licence.reverseEngineering.body", table: "Licence"), palette: palette)
             LicenceSection(
                 heading: LocalizedStringResource("licence.warranty.heading", table: "Licence"),
-                text: LocalizedStringResource("licence.warranty.body", table: "Licence"))
+                text: LocalizedStringResource("licence.warranty.body", table: "Licence"), palette: palette)
             LicenceSection(
                 heading: LocalizedStringResource("licence.end.heading", table: "Licence"),
-                text: LocalizedStringResource("licence.end.body", table: "Licence"))
+                text: LocalizedStringResource("licence.end.body", table: "Licence"), palette: palette)
         }
+        .foregroundStyle(Color(palette.ink))
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 private struct LicenceText: View {
     let key: LocalizedStringResource
+    var weight = Font.Weight.regular
 
     var body: some View {
         Text(verbatim: String(localized: key))
+            .sheetText(.body, weight)
     }
 }
 
 private struct LicenceSection: View {
     let heading: LocalizedStringResource
     let text: LocalizedStringResource
+    let palette: Palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            LicenceText(key: heading)
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
+            GroupTitle(text: Text(verbatim: String(localized: heading)), isStrong: true, palette: palette)
             LicenceText(key: text)
         }
     }
@@ -75,18 +60,29 @@ private struct LicenceSection: View {
 
 /// Apple's required notice stays in English in every language. A translation may follow it.
 private struct LicenceNotice: View {
+    let palette: Palette
+
     var body: some View {
-        let translation = String(localized: LocalizedStringResource("licence.notice.translation", table: "Licence"))
+        let translation = LocalizedStringResource("licence.notice.translation", table: "Licence")
         VStack(alignment: .leading, spacing: 8) {
-            LicenceText(key: LocalizedStringResource("licence.notice", table: "Licence"))
-                .font(.callout.bold())
-            if !translation.isEmpty {
-                Text(verbatim: translation)
+            LicenceText(key: LocalizedStringResource("licence.notice", table: "Licence"), weight: .semibold)
+            if !String(localized: translation).isEmpty {
+                LicenceText(key: translation)
             }
         }
-        .padding(12)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.card), in: .rect(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.line)) }
+        .modifier(Well(corner: 28, palette: palette))
+        // Its words stand under those around it.
+        .padding(.horizontal, -14)
     }
 }
+
+#if os(macOS)
+/// The licence in a window of its own.
+struct LicenceView: View {
+    var body: some View {
+        PaperWindow(title: Text(AboutPage.licence.title)) { LicenceContent(palette: $0) }
+    }
+}
+#endif
