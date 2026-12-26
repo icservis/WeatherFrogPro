@@ -230,6 +230,8 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [ ] Not looked at: VoiceOver by ear, Reduce Motion in the running app
 - [ ] **6. Places and search.** Skies as a list, search in the field, my location, the map
   - [x] Places and search, 2026-12-26: every place is a strip of its own sky with its temperature, and the frog sits on the open one. A tapped strip grows into the page and takes the frog along. Order, names and pins change in place, towns are found while typing. 2400 app tests pass, builds for Mac and iPhone without warnings. Filmed on the simulator and looked at picture by picture
+  - [x] The map and the warnings, 2026-12-26: a map over the page, a pin with the nearest town and a name of one's own, and the weather of the pinned places on it. Several official warnings stand as a stack, each with its own words, agency and link. 2435 app tests pass, builds for Mac and iPhone without warnings
+  - [ ] In the largest texts the map's form is lower than drawn, so that Apple's mark stays. A place under that mark is hidden until the map moves
   - [ ] "Ostr" lists East Jerusalem before Ostrava, because of a Swedish name in the town list. A town's own name should come first
   - [ ] The minus in edit mode removes a place at once, without a way back
   - [ ] The frog sits on the low sheet when "My location" is open without a position

@@ -8,11 +8,24 @@ struct SkyGlass<Ground: InsettableShape>: ViewModifier {
     let shape: Ground
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.roundButtonGround) private var ground
 
     func body(content: Content) -> some View {
         Group {
             if reduceTransparency || palette.outline != nil {
                 content.background(Color(palette.paper), in: shape)
+            } else if let ground {
+                content
+                    .background(ground, in: shape)
+                    .overlay {
+                        shape
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [.white.opacity(0.7), .white.opacity(0.25)], startPoint: .top,
+                                    endPoint: .bottom),
+                                lineWidth: 1)
+                            .allowsHitTesting(false)
+                    }
             } else if #available(iOS 26, macOS 26, *) {
                 content.glassEffect(.clear.tint(tint).interactive(), in: shape)
             } else {

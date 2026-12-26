@@ -218,6 +218,8 @@ targets:
         includes: [PhonePage.swift]
       - path: App/Views/Places
         includes: [PlacesPlan.swift, PlaceFlight.swift, PlaceSearch.swift, PlaceDesk.swift, TouchPan.swift]
+      - path: App/Views/Map
+        includes: [PinModel.swift, MapFormStand.swift, LabelSide.swift]
       - path: App/Views/Graph
         includes:
           - GraphType.swift
@@ -247,6 +249,7 @@ targets:
           - SunLabels.swift
           - SunTagRooms.swift
           - DateNames.swift
+          - WarningRules.swift
     dependencies:
       - package: WeatherFrogKit
     settings:

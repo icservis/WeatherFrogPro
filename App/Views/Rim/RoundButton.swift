@@ -1,6 +1,11 @@
 import SwiftUI
 import WeatherFrogKit
 
+extension EnvironmentValues {
+    /// A colour for round buttons in place of glass, which would turn yellow on the orange of a warning.
+    @Entry var roundButtonGround: Color?
+}
+
 /// The round glass button of 44 points: close, back, settings.
 struct RoundButton: View {
     let title: Text

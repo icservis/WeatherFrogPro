@@ -18,7 +18,7 @@ struct WarningsSection: View {
 
     var body: some View {
         if let warnings = forecast.warnings?.value.warnings, !warnings.isEmpty {
-            WarningStack(warnings: warnings, palette: palette) { showsAll = true }
+            WarningStack(warnings: warnings.bySeverity, palette: palette) { showsAll = true }
         } else {
             NoWarnings(
                 report: forecast.warnings?.value, checkedAt: checkedAt, timeZone: timeZone, palette: palette)
@@ -49,7 +49,10 @@ private struct WarningStack: View {
                 }
                 .padding(.bottom, Stage.corner)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background { WarningSheet(outline: palette.outline) }
+                .background {
+                    // The line for more contrast in ink, by night too: white is weak on orange.
+                    WarningSheet(outline: palette.outline.map { _ in WarningColor.ink }, isDark: palette.isDark)
+                }
             }
         }
         .foregroundStyle(Color(WarningColor.ink))
@@ -59,6 +62,7 @@ private struct WarningStack: View {
 /// One orange sheet, lit along its upper edge.
 struct WarningSheet: View {
     let outline: LinearColor?
+    let isDark: Bool
 
     var body: some View {
         let shape = UnevenRoundedRectangle(
@@ -71,8 +75,8 @@ struct WarningSheet: View {
                     shape.stroke(Color(outline), lineWidth: 3)
                 } else {
                     ZStack {
-                        shape.stroke(.white.opacity(0.6), lineWidth: 5).blur(radius: 3)
-                        shape.stroke(.white.opacity(0.85), lineWidth: 2)
+                        shape.stroke(.white.opacity(isDark ? 0.22 : 0.6), lineWidth: 5).blur(radius: 3)
+                        shape.stroke(.white.opacity(isDark ? 0.34 : 0.85), lineWidth: 2)
                     }
                     .mask(alignment: .top) {
                         LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .bottom)
@@ -109,23 +113,33 @@ private struct FirstWarning: View {
     let warning: OfficialWarning
     let showAll: () -> Void
 
+    /// Of the link.
+    @ScaledMetric(relativeTo: .subheadline) private var line = 18
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // What a finger gets over and under the words of the link.
+        let air = max(0, (44 - line) / 2)
         VStack(alignment: .leading, spacing: 0) {
             Button(action: showAll) {
                 VStack(alignment: .leading, spacing: 0) {
                     WarningTitle(summary: warning.summary, symbol: .body.bold(), spacing: 11)
                         .font(.title3.bold())
                         .tracking(-0.4)
+                        .lineSpacing(2)
+                        .wholeLines()
+                        .padding(.vertical, 1.2)
                     SmallLines {
-                        if typeSize.isAccessibilitySize {
-                            if let region = warning.region { Text(verbatim: region) }
-                            Text(verbatim: warning.severityText)
-                        } else {
-                            Text(verbatim: warning.placeAndSeverity)
+                        Group {
+                            if isLarge {
+                                if let region = warning.region { Text(verbatim: region) }
+                                Text(verbatim: warning.severityText)
+                            } else {
+                                Text(verbatim: warning.placeAndSeverity)
+                            }
+                            Text(verbatim: warning.agency)
                         }
-                        Text(verbatim: warning.agency)
+                        .wholeLines()
                     }
                     .font(.subheadline.weight(.medium))
                     .tracking(-0.25)
@@ -135,10 +149,12 @@ private struct FirstWarning: View {
                 .accessibilityElement(children: .combine)
             }
             .buttonStyle(.plain)
-            WarningLink(warning: warning)
+            WarningLink(warning: warning, drop: isLarge ? 0 : 1)
                 .font(.subheadline.weight(.medium))
-                // As high as a finger needs, without moving the lines apart. The largest text is as high itself.
-                .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -12)
+                // As high as a finger needs, without moving the lines apart, down to the edge of the next sheet,
+                // which would take the rest. The largest text is as high itself.
+                .padding(.top, isLarge ? 0 : -air)
+                .padding(.bottom, isLarge ? 0 : 2 - air)
         }
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
@@ -146,6 +162,8 @@ private struct FirstWarning: View {
         .padding(.top, 35)
         .padding(.bottom, 11)
     }
+
+    private var isLarge: Bool { typeSize.isAccessibilitySize }
 }
 
 /// The ones below the first are shorter; a tap shows them in full.
@@ -162,14 +180,20 @@ private struct NextWarning: View {
                     Text(verbatim: warning.summary)
                         .font(.headline)
                         .tracking(-0.25)
+                        .lineSpacing(1.7)
+                        .wholeLines()
+                        .padding(.vertical, 0.85)
                         .accessibilityLabel(Text("Official warning") + Text(verbatim: ", \(warning.summary)"))
                     SmallLines {
-                        if typeSize.isAccessibilitySize {
-                            Text(verbatim: warning.severityText)
-                            Text(verbatim: warning.agency)
-                        } else {
-                            Text(verbatim: "\(warning.severityText). \(warning.agency)")
+                        Group {
+                            if typeSize.isAccessibilitySize {
+                                Text(verbatim: warning.severityText)
+                                Text(verbatim: warning.agency)
+                            } else {
+                                Text(verbatim: "\(warning.severityText). \(warning.agency)")
+                            }
                         }
+                        .wholeLines()
                     }
                     .font(.subheadline.weight(.medium))
                     .tracking(-0.25)
@@ -181,7 +205,7 @@ private struct NextWarning: View {
             .buttonStyle(.plain)
             Link(destination: warning.detailsURL) {
                 Image(systemName: "arrow.up.right")
-                    .font(.body.weight(.semibold))
+                    .font(.subheadline.weight(.semibold))
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(.rect)
             }
@@ -197,21 +221,32 @@ private struct NextWarning: View {
     }
 }
 
+extension View {
+    /// Each text takes the lines it needs. A stack that knows its height offers its texts equal shares of it, and
+    /// one that needs a little more than its share would be cut although there is room.
+    func wholeLines() -> some View { fixedSize(horizontal: false, vertical: true) }
+}
+
 struct WarningLink: View {
     let warning: OfficialWarning
     var hasArrow = false
+    /// How far the words stand under the middle of what a finger gets.
+    var drop: CGFloat = 0
 
     var body: some View {
         Link(destination: warning.detailsURL) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("Details of the warning")
                     .underline()
                 if hasArrow {
                     Image(systemName: "arrow.up.right")
+                        .font(.footnote.weight(.medium))
                         .imageScale(.small)
+                        .offset(y: -1.5)
                         .accessibilityHidden(true)
                 }
             }
+            .padding(.top, drop * 2)
             .frame(minHeight: 44)
             .contentShape(.rect)
         }

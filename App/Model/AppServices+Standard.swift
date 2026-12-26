@@ -14,6 +14,7 @@ extension AppServices {
         //   the opened place's weather; without -place it opens the mood's own town. With -place here it
         //   is the weather of every place that -samplePlaces moods does not list.
         // -sampleNow 2026-12-25T07:30:00Z: the clock, else the moment of the mood or of the list of moods.
+        // -sampleWarnings 1|2|3: so many short official warnings in every place.
         // -sampleFailure offline|notPermitted|unavailable, -sampleLifetime and -sampleDelay in seconds.
         // -sampleFailureAfter 1: so many answers come before the failure.
         // -sampleCurrentLifetime 5: only the current weather runs out so soon, and the hours stand in for it.
@@ -36,7 +37,8 @@ extension AppServices {
             // Where the person is cannot be listed beforehand, so every unlisted place gets the mood.
             everywhere: opened == "here" ? SamplePlaces.mood : nil, now: { AppClock.now })
         let source = FailingLater(
-            source: sample, answers: answers > 0 ? answers : .max, failure: failure,
+            source: SampleWarnings(source: sample, count: arguments.integer(forKey: "sampleWarnings")),
+            answers: answers > 0 ? answers : .max, failure: failure,
             currentLifetime: arguments.double(forKey: "sampleCurrentLifetime"))
         // Folders and files of their own, so that a WeatherKit build never reads made-up things as real.
         // Emptied at launch, so that the arguments above always take effect.
@@ -101,13 +103,13 @@ extension AppServices {
 #if SAMPLE_WEATHER
 /// Answers a few times, and then no more. What is current may run out before the rest.
 private actor FailingLater: WeatherSource {
-    private let source: SampleWeatherSource
+    private let source: SampleWarnings
     private var answers: Int
     private let failure: ForecastError?
     /// 0 is that of the rest.
     private let currentLifetime: TimeInterval
 
-    init(source: SampleWeatherSource, answers: Int, failure: ForecastError?, currentLifetime: TimeInterval) {
+    init(source: SampleWarnings, answers: Int, failure: ForecastError?, currentLifetime: TimeInterval) {
         self.source = source
         self.answers = answers
         self.failure = failure

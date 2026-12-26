@@ -35,13 +35,25 @@ struct SheetPaper<Shadow: View>: View {
                 ],
                 startPoint: .top, endPoint: .bottom))
             .overlay(alignment: .topLeading) { shadow }
-            .overlay { RimLight(shape: shape, isDark: palette.isDark) }
+            .overlay { SheetEdge(palette: palette) }
+            .clipShape(shape)
+            .frame(width: size.width, height: size.height)
+    }
+}
+
+/// The light along a sheet's upper edge, or its line for more contrast. Cut it off with the sheet's shape.
+struct SheetEdge: View {
+    let palette: Palette
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular)
+        RimLight(shape: shape, isDark: palette.isDark)
             .overlay {
                 // Half of the line is cut off with the shape.
                 if let outline = palette.outline { shape.stroke(Color(outline), lineWidth: 3) }
             }
-            .clipShape(shape)
-            .frame(width: size.width, height: size.height)
+            .allowsHitTesting(false)
     }
 }
 

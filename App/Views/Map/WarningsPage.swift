@@ -1,7 +1,7 @@
 import SwiftUI
 import WeatherFrogKit
 
-/// All official warnings in full over a phone's page. For now on a sheet of the system.
+/// All official warnings in full on an orange sheet that rises over a phone's page.
 struct WarningsOverPage: ViewModifier {
     let moment: Moment?
     let window: WindowState
@@ -9,84 +9,136 @@ struct WarningsOverPage: ViewModifier {
     let sounds: FrogSounds
 
     func body(content: Content) -> some View {
-        let warnings = moment?.forecast.warnings?.value.warnings ?? []
-        let isShown = Binding {
-            window.isShowingWarnings && !warnings.isEmpty
-        } set: {
-            window.isShowingWarnings = $0
-        }
-        content.sheet(isPresented: isShown) {
-            WarningPage(warnings: warnings, outline: look.palette.outline)
-        }
+        let warnings = (moment?.forecast.warnings?.value.warnings ?? []).bySeverity
+        content
+            .raisedSheet(
+                isPresented: window.isShowingWarnings && !warnings.isEmpty,
+                rim: WarningsRim.rim(count: warnings.count, page: window.pageFrog?.stand.rim),
+                look: PhoneLook(palette: look.palette.onWarning, mood: look.mood), window: window, sounds: sounds,
+                close: close
+            ) {
+                WarningsPage(
+                    warnings: warnings, credit: moment?.credit ?? .none, palette: look.palette.onWarning, close: close)
+            }
+            // Once they have run out, new ones do not open the sheet by themselves.
+            .onChange(of: warnings.isEmpty) { if warnings.isEmpty { close() } }
+            #if DEBUG
+            // `-showWarnings YES` for pictures, once there are some.
+            .onChange(of: warnings.isEmpty, initial: true) {
+                if !warnings.isEmpty, UserDefaults.standard.bool(forKey: "showWarnings") {
+                    window.isShowingWarnings = true
+                }
+            }
+            #endif
+    }
+
+    private func close() { window.isShowingWarnings = false }
+}
+
+extension Palette {
+    /// Dark words on orange, by day and by night.
+    fileprivate var onWarning: Palette {
+        var palette = self
+        palette.paper = WarningColor.paper
+        palette.lit = WarningColor.paper
+        palette.ink = WarningColor.ink
+        palette.ink2 = WarningColor.ink
+        palette.blue = WarningColor.ink
+        if outline != nil { palette.outline = WarningColor.ink }
+        return palette
     }
 }
 
-/// Every warning with all its words.
-private struct WarningPage: View {
+/// Every warning with all its words, each on a sheet of its own.
+private struct WarningsPage: View {
     let warnings: [OfficialWarning]
-    let outline: LinearColor?
+    let credit: CreditModel.Credit
+    let palette: Palette
+    let close: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
+    @AccessibilityFocusState private var spoken: Int?
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: -Stage.corner) {
+        RaisedPage(title: nil, palette: day, showsWeather: true, close: close) {
+            VStack(alignment: .leading, spacing: 20) {
                 ForEach(Array(warnings.enumerated()), id: \.element.id) { index, warning in
-                    FullWarning(warning: warning)
-                        .padding(.leading, 20)
-                        // Room for the button that closes the page.
-                        .padding(.trailing, 76)
+                    FullWarning(warning: warning, index: index, spoken: $spoken)
+                        .padding(.horizontal, Stage.margin)
                         .padding(.top, index == 0 ? 38 : 26)
-                        .padding(.bottom, Stage.corner + 20)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background { if index > 0 { WarningSheet(outline: outline) } }
+                        .background(alignment: .top) {
+                            if index > 0 {
+                                // On under all that follow.
+                                WarningSheet(outline: palette.outline, isDark: palette.isDark)
+                                    .padding(.bottom, -60)
+                            }
+                        }
                 }
             }
+            WeatherCreditView(credit: credit, palette: day)
+                .padding(.horizontal, Stage.margin)
+                .padding(.top, 18)
         }
-        .overlay(alignment: .topTrailing) {
-            Button { dismiss() } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .semibold))
-                    .frame(width: 44, height: 44)
-                    .background(.white.opacity(0.4), in: .circle)
-                    .contentShape(.circle)
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityLabel(Text("Done"))
-            .padding(.top, 33)
-            .padding(.trailing, 16)
+        // White at 40 %, but not to be seen through: its shadow lies under it.
+        .environment(\.roundButtonGround, Color(LinearColor(hex: 0xffc979)))
+        // For Apple's mark, whose light one could not be seen on orange.
+        .environment(\.colorScheme, .light)
+        .task {
+            // VoiceOver finds it only once the sheet stands still.
+            try? await Task.sleep(for: .milliseconds(600))
+            spoken = 0
         }
-        .foregroundStyle(Color(WarningColor.ink))
-        .background(Color(WarningColor.paper))
-        .presentationBackground(Color(WarningColor.paper))
-        .presentationCornerRadius(Stage.corner)
-        #if os(iOS)
-        .presentationDetents([.medium, .large])
-        #else
-        .frame(minWidth: 340, idealWidth: 420, minHeight: 320, idealHeight: 440)
-        #endif
+    }
+
+    /// The round button is light on orange in the dark, too.
+    private var day: Palette {
+        var day = palette
+        day.isDark = false
+        return day
     }
 }
 
 private struct FullWarning: View {
     let warning: OfficialWarning
+    let index: Int
+    let spoken: AccessibilityFocusState<Int?>.Binding
+
+    @ScaledMetric(relativeTo: .title) private var sign = 18
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            WarningTitle(summary: warning.summary, symbol: .title3.bold(), spacing: 10)
-                .font(.title.bold())
-                .tracking(-0.7)
-                .padding(.bottom, 8)
-                .accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: 3.7) {
+            title
+                .padding(.top, 1.2)
+                .padding(.bottom, 6.8)
+                // Beside the button that closes the page. In large text only the sign is there.
+                .padding(.trailing, typeSize.isAccessibilitySize ? 0 : 56)
+                .wholeLines()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Official warning") + Text(verbatim: ", \(warning.summary)"))
                 .accessibilityAddTraits(.isHeader)
-            if let region = warning.region { Text(verbatim: region) }
-            Text(verbatim: warning.severityText)
-            Text(verbatim: warning.agency)
+                .accessibilityFocused(spoken, equals: index)
+            if let region = warning.region { Text(verbatim: region).wholeLines() }
+            Text(verbatim: warning.severityText).wholeLines()
+            Text(verbatim: warning.agency).wholeLines()
             WarningLink(warning: warning, hasArrow: true)
                 .fontWeight(.semibold)
+                .padding(.top, -0.8)
         }
         .font(.body)
+        .tracking(-0.25)
+        .lineSpacing(1.7)
+        .foregroundStyle(Color(WarningColor.ink))
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The words go on under the sign, or begin there at the largest sizes.
+    private var title: some View {
+        let symbol = Text(Image(systemName: "exclamationmark.triangle.fill")).font(.system(size: sign, weight: .bold)).baselineOffset(2.3)
+        let summary = Text(verbatim: warning.summary)
+        return (symbol + Text(verbatim: typeSize.isAccessibilitySize ? "\n" : "\u{2002}") + summary)
+            .font(.title.bold())
+            .tracking(-0.7)
+            .lineSpacing(0.6)
     }
 }

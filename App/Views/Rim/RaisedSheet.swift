@@ -27,6 +27,13 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// How much of a raised sheet the keyboard covers. The page on it has got shorter by as much.
+    @Entry var keyboardOnSheet: CGFloat = 0
+    /// How far a raised sheet still is under its place, or has been pulled from it.
+    @Entry var sheetDrop: CGFloat = 0
+}
+
 private struct PageFrog: ViewModifier {
     let window: WindowState
 
@@ -60,8 +67,8 @@ private struct RaisedSheet<Page: View>: ViewModifier {
     /// From 0, out of sight, to 1.
     @State private var rise: CGFloat = 0
     @State private var pulled: CGFloat = 0
-    /// What the keyboard covered when the sheet began to go. The page keeps its height until it is gone.
-    @State private var lastKeyboard: CGFloat?
+    /// What the keyboard covered before the sheet began to go. The page keeps its height until it is gone.
+    @State private var lastKeyboard: CGFloat = 0
     @State private var room = PullRoom()
     @State private var spoken = SpokenPlace()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -79,10 +86,14 @@ private struct RaisedSheet<Page: View>: ViewModifier {
                                 width: space.size.width, height: space.size.height + insets.top + insets.bottom),
                             rim: rim, page: window.pageFrog?.stand)
                         RaisedLayer(
-                            motion: motion, rise: rise, pulled: pulled, keyboard: lastKeyboard ?? insets.bottom,
+                            motion: motion, rise: rise, pulled: pulled,
+                            // Not read when it goes: the keyboard may be told to leave before that.
+                            keyboard: isPresented ? insets.bottom : lastKeyboard,
                             look: look, sounds: sounds, pull: pull(motion), close: close, page: page)
                             .environment(\.pullRoom, room)
-                            .onChange(of: isPresented) { lastKeyboard = isPresented ? nil : insets.bottom }
+                            .onChange(of: insets.bottom, initial: true) {
+                                if isPresented { lastKeyboard = insets.bottom }
+                            }
                             // In a cross-fade the page's frog comes back while the sheet still goes.
                             .onChange(
                                 of: motion.hasFrog && (isPresented || !reduceMotion), initial: true
@@ -106,7 +117,6 @@ private struct RaisedSheet<Page: View>: ViewModifier {
         } else {
             spoken.remember()
             pulled = 0
-            lastKeyboard = nil
             isThere = true
         }
     }
@@ -193,17 +203,24 @@ private struct RaisedLayer<Page: View>: View {
 
     private func sheet(_ height: CGFloat) -> some View {
         page()
+            .environment(\.keyboardOnSheet, keyboard)
+            .environment(\.sheetDrop, motion.top(height, pulled: pulled) - motion.rim)
             .frame(height: max(0, motion.size.height - motion.rim - keyboard), alignment: .topLeading)
             .ignoresSafeArea(.keyboard)
             .frame(width: motion.size.width, height: motion.size.height - motion.rim, alignment: .topLeading)
             .background(alignment: .top) {
                 SheetPaper(size: CGSize(width: motion.size.width, height: motion.size.height), palette: look.palette) {
-                    if motion.hasFrog {
-                        EdgeFrogShadow(isAwake: look.mood != .asleep, size: Self.frog, palette: look.palette)
-                            .modifier(Carried(rise: height, pulled: pulled, pose: motion.shadowPose))
-                    }
+                    EmptyView()
                 }
                 .accessibilityHidden(true)
+            }
+            // On what lies there, such as a map, and not under it.
+            .overlay(alignment: .topLeading) {
+                if motion.hasFrog {
+                    EdgeFrogShadow(isAwake: look.mood != .asleep, size: Self.frog, palette: look.palette)
+                        .modifier(Carried(rise: height, pulled: pulled, pose: motion.shadowPose))
+                        .allowsHitTesting(false)
+                }
             }
             .clipShape(.rect(
                 topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular))
