@@ -123,6 +123,7 @@ targets:
           - SkyView.swift
           - Stage.swift
           - EdgeFrog.swift
+          - DigitFont.swift
           - TemperatureFigure.swift
           - TemperatureFigureView.swift
           - Follows.swift
@@ -189,6 +190,7 @@ targets:
         includes:
           - Palette.swift
           - SkyField.swift
+          - DigitFont.swift
           - TemperatureFigure.swift
           - TemperatureFigureView.swift
           - Follows.swift

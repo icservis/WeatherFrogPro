@@ -105,25 +105,14 @@ struct WidgetType: Sendable, Hashable {
         return CFAttributedStringCreate(nil, text as CFString, attributes as CFDictionary)
     }
 
-    #if os(macOS)
-    private var platformFont: NSFont {
-        let weight: NSFont.Weight = switch weight {
+    private var platformFont: DigitFont.Platform {
+        let weight: DigitFont.Platform.Weight = switch weight {
         case .medium: .medium
         case .semibold: .semibold
         case .bold: .bold
         }
-        return .monospacedDigitSystemFont(ofSize: size, weight: weight)
+        return DigitFont.of(size: size, weight: weight)
     }
-    #else
-    private var platformFont: UIFont {
-        let weight: UIFont.Weight = switch weight {
-        case .medium: .medium
-        case .semibold: .semibold
-        case .bold: .bold
-        }
-        return .monospacedDigitSystemFont(ofSize: size, weight: weight)
-    }
-    #endif
 }
 
 extension DynamicTypeSize {

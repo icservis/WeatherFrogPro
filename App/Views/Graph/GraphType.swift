@@ -41,11 +41,7 @@ struct GraphFont: Sendable, Hashable {
     func width(_ text: String) -> CGFloat { attributed(text).size().width.rounded(.up) }
 
     private func attributed(_ text: String) -> NSAttributedString {
-        #if os(macOS)
-        let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: [.regular, .medium, .semibold][index])
-        #else
-        let font = UIFont.monospacedDigitSystemFont(ofSize: size, weight: [.regular, .medium, .semibold][index])
-        #endif
+        let font = DigitFont.of(size: size, weight: [.regular, .medium, .semibold][index])
         return NSAttributedString(string: text, attributes: [.font: font, .kern: tracking])
     }
 
