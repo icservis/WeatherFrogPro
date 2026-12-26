@@ -227,6 +227,7 @@ targets:
         includes:
           - GraphType.swift
           - GraphStage.swift
+          - GraphSubject.swift
           - GraphLine.swift
           - HourSky.swift
           - GraphLayout.swift

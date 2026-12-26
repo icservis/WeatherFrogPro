@@ -2,35 +2,29 @@ import SwiftUI
 import WeatherFrogKit
 
 /// The page in a window as small as a phone, upright or on its side.
-struct HourSide: View {
-    let page: GraphPage
-    let size: CGSize
-    let safe: HourStage.Safe
-    let isMirrored: Bool
+struct HourSide: View, Equatable {
+    let page: GraphSubject
     @Binding var walk: HourWalk
+    let close: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Every way out of a page leads to the same place, so an older one is as good.
+    nonisolated static func == (one: HourSide, other: HourSide) -> Bool { one.page == other.page }
 
     var body: some View {
-        // What has expired is never shown.
-        let forecast = page.forecast.unexpired(at: page.now)
-        let palette = Palette(
-            page.backdrop(forecast), isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
+        let (size, safe, isMirrored, palette) = (page.size, page.safe, page.isMirrored, page.palette)
         Group {
             if size.width < 100 || size.height < 100 {
                 // While a page comes up the system may first lay it out in no size at all.
                 Color.clear
-            } else if let forecast, let meteogram = page.meteogram(forecast) {
+            } else if let forecast = page.forecast, let meteogram = page.meteogram(forecast) {
                 let stage = HourStage(
-                    window: size, safe: safe, typeSize: typeSize, last: GraphLayout.lastSlot(meteogram),
+                    window: size, safe: safe, typeSize: page.typeSize, last: GraphLayout.lastSlot(meteogram),
                     hasNote: page.localTimeNote != nil, isMirrored: isMirrored)
-                let layout = page.layout(
-                    meteogram, forecast, stage: stage.graph, isDark: colorScheme == .dark, isMirrored: isMirrored)
+                let layout = page.layout(meteogram, forecast, stage: stage.graph)
                 let bar = HourBar(page: page, stage: stage, first: layout.hours.first?.text ?? "")
                 let parts = GraphParts(
-                    page: page, forecast: forecast, meteogram: meteogram, layout: layout, palette: palette)
+                    page: page, forecast: forecast, meteogram: meteogram, layout: layout, palette: palette,
+                    close: close)
                 HourPage(
                     parts: parts,
                     sheet: HourSheet(
@@ -38,7 +32,8 @@ struct HourSide: View {
                         names: HourNames(
                             layout: layout, stage: stage, meteogram: meteogram, days: forecast.days?.value ?? [],
                             place: bar.words, view: bar.days, format: page.format, timeZone: page.timeZone,
-                            today: GraphPage.todayWord, enough: contrast == .increased ? 7 : HourNames.enough),
+                            today: GraphSubject.todayWord,
+                            enough: page.hasIncreasedContrast ? 7 : HourNames.enough),
                         palette: palette),
                     bar: bar,
                     headline: stage.isStacked
@@ -50,7 +45,7 @@ struct HourSide: View {
             } else {
                 GraphMissing(
                     page: page, palette: palette, size: size, margin: max(28, safe.side), top: safe.top,
-                    bottom: safe.bottom)
+                    bottom: safe.bottom, close: close)
                     .environment(\.layoutDirection, isMirrored ? .rightToLeft : .leftToRight)
                     .clockScheme(palette.isDark ? .dark : .light)
             }
@@ -77,7 +72,7 @@ struct HourBar: Hashable {
     /// A name longer than its room gets smaller before it is cut off.
     static let leastScale: CGFloat = 17 / 22
 
-    @MainActor init(page: GraphPage, stage: HourStage, first: String) {
+    @MainActor init(page: GraphSubject, stage: HourStage, first: String) {
         let type = stage.graph.type
         let (window, button) = (stage.window, HourStage.button)
         let nowWidth = Self.nowPadding.0 + Self.nowIcon + Self.nowSpace + Self.nowPadding.1
@@ -159,7 +154,7 @@ private struct HourFull: View {
             NowButton(isShown: hour > 0, sheet: sheet) { walk.goToNow() }
                 .modifier(InWindow(frame: bar.now, sheet: sheet))
             if page.hasClose {
-                CloseButton(palette: palette, action: page.close)
+                CloseButton(palette: palette, action: parts.close)
                     .modifier(InWindow(frame: bar.close, sheet: sheet))
                     .accessibilitySortPriority(5)
             }
@@ -202,8 +197,7 @@ private struct HourChart: View {
         HourScroller(road: sheet.road, walk: $walk) { HourStrip(sheet: sheet, hour: hour) }
             .accessibilityChartDescriptor(MeteogramAudioGraph(
                 meteogram: parts.meteogram, timeZone: page.timeZone, format: page.format))
-            .accessibilityLabel(Text(MeteogramSummary.text(
-                parts.meteogram, timeZone: page.timeZone, format: page.format)))
+            .accessibilityLabel(Text(verbatim: parts.summary))
             .accessibilityValue(Text(verbatim: parts.spoken(at: hour)))
             .focusable()
             .focusEffectDisabled()
@@ -232,7 +226,7 @@ private struct HourChart: View {
 }
 
 private struct HourTitle: View {
-    let page: GraphPage
+    let page: GraphSubject
     let bar: HourBar
     let ink: HourNames.Ink
     let type: GraphType
@@ -439,7 +433,7 @@ extension TemperatureFigure {
 /// Apple's mark and the link, and the label of a sample build: over them on a phone held upright, between them on
 /// its side.
 private struct HourFoot: View {
-    let page: GraphPage
+    let page: GraphSubject
     let sheet: HourSheet
 
     var body: some View {

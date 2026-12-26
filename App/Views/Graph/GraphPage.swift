@@ -29,6 +29,8 @@ struct GraphPage: View {
     @State private var walk: HourWalk
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     init(
         placeName: String, forecast: Forecast, timeZone: TimeZone, now: Date, format: WeatherFormat,
@@ -54,14 +56,18 @@ struct GraphPage: View {
         Group {
             if let wide {
                 GraphSide(
-                    page: self, size: CGSize(width: wide.sheetWidth, height: wide.height), margin: wide.margin,
-                    // A page that scrolls begins its name four points further down.
-                    top: wide.wordsTop - 4, bottom: wide.isMac ? 12 : 22, isMirrored: direction == .rightToLeft)
+                    page: subject(
+                        size: CGSize(width: wide.sheetWidth, height: wide.height),
+                        // A page that scrolls begins its name four points further down.
+                        safe: HourStage.Safe(
+                            top: wide.wordsTop - 4, bottom: wide.isMac ? 12 : 22, side: wide.margin)),
+                    close: close)
+                    .equatable()
             } else {
                 filling
             }
         }
-        .onChange(of: walk) { rest?.walk = walk }
+        .modifier(HourMemory(walk: $walk, rest: rest))
         .environment(\.weatherFormat, format)
         // Everything has its place already, turned round where that is needed.
         .environment(\.layoutDirection, .leftToRight)
@@ -74,31 +80,47 @@ struct GraphPage: View {
             let size = CGSize(
                 width: space.size.width + insets.leading + insets.trailing,
                 height: space.size.height + insets.top + insets.bottom)
-            let margin = max(insets.leading, insets.trailing)
+            let subject = subject(
+                size: size,
+                safe: HourStage.Safe(
+                    top: insets.top, bottom: insets.bottom, side: max(insets.leading, insets.trailing)))
             Group {
                 switch PageLayout(
                     width: space.size.width, height: size.height, hasLargeText: typeSize.isAccessibilitySize) {
                 case .phone, .chart:
-                    HourSide(
-                        page: self, size: size,
-                        safe: HourStage.Safe(top: insets.top, bottom: insets.bottom, side: margin),
-                        isMirrored: direction == .rightToLeft, walk: $walk)
+                    HourSide(page: subject, walk: $walk, close: close).equatable()
                 case .column, .places:
-                    GraphSide(
-                        page: self, size: size, margin: margin, top: insets.top, bottom: insets.bottom,
-                        isMirrored: direction == .rightToLeft)
+                    GraphSide(page: subject, close: close).equatable()
                 }
             }
             .frame(width: size.width, height: size.height)
             .ignoresSafeArea()
         }
     }
+
+    private func subject(size: CGSize, safe: HourStage.Safe) -> GraphSubject {
+        GraphSubject(
+            placeName: placeName, forecast: forecast, timeZone: timeZone, now: now, format: format, credit: credit,
+            localTimeNote: localTimeNote, pinned: pinned, hasClose: hasClose, wide: wide, size: size, safe: safe,
+            typeSize: typeSize, isMirrored: direction == .rightToLeft, isDark: colorScheme == .dark,
+            hasIncreasedContrast: contrast == .increased)
+    }
+}
+
+/// Notes the hour that is read. Apart from the page, which would else be made anew with every hour.
+private struct HourMemory: ViewModifier {
+    @Binding var walk: HourWalk
+    let rest: HourRest?
+
+    func body(content: Content) -> some View {
+        content.onChange(of: walk) { rest?.walk = walk }
+    }
 }
 
 // MARK: What every arrangement shows
 
-extension GraphPage {
-    func backdrop(_ forecast: Forecast?) -> Backdrop {
+extension GraphSubject {
+    var backdrop: Backdrop {
         if let current = forecast?.current?.value {
             return Backdrop(
                 condition: current.condition, temperature: current.temperature, isDaylight: current.isDaylight)
@@ -108,6 +130,8 @@ extension GraphPage {
         return Backdrop(condition: hour.condition, temperature: hour.temperature, isDaylight: hour.isDaylight)
     }
 
+    var palette: Palette { Palette(backdrop, isDark: isDark, hasIncreasedContrast: hasIncreasedContrast) }
+
     func meteogram(_ forecast: Forecast) -> Meteogram? {
         Meteogram(
             hours: forecast.hours?.value ?? [], days: forecast.days?.value ?? [], timeZone: timeZone,
@@ -115,12 +139,11 @@ extension GraphPage {
     }
 
     func layout(
-        _ meteogram: Meteogram, _ forecast: Forecast, stage: GraphStage, window: WindowSky? = nil, isDark: Bool,
-        isMirrored: Bool
+        _ meteogram: Meteogram, _ forecast: Forecast, stage: GraphStage, window: WindowSky? = nil
     ) -> GraphLayout {
         var layout = GraphLayout(
             meteogram: meteogram, place: forecast.place, days: forecast.days?.value ?? [],
-            backdrop: backdrop(forecast), isDark: isDark, stage: stage, title: placeName,
+            backdrop: backdrop, isDark: isDark, stage: stage, title: placeName,
             note: localTimeNote.map { String(localized: $0) }, window: window, format: format, timeZone: timeZone,
             now: now, words: GraphLayout.Words(now: Self.nowWord, today: Self.todayWord))
         layout.isMirrored = isMirrored
@@ -135,48 +158,39 @@ extension GraphPage {
 }
 
 /// All of the hours at once.
-private struct GraphSide: View {
-    let page: GraphPage
-    let size: CGSize
-    let margin: CGFloat
-    let top, bottom: CGFloat
-    let isMirrored: Bool
+private struct GraphSide: View, Equatable {
+    let page: GraphSubject
+    let close: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Every way out of a page leads to the same place, so an older one is as good.
+    nonisolated static func == (one: GraphSide, other: GraphSide) -> Bool { one.page == other.page }
 
     var body: some View {
-        // What has expired is never shown.
-        let forecast = page.forecast.unexpired(at: page.now)
-        let backdrop = page.backdrop(forecast)
-        let palette = Palette(
-            backdrop, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
-        let stage = stage
+        let (size, isMirrored, palette, stage) = (page.size, page.isMirrored, page.palette, self.stage)
         // Clear of the system's bar at the side of an iPhone Duo.
         let room = CGSize(width: size.width - (page.wide?.bar ?? 0), height: size.height)
         Group {
             if !stage.hasRoom {
                 Color.clear
-            } else if let forecast, let meteogram = page.meteogram(forecast) {
-                let layout = page.layout(
-                    meteogram, forecast, stage: stage, window: sky(palette, stage), isDark: colorScheme == .dark,
-                    isMirrored: isMirrored)
+            } else if let forecast = page.forecast, let meteogram = page.meteogram(forecast) {
+                let layout = page.layout(meteogram, forecast, stage: stage, window: sky(palette, stage))
                 let parts = GraphParts(
-                    page: page, forecast: forecast, meteogram: meteogram, layout: layout, palette: palette)
+                    page: page, forecast: forecast, meteogram: meteogram, layout: layout, palette: palette,
+                    close: close)
                 if stage.kind == .stacked {
                     HeldStack(
                         parts: parts,
                         headline: GraphHeadline(
                             layout.spots.compactMap(parts.reading), width: room.width - 2 * stage.margin,
                             isLow: size.height < 480, type: stage.type),
-                        size: room, margin: stage.margin, top: top)
+                        size: room, margin: stage.margin, top: page.safe.top)
                 } else {
                     GraphFull(parts: parts)
                 }
             } else {
                 GraphMissing(
-                    page: page, palette: palette, size: room, margin: max(28, margin), top: top, bottom: bottom)
+                    page: page, palette: palette, size: room, margin: max(28, page.safe.side), top: page.safe.top,
+                    bottom: page.safe.bottom, close: close)
                     .environment(\.layoutDirection, isMirrored ? .rightToLeft : .leftToRight)
             }
         }
@@ -190,12 +204,13 @@ private struct GraphSide: View {
     private func sky(_ palette: Palette, _ stage: GraphStage) -> WindowSky? {
         guard let wide = page.wide, stage.fade > 0 else { return nil }
         return WindowSky(
-            fields: palette.sky, light: WideLight(wide, isMirrored: isMirrored), origin: wide.origin + wide.push)
+            fields: palette.sky, light: WideLight(wide, isMirrored: page.isMirrored), origin: wide.origin + wide.push)
     }
 
     private var stage: GraphStage {
+        let (size, margin, typeSize) = (page.size, page.safe.side, page.typeSize)
         if let wide = page.wide { return GraphStage(wide, typeSize: typeSize) }
-        let whole = GraphStage(size: size, margin: margin, typeSize: typeSize, bar: top)
+        let whole = GraphStage(size: size, margin: margin, typeSize: typeSize, bar: page.safe.top)
         guard whole.kind == .stacked else { return whole }
         // As high as it needs to be. The page scrolls.
         let height = max(GraphStage.stackedHeight(typeSize), min(size.height * 0.6, 420))
@@ -206,19 +221,27 @@ private struct GraphSide: View {
 
 /// What every arrangement of the page needs.
 struct GraphParts {
-    let page: GraphPage
+    let page: GraphSubject
     let forecast: Forecast
     let meteogram: Meteogram
     let layout: GraphLayout
     let palette: Palette
     let outlook: String?
+    /// The chart in one sentence, for VoiceOver.
+    let summary: String
+    let close: () -> Void
 
-    init(page: GraphPage, forecast: Forecast, meteogram: Meteogram, layout: GraphLayout, palette: Palette) {
+    init(
+        page: GraphSubject, forecast: Forecast, meteogram: Meteogram, layout: GraphLayout, palette: Palette,
+        close: @escaping () -> Void
+    ) {
         self.page = page
         self.forecast = forecast
         self.meteogram = meteogram
         self.layout = layout
         self.palette = palette
+        self.close = close
+        summary = MeteogramSummary.text(meteogram, timeZone: page.timeZone, format: page.format)
         let outlook = Outlook(
             hours: forecast.hours?.value ?? [], days: forecast.days?.value ?? [],
             headline: forecast.headline(at: page.now), now: page.now, timeZone: page.timeZone)
@@ -281,7 +304,7 @@ private struct GraphFull: View {
                 .position(x: layout.x((stage.size.width - stage.bar) / 2), y: stage.credit + 22)
                 .accessibilitySortPriority(0)
             if parts.page.hasClose {
-                CloseButton(palette: palette, action: parts.page.close)
+                CloseButton(palette: palette, action: parts.close)
                     .position(layout.middle(CGRect(origin: stage.button, size: CGSize(width: 44, height: 44))))
                     .accessibilitySortPriority(5)
             }
@@ -474,7 +497,7 @@ struct GraphStack<Chart: View, Foot: View>: View {
 
     @ViewBuilder private var heading: some View {
         let title = parts.layout.stage.type.title
-        if parts.page.hasClose { CloseButton(palette: parts.palette, action: parts.page.close) }
+        if parts.page.hasClose { CloseButton(palette: parts.palette, action: parts.close) }
         Text(verbatim: parts.page.placeName)
             .font(.system(size: title, weight: .semibold))
             .tracking(-0.02 * title)
@@ -612,8 +635,7 @@ private struct GraphReader: View {
             // New numbers come with new places.
             .onChange(of: layout) { selected = nil }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(MeteogramSummary.text(
-                parts.meteogram, timeZone: parts.page.timeZone, format: parts.page.format)))
+            .accessibilityLabel(Text(verbatim: parts.summary))
             .accessibilityValue(Text(verbatim: spoken))
             .accessibilityAdjustableAction { direction in
                 switch direction {
@@ -707,7 +729,7 @@ private struct GraphHold: UIGestureRecognizerRepresentable {
 
 /// The credit, with the notes that belong to the whole page between its two ends.
 struct GraphFoot: View {
-    let page: GraphPage
+    let page: GraphSubject
     let palette: Palette
     /// It stands under the place's name otherwise.
     var hasNote = true
@@ -758,11 +780,12 @@ struct GraphFoot: View {
 
 /// Without hours there is nothing to draw, but the way back and the credit stay.
 struct GraphMissing: View {
-    let page: GraphPage
+    let page: GraphSubject
     let palette: Palette
     let size: CGSize
     let margin: CGFloat
     let top, bottom: CGFloat
+    let close: () -> Void
 
     var body: some View {
         // In the largest texts it can be higher than the window.
@@ -775,7 +798,7 @@ struct GraphMissing: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                if page.hasClose { CloseButton(palette: palette, action: page.close) }
+                if page.hasClose { CloseButton(palette: palette, action: close) }
                 Text(verbatim: page.placeName)
                     .font((page.wide == nil ? Font.title2 : .wide(.title)).weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
