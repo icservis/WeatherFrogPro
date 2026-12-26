@@ -8,6 +8,8 @@ struct WideRoot: View {
     let window: WindowState
     let isSearchingHere: Bool
     @Binding var selection: Place.ID?
+    /// A place that was found, not one of the list.
+    let choose: (Place) -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -18,9 +20,9 @@ struct WideRoot: View {
             // Hours that are over go when the hour turns, with or without a new answer.
             TimelineView(QuarterHours()) { context in
                 WidePage(
-                    weather: weather, credit: services.credit.credit, window: window,
-                    search: isSearchingHere ? services.location : nil, sounds: services.sounds, frame: stage,
-                    now: context.date + AppClock.offset)
+                    services: services, weather: weather, window: window,
+                    search: isSearchingHere ? services.location : nil, frame: stage,
+                    now: context.date + AppClock.offset, choose: choose)
             }
             .overlay { if stage.isPushed { back(stage) } }
             #if os(iOS)

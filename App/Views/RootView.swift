@@ -70,6 +70,13 @@ struct RootView: View {
                 }
                 highlighted = nil
             }
+            #if DEBUG
+            .task(id: services.places.isLoaded) {
+                // Not before the first place, which shows its weather.
+                guard services.places.isLoaded, (try? await Task.sleep(for: .seconds(0.3))) != nil else { return }
+                window.openAsked(isPhone: !isWide)
+            }
+            #endif
             .onAppear { window.hidesPlaces = hidesPlaces }
             .onChange(of: window.hidesPlaces) { hidesPlaces = window.hidesPlaces }
             .onChange(of: window.hasPlacesOpen, initial: true) { mark() }
@@ -115,11 +122,8 @@ struct RootView: View {
                 }
                 .onChange(of: layout == .phone, initial: true) { old, isPhone in
                     isWide = !isPhone
-                    // The search and the settings go on in the other kind of window, these two are the phone's.
-                    if old != isPhone { (window.isShowingMap, window.isShowingWarnings) = (false, false) }
-                    #if DEBUG
-                    if isPhone { window.openAsked() }
-                    #endif
+                    // The rest goes on in the other kind of window. The warnings have a page only on a phone.
+                    if old != isPhone { window.isShowingWarnings = false }
                 }
                 .onChange(of: layout, initial: true) { old, new in
                     guard old == new || old == .phone || old == .chart else { return window.arrange(new) }
@@ -157,29 +161,20 @@ struct RootView: View {
 
     @ViewBuilder private var wideContent: some View {
         #if DEBUG
-        // `-showMap YES` for pictures, where a sheet cannot be seen.
-        if UserDefaults.standard.bool(forKey: "showMap") {
-            NavigationStack {
-                MapPinView(places: services.places, towns: services.towns, start: weather.place?.coordinate) { _ in }
-            }
-        } else if let page = UserDefaults.standard.string(forKey: "showPage") {
+        if let page = UserDefaults.standard.string(forKey: "showPage") {
             PictureOfPage(name: page, services: services, weather: weather, window: window)
         } else {
-            main
+            wideRoot
         }
         #else
-        main
+        wideRoot
         #endif
     }
 
-    @ViewBuilder private var main: some View {
-        if services.places.all.isEmpty {
-            WelcomeView(window: window, location: services.location)
-        } else {
-            WideRoot(
-                services: services, weather: weather, window: window, isSearchingHere: isSearchingHere,
-                selection: $selection)
-        }
+    private var wideRoot: some View {
+        WideRoot(
+            services: services, weather: weather, window: window,
+            isSearchingHere: isSearchingHere || services.places.all.isEmpty, selection: $selection, choose: choose)
     }
 
     /// A phone on its side with nothing to draw a chart from, or with the list open.
@@ -204,6 +199,7 @@ struct RootView: View {
     /// Brings the weather to the front where the list and the weather do not both fit.
     private func showWeather() {
         window.page = .today
+        window.isShowingMap = false
     }
 
     /// A list that stands beside the page marks its place. One that comes over it marks none, because a row that is

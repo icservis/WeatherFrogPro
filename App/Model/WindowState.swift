@@ -53,8 +53,8 @@ final class WindowState {
         didSet { if isShowingSettings, !oldValue { settingsStep = .settings } }
     }
     var settingsStep = SettingsStep.settings
-    /// These two only on a phone.
     var isShowingMap = false
+    /// Only on a phone.
     var isShowingWarnings = false
     var attention = Attention.hidden
     var layout = PageLayout.phone
@@ -159,14 +159,17 @@ final class WindowState {
     #if DEBUG
     @ObservationIgnored private var hasOpened = false
 
-    /// `-showMap YES` and `-showPage settings|about|licence|credits` once the window has the size of a phone.
-    func openAsked() {
+    /// `-showMap YES`, `-showPage settings|about|licence|credits` on a phone and `-showChart YES` in a wide window, once
+    /// the window has its size.
+    func openAsked(isPhone: Bool) {
         guard !hasOpened else { return }
         hasOpened = true
         let asked = UserDefaults.standard
         if asked.bool(forKey: "showMap") {
             isShowingMap = true
-        } else if let name = asked.string(forKey: "showPage") {
+        } else if !isPhone, asked.bool(forKey: "showChart") {
+            page = .chart
+        } else if isPhone, let name = asked.string(forKey: "showPage") {
             isShowingSettings = true
             settingsStep = SettingsStep(rawValue: name) ?? .settings
         }
