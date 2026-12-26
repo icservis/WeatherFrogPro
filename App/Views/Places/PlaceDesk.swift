@@ -65,16 +65,29 @@ final class PlaceDesk {
 
     // MARK: Dragged to another place
 
-    func drag(_ id: Place.ID, by moved: CGFloat, in plan: PlacesPlan, animation: Animation?) {
+    /// The places in the order that a finger is giving them.
+    func arranged(_ book: PlaceBook) -> PlaceBook {
+        var book = book
+        if let draggedID, let change = order?.change(of: draggedID, in: book.pinned.map(\.id)) {
+            book.movePinned(fromOffsets: [change.from], toOffset: change.to)
+        }
+        return book
+    }
+
+    /// - Parameter frogRoom: none where no frog sits on the open strip.
+    func drag(
+        _ id: Place.ID, by moved: CGFloat, in plan: PlacesPlan, frogRoom: CGFloat = PlacesPlan.frogRoom,
+        animation: Animation?
+    ) {
         if draggedID != id {
             let pinned = plan.strips.filter(\.isPinned)
             let order = PlaceOrder(
                 ids: pinned.map(\.id),
                 heights: Dictionary(uniqueKeysWithValues: pinned.map { strip in
-                    let room = PlacesPlan.lap + (strip.isUnderFrog ? PlacesPlan.frogRoom : 0)
+                    let room = PlacesPlan.lap + (strip.isUnderFrog ? frogRoom : 0)
                     return (strip.id, (frames[strip.id]?.height ?? plan.stripHeight + room) - room)
                 }),
-                openID: plan.strips.first(where: \.isOpen)?.id)
+                openID: plan.strips.first(where: \.isOpen)?.id, frogRoom: frogRoom)
             draggedID = id
             isFrogFirst = plan.isFrogFirst
             self.order = order

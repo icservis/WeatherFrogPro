@@ -14,6 +14,8 @@ struct UnitTiles: View {
     @AppStorage(UnitKey.wind) private var wind = WindChoice.automatic
     @AppStorage(UnitKey.rain) private var rain = RainChoice.automatic
     @AppStorage(UnitKey.pressure) private var pressure = PressureChoice.automatic
+    /// How wide the words of the automatic tiles are, in the order of the quantities.
+    @State private var words = [CGFloat](repeating: 0, count: 4)
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -37,20 +39,22 @@ struct UnitTiles: View {
     }
 
     private func groups(_ shape: TileShape) -> some View {
-        VStack(alignment: .leading, spacing: shape == .panel ? 8 : 26) {
+        let columns = PanelColumns(hasNumbers: sample != nil, words: words.max() ?? 0)
+        return VStack(alignment: .leading, spacing: shape == .panel ? 8 : 26) {
             UnitGroup(
                 title: Text("Temperature"), tiles: UnitTile.all(sample, locale: locale), choice: $temperature,
-                shape: shape, palette: palette)
+                shape: shape, palette: palette, columns: columns, words: $words[0])
             UnitGroup(
                 title: Text("Wind"), tiles: UnitTile.all(sample, locale: locale), choice: $wind, shape: shape,
-                palette: palette)
+                palette: palette, columns: columns, words: $words[1])
             UnitGroup(
                 title: Text(
                     "settings.rain", comment: "Setting: the unit in which rain and snow amounts are shown."),
-                tiles: UnitTile.all(sample, locale: locale), choice: $rain, shape: shape, palette: palette)
+                tiles: UnitTile.all(sample, locale: locale), choice: $rain, shape: shape, palette: palette,
+                columns: columns, words: $words[2])
             UnitGroup(
                 title: Text("Pressure"), tiles: UnitTile.all(sample, locale: locale), choice: $pressure,
-                shape: shape, palette: palette)
+                shape: shape, palette: palette, columns: columns, words: $words[3])
         }
     }
 }
@@ -71,6 +75,8 @@ private struct UnitGroup<Choice: UnitChoice>: View {
     @Binding var choice: Choice
     let shape: TileShape
     let palette: Palette
+    let columns: PanelColumns
+    @Binding var words: CGFloat
 
     /// The words in the tiles stand under the name of the group, so the tiles reach out to the left.
     private static var inset: CGFloat { 14 }
@@ -84,12 +90,12 @@ private struct UnitGroup<Choice: UnitChoice>: View {
                 under { VStack(alignment: .leading, spacing: 4) { buttons } }
             case .panel:
                 #if os(macOS)
-                HStack(spacing: 4) {
+                HStack(spacing: PanelColumns.spacing) {
                     title
                         .sheetText(.body, .medium)
                         .foregroundStyle(Color(palette.ink2))
                         .accessibilityAddTraits(.isHeader)
-                        .frame(width: tiles.first?.words == nil ? 104 : 116, alignment: .leading)
+                        .frame(width: columns.label, alignment: .leading)
                     ArrowKeys(tiles: tiles.map(\.choice), choice: $choice) { buttons }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -111,7 +117,8 @@ private struct UnitGroup<Choice: UnitChoice>: View {
         ForEach(tiles) { tile in
             let isChosen = tile.choice == choice
             Button { choice = tile.choice } label: {
-                TileLabel(tile: tile, shape: shape, isChosen: isChosen, palette: palette)
+                TileLabel(
+                    tile: tile, shape: shape, isChosen: isChosen, palette: palette, columns: columns, words: $words)
             }
             .buttonStyle(TileButtonStyle())
             .accessibilityLabel(tile.spoken)
@@ -149,6 +156,8 @@ private struct TileLabel<Choice: UnitChoice>: View {
     let shape: TileShape
     let isChosen: Bool
     let palette: Palette
+    let columns: PanelColumns
+    @Binding var words: CGFloat
 
     var body: some View {
         content
@@ -157,7 +166,12 @@ private struct TileLabel<Choice: UnitChoice>: View {
                 if isChosen { Color.clear.modifier(Well(corner: corner, palette: palette)) }
             }
             .contentShape(.rect(cornerRadius: corner))
+            // A long name with its mark reaches into the gap before the next tile.
+            .frame(width: shape == .panel ? width : nil, alignment: .leading)
     }
+
+    /// In the Mac's window.
+    private var width: CGFloat { tile.isAutomatic ? columns.automatic : columns.unit }
 
     private var hasNumber: Bool { tile.words != nil }
 
@@ -202,28 +216,33 @@ private struct TileLabel<Choice: UnitChoice>: View {
             .frame(maxWidth: .infinity, minHeight: 52)
         case .panel where hasNumber:
             VStack(alignment: .leading, spacing: 0) {
-                number.frame(height: 26)
+                number.fixedSize().modifier(measured).frame(height: 26)
                 name
             }
-            .padding(.leading, 14)
-            .frame(width: tile.isAutomatic ? 126 : 84, height: 60, alignment: .leading)
+            .padding(.leading, PanelColumns.inset)
+            .frame(width: width, height: 60, alignment: .leading)
             // A narrow tile has no room for it beside a long number, only beside the name.
             .overlay(alignment: tile.isAutomatic ? .topTrailing : .bottomTrailing) {
                 check
-                    .padding(.vertical, tile.isAutomatic ? 8 : 12)
-                    .padding(.trailing, tile.isAutomatic ? 8 : 6)
+                    .padding(.vertical, tile.isAutomatic ? 10 : 12)
+                    .padding(.trailing, tile.isAutomatic ? PanelColumns.markEnd : 6)
             }
         case .panel:
             HStack(spacing: 0) {
-                name
-                Spacer(minLength: 0)
+                name.fixedSize().modifier(measured)
+                Spacer(minLength: tile.isAutomatic ? 6 : 3)
+                check
             }
-            // As wide as "Automaticky (palce)" and "mmHg" need to stand clear of the mark.
-            .padding(.leading, 12)
-            .frame(width: tile.isAutomatic ? 178 : 75, height: 44)
-            .overlay(alignment: .trailing) { check.padding(.trailing, tile.isAutomatic ? 8 : 4) }
+            .padding(.leading, PanelColumns.inset)
+            .padding(.trailing, tile.isAutomatic ? PanelColumns.markEnd : 6)
+            .frame(minWidth: width)
+            .fixedSize()
+            .frame(height: 44)
         }
     }
+
+    /// Of an automatic tile.
+    private var measured: some ViewModifier { WidthReport(width: tile.isAutomatic ? $words : nil) }
 
     /// Number and unit in one line, "Automatic" after it, or under it where both are too wide.
     @ViewBuilder private var line: some View {
@@ -256,6 +275,14 @@ private struct TileLabel<Choice: UnitChoice>: View {
     }
 }
 
+private struct WidthReport: ViewModifier {
+    let width: Binding<CGFloat>?
+
+    func body(content: Content) -> some View {
+        content.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width?.wrappedValue = $0 }
+    }
+}
+
 /// The value in the rounded digits of the big temperature, and its unit where the name does not say it.
 private struct TileNumber<Choice: UnitChoice>: View {
     let tile: UnitTile<Choice>
@@ -267,15 +294,18 @@ private struct TileNumber<Choice: UnitChoice>: View {
     var body: some View {
         if let words = tile.words {
             let isTight = shape == .columns(3, isTight: true)
-            let size = shape == .panel ? 22 : isTight ? tightSize : size
+            let isPanel = shape == .panel
+            let size = isPanel ? 22 : isTight ? tightSize : size
+            // There a temperature has only its ring. The tiles beside it say which is which.
+            let isRinged = isPanel && words.sign.hasPrefix("°")
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(verbatim: words.number)
+                Text(verbatim: isRinged ? words.number + "°" : words.number)
                     .font(.system(size: size, weight: .medium, design: .rounded))
                     .tracking(-0.03 * size)
-                if tile.isAutomatic || shape == .lines {
+                if tile.isAutomatic && !isRinged || shape == .lines {
                     Text(verbatim: shape == .lines ? tile.unit : words.sign)
                         // Leaves room for the check mark beside a long number.
-                        .sheetText(shape == .panel || isTight ? .smallest : .small, .medium)
+                        .sheetText(isTight ? .smallest : .small, .medium)
                 }
             }
             .lineLimit(1)

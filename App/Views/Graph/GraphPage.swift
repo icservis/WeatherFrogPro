@@ -18,6 +18,9 @@ struct GraphPage: View {
     let pinned: Int?
     /// Without it there is another way out, as turning the phone back.
     let hasClose: Bool
+    /// The page of a wide window whose place this one takes. The window has decided then how it is arranged: beside
+    /// open places the room alone would say something else.
+    let wide: WideStage?
     /// Where the page finds its hour again after it was gone for lack of weather.
     private let rest: HourRest?
     let close: () -> Void
@@ -30,7 +33,7 @@ struct GraphPage: View {
     init(
         placeName: String, forecast: Forecast, timeZone: TimeZone, now: Date, format: WeatherFormat,
         credit: CreditModel.Credit, localTimeNote: LocalizedStringResource? = nil, pinned: Int? = nil,
-        hasClose: Bool = true, rest: HourRest? = nil, close: @escaping () -> Void
+        hasClose: Bool = true, wide: WideStage? = nil, rest: HourRest? = nil, close: @escaping () -> Void
     ) {
         self.placeName = placeName
         self.forecast = forecast
@@ -41,12 +44,31 @@ struct GraphPage: View {
         self.localTimeNote = localTimeNote
         self.pinned = pinned
         self.hasClose = hasClose
+        self.wide = wide
         self.rest = rest
         self.close = close
         _walk = State(initialValue: rest?.walk ?? HourWalk())
     }
 
     var body: some View {
+        Group {
+            if let wide {
+                GraphSide(
+                    page: self, size: CGSize(width: wide.sheetWidth, height: wide.height), margin: wide.margin,
+                    // A page that scrolls begins its name four points further down.
+                    top: wide.wordsTop - 4, bottom: wide.isMac ? 12 : 22, isMirrored: direction == .rightToLeft)
+            } else {
+                filling
+            }
+        }
+        .onChange(of: walk) { rest?.walk = walk }
+        .environment(\.weatherFormat, format)
+        // Everything has its place already, turned round where that is needed.
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    /// Arranged by the room there is.
+    private var filling: some View {
         GeometryReader { space in
             let insets = space.safeAreaInsets
             let size = CGSize(
@@ -70,10 +92,6 @@ struct GraphPage: View {
             .frame(width: size.width, height: size.height)
             .ignoresSafeArea()
         }
-        .onChange(of: walk) { rest?.walk = walk }
-        .environment(\.weatherFormat, format)
-        // Everything has its place already, turned round where that is needed.
-        .environment(\.layoutDirection, .leftToRight)
     }
 }
 
@@ -97,12 +115,14 @@ extension GraphPage {
     }
 
     func layout(
-        _ meteogram: Meteogram, _ forecast: Forecast, stage: GraphStage, isDark: Bool, isMirrored: Bool
+        _ meteogram: Meteogram, _ forecast: Forecast, stage: GraphStage, window: WindowSky? = nil, isDark: Bool,
+        isMirrored: Bool
     ) -> GraphLayout {
         var layout = GraphLayout(
             meteogram: meteogram, place: forecast.place, days: forecast.days?.value ?? [],
-            backdrop: backdrop(forecast), isDark: isDark, stage: stage, title: placeName, format: format,
-            timeZone: timeZone, now: now, words: GraphLayout.Words(now: Self.nowWord, today: Self.todayWord))
+            backdrop: backdrop(forecast), isDark: isDark, stage: stage, title: placeName,
+            note: localTimeNote.map { String(localized: $0) }, window: window, format: format, timeZone: timeZone,
+            now: now, words: GraphLayout.Words(now: Self.nowWord, today: Self.todayWord))
         layout.isMirrored = isMirrored
         return layout
     }
@@ -133,52 +153,54 @@ private struct GraphSide: View {
         let palette = Palette(
             backdrop, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
         let stage = stage
+        // Clear of the system's bar at the side of an iPhone Duo.
+        let room = CGSize(width: size.width - (page.wide?.bar ?? 0), height: size.height)
         Group {
             if !stage.hasRoom {
                 Color.clear
             } else if let forecast, let meteogram = page.meteogram(forecast) {
                 let layout = page.layout(
-                    meteogram, forecast, stage: stage, isDark: colorScheme == .dark, isMirrored: isMirrored)
+                    meteogram, forecast, stage: stage, window: sky(palette, stage), isDark: colorScheme == .dark,
+                    isMirrored: isMirrored)
                 let parts = GraphParts(
                     page: page, forecast: forecast, meteogram: meteogram, layout: layout, palette: palette)
                 if stage.kind == .stacked {
                     HeldStack(
                         parts: parts,
                         headline: GraphHeadline(
-                            layout.spots.compactMap(parts.reading), width: size.width - 2 * stage.margin,
+                            layout.spots.compactMap(parts.reading), width: room.width - 2 * stage.margin,
                             isLow: size.height < 480, type: stage.type),
-                        size: size, margin: stage.margin, top: top)
+                        size: room, margin: stage.margin, top: top)
                 } else {
                     GraphFull(parts: parts)
                 }
             } else {
                 GraphMissing(
-                    page: page, palette: palette, size: size, margin: max(28, margin), top: top, bottom: bottom)
+                    page: page, palette: palette, size: room, margin: max(28, margin), top: top, bottom: bottom)
                     .environment(\.layoutDirection, isMirrored ? .rightToLeft : .leftToRight)
             }
         }
-        .frame(width: size.width, height: size.height)
-        .background(Color(palette.paper))
+        .frame(width: size.width, height: size.height, alignment: isMirrored ? .topTrailing : .topLeading)
+        // The sky and the sheet fill the page. Where the sky fades, the window's own is behind it.
+        .background(Color(palette.paper).opacity(stage.fade > 0 ? 0 : 1))
         .foregroundStyle(Color(palette.ink))
     }
 
+    /// The window's sky, as `WideSky` paints it.
+    private func sky(_ palette: Palette, _ stage: GraphStage) -> WindowSky? {
+        guard let wide = page.wide, stage.fade > 0 else { return nil }
+        return WindowSky(
+            fields: palette.sky, light: WideLight(wide, isMirrored: isMirrored), origin: wide.origin + wide.push)
+    }
+
     private var stage: GraphStage {
-        let whole = GraphStage(
-            size: size, margin: margin, typeSize: typeSize, titleTop: titleTop, bar: top)
+        if let wide = page.wide { return GraphStage(wide, typeSize: typeSize) }
+        let whole = GraphStage(size: size, margin: margin, typeSize: typeSize, bar: top)
         guard whole.kind == .stacked else { return whole }
         // As high as it needs to be. The page scrolls.
         let height = max(GraphStage.stackedHeight(typeSize), min(size.height * 0.6, 420))
         return GraphStage(
             .stacked, size: CGSize(width: size.width, height: height), margin: margin, typeSize: typeSize)
-    }
-
-    private var titleTop: CGFloat {
-        #if os(macOS)
-        // Under the window's own buttons.
-        max(36, top + 6)
-        #else
-        36
-        #endif
     }
 }
 
@@ -241,29 +263,41 @@ private struct GraphFull: View {
         ZStack(alignment: .topLeading) {
             GraphChart(layout: layout, palette: palette)
             GraphReader(parts: parts, isHeldFirst: false, selected: $selected)
-            Text(verbatim: parts.page.placeName)
-                .foregroundStyle(.clear)
-                .frame(width: layout.title.label.frame.width, height: layout.title.label.frame.height)
-                .accessibilityElement()
-                .accessibilityLabel(Text(verbatim: parts.page.placeName))
+            spoken(layout.title, parts.page.placeName)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilitySortPriority(4)
-                .position(layout.middle(layout.title.label.frame))
+            if let note = layout.note {
+                spoken(note, note.label.text)
+                    .accessibilitySortPriority(3.5)
+            }
             if let reading = parts.reading(selected ?? parts.pinned) {
                 GraphShelf(reading: reading, layout: layout, palette: palette)
-                    .accessibilitySortPriority(3)
+                    // The chart says it.
+                    .accessibilityHidden(true)
             }
-            GraphFoot(page: parts.page, palette: palette)
+            GraphFoot(page: parts.page, palette: palette, hasNote: layout.note == nil)
                 .environment(\.layoutDirection, layout.isMirrored ? .rightToLeft : .leftToRight)
-                .frame(width: stage.size.width - 2 * stage.margin, height: 44)
-                .position(x: stage.size.width / 2, y: stage.credit + 22)
+                .frame(width: stage.size.width - stage.bar - 2 * stage.margin, height: 44)
+                .position(x: layout.x((stage.size.width - stage.bar) / 2), y: stage.credit + 22)
                 .accessibilitySortPriority(0)
-            CloseButton(palette: palette, action: parts.page.close)
-                .position(layout.middle(CGRect(origin: stage.button, size: CGSize(width: 44, height: 44))))
-                .accessibilitySortPriority(5)
+            if parts.page.hasClose {
+                CloseButton(palette: palette, action: parts.page.close)
+                    .position(layout.middle(CGRect(origin: stage.button, size: CGSize(width: 44, height: 44))))
+                    .accessibilitySortPriority(5)
+            }
         }
         .frame(width: stage.size.width, height: stage.size.height, alignment: .topLeading)
         .accessibilityElement(children: .contain)
+    }
+
+    /// Words on the sky, which the chart draws, for VoiceOver.
+    private func spoken(_ name: GraphLayout.Name, _ text: String) -> some View {
+        Text(verbatim: text)
+            .foregroundStyle(.clear)
+            .frame(width: name.label.frame.width, height: name.label.frame.height)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: text))
+            .position(parts.layout.middle(name.label.frame))
     }
 }
 
@@ -390,15 +424,18 @@ struct GraphStack<Chart: View, Foot: View>: View {
         let direction: LayoutDirection = layout.isMirrored ? .rightToLeft : .leftToRight
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
-                // A long name in large text goes below the button, or it would break within the word.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) { heading }
-                    VStack(alignment: .leading, spacing: 8) { heading }
+                // In a wide window the name stands still, see `HeldStack`.
+                if parts.page.wide == nil {
+                    // A long name in large text goes below the button, or it would break within the word.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) { heading }
+                        VStack(alignment: .leading, spacing: 8) { heading }
+                    }
+                    .padding(.horizontal, margin)
+                    .padding(.top, max(14 - top, 4))
+                    .frame(width: size.width, alignment: .leading)
+                    .environment(\.layoutDirection, direction)
                 }
-                .padding(.horizontal, margin)
-                .padding(.top, max(14 - top, 4))
-                .frame(width: size.width, alignment: .leading)
-                .environment(\.layoutDirection, direction)
                 Section {
                     chart
                     VStack(alignment: .leading, spacing: 0) {
@@ -457,16 +494,35 @@ private struct HeldStack: View {
     @State private var selected: GraphLayout.Spot?
 
     var body: some View {
-        GraphStack(
-            parts: parts, reading: parts.reading(selected ?? parts.pinned), headline: headline, size: size,
-            margin: margin, top: top
-        ) {
-            ZStack(alignment: .topLeading) {
-                GraphChart(layout: parts.layout, palette: parts.palette)
-                GraphReader(parts: parts, isHeldFirst: true, selected: $selected)
+        let wide = parts.page.wide
+        VStack(alignment: .leading, spacing: 0) {
+            if let wide { name(wide) }
+            GraphStack(
+                parts: parts, reading: parts.reading(selected ?? parts.pinned), headline: headline, size: size,
+                margin: margin, top: wide == nil ? top : 0, isReadingSpoken: false
+            ) {
+                ZStack(alignment: .topLeading) {
+                    GraphChart(layout: parts.layout, palette: parts.palette)
+                    GraphReader(parts: parts, isHeldFirst: true, selected: $selected)
+                }
+            } foot: {
             }
-        } foot: {
         }
+    }
+
+    /// As on the page whose place the chart takes, and beside the button that closes it. The rest scrolls below.
+    private func name(_ wide: WideStage) -> some View {
+        Text(verbatim: parts.page.placeName)
+            .wideText(.title, weight: .semibold)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.leading, wide.margin)
+            .padding(.trailing, wide.capsuleMargin + 44 + 14)
+            .frame(width: size.width, alignment: .leading)
+            .frame(minHeight: max(0, wide.capsuleTop + wide.capsuleHeight + 4 - wide.wordsTop), alignment: .top)
+            .padding(.top, wide.wordsTop)
+            .environment(\.layoutDirection, parts.layout.isMirrored ? .rightToLeft : .leftToRight)
     }
 }
 
@@ -549,8 +605,7 @@ private struct GraphReader: View {
             .focused($isFocused)
             .onKeyPress(keys: [.leftArrow, .rightArrow], phases: [.down, .repeat]) { press in
                 let way = (press.key == .rightArrow ? 1 : -1) * (layout.isMirrored ? -1 : 1)
-                let next = layout.spot(way * (press.modifiers.contains(.shift) ? 6 : 1), from: selected?.slot)
-                selected = next?.slot == 0 ? nil : next
+                walk(way * (press.modifiers.contains(.shift) ? 6 : 1))
                 return .handled
             }
             .onAppear { isFocused = true }
@@ -559,6 +614,14 @@ private struct GraphReader: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(MeteogramSummary.text(
                 parts.meteogram, timeZone: parts.page.timeZone, format: parts.page.format)))
+            .accessibilityValue(Text(verbatim: spoken))
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: walk(1)
+                case .decrement: walk(-1)
+                @unknown default: break
+                }
+            }
             .accessibilityChartDescriptor(MeteogramAudioGraph(
                 meteogram: parts.meteogram, timeZone: parts.page.timeZone, format: parts.page.format))
             .accessibilitySortPriority(2)
@@ -570,6 +633,18 @@ private struct GraphReader: View {
                     .scaleEffect(x: layout.isMirrored ? -1 : 1)
                     .accessibilitySortPriority(1)
             }
+    }
+
+    /// The hour that is read, in whole sentences, with all that is written about it.
+    private var spoken: String {
+        guard let spot = selected ?? parts.pinned ?? parts.layout.spots.first, let reading = parts.reading(spot)
+        else { return "" }
+        return ([parts.spoken(at: spot.slot)] + reading.spokenRest).joined(separator: ". ")
+    }
+
+    private func walk(_ hours: Int) {
+        let next = parts.layout.spot(hours, from: selected?.slot)
+        selected = next?.slot == 0 ? nil : next
     }
 
     private func read(_ x: CGFloat?) {
@@ -634,11 +709,15 @@ private struct GraphHold: UIGestureRecognizerRepresentable {
 struct GraphFoot: View {
     let page: GraphPage
     let palette: Palette
+    /// It stands under the place's name otherwise.
+    var hasNote = true
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let credit = WeatherCreditView(credit: page.credit, isCompact: true, palette: palette)
+        let credit = WeatherCreditView(
+            credit: page.credit, isCompact: true, palette: palette,
+            font: page.wide == nil ? .footnote : .wide(.footnote))
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 8) {
                 notes
@@ -668,11 +747,11 @@ struct GraphFoot: View {
     }
 
     @ViewBuilder private var notes: some View {
-        if let note = page.localTimeNote {
-            Text(note).font(.footnote).foregroundStyle(Color(palette.ink2))
+        if hasNote, let note = page.localTimeNote {
+            Text(note).font(page.wide == nil ? .footnote : .wide(.footnote)).foregroundStyle(Color(palette.ink2))
         }
         #if SAMPLE_WEATHER
-        SampleLabel()
+        SampleLabel(font: page.wide == nil ? .footnote : .wide(.footnote))
         #endif
     }
 }
@@ -698,10 +777,11 @@ struct GraphMissing: View {
             HStack(spacing: 12) {
                 if page.hasClose { CloseButton(palette: palette, action: page.close) }
                 Text(verbatim: page.placeName)
-                    .font(.title2.weight(.semibold))
+                    .font((page.wide == nil ? Font.title2 : .wide(.title)).weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
             }
             Text("No hourly forecast")
+                .font(page.wide == nil ? .body : .wide(.body))
                 .foregroundStyle(Color(palette.ink2))
             Spacer(minLength: 0)
             GraphFoot(page: page, palette: palette)

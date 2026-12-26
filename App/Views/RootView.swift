@@ -32,15 +32,16 @@ struct RootView: View {
         @Bindable var window = window
         content
             .tint(Color(.leaf))
-            // A phone-sized window has pages of its own for these.
-            .sheet(isPresented: inWideWindow($window.isFinding)) {
+            // Every other window has the search among its places. A phone that lies on its side has no room for both.
+            .sheet(isPresented: only(window.layout == .chart, $window.isFinding)) {
                 FindTownView(
                     places: services.places, towns: services.towns, start: weather.place?.coordinate
                 ) { choose($0) }
                     .modifier(OwnAppearance(isPresented: true))
             }
             #if os(iOS)
-            .sheet(isPresented: inWideWindow($window.isShowingSettings)) {
+            // A phone-sized window has a page of its own for them.
+            .sheet(isPresented: only(isWide, $window.isShowingSettings)) {
                 SettingsSheet(services: services, weather: weather, window: window)
                     .modifier(OwnAppearance(isPresented: true))
             }
@@ -134,9 +135,7 @@ struct RootView: View {
                 }
             }
         } else {
-            GeometryReader { space in
-                if pageLayout(in: space) == .phone { OpeningSky() } else { Color(.page).ignoresSafeArea() }
-            }
+            OpeningSky()
         }
     }
 
@@ -154,9 +153,9 @@ struct RootView: View {
             hasLargeText: typeSize.isAccessibilitySize)
     }
 
-    /// Set only by the wide window's own sheet: one that closes because the window got narrow says nothing.
-    private func inWideWindow(_ isShown: Binding<Bool>) -> Binding<Bool> {
-        Binding { isWide && isShown.wrappedValue } set: { if isWide { isShown.wrappedValue = $0 } }
+    /// For a sheet of one kind of window: one that closes because the window became another says nothing.
+    private func only(_ isHere: Bool, _ isShown: Binding<Bool>) -> Binding<Bool> {
+        Binding { isHere && isShown.wrappedValue } set: { if isHere { isShown.wrappedValue = $0 } }
     }
 
     @ViewBuilder private var wideContent: some View {

@@ -7,7 +7,9 @@ extension View {
     ///
     /// Further arguments: `-graphHour 30` to read that hour, `-graphNote YES` for the note about the times,
     /// `-graphEmpty YES` for weather that has expired, `-graphSize 693x320` for a window of that
-    /// size, a phone's with what its housing and its home bar take. Only builds with sample weather have it.
+    /// size, a phone's with what its housing and its home bar take. `-graphWide ipad`, `mac` or `duo` puts it in the
+    /// place of a wide page, and `-graphText accessibility3` gives a size of the text, which a Mac does not have.
+    /// Only builds with sample weather have it.
     @ViewBuilder func graphGalleryHook() -> some View {
         #if SAMPLE_WEATHER
         if UserDefaults.standard.bool(forKey: "showGraph") {
@@ -21,16 +23,29 @@ extension View {
     }
 }
 
+extension GraphPage {
+    /// The hour asked for with `-graphHour`, also where the chart stands in the page of the app.
+    static var askedHour: Int? {
+        #if SAMPLE_WEATHER
+        UserDefaults.standard.object(forKey: "graphHour") == nil
+            ? nil : UserDefaults.standard.integer(forKey: "graphHour")
+        #else
+        nil
+        #endif
+    }
+}
+
 #if SAMPLE_WEATHER
 
 private struct GraphGallery: View {
     private let mood = SamplePlaces.mood ?? .sun
-    private let hour = UserDefaults.standard.object(forKey: "graphHour") == nil
-        ? nil : UserDefaults.standard.integer(forKey: "graphHour")
     private let hasNote = UserDefaults.standard.bool(forKey: "graphNote")
     private let isEmpty = UserDefaults.standard.bool(forKey: "graphEmpty")
     private let size = UserDefaults.standard.string(forKey: "graphSize")?.split(separator: "x")
         .compactMap { Double($0) } ?? []
+    private let wide = UserDefaults.standard.string(forKey: "graphWide")
+    private let text = DynamicTypeSize.allCases
+        .first { "\($0)" == UserDefaults.standard.string(forKey: "graphText") } ?? .large
     @State private var isClosed = false
     @Environment(\.weatherFormat) private var format
 
@@ -43,15 +58,26 @@ private struct GraphGallery: View {
                 placeName: town.name(in: format.locale.language),
                 forecast: .sample(mood, at: place, date: mood.moment, timeZone: zone), timeZone: zone,
                 now: isEmpty ? mood.moment.addingTimeInterval(86400) : mood.moment, format: format, credit: .sample,
-                localTimeNote: hasNote ? "Shown in local time" : nil, pinned: hour
+                localTimeNote: hasNote ? "Shown in local time" : nil, pinned: GraphPage.askedHour,
+                hasClose: window == nil, wide: window
             ) { isClosed = true }
             .modifier(WindowOfSize(size: size))
+            .dynamicTypeSize(text)
             .modifier(OwnAppearance())
             #if os(macOS)
             // Takes the picture when started with `-snapshot YES`.
             .modifier(AttentionObserver { _, _ in })
             #endif
         }
+    }
+}
+
+extension GraphGallery {
+    private var window: WideStage? {
+        guard let wide, size.count == 2 else { return nil }
+        return WideStage(
+            size: CGSize(width: size[0], height: size[1]), hasPlacesOpen: false, isMac: wide == "mac",
+            bar: wide == "duo" ? 84 : 0, hasLargeText: text.isAccessibilitySize)
     }
 }
 

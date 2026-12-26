@@ -75,7 +75,7 @@ struct SkyMarks: Sendable, Hashable {
     private mutating func fall(over layout: GraphLayout) {
         let (stage, sky) = (layout.stage, layout.sky)
         // Nothing falls through the names.
-        let words = ([layout.title] + layout.days).filter { !$0.label.text.isEmpty }
+        let words = ([layout.title, layout.note].compactMap(\.self) + layout.days).filter { !$0.label.text.isEmpty }
             .map { $0.label.frame.insetBy(dx: -10, dy: 0) }
         func isWord(_ x: CGFloat, _ y: CGFloat) -> Bool {
             words.contains { $0.minX < x && x < $0.maxX && $0.minY - 14 < y && y < $0.maxY + 2 }
@@ -95,12 +95,14 @@ struct SkyMarks: Sendable, Hashable {
         }
 
         for spot in layout.spots where spot.hour.precipitationAmount > 0 && spot.hour.precipitationAmount.isFinite {
-            // The first hour rains on everything before it as well, but thinner.
+            // The first hour rains on everything before it as well, but thinner where little room is left there.
             let isFirst = spot.slot == 0
             let half = stage.hourWidth / 2
             let from = isFirst ? 0 : spot.point.x - half
             let across = isFirst ? stage.first + half : stage.hourWidth
-            let room = across / (isFirst ? 267.8 / 11 : 7.535) * stage.low / 210
+            let room = stage.kind == .wide
+                ? across / 7.6 * layout.line.y(at: from + across / 2) / 180
+                : across / (isFirst ? 267.8 / 11 : 7.535) * stage.low / 210
             let isSnow = Falling(spot.hour.condition) == .snow
             // A cloudburst of fifty millimetres would be a wall.
             for _ in 0..<Int(((3 + min(spot.hour.precipitationAmount, 12) * 4) * room).rounded()) {

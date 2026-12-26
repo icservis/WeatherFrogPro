@@ -154,19 +154,13 @@ private struct TodayScreen: View {
             under: isHeld ? arrival?.from.sky ?? sky : sky)
         .task {
             guard let arrival else { return }
-            if arrival.from.sign != nil { Spoken.announce(spokenArrival) }
+            if arrival.from.sign != nil { Spoken.announce(moment.spokenArrival(format)) }
             await Arrival.isLaidOut()
             withAnimation(.arrives) { hasArrived = true } completion: { self.arrival = nil }
         }
         .onChange(of: weather.trouble) { _, trouble in
             if let trouble { Spoken.announce(String(localized: trouble.sentence)) }
         }
-    }
-
-    private var spokenArrival: String {
-        Spoken.arrival(
-            place: moment.placeName, condition: moment.headline.map { String(localized: $0.condition.name) },
-            temperature: moment.headline.map { format.spokenTemperature($0.temperature) })
     }
 
     /// The number, as high as its line allows. In a language that runs from the right its ring is on the side

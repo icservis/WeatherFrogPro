@@ -15,6 +15,19 @@ struct SettingsView: View {
     private static let rim: CGFloat = 108
 
     var body: some View {
+        #if DEBUG
+        let sheet = UserDefaults.standard.double(forKey: "asSheet")
+        if sheet > 0, let weather = services.windows.front {
+            PictureOfSheet(services: services, weather: weather, width: sheet)
+        } else {
+            panel
+        }
+        #else
+        panel
+        #endif
+    }
+
+    private var panel: some View {
         // The value of now goes when the hour turns.
         TimelineView(QuarterHours()) { context in
             let moment = services.windows.front.flatMap {
@@ -51,7 +64,7 @@ struct SettingsView: View {
                 .padding(.bottom, 20)
             SettingsSwitches(alerts: services.alerts, sounds: services.sounds, palette: palette, isPanel: true)
             if sample != nil {
-                WeatherCreditView(credit: services.credit.credit, palette: palette)
+                WeatherCreditView(credit: services.credit.credit, palette: palette, font: .system(size: 13))
                     #if SAMPLE_WEATHER
                     .overlay { SampleLabel() }
                     #endif
@@ -63,8 +76,10 @@ struct SettingsView: View {
         .padding(.bottom, 21)
     }
 }
-#else
-/// The settings over a wide window. A phone-sized one raises the same page on a sheet of its own.
+#endif
+
+#if os(iOS) || DEBUG
+/// The settings over a wide window of an iPad. A phone-sized one raises the same page on a sheet of its own.
 struct SettingsSheet: View {
     let services: AppServices
     let weather: WeatherModel
@@ -77,9 +92,10 @@ struct SettingsSheet: View {
         TimelineView(QuarterHours()) { context in
             let moment = Moment(
                 weather: weather, credit: services.credit.credit, now: context.date + AppClock.offset)
-            let palette = Palette(
-                moment?.scenery?.backdrop ?? .cloud, isDark: colorScheme == .dark,
-                hasIncreasedContrast: contrast == .increased)
+            // Without weather the colours of the page under it.
+            let sky = moment.map { PageSky.weather($0.scenery?.backdrop ?? .cloud) }
+                ?? (weather.place == nil ? .weather(.sun) : .off)
+            let palette = sky.palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
             SettingsPage(services: services, window: window, moment: moment, palette: palette) {
                 window.isShowingSettings = false
             }
@@ -94,6 +110,31 @@ struct SettingsSheet: View {
                     .ignoresSafeArea()
             }
         }
+    }
+}
+#endif
+
+#if os(macOS) && DEBUG
+/// `-showPage settings -asSheet 540 -sheetStep about`: what the sheet of an iPad has on it, so wide, for pictures.
+private struct PictureOfSheet: View {
+    let services: AppServices
+    let weather: WeatherModel
+    let width: CGFloat
+
+    @State private var window = WindowState()
+
+    var body: some View {
+        SettingsSheet(services: services, weather: weather, window: window)
+            .frame(width: width)
+            .clipShape(.rect(cornerRadius: 38))
+            .padding(.vertical, 40)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.black.opacity(0.3))
+            .ignoresSafeArea()
+            .onAppear {
+                let step = UserDefaults.standard.string(forKey: "sheetStep").flatMap(SettingsStep.init)
+                window.settingsStep = step ?? .settings
+            }
     }
 }
 #endif

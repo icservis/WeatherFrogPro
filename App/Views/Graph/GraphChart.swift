@@ -100,6 +100,26 @@ struct GraphSky: View {
             }
         }
         .frame(width: layout.stage.size.width, height: layout.stage.skyHeight, alignment: .topLeading)
+        .modifier(SkyFade(layout: layout))
+    }
+}
+
+/// Beside open places the chart's sky comes out of the window's, and its rain and stars with it: what falls there on
+/// the page behind goes as they come, so that it is never twice as much.
+private struct SkyFade: ViewModifier {
+    let layout: GraphLayout
+
+    func body(content: Content) -> some View {
+        let stage = layout.stage
+        if stage.fade > 0 {
+            content.mask {
+                LinearGradient(
+                    colors: [.clear, .black], startPoint: UnitPoint(x: layout.x(0) / stage.size.width, y: 0),
+                    endPoint: UnitPoint(x: layout.x(stage.fade) / stage.size.width, y: 0))
+            }
+        } else {
+            content
+        }
     }
 }
 
@@ -285,7 +305,8 @@ struct GraphWords: View {
     var body: some View {
         Canvas { context, _ in
             let ink = Color(palette.ink)
-            for name in layout.days + (layout.stage.kind == .stacked ? [] : [layout.title]) {
+            let heading = layout.stage.kind == .stacked ? [] : [layout.title, layout.note].compactMap(\.self)
+            for name in layout.days + heading {
                 if let shade = name.shade { draw(shade, behind: name.label, in: context) }
                 draw(name.label, Color(name.ink), in: context)
             }

@@ -18,6 +18,22 @@ enum TownAnswer: Equatable {
             self = hits.isEmpty ? .nothing : .found(hits)
         }
     }
+
+    /// The answer to what is typed now. The last one stays while the next is on its way, so that nothing jumps at
+    /// every letter.
+    @MainActor static func after(_ last: TownAnswer?, of search: TownSearch) -> TownAnswer? {
+        let next = TownAnswer(search.outcome)
+        return next != nil || search.text.trimmingCharacters(in: .whitespaces).isEmpty ? next : last
+    }
+
+    /// Why there are no towns.
+    var sentence: LocalizedStringResource? {
+        switch self {
+        case .found: nil
+        case .nothing: "No town found. Very small villages are not in the list."
+        case .unread: "The town list could not be read."
+        }
+    }
 }
 
 struct TownHit: Equatable, Identifiable {

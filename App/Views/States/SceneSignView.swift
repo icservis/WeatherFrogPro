@@ -22,7 +22,7 @@ struct SceneSignView: View {
     }
 
     private func draw(in width: CGFloat) -> (size: CGSize, some View) {
-        let figure = figure(in: width)
+        let figure = SignFigure.figure(stand.sign, height: stand.room, width: width)
         let size = figure.map { CGSize(width: $0.width, height: $0.height) }
             ?? CGSize(width: SignFigure.dots.width, height: stand.room)
         return (size, ZStack(alignment: .topLeading) {
@@ -33,22 +33,10 @@ struct SceneSignView: View {
             }
         })
     }
-
-    private func figure(in width: CGFloat) -> TemperatureFigure? {
-        let figure: TemperatureFigure
-        switch stand.sign {
-        case .dots: return nil
-        case .asleep: figure = TemperatureFigure(sign: "Zz", raised: "z", raisedSize: 0.58, height: stand.room)
-        case .question:
-            figure = TemperatureFigure(
-                sign: "?", raised: "°", raisedSize: TemperatureFigure.ringSize, height: stand.room)
-        }
-        return figure.scaled(min(1, width / figure.width))
-    }
 }
 
 /// They stand on the foot of a number as high as `height`, whose light falls on them.
-private struct Dots: View {
+struct Dots: View {
     let height: CGFloat
     let palette: Palette
     let isResting: Bool

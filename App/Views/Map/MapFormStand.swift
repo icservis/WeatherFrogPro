@@ -45,12 +45,24 @@ struct MapFormStand: Hashable {
         }
     }
 
+    /// Over the foot of a wide window's map, whose title stands on the sky. The panel is as high from the start as it
+    /// stays: if it came with the pin, the map would shrink under the finger.
+    init(content: CGFloat, map: WideMapStage, keyboard: CGFloat) {
+        (sheet, head) = (map.sheet, Self.air)
+        covered = map.hasRows
+            ? map.panelHeight
+            : min(content, map.stage.height / 2, max(sheet / 3, sheet - Self.air - Self.leastMap))
+        // All of it stands on the keyboard, with the credit. Where it has no room it scrolls.
+        (height, lift) = (min(covered, max(0, sheet - keyboard)), keyboard)
+    }
+
     /// The form has gone up over the last lines of the title.
     var isOverTitle: Bool { lift > 0 && sheet - lift - height < head }
 
     /// Of what the title and the form leave free, which is where the map was opened.
-    func middle(width: CGFloat) -> CGPoint {
-        CGPoint(x: width / 2, y: (head + sheet - covered - Self.air) / 2)
+    /// - Parameter bar: what the system's bar at the end of an iPhone Duo's window covers.
+    func middle(width: CGFloat, bar: CGFloat = 0, isRightToLeft: Bool = false) -> CGPoint {
+        CGPoint(x: (width + (isRightToLeft ? bar : -bar)) / 2, y: (head + sheet - covered - Self.air) / 2)
     }
 
     /// With its legal text, which is longest in Czech.

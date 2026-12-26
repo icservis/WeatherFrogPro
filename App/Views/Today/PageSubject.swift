@@ -11,15 +11,20 @@ struct PageSubject {
     /// None at all is the first start.
     let hasPlaces: Bool
 
-    /// What the sky says without weather, a line for each.
-    @MainActor var sentences: [String] { [] }
-
     @MainActor var moment: Moment? {
         search == nil ? Moment(weather: weather, credit: credit, now: now) : nil
     }
 
-    @MainActor var name: String {
-        search == nil ? weather.place.map(PlaceText.name) ?? "WeatherFrog" : String(localized: "My location")
+    /// The first start is about no place.
+    @MainActor var name: String? {
+        guard search != nil else { return weather.place.map(PlaceText.name) }
+        return hasPlaces ? String(localized: "My location") : nil
+    }
+
+    /// What is told without weather, see `PageScene`.
+    @MainActor func scene(isQuiet: Bool, before: PageSky?) -> PageScene {
+        if let search { return PageScene(StartScene(isLocating: search.isLocating, problem: search.problem)) }
+        return PageScene(weather.state, isQuiet: isQuiet, before: before)
     }
 
     /// Without weather he sleeps. While it is on its way he looks out for it.
@@ -47,6 +52,13 @@ extension Moment {
     var today: DayForecast? { days.first.flatMap { isToday($0) ? $0.forecast : nil } }
 
     var range: DayRange? { today.map { DayRange(high: $0.high, low: $0.low) } }
+
+    /// What VoiceOver says when the weather is there at last.
+    func spokenArrival(_ format: WeatherFormat) -> String {
+        Spoken.arrival(
+            place: placeName, condition: headline.map { String(localized: $0.condition.name) },
+            temperature: headline.map { format.spokenTemperature($0.temperature) })
+    }
 
     var hasWarnings: Bool { forecast.warnings?.value.warnings.isEmpty == false }
 

@@ -38,7 +38,7 @@ struct StartPage: View {
 }
 
 /// The field that leads to the search, and the two ways without typing.
-private struct WaysToAPlace: View {
+struct WaysToAPlace: View {
     let way: StartScene.Way
     /// Over the buttons at the foot, where the rows are closer.
     let isTight: Bool

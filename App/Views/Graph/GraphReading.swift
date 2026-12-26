@@ -16,6 +16,8 @@ struct GraphReading: Hashable {
     let isWet: Bool
     let wind: Row?
     let gust: String?
+    /// What VoiceOver says after the hour's own sentence: where the wind comes from, its gusts, the days to come.
+    let spokenRest: [String]
 
     /// - Parameter current: for the running hour what is measured, as on every other page.
     init(
@@ -43,13 +45,18 @@ struct GraphReading: Hashable {
         }
 
         let air = current?.wind ?? hour.wind
-        let from = WindFrom(air).flatMap(\.short)
+        let from = WindFrom(air)
         wind = air.speed.isFinite
             ? Row(
                 name: String(localized: "Wind", comment: "Setting: the unit of wind speed."),
-                value: [format.windSpeed(air.speed), from].compactMap(\.self).joined(separator: " "))
+                value: [format.windSpeed(air.speed), from?.short].compactMap(\.self).joined(separator: " "))
             : nil
         gust = air.gust.map(format.windSpeed)
+        let gusts = air.gust.map {
+            String(localized: "Gusts \(format.spokenWindSpeed($0))", comment: "Chart readout: speed of wind gusts.")
+        }
+        spokenRest = [from?.text(locale: format.locale), gusts, rain.name.isEmpty ? rain.value : nil]
+            .compactMap(\.self)
     }
 
     /// An hour the forecast has nothing for.
@@ -57,7 +64,7 @@ struct GraphReading: Hashable {
         time = Self.clock(date, timeZone: timeZone, format: format)
         temperature = "\u{2013}"
         condition = String(localized: "No hourly forecast")
-        (rain, isWet, wind, gust) = (Row(name: "", value: ""), false, nil, nil)
+        (rain, isWet, wind, gust, spokenRest) = (Row(name: "", value: ""), false, nil, nil, [])
     }
 
     private static func clock(_ date: Date, timeZone: TimeZone, format: WeatherFormat) -> String {

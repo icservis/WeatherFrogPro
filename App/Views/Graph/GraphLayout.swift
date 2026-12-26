@@ -75,6 +75,8 @@ struct GraphLayout: Sendable, Hashable {
     let startsNow: Bool
 
     let title: Name
+    /// Under it in a large window: that the hours are not those of the device.
+    let note: Name?
     let days: [Name]
     let symbols: [Symbol]
     let figures: [Label]
@@ -90,9 +92,11 @@ struct GraphLayout: Sendable, Hashable {
     /// Drawn from right to left, for who reads that way.
     var isMirrored = false
 
+    /// - Parameter window: what the sky fades into where the places stand beside it.
     init(
         meteogram: Meteogram, place: Coordinate, days: [DayForecast], backdrop: Backdrop, isDark: Bool,
-        stage: GraphStage, title: String, format: WeatherFormat, timeZone: TimeZone, now: Date, words: Words
+        stage: GraphStage, title: String, note: String? = nil, window: WindowSky? = nil, format: WeatherFormat,
+        timeZone: TimeZone, now: Date, words: Words
     ) {
         self.stage = stage
         let start = meteogram.start
@@ -129,9 +133,10 @@ struct GraphLayout: Sendable, Hashable {
         self.sky = sky
 
         // Names on the sky. Over moving hours they stand still, see `HourNames`.
-        let inks = stage.isMoving ? nil : SkyInk(sky: sky, stage: stage)
-        let titleFont = GraphFont(size: stage.titleSize, weight: .semibold, tracking: -0.02 * stage.titleSize)
-        let titleHeight = (stage.titleSize * 28 / 22).rounded()
+        let inks = stage.isMoving ? nil : SkyInk(sky: sky, stage: stage, window: window)
+        let titleFont = GraphFont(
+            size: stage.titleSize, weight: .semibold,
+            tracking: (stage.kind == .wide ? -0.025 : -0.02) * stage.titleSize)
         // It leaves the first day its room, and that day its name if half of it is still to come.
         var titleWidth = min(titleFont.width(title), max(100, stage.x(10) - stage.title.x))
         var titleSpace: CGFloat = 28
@@ -144,16 +149,28 @@ struct GraphLayout: Sendable, Hashable {
             titleWidth = min(titleWidth, room - 12)
             titleSpace = min(titleSpace, room - titleWidth)
         }
-        let titleFrame = CGRect(origin: stage.title, size: CGSize(width: titleWidth, height: titleHeight))
+        let titleFrame = CGRect(origin: stage.title, size: CGSize(width: titleWidth, height: stage.titleLine))
         let titleLabel = Label(text: title, font: titleFont, frame: titleFrame)
+        var noteLabel: Label?
+        if stage.kind == .wide, let note {
+            let font = stage.type.noteFont
+            let width = min(font.width(note), stage.last - stage.note.x)
+            noteLabel = Label(
+                text: note, font: font,
+                frame: CGRect(origin: stage.note, size: CGSize(width: width, height: stage.type.bodyLine)))
+        }
         if let inks {
-            self.title = inks.name(titleLabel, in: inks.ink(titleFrame))
+            // Both lines in one ink, that of the name.
+            let ink = inks.ink([titleFrame, noteLabel?.frame].compactMap(\.self))
+            self.title = inks.name(titleLabel, in: ink.color)
+            self.note = noteLabel.map { inks.name($0, in: ink.color) }
             let free = stage.kind == .stacked ? stage.margin : titleFrame.maxX + titleSpace
             self.days = Self.dayNames(
                 meteogram: meteogram, days: days, spots: spots, stage: stage, inks: inks, free: free, format: format,
                 timeZone: timeZone, startsNow: start <= now, today: words.today)
         } else {
             self.title = Name(label: titleLabel, ink: LinearColor(red: 1, green: 1, blue: 1))
+            self.note = nil
             self.days = []
         }
 
@@ -358,6 +375,9 @@ struct GraphLayout: Sendable, Hashable {
 
     /// A figure where the line turns: on every hill and in every valley, and always at the warmest and the
     /// coldest hour of a day. The largest texts have room for the days' alone.
+    ///
+    /// The line is smoothed, so it can turn an hour or two beside the one that has the value. In a large window that
+    /// can be seen: there the figure stands at the hour it is true for.
     private static func figures(
         spots: [Spot], line: GraphLine, stage: GraphStage, calendar: Calendar, format: WeatherFormat
     ) -> [Label] {
@@ -406,20 +426,36 @@ struct GraphLayout: Sendable, Hashable {
             }
         }
 
+        /// The closest hour that has this value, rather on the same day.
+        func own(_ value: Double, by index: Int) -> Int {
+            let day = calendar.startOfDay(for: spots[index].hour.date)
+            return spots.indices
+                .filter { abs(spots[$0].slot - spots[index].slot) <= 2 && spots[$0].hour.temperature == value }
+                .min { one, other in
+                    func far(_ hour: Int) -> Int {
+                        abs(spots[hour].slot - spots[index].slot)
+                            + (calendar.isDate(spots[hour].hour.date, inSameDayAs: day) ? 0 : 3)
+                    }
+                    return far(one) < far(other)
+                } ?? index
+        }
+
         let dot = spots.first.map { CGRect(x: $0.point.x - 11, y: $0.point.y - 11, width: 22, height: 22) } ?? .null
         var kept: [Label] = []
         var said: Set<Int> = []
         for turn in stage.kind == .stacked ? extremes : turns + extremes where !said.contains(turn.start) {
-            let center = spots[turn.index].point.x + 2
             let values = near(turn.index, -2...2).map(\.hour.temperature)
-            let text = format.temperature((turn.isHill ? values.max() : values.min()) ?? 0)
+            let value = (turn.isHill ? values.max() : values.min()) ?? 0
+            let index = stage.kind == .wide ? own(value, by: turn.index) : turn.index
+            let center = spots[index].point.x + 2
+            let text = format.temperature(value)
             let width = stage.type.nameFont.width(text)
             let least: CGFloat = stage.isMoving ? 52 : 44
             func isFree(_ middle: CGFloat) -> Bool {
                 kept.allSatisfy { abs($0.frame.midX - middle) > max(least, ($0.frame.width + width) / 2 + 6) }
             }
             guard isFree(center) else { continue }
-            let beside = near(turn.index, -2...2).map(\.point.y).max() ?? 0
+            let beside = near(index, -2...2).map(\.point.y).max() ?? 0
             let inside = max(0, stage.start + width / 2 - center)
             for shift in stride(from: inside, through: inside + 24, by: 4)
             where center + shift + width / 2 <= stage.end && isFree(center + shift) {
@@ -505,35 +541,43 @@ struct GraphLayout: Sendable, Hashable {
                 let last = min(day.end.addingTimeInterval(-3600), lastDate)
                 let length = last.timeIntervalSince(first)
                 guard length >= 6 * 3600 else { continue }
-                let left = max(free, x(first) - 2, names.last.map { $0.label.frame.maxX + 12 } ?? 0)
-                let right = min(x(last) + 4, stage.namesEnd + 2)
                 let isToday = index == 0 && startsNow
+                let short = isToday ? today : weekday(start, .abbreviated)
+                let right = min(x(last) + 4, stage.namesEnd + 2)
+                // Where the close button stands over a day that has only begun, its name may begin a little earlier.
+                let early = stage.kind == .wide ? min(max(font.width(short) - right + x(first) - 2, 0), 22) : 0
+                let left = max(free, x(first) - 2 - early, names.last.map { $0.label.frame.maxX + 12 } ?? 0)
                 // Before sunrise there is mostly night, on which a long name would be lost.
                 let sunrise = days.first { calendar.isDate($0.date, inSameDayAs: start) }?.sun.sunrise
                 let light = max(left, min(sunrise.map { x($0.addingTimeInterval(0.6 * 3600)) } ?? 0, right - 44))
                 let middle = x(day.start.addingTimeInterval(day.duration / 2 + 0.6 * 3600))
 
-                func place(_ text: String, in black: Bool = false) -> Name? {
+                func place(_ text: String, in black: Bool = false, from left: CGFloat = left) -> Name? {
                     let width = font.width(text)
                     guard right - left >= width else { return nil }
+                    let own = max(middle, left + width / 2, x(first) - 2 + width / 2)
                     let frame = CGRect(
-                        x: min(max(middle, left + width / 2), right - width / 2) - width / 2, y: stage.names,
-                        width: width, height: stage.type.nameLine)
+                        x: min(own, right - width / 2) - width / 2, y: stage.names, width: width,
+                        height: stage.type.nameLine)
                     let (readable, ink) = inks.readable(frame, within: left...right, black: black)
-                    return inks.name(Label(text: text, font: font, frame: readable), in: ink)
+                    return inks.name(Label(text: text, font: font, frame: readable), in: ink.color)
                 }
-                let short = isToday ? today : weekday(start, .abbreviated)
                 let full = isToday ? today : weekday(start, .wide)
                 let whole = font.width(full) + 4 > right - light ? nil : full
                 // In the inks of the page if possible, and in black only where neither will do.
-                let tries = [(whole, false), (short, false), (whole, true), (short, true)]
-                    .compactMap { text, black in text.flatMap { place($0, in: black) } }
+                let texts = [whole, short].compactMap(\.self)
+                var tries = texts.compactMap { place($0) } + texts.compactMap { place($0, in: true) }
+                // The sky of the first hour goes on before it: towards evening the name of that day may begin there.
+                if stage.kind == .wide, index == 0, let before = place(short, from: max(free, left - 22)) {
+                    tries.append(before)
+                }
                 let least = tries.min { ($0.shade?.share ?? 0) < ($1.shade?.share ?? 0) }
-                let isLong = length >= 12 * 3600
+                // In a large window also a day of six hours, or "Today" would be missing in the afternoon.
+                let isLong = length >= 12 * 3600 || stage.kind == .wide
                 if let best = tries.first(where: { $0.shade == nil }) ?? (isLong ? least : nil) {
                     names.append(best)
                     if best.shade != nil { isClear = false }
-                } else if isLong {
+                } else if length >= 12 * 3600 {
                     isWhole = false
                 }
             }
@@ -555,6 +599,21 @@ struct GraphLayout: Sendable, Hashable {
     }
 }
 
+/// The sky of the whole window, seen where that of the chart is thin.
+struct WindowSky: Sendable, Hashable {
+    let fields: [SkyField]
+    let light: WideLight
+    /// Where the chart begins, from the edge of the window that is read first.
+    let origin: CGFloat
+
+    /// At a place of the chart, which runs to the right here too.
+    func light(x: CGFloat, y: CGFloat) -> LinearColor {
+        let place = light.place(
+            x: light.isMirrored ? light.size.width - origin - x : origin + x, y: y)
+        return SkyField.light(of: fields, x: place.x, y: place.y)
+    }
+}
+
 /// Finds an ink that can be read on the sky, and a place where one can.
 struct SkyInk: Sendable {
     /// What small text needs.
@@ -566,12 +625,15 @@ struct SkyInk: Sendable {
 
     let sky: HourSky
     let stage: GraphStage
+    /// What is behind the sky where it fades.
+    let window: WindowSky?
     /// The sky at every few points from the left edge.
     private let columns: [(upper: LinearColor, lower: LinearColor)]
 
-    init(sky: HourSky, stage: GraphStage) {
+    init(sky: HourSky, stage: GraphStage, window: WindowSky? = nil) {
         self.sky = sky
         self.stage = stage
+        self.window = window
         columns = stride(from: CGFloat(0), through: stage.size.width + Self.step, by: Self.step)
             .map { sky.column(stage.slot($0)) }
     }
@@ -586,11 +648,16 @@ struct SkyInk: Sendable {
     /// The worst contrast an ink has anywhere behind some words.
     func contrast(_ ink: LinearColor, _ frame: CGRect, on shade: GraphLayout.Shade? = nil) -> Double {
         var worst = Double.infinity
-        let falls = [frame.minY + 2, frame.maxY - 2].map { HourSky.fall(stage.skyShare($0)) }
+        let rows = [frame.minY + 2, frame.maxY - 2].map { y in (y: y, fall: HourSky.fall(stage.skyShare(y))) }
         let first = max(0, Int(frame.minX / Self.step)), last = Int((frame.maxX / Self.step).rounded(.up))
-        for (upper, lower) in columns.dropFirst(first).prefix(last - first + 1) {
-            for fall in falls {
-                let light = upper.mixed(lower, fall)
+        for index in columns.indices.dropFirst(first).prefix(last - first + 1) {
+            let (upper, lower) = columns[index]
+            let x = CGFloat(index) * Self.step
+            for row in rows {
+                var light = upper.mixed(lower, row.fall)
+                if let window, x < stage.fade {
+                    light = window.light(x: x, y: row.y).covered(by: light, stage.skyThickness(x))
+                }
                 worst = min(worst, ink.contrast(shade.map(light.under) ?? light))
             }
         }
@@ -598,27 +665,28 @@ struct SkyInk: Sendable {
     }
 
     /// Some words in an ink, with a shade behind them if they need one.
-    func name(_ label: GraphLayout.Label, in ink: (color: LinearColor, contrast: Double)) -> GraphLayout.Name {
-        var name = GraphLayout.Name(label: label, ink: ink.color)
-        guard ink.contrast < Self.enough else { return name }
-        let isWhite = ink.color.luminance < 0.5
+    func name(_ label: GraphLayout.Label, in ink: LinearColor) -> GraphLayout.Name {
+        var name = GraphLayout.Name(label: label, ink: ink)
+        guard contrast(ink, label.frame) < Self.enough else { return name }
+        let isWhite = ink.luminance < 0.5
         for share in stride(from: 0.05, through: 1, by: 0.05) {
             let shade = GraphLayout.Shade(isWhite: isWhite, share: share)
             name.shade = shade
-            if contrast(ink.color, label.frame, on: shade) >= Self.enough { break }
+            if contrast(ink, label.frame, on: shade) >= Self.enough { break }
         }
         return name
     }
 
-    func ink(_ frame: CGRect) -> (color: LinearColor, contrast: Double) {
-        let best = best(inks, frame)
+    /// One for all of these words.
+    func ink(_ frames: [CGRect]) -> (color: LinearColor, contrast: Double) {
+        let best = best(inks, frames)
         // Between the two, where neither will do, black does.
-        return best.contrast < Self.enough ? self.best([best.color, Self.black], frame) : best
+        return best.contrast < Self.enough ? self.best([best.color, Self.black], frames) : best
     }
 
-    private func best(_ inks: [LinearColor], _ frame: CGRect) -> (color: LinearColor, contrast: Double) {
+    private func best(_ inks: [LinearColor], _ frames: [CGRect]) -> (color: LinearColor, contrast: Double) {
         inks.reduce((Self.white, 0)) { best, ink in
-            let contrast = contrast(ink, frame)
+            let contrast = frames.map { contrast(ink, $0) }.min() ?? 0
             return contrast > best.1 ? (ink, contrast) : best
         }
     }
@@ -632,7 +700,7 @@ struct SkyInk: Sendable {
             for shift in step == 0 ? [0] : [step, -step] {
                 let moved = frame.offsetBy(dx: shift, dy: 0)
                 guard moved.minX >= room.lowerBound - 0.01, moved.maxX <= room.upperBound + 0.01 else { continue }
-                let ink = self.best(black ? [Self.black] : inks, moved)
+                let ink = self.best(black ? [Self.black] : inks, [moved])
                 if ink.contrast >= Self.good { return (moved, ink) }
                 if ink.contrast > best.ink.contrast { best = (moved, ink) }
             }

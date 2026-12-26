@@ -298,5 +298,7 @@ extension GraphStage {
         skyTop = plan.skyTop
         paper = plan.paper
         isMoving = true
+        bar = 0
+        fade = 0
     }
 }

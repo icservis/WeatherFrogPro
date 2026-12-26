@@ -27,6 +27,8 @@ struct WideStage: Sendable, Hashable {
     var fold: CGFloat?
     /// The places have come in and moved the page aside.
     var isPushed = false
+    /// What the keyboard covers of the window. The page keeps its measures, only the row with the mark comes up.
+    var keyboard: CGFloat = 0
 
     // MARK: The places
 
@@ -119,10 +121,12 @@ struct WideStage: Sendable, Hashable {
     /// The row with the mark of the service, from the foot of the window. On an iPad and an iPhone it is clear
     /// of the system's bar there. The words in it are 44 high.
     var markHeight: CGFloat { isMac ? 48 : 54 }
-    var markTop: CGFloat { height - markHeight }
+    var markTop: CGFloat { height - keyboard - markHeight }
 
     /// The room between the rim and that row, which scrolls when it is too low for what is in it.
-    var inside: CGFloat { max(0, markTop - rim) }
+    var inside: CGFloat { max(0, height - markHeight - rim) }
+    /// What of it is over the keyboard.
+    var clear: CGFloat { max(0, markTop - rim) }
 
     /// The least height of what lies under the warnings: hours, ten days and the values.
     var rest: CGFloat { max(0, inside - (warnings ?? 0)) }

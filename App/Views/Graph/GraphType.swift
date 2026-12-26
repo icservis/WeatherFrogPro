@@ -75,5 +75,6 @@ extension GraphType {
     var hourFont: GraphFont { GraphFont(size: small, weight: .medium) }
     var smallFont: GraphFont { GraphFont(size: small, weight: .semibold) }
     var sumFont: GraphFont { GraphFont(size: small, weight: .semibold, tracking: -0.01 * small) }
+    var noteFont: GraphFont { GraphFont(size: body, weight: .medium, tracking: -0.01 * body) }
     var nameFont: GraphFont { GraphFont(size: name, weight: .semibold, tracking: -0.02 * name) }
 }

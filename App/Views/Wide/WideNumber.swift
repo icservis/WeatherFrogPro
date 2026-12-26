@@ -11,7 +11,7 @@ struct WideNumber: Sendable, Equatable {
     /// Beside a low number high and low are written smaller.
     let isRangeSmall: Bool
     /// The left end of the frog, whose face covers the foot of the last figure.
-    let frogX: CGFloat
+    var frogX: CGFloat
 
     /// The measured sizes of high and low.
     struct RangeSizes: Sendable, Hashable {
@@ -24,6 +24,17 @@ struct WideNumber: Sendable, Equatable {
         return (max(most.0, figure.width / 100), max(most.1, figure.degree.minX / 100))
     }
 
+    /// The part of the sky that is the number's, from under the buttons down to its foot. High and low hang beside it.
+    static func room(on stage: WideStage) -> CGRect {
+        let isWide = !stage.isNarrow
+        let isTight = !stage.hasPlacesOpen && stage.height < 800
+        let right = stage.page - (stage.hasPlacesOpen ? 92 : isWide || isTight ? 200 : 28)
+        let foot = stage.rim - (stage.frogWidth * 46 / 320).rounded()
+        let top: CGFloat = stage.hasPlacesOpen || isWide || isTight ? 45 : 98
+        let first = max(stage.foldBand?.upperBound ?? 0, stage.margin + stage.wordsWidth + stage.wordsGap)
+        return CGRect(x: first, y: top, width: right - first, height: foot - top)
+    }
+
     /// - Parameters:
     ///   - ranges: `nil` when high and low are not known.
     ///   - words: where the words on the sky stand.
@@ -34,15 +45,12 @@ struct WideNumber: Sendable, Equatable {
         isMirrored: Bool = false
     ) {
         let isWide = !stage.isNarrow
-        let isTight = !stage.hasPlacesOpen && stage.height < 800
         let frog = stage.frogWidth
-        let right = stage.page - (stage.hasPlacesOpen ? 92 : isWide || isTight ? 200 : 28)
+        let room = Self.room(on: stage)
+        let (first, right, foot) = (room.minX, room.maxX, room.maxY)
         let end = stage.page - (isWide ? 32 : 22)
-        let foot = stage.rim - (frog * 46 / 320).rounded()
         let eyes = stage.rim - frog * Stage.frogEyes
-        let top: CGFloat = stage.hasPlacesOpen || isWide || isTight ? 45 : 98
-        let first = max(stage.foldBand?.upperBound ?? 0, stage.margin + stage.wordsWidth + stage.wordsGap)
-        let most = min(foot - top, (right - first) / Self.widest.width)
+        let most = min(room.height, (right - first) / Self.widest.width)
         let ring = isMirrored ? Self.widest.width : Self.widest.ring
 
         /// The number as high as it can be when it starts at `near`, and whether high and low hang free.

@@ -5,10 +5,11 @@ import WeatherFrogKit
 /// What the list of places shows, from top to bottom: strips of sky, and sheets with a heading between them.
 struct PlacesPlan: Equatable {
     enum Heading: Hashable {
-        case pinned, recent
+        case here, pinned, recent
 
         var name: LocalizedStringResource {
             switch self {
+            case .here: "My location"
             case .pinned: "Pinned"
             case .recent: "Recent"
             }
@@ -17,7 +18,8 @@ struct PlacesPlan: Equatable {
 
     enum Item: Equatable, Identifiable {
         case strip(PlaceStripPlan)
-        /// - Parameter isUnderFrog: the strip after it is the open one, whose frog needs room.
+        /// - Parameter isUnderFrog: the strip after it is the open one, whose frog needs room. In a wide window none
+        ///   sits there, but the sheet over the open strip ends in other corners.
         case heading(Heading, isUnderFrog: Bool)
 
         enum ID: Hashable {
@@ -76,9 +78,10 @@ struct PlacesPlan: Equatable {
     /// - Parameters:
     ///   - isFrogFirst: given while a place is dragged, so that the heights stay as they are.
     ///   - isAsking: the weather of the list is asked for.
+    ///   - isColumn: the list of a wide window, over whose first strip there is always the title of its group.
     init(
         book: PlaceBook, statuses: [Place.ID: PlaceListWeather.Status], openID: Place.ID?, isEditing: Bool = false,
-        isFrogFirst: Bool? = nil, isAsking: Bool = true
+        isFrogFirst: Bool? = nil, isAsking: Bool = true, isColumn: Bool = false
     ) {
         let recent = book.recent.map(\.place)
         // Without the current location, which is told apart by its own strip.
@@ -92,9 +95,10 @@ struct PlacesPlan: Equatable {
         var items: [Item] = []
         if let here = book.here { items.append(.strip(strip(here.place))) }
         if !items.isEmpty, !book.pinned.isEmpty { items.append(.heading(.pinned, isUnderFrog: false)) }
-        topHeading = items.isEmpty && !book.pinned.isEmpty ? .pinned : nil
+        let first: Heading? = !items.isEmpty ? .here : !book.pinned.isEmpty ? .pinned : recent.isEmpty ? nil : .recent
+        topHeading = isColumn || first == .pinned ? first : nil
         items += book.pinned.map { .strip(strip($0, isPinned: true)) }
-        if !recent.isEmpty { items.append(.heading(.recent, isUnderFrog: false)) }
+        if !recent.isEmpty, topHeading != .recent { items.append(.heading(.recent, isUnderFrog: false)) }
         items += recent.map { .strip(strip($0)) }
 
         for index in items.indices.dropLast() {
@@ -223,12 +227,14 @@ struct PlaceOrder: Equatable {
     let heights: [Place.ID: CGFloat]
     /// The strip with the frog, before which there is room for him.
     let openID: Place.ID?
+    /// None in a wide window.
+    var frogRoom = PlacesPlan.frogRoom
 
     /// The edge of a place, from that of the first one.
     func top(of id: Place.ID) -> CGFloat {
         let before = ids.prefix { $0 != id }
         let hasRoom = before.dropFirst().contains { $0 == openID } || (id == openID && !before.isEmpty)
-        return before.reduce(hasRoom ? PlacesPlan.frogRoom : 0) { $0 + (heights[$1] ?? 0) }
+        return before.reduce(hasRoom ? frogRoom : 0) { $0 + (heights[$1] ?? 0) }
     }
 
     /// Puts a place where its edge is nearest to `top`.

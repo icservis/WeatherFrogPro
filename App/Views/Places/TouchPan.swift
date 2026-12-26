@@ -18,7 +18,8 @@ extension View {
         #if os(iOS)
         gesture(PanBeforeScroll(pan: pan, isEnabled: isEnabled))
         #else
-        gesture(
+        // Before the button under it, which would keep the mouse until it is let go and then open the place.
+        highPriorityGesture(
             DragGesture(minimumDistance: 6, coordinateSpace: .global)
                 .onChanged { drag in
                     let start = CGVector(dx: drag.translation.width, dy: drag.translation.height)

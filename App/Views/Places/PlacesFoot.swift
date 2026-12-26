@@ -22,7 +22,6 @@ struct PlacesFoot: View {
     let openHere: () -> Void
 
     @State private var search: TownSearch
-    /// The last answer, kept while the next one is on its way, so that the sheet does not jump at every letter.
     @State private var answer: TownAnswer?
     /// "Use my location" was tapped here, so its weather opens once it is found.
     @State private var isAskingHere = false
@@ -69,10 +68,7 @@ struct PlacesFoot: View {
         .frame(width: size.width, height: size.height)
         .animation(move, value: answer)
         .animation(move, value: isBusy)
-        .onChange(of: search.outcome) {
-            let next = TownAnswer(search.outcome)
-            if next != nil || search.text.trimmingCharacters(in: .whitespaces).isEmpty { answer = next }
-        }
+        .onChange(of: search.outcome) { answer = .after(answer, of: search) }
         .onChange(of: isTyping) {
             if isTyping {
                 window.isFinding = true
@@ -86,6 +82,9 @@ struct PlacesFoot: View {
         .onChange(of: window.isFinding && !window.isTurning, initial: true) { _, isFinding in
             if isFinding { isTyping = true }
         }
+        #if DEBUG
+        .onAppear { if window.isFinding, let town = WindowState.askedTown { search.text = town } }
+        #endif
         .onChange(of: window.isFinding) {
             guard !window.isFinding else { return }
             isTyping = false
@@ -200,37 +199,22 @@ struct PlacesFoot: View {
             HStack(spacing: 12) {
                 locationWay
                 Spacer(minLength: 0)
-                mapWay
+                MapWayButton(action: showMap)
             }
             VStack(alignment: .leading, spacing: 0) {
                 locationWay
-                mapWay
+                MapWayButton(action: showMap)
             }
         }
         .buttonStyle(WayButtonStyle(palette: look.palette))
         .dynamicTypeSize(...Self.largestSize)
     }
 
-    @ViewBuilder private var locationWay: some View {
-        switch way.button {
-        case .use:
-            Button("Use my location", systemImage: "location.fill") {
-                isAskingHere = true
-                services.location.ask()
-            }
-        case .looking:
-            Button {} label: {
-                Label { Text("Use my location") } icon: { ProgressView().controlSize(.small) }
-            }
-            .accessibilityLabel("Looking for where you are…")
-            .disabled(true)
-        case .settings: LocationSettingsButton()
-        case nil: EmptyView()
+    private var locationWay: some View {
+        LocationWayButton(way: way) {
+            isAskingHere = true
+            services.location.ask()
         }
-    }
-
-    private var mapWay: some View {
-        Button("Choose on a map", systemImage: "map.fill", action: showMap)
     }
 
     private func showMap() {
@@ -250,6 +234,32 @@ struct PlacesFoot: View {
     }
 }
 
+/// What can be done about the current location, or nothing once that is in the list.
+struct LocationWayButton: View {
+    let way: LocationWay
+    let ask: () -> Void
+
+    var body: some View {
+        switch way.button {
+        case .use: Button("Use my location", systemImage: "location.fill", action: ask)
+        case .looking:
+            Button {} label: {
+                Label { Text("Use my location") } icon: { ProgressView().controlSize(.small) }
+            }
+            .accessibilityLabel("Looking for where you are…")
+            .disabled(true)
+        case .settings: LocationSettingsButton()
+        case nil: EmptyView()
+        }
+    }
+}
+
+struct MapWayButton: View {
+    let action: () -> Void
+
+    var body: some View { Button("Choose on a map", systemImage: "map.fill", action: action) }
+}
+
 private struct LocationSettingsButton: View {
     @Environment(\.openURL) private var openURL
 
@@ -266,16 +276,18 @@ private struct LocationSettingsButton: View {
 }
 
 /// 44 high, with a blue symbol before 17 pt words, or 19 pt in line with others.
-private struct WayButtonStyle: ButtonStyle {
+struct WayButtonStyle: ButtonStyle {
     let palette: Palette
     /// Room for the symbol, where the words stand in line with others.
     var symbolWidth: CGFloat?
+    /// Where the page sets its own.
+    var font: Font?
 
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .labelStyle(WayLabelStyle(palette: palette, symbolWidth: symbolWidth))
+            .labelStyle(WayLabelStyle(palette: palette, symbolWidth: symbolWidth, font: font))
             .foregroundStyle(Color(isEnabled ? palette.ink : palette.ink2))
             .frame(minHeight: 44)
             .contentShape(.rect)
@@ -286,6 +298,7 @@ private struct WayButtonStyle: ButtonStyle {
 private struct WayLabelStyle: LabelStyle {
     let palette: Palette
     let symbolWidth: CGFloat?
+    let font: Font?
 
     @ScaledMetric(relativeTo: .title3) private var size = 19
 
@@ -294,25 +307,29 @@ private struct WayLabelStyle: LabelStyle {
             configuration.icon.imageScale(.small).foregroundStyle(Color(palette.blue)).frame(minWidth: symbolWidth)
             configuration.title.tracking(-0.25).multilineTextAlignment(.leading)
         }
-        .font(symbolWidth == nil ? .body.weight(.medium) : .system(size: size, weight: .medium))
+        .font(font ?? (symbolWidth == nil ? .body.weight(.medium) : .system(size: size, weight: .medium)))
     }
 }
 
 /// A new name for a pin of one's own. An empty one gives it back the name of its town.
-private struct RenameForm: View {
+struct RenameForm: View {
     let pin: Place
     let places: PlacesModel
     let palette: Palette
+    let titleFont: Font
     let close: () -> Void
 
     @State private var name: String
     @ScaledMetric(relativeTo: .title3) private var size = 19
     @FocusState private var isTyping: Bool
 
-    init(pin: Place, places: PlacesModel, palette: Palette, close: @escaping () -> Void) {
+    init(
+        pin: Place, places: PlacesModel, palette: Palette, titleFont: Font = .headline, close: @escaping () -> Void
+    ) {
         self.pin = pin
         self.places = places
         self.palette = palette
+        self.titleFont = titleFont
         self.close = close
         let own: String? = if case .pin(_, let own, _) = pin.kind { own } else { nil }
         _name = State(initialValue: own ?? "")
@@ -321,7 +338,7 @@ private struct RenameForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Name of the place")
-                .font(.headline)
+                .font(titleFont)
                 .foregroundStyle(Color(palette.ink2))
                 .accessibilityAddTraits(.isHeader)
             SheetField(prompt: Text(verbatim: pin.unnamedPinName()), text: $name, palette: palette)
@@ -367,16 +384,14 @@ private struct TownAnswers: View {
 
     @State private var bestHeight: CGFloat = 0
     @State private var mapHeight: CGFloat = 44
-    @ScaledMetric(relativeTo: .title3) private var nameSize = 19
     /// Where the words of the field begin.
-    private static let indent: CGFloat = 49
+    fileprivate static let indent: CGFloat = 49
 
     var body: some View {
         Group {
             switch answer {
             case .found(let hits): list(hits)
-            case .nothing: empty(Text("No town found. Very small villages are not in the list."))
-            case .unread: empty(Text("The town list could not be read."))
+            case .nothing, .unread: if let sentence = answer.sentence { empty(Text(sentence)) }
             }
         }
         .padding(.bottom, 6)
@@ -386,7 +401,8 @@ private struct TownAnswers: View {
         FootScroll(room: room.height, last: bestHeight) {
             VStack(spacing: 0) {
                 ForEach(Array(hits.enumerated().reversed()), id: \.element.id) { index, hit in
-                    row(hit)
+                    TownHitRow(
+                        hit: hit, isPinned: pinned.contains(hit.id), palette: palette, choose: choose, pin: pin)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                             if hit.id == hits.first?.id { bestHeight = height }
                         }
@@ -395,36 +411,6 @@ private struct TownAnswers: View {
             }
             .accessibilityElement(children: .contain)
         }
-    }
-
-    private func row(_ hit: TownHit) -> some View {
-        let isPinned = pinned.contains(hit.id)
-        return HStack(spacing: 0) {
-            Button { choose(hit.place) } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: hit.name).font(.system(size: nameSize, weight: .medium))
-                    Text(verbatim: hit.area).font(.subheadline).foregroundStyle(Color(palette.ink2))
-                }
-                .multilineTextAlignment(.leading)
-                .padding(.vertical, 6)
-                .padding(.leading, Self.indent)
-                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                .contentShape(.rect)
-            }
-            .accessibilityElement(children: .combine)
-            Button { pin(hit.place) } label: {
-                PinLabel(isPinned: isPinned)
-                    .labelStyle(.iconOnly)
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(Color(isPinned ? palette.ink2 : palette.blue))
-                    .frame(width: 44, height: 44)
-                    .contentShape(.rect)
-            }
-            .disabled(isPinned)
-        }
-        .buttonStyle(FadingButtonStyle())
-        // One element for each town: choosing it, with pinning among its actions.
-        .accessibilityElement(children: .combine)
     }
 
     private func empty(_ sentence: Text) -> some View {
@@ -441,13 +427,66 @@ private struct TownAnswers: View {
             }
             .padding(.leading, Self.indent)
             .padding(.trailing, 8)
-            Button("Choose on a map", systemImage: "map.fill", action: showMap)
+            MapWayButton(action: showMap)
                 .buttonStyle(WayButtonStyle(palette: palette, symbolWidth: 21))
                 .padding(.leading, 18)
                 .dynamicTypeSize(...PlacesFoot.largestSize)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { mapHeight = $0 }
         }
         .padding(.top, 8)
+    }
+}
+
+/// A town that was found, and the button that pins it.
+struct TownHitRow: View {
+    let hit: TownHit
+    let isPinned: Bool
+    let palette: Palette
+    /// In the narrow column of a wide window, where Return opens the marked one.
+    var isColumn = false
+    var isMarked = false
+    let choose: (Place) -> Void
+    let pin: (Place) -> Void
+
+    @ScaledMetric(relativeTo: .title3) private var nameSize = 19
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button { choose(hit.place) } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    if isColumn {
+                        Text(verbatim: hit.name).wideText(.body, weight: .semibold)
+                        Text(verbatim: hit.area).wideText(.subheadline).foregroundStyle(Color(palette.ink2))
+                    } else {
+                        Text(verbatim: hit.name).font(.system(size: nameSize, weight: .medium))
+                        Text(verbatim: hit.area).font(.subheadline).foregroundStyle(Color(palette.ink2))
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .padding(.vertical, isColumn ? 7 : 6)
+                .padding(.leading, isColumn ? 14 : TownAnswers.indent)
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .accessibilityElement(children: .combine)
+            Button { pin(hit.place) } label: {
+                PinLabel(isPinned: isPinned)
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: isColumn ? 17 : 18, weight: .medium))
+                    .foregroundStyle(Color(isPinned ? palette.ink2 : palette.blue))
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .disabled(isPinned)
+            .padding(.trailing, isColumn ? 6 : 0)
+        }
+        .buttonStyle(FadingButtonStyle())
+        .background {
+            if isMarked { Color.clear.modifier(Well(corner: 28, palette: palette)) }
+        }
+        // One element for each town: choosing it, with pinning among its actions.
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isMarked ? .isSelected : [])
     }
 }
 

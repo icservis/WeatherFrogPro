@@ -60,6 +60,19 @@ final class PlacesModel {
         change { $0.remove(place) }
     }
 
+    /// Brings back a place that was removed, to where it was in the book of then.
+    func restore(_ place: Place, from old: PlaceBook) {
+        guard book.place(withID: place.id) == nil else { return }
+        change { book in
+            if let index = old.pinned.firstIndex(where: { $0.id == place.id }) {
+                book.pin(place)
+                book.movePinned(fromOffsets: [book.pinned.count - 1], toOffset: min(index, book.pinned.count - 1))
+            } else if let entry = old.recent.first(where: { $0.place.id == place.id }) {
+                book.use(place, at: entry.lastUsed)
+            }
+        }
+    }
+
     func movePinned(fromOffsets offsets: IndexSet, toOffset destination: Int) {
         change { $0.movePinned(fromOffsets: offsets, toOffset: destination) }
     }

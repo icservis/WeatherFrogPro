@@ -8,6 +8,9 @@ struct WideSheetFrame: View {
     let search: LocationModel?
     let sounds: FrogSounds
     let moment: Moment?
+    /// `nil` with weather.
+    let scene: PageScene?
+    let hasPlaces: Bool
     let stage: WideStage
     let palette: Palette
     let format: WeatherFormat
@@ -20,7 +23,11 @@ struct WideSheetFrame: View {
     /// Nothing has to scroll while no day is open. Opening one does not move the mark.
     @State private var fits = true
     @State private var markWidth: CGFloat = 190
+    #if SAMPLE_WEATHER
+    @State private var labelWidth: CGFloat = 190
+    #endif
     @State private var position = ScrollPosition(edge: .top)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -34,10 +41,12 @@ struct WideSheetFrame: View {
                     moment: moment, stage: stage, palette: palette, fits: fits, isDayOpen: openDay != nil,
                     markWidth: $markWidth)
                     .offset(y: stage.markTop - stage.rim)
+                    .transition(.numbers)
             }
             EdgeFrogShadow(isAwake: isFrogAwake, size: stage.frogSize, palette: palette)
-                .offset(
-                    x: frogX + 9 * stage.frogWidth / 320, y: stage.frogTop - stage.rim + 10 * stage.frogWidth / 320)
+                .stands(
+                    x: frogX + 9 * stage.frogWidth / 320, y: stage.frogTop - stage.rim + 10 * stage.frogWidth / 320,
+                    isStill: reduceMotion)
                 .allowsHitTesting(false)
         }
         .frame(width: stage.sheetWidth, height: stage.height - stage.rim, alignment: .topLeading)
@@ -76,9 +85,9 @@ struct WideSheetFrame: View {
                 // It goes on behind the row with the mark: days that fit reach down beside the mark, and are pressed there.
                 Color.clear.frame(height: stage.markHeight).accessibilityHidden(true)
             }
-            .mask(alignment: .top) { SoftTop(height: stage.inside + stage.markHeight) }
+            .mask(alignment: .top) { SoftTop(height: stage.clear + stage.markHeight) }
             .mask(alignment: .top) {
-                SoftFoot(height: stage.inside, content: runsOut ? length : nil, row: stage.markHeight)
+                SoftFoot(height: stage.clear, content: runsOut ? length : nil, row: stage.markHeight)
             }
         }
         .scrollPosition($position)
@@ -89,10 +98,10 @@ struct WideSheetFrame: View {
             sounds.play(.drip)
             await weather.refresh()
         }
-        .frame(width: stage.sheetWidth, height: stage.inside + stage.markHeight)
+        .frame(width: stage.sheetWidth, height: stage.clear + stage.markHeight)
         .mask(alignment: .topLeading) {
             SoftSide(end: stage.isPushed ? stage.sight : nil)
-                .frame(height: runsOut ? stage.inside : nil)
+                .frame(height: runsOut ? stage.clear : nil)
         }
     }
 
@@ -103,11 +112,13 @@ struct WideSheetFrame: View {
                 isQuiet: stage.isPushed, hands: frogX...(frogX + stage.frogWidth))
                 // Another place begins with its first hour.
                 .id(weather.place?.id)
-        } else {
-            NoWeatherRows(weather: weather, window: window, search: search, palette: palette)
+                .transition(.numbers)
+        } else if let scene {
+            NoWeatherRows(scene: scene, weather: weather, window: window, search: search, palette: palette)
                 .frame(width: min(420, stage.page - 2 * stage.margin))
                 .padding(.leading, stage.margin)
                 .frame(width: stage.sheetWidth, alignment: .leading)
+                .transition(.opacity)
         }
     }
 
@@ -118,20 +129,17 @@ struct WideSheetFrame: View {
     private var length: CGFloat { contentHeight + (window.isRefreshing ? Self.spinnerRoom : 0) }
 
     /// It is longer than the room over the row with the mark.
-    private var runsOut: Bool { length > stage.inside + 1 }
+    private var runsOut: Bool { length > stage.clear + 1 }
 
     #if SAMPLE_WEATHER
-    /// On the edge of the sheet. Beside the list the frog's hands need that place, so it stands behind the mark, or
-    /// where that has no room not at all, because the list has one too.
     @ViewBuilder private var label: some View {
-        if !stage.isPushed {
-            SampleLabel(font: .wide(.footnote))
-                .accessibilitySortPriority(10)
-                .offset(x: stage.margin - 4, y: -6)
-        } else if stage.margin + markWidth + 24 + 200 <= stage.sight {
+        if let stand = SampleStand(
+            on: stage, label: labelWidth, mark: moment == nil ? nil : markWidth, hasPlaces: hasPlaces) {
             SampleLabel(font: .wide(.footnote))
                 .fixedSize()
-                .offset(x: stage.margin + markWidth + 24, y: stage.markTop - stage.rim + 8)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { labelWidth = $0 }
+                .accessibilitySortPriority(10)
+                .offset(x: stand.x, y: stand.y - stage.rim)
         }
     }
     #endif

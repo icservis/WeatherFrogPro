@@ -24,21 +24,34 @@ struct WideRoot: View {
                     search: isSearchingHere ? services.location : nil, frame: stage,
                     now: context.date + AppClock.offset, choose: choose)
             }
+            // The largest texts have the list all over it.
+            .accessibilityHidden(true, isEnabled: stage.isPushed && stage.hasLargeText)
             .overlay { if stage.isPushed { back(stage) } }
             #if os(iOS)
             .overlay(alignment: .leading) { if !window.showsPlaces { edge } }
             #endif
+            // More than the system's bar at the foot. The page stays, what lies on the map goes up with it.
+            .environment(\.keyboardOnSheet, space.safeAreaInsets.bottom > 40 ? space.safeAreaInsets.bottom : 0)
             .ignoresSafeArea()
             ZStack(alignment: .topLeading) {
                 if window.showsPlaces {
-                    WidePlaces(services: services, window: window, isMac: stage.isMac, selection: $selection)
+                    WidePlaces(
+                        services: services, weather: weather, window: window, isSearchingHere: isSearchingHere,
+                        stage: stage, selection: $selection, choose: choose)
                         .frame(width: stage.placesWidth)
                         .transition(reduceMotion ? .opacity : .move(edge: .leading))
                 }
             }
             .animation(reduceMotion ? .easeOut(duration: 0.2) : .placesSlide, value: window.showsPlaces)
+            .ignoresSafeArea(.all, edges: stage.hasLargeText ? [] : .all)
         }
         .modifier(OwnAppearance())
+        #if DEBUG
+        // `-flatGlass YES`: a picture that the app draws of itself has no glass in it.
+        .transformEnvironment(\.roundButtonGround) { ground in
+            if UserDefaults.standard.bool(forKey: "flatGlass") { ground = Color.gray.opacity(0.35) }
+        }
+        #endif
         #if os(macOS)
         .modifier(SkyTitleBar())
         // Not drawn. The window has it in the menu of windows.
@@ -49,7 +62,7 @@ struct WideRoot: View {
     private func stage(_ space: GeometryProxy) -> WideStage {
         let insets = space.safeAreaInsets
         #if os(macOS)
-        let isMac = true
+        let isMac = !Self.isPadSample
         #else
         let isMac = false
         #endif
@@ -57,9 +70,31 @@ struct WideRoot: View {
             size: CGSize(
                 width: space.size.width + insets.leading + insets.trailing,
                 height: space.size.height + insets.top + insets.bottom),
-            hasPlacesOpen: window.hasPlacesOpen, isMac: isMac, bar: insets.trailing, safeTop: insets.top,
+            hasPlacesOpen: window.hasPlacesOpen, isMac: isMac, bar: insets.trailing,
+            safeTop: Self.isPadSample ? 24 : insets.top,
             hasLargeText: typeSize.isAccessibilitySize, fold: space.uprightFold,
-            isPushed: window.showsPlaces && !window.hasPlacesOpen)
+            isPushed: window.showsPlaces && !window.hasPlacesOpen, keyboard: keyboard(insets))
+    }
+
+    /// `-asPad YES` on the Mac, for pictures of an iPad's measures.
+    private static var isPadSample: Bool {
+        #if DEBUG && os(macOS)
+        UserDefaults.standard.bool(forKey: "asPad")
+        #else
+        false
+        #endif
+    }
+
+    /// It is among the insets, where otherwise only the bar at the foot is.
+    private func keyboard(_ insets: EdgeInsets) -> CGFloat {
+        #if DEBUG
+        // `-sampleKeyboard 313`
+        if window.isFinding, case let height = UserDefaults.standard.double(forKey: "sampleKeyboard"), height > 0 {
+            return height
+        }
+        #endif
+        // The bar at the foot is no higher than 34.
+        return insets.bottom > 40 ? insets.bottom : 0
     }
 
     /// The page can be seen beside the list, and brings itself back.
@@ -104,89 +139,7 @@ extension GeometryProxy {
     }
 }
 
-/// Today's list in the room of the places, until the new one is there.
-private struct WidePlaces: View {
-    let services: AppServices
-    let window: WindowState
-    let isMac: Bool
-    @Binding var selection: Place.ID?
-
-    /// Not the window's: the page that comes begins to watch before this one ends.
-    @State private var id = UUID()
-
-    var body: some View {
-        list
-            .listStyle(.sidebar)
-            .background { Color(.sidebarBackground).ignoresSafeArea() }
-            // The one that is highlighted could not be chosen, and choosing it brings the page back.
-            .onAppear { if !window.hasPlacesOpen { selection = nil } }
-    }
-
-    private var sidebar: some View {
-        PlacesSidebar(
-            places: services.places, listWeather: services.listWeather, credit: services.credit, window: window,
-            windowID: id, selection: $selection)
-    }
-
-    #if os(macOS)
-    private var list: some View {
-        VStack(spacing: 0) {
-            FindButton { window.isFinding = true }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 2)
-            sidebar
-        }
-        .overlay(alignment: .topTrailing) {
-            // In the title row, over the safe area.
-            toggle
-                .buttonStyle(.plain)
-                .frame(width: 44, height: 44)
-                .contentShape(.rect)
-                .offset(x: -16, y: -48)
-        }
-    }
-    #else
-    private var list: some View {
-        NavigationStack {
-            sidebar
-                .toolbar { ToolbarItem(placement: .topBarLeading) { toggle } }
-        }
-    }
-    #endif
-
-    private var toggle: some View {
-        Button { window.togglePlaces() } label: {
-            Label { PlacesToggleTitle(isShown: true) } icon: { Image(systemName: "list.bullet") }
-                .labelStyle(.iconOnly)
-                #if os(macOS)
-                .font(.system(size: 15.5, weight: .semibold))
-                .foregroundStyle(Color(.ink))
-                .frame(width: 44, height: 44)
-                .contentShape(.rect)
-                #endif
-        }
-    }
-}
-
 #if os(macOS)
-private struct FindButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label("Find a town", systemImage: "magnifyingglass")
-                .font(.system(size: 15))
-                .foregroundStyle(Color(.ink))
-                .padding(.horizontal, 14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: 36)
-                .background(Color(.ink).opacity(0.08), in: .capsule)
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 /// The sky goes on up to the edge of the window, and the page names its place. An empty item keeps the row as high as
 /// one with buttons, so that the window's own stand in the middle of it.
 private struct SkyTitleBar: ViewModifier {

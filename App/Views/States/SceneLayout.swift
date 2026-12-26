@@ -86,6 +86,18 @@ enum SignFigure {
         }
     }
 
+    /// The letters as high as `height`, and lower where they would be wider than `width`. `nil` for the dots.
+    static func figure(_ sign: SceneSign, height: CGFloat, width: CGFloat) -> TemperatureFigure? {
+        let figure: TemperatureFigure
+        switch sign {
+        case .dots: return nil
+        case .asleep: figure = TemperatureFigure(sign: "Zz", raised: "z", raisedSize: 0.58, height: height)
+        case .question:
+            figure = TemperatureFigure(sign: "?", raised: "°", raisedSize: TemperatureFigure.ringSize, height: height)
+        }
+        return figure.scaled(min(1, width / figure.width))
+    }
+
     /// Where a sign as wide as `figure` begins, from the leading side. "?" is not mirrored, so its dot is over
     /// the frog only if it has the same place on the screen in every language.
     static func x(_ sign: SceneSign, figure: CGFloat, width: CGFloat, isMirrored: Bool) -> CGFloat {

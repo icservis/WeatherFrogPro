@@ -8,24 +8,33 @@ struct MapForm: View {
     let stand: MapFormStand
     let palette: Palette
     let choose: (Place) -> Void
+    /// In a wide window. There the rows lie beside each other, see `MapPanel.swift`.
+    var wide: WideMapStage?
+    /// Marks the middle of the map, for which a phone has a button on it.
+    var markMiddle: () -> Void = {}
     /// How high it would like to be.
     @Binding var content: CGFloat
 
     @FocusState private var isTyping: Bool
     @ScaledMetric(relativeTo: .title2) private var line = 28
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollViewReader { scroll in
             ScrollView {
-                rows
+                Group { if let wide, wide.hasRows { panel(wide) } else { rows } }
                     .fixedSize(horizontal: false, vertical: true)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { content = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
             .plainScrollEdge()
             .onChange(of: stand.lift) {
-                if isTyping, typeSize.isAccessibilitySize { withAnimation { scroll.scrollTo(FieldID(), anchor: .center) } }
+                if isTyping, typeSize.isAccessibilitySize || wide != nil {
+                    withAnimation(wide != nil && reduceMotion ? nil : .default) {
+                        scroll.scrollTo(FieldID(), anchor: .center)
+                    }
+                }
             }
         }
         .frame(height: stand.height)
@@ -38,14 +47,23 @@ struct MapForm: View {
             words
                 .frame(minHeight: line, alignment: .leading)
                 .padding(.bottom, 12)
+            if wide != nil {
+                Button(action: markMiddle) { Label("Use the middle of the map", systemImage: "scope") }
+                    .buttonStyle(WideButtonStyle(palette: palette))
+                    .padding(.bottom, 10)
+            }
             // There from the start: if they came with the pin, the form would grow under the finger.
             field
                 .padding(.bottom, 10)
             buttons
             WeatherCreditView(credit: credit, palette: palette)
                 .padding(.top, 14)
+            #if SAMPLE_WEATHER
+            if wide != nil { SampleLabel().padding(.top, 14) }
+            #endif
         }
-        .padding(.horizontal, Stage.margin)
+        .padding(.horizontal, wide?.stage.margin ?? Stage.margin)
+        .padding(.trailing, wide?.stage.bar ?? 0)
         .padding(.top, 22)
         .padding(.bottom, foot)
     }
@@ -53,16 +71,17 @@ struct MapForm: View {
     private var foot: CGFloat {
         #if SAMPLE_WEATHER
         // The label of a sample stands there, see `MapPage`.
-        typeSize.isAccessibilitySize ? 88 : 32
+        typeSize.isAccessibilitySize && wide == nil ? 88 : 32
         #else
         32
         #endif
     }
 
-    @ViewBuilder private var words: some View {
+    @ViewBuilder var words: some View {
         switch model.step {
         case .empty:
             Text("Tap the map to set a pin.")
+                .font(wide == nil ? nil : .wide(.body))
                 .tracking(-0.25)
                 .foregroundStyle(Color(palette.ink2))
         case .finding:
@@ -70,7 +89,7 @@ struct MapForm: View {
             Text(verbatim: " ").accessibilityHidden(true)
         case .set(let place), .kept(let place):
             Text(verbatim: place.unnamedPinName())
-                .font(.title2.weight(.semibold))
+                .font((wide == nil ? Font.title2 : .wide(.title2)).weight(.semibold))
                 .tracking(-0.44)
                 // The same height in every state, or the map would move under the pin.
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
@@ -79,8 +98,9 @@ struct MapForm: View {
         }
     }
 
-    private var field: some View {
-        SheetField(prompt: Text("Your own name (optional)"), text: $model.name, palette: palette)
+    var field: some View {
+        SheetField(
+            prompt: Text("Your own name (optional)"), text: $model.name, palette: palette, isLow: wide?.hasRows == true)
             .focused($isTyping)
             .submitLabel(.done)
             .onSubmit(model.keepName)
@@ -113,7 +133,7 @@ struct MapForm: View {
         .disabled(model.marked == nil)
     }
 
-    private func showWeather(@ViewBuilder label: () -> some View) -> some View {
+    func showWeather(@ViewBuilder label: () -> some View) -> some View {
         Button {
             model.keepName()
             if let place = model.named { choose(place) }
@@ -122,7 +142,7 @@ struct MapForm: View {
         }
     }
 
-    private func pin(@ViewBuilder label: () -> some View) -> some View {
+    func pin(@ViewBuilder label: () -> some View) -> some View {
         Button(action: model.pin, label: label)
             // No button any more, but a state, as easy to read as before.
             .allowsHitTesting(!isKept)
@@ -131,7 +151,7 @@ struct MapForm: View {
 
     private var pinLabel: some View { PinLabel(isPinned: isKept).imageScale(.small) }
 
-    private var isKept: Bool { if case .kept = model.step { true } else { false } }
+    var isKept: Bool { if case .kept = model.step { true } else { false } }
 }
 
 private struct ShowWeatherLabel: View {

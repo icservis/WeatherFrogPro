@@ -1,6 +1,18 @@
 import SwiftUI
 import WeatherFrogKit
 
+extension PlacesModel {
+    /// A new name has to be asked for first.
+    func apply(_ action: PlaceAction, to place: Place) {
+        switch action {
+        case .rename: break
+        case .pin: pin(place)
+        case .unpin: unpin(place)
+        case .remove: remove(place)
+        }
+    }
+}
+
 /// The places of a phone-sized window, each a strip of its own sky, and on the low sheet the search among all
 /// towns, which `window.isFinding` starts.
 struct PlacesPage: View {
@@ -9,6 +21,10 @@ struct PlacesPage: View {
     /// The place whose weather the window shows.
     let openID: Place.ID?
     let look: PhoneLook
+    /// Not in a wide window on the Mac, where the settings have a window of their own.
+    var hasSettings = true
+    /// Set in a wide window, which has no buttons at its foot that lead back to the weather.
+    var close: (() -> Void)?
     @Binding var selection: Place.ID?
     let choose: (Place) -> Void
 
@@ -39,7 +55,7 @@ struct PlacesPage: View {
                     plan: plan, look: look, size: size, safeTop: insets.top,
                     foot: footHeight + (plan.isFrogBelow ? PlacesPlan.frogRise : 0), headHeight: $headHeight,
                     credit: services.credit.credit, sounds: services.sounds, window: window, desk: desk,
-                    isEditing: $isEditing, open: open, act: act, move: move)
+                    hasSettings: hasSettings, close: close, isEditing: $isEditing, open: open, act: act, move: move)
                 PlacesFoot(
                     services: services, window: window, look: look, size: size, safeTop: insets.top,
                     headHeight: headHeight, inset: insets.bottom, hasHere: services.places.book.here != nil,
@@ -59,6 +75,12 @@ struct PlacesPage: View {
             isOnScreen = true
             // A row that is still highlighted could not be chosen.
             selection = nil
+            #if DEBUG
+            isEditing = UserDefaults.standard.bool(forKey: "editPlaces")
+            if UserDefaults.standard.bool(forKey: "renamePlace") {
+                renaming = services.places.all.first { if case .pin = $0.kind { true } else { false } }
+            }
+            #endif
         }
         .onDisappear {
             isOnScreen = false
@@ -72,13 +94,10 @@ struct PlacesPage: View {
     }
 
     private var plan: PlacesPlan {
-        var book = services.places.book
-        if let id = desk.draggedID, let change = desk.order?.change(of: id, in: book.pinned.map(\.id)) {
-            book.movePinned(fromOffsets: [change.from], toOffset: change.to)
-        }
-        return PlacesPlan(
-            book: book, statuses: services.listWeather.statuses, openID: openID, isEditing: isEditing,
-            isFrogFirst: desk.isFrogFirst, isAsking: window.page == .places || !window.isFinding)
+        PlacesPlan(
+            book: desk.arranged(services.places.book), statuses: services.listWeather.statuses, openID: openID,
+            isEditing: isEditing, isFrogFirst: desk.isFrogFirst,
+            isAsking: window.page == .places || !window.isFinding)
     }
 
     /// Not for a search from another page, which needs no weather.
@@ -109,14 +128,8 @@ struct PlacesPage: View {
     }
 
     private func act(_ action: PlaceAction, _ place: Place) {
-        let places = services.places
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
-            switch action {
-            case .rename: renaming = place
-            case .pin: places.pin(place)
-            case .unpin: places.unpin(place)
-            case .remove: places.remove(place)
-            }
+            if action == .rename { renaming = place } else { services.places.apply(action, to: place) }
         }
     }
 

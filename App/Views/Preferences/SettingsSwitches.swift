@@ -38,7 +38,7 @@ private struct AlertRows: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let look = AlertSwitch(alerts.state, place: alerts.note)
+        let look = AlertSwitch(state, place: alerts.note)
         VStack(alignment: .leading, spacing: 0) {
             SwitchRow(
                 title: Text(
@@ -51,9 +51,9 @@ private struct AlertRows: View {
                 Text(verbatim: note)
                     .sheetText(.small)
                     .foregroundStyle(Color(palette.ink2))
-                    .padding(.trailing, typeSize.isAccessibilitySize ? 0 : 84)
+                    .padding(.trailing, typeSize.isAccessibilitySize ? 0 : isPanel ? 64 : 84)
                     .padding(.top, isPanel ? -5 : -4)
-                    .padding(.bottom, look.leadsToSettings ? 2 : isPanel ? 6 : 10)
+                    .padding(.bottom, look.leadsToSettings ? isPanel ? 0 : 2 : isPanel ? 6 : 10)
             }
             if look.leadsToSettings {
                 NotificationSettingsButton(palette: palette)
@@ -66,6 +66,18 @@ private struct AlertRows: View {
                 AccessibilityNotification.Announcement(note).post()
             }
         }
+    }
+
+    private var state: AlertsModel.State {
+        #if DEBUG
+        // `-showAlerts on|refused`, for pictures of what takes an answer to the system's question.
+        switch UserDefaults.standard.string(forKey: "showAlerts") {
+        case "on": return .on
+        case "refused": return .refused
+        default: break
+        }
+        #endif
+        return alerts.state
     }
 }
 

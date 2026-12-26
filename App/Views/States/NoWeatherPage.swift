@@ -15,6 +15,23 @@ struct NoWeatherPage: View {
     }
 }
 
+/// The one way out of a failure.
+struct RetryButton: View {
+    let weather: WeatherModel
+    let palette: Palette
+
+    var body: some View {
+        Button { weather.tryAgain() } label: {
+            Label {
+                Text("Try again")
+            } icon: {
+                Image(systemName: "arrow.clockwise").imageScale(.small)
+            }
+        }
+        .buttonStyle(WideButtonStyle(palette: palette))
+    }
+}
+
 private struct WaitingPage: View {
     let weather: WeatherModel
     let window: WindowState
@@ -52,15 +69,7 @@ private struct WaitingPage: View {
             // Around the button, or nothing would be there to fade it in.
             VStack(spacing: 0) {
                 if offersRetry {
-                    Button { weather.tryAgain() } label: {
-                        Label {
-                            Text("Try again")
-                        } icon: {
-                            Image(systemName: "arrow.clockwise").imageScale(.small)
-                        }
-                    }
-                    .buttonStyle(WideButtonStyle(palette: look.palette))
-                    .transition(.opacity)
+                    RetryButton(weather: weather, palette: look.palette).transition(.opacity)
                 }
             }
             .animation(.easeInOut(duration: 0.25), value: offersRetry)

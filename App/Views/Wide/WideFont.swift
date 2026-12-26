@@ -3,13 +3,14 @@ import SwiftUI
 /// The texts of a wide page. They are as large on the Mac as on an iPad, whose text styles are larger than the
 /// Mac's own.
 enum WideText {
-    case title, title2, body, subheadline, footnote
+    case title, title2, title3, body, subheadline, footnote
 
     /// The usual size, and the height of a line as drawn.
     fileprivate var size: CGFloat {
         switch self {
         case .title: 28
         case .title2: 22
+        case .title3: 20
         case .body: 17
         case .subheadline: 15
         case .footnote: 13
@@ -20,6 +21,7 @@ enum WideText {
         switch self {
         case .title: 34
         case .title2: 28
+        case .title3: 25
         case .body: 23
         case .subheadline: 20
         case .footnote: 16
@@ -30,6 +32,7 @@ enum WideText {
         switch self {
         case .title: -0.7
         case .title2: -0.44
+        case .title3: -0.4
         case .body: -0.25
         case .subheadline: -0.15
         case .footnote: 0
@@ -41,6 +44,7 @@ enum WideText {
         switch self {
         case .title: .title
         case .title2: .title2
+        case .title3: .title3
         case .body: .body
         case .subheadline: .subheadline
         case .footnote: .footnote
@@ -51,6 +55,7 @@ enum WideText {
         switch self {
         case .title: .title1
         case .title2: .title2
+        case .title3: .title3
         case .body: .body
         case .subheadline: .subheadline
         case .footnote: .footnote

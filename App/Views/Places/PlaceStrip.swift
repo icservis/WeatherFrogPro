@@ -12,7 +12,12 @@ struct PlaceStrip: View {
     let steps: Set<Int>
     let step: (Int) -> Void
     let drag: (CGFloat?) -> Void
+    /// Set in a wide window, where the list is a narrow column.
+    var stand: ColumnStand?
+    /// Begins to change the list, where no button over it does.
+    var edit: (() -> Void)?
 
+    @State private var isHovered = false
     @State private var words = CGRect.zero
     @State private var number = CGRect.zero
     @State private var width: CGFloat = 0
@@ -21,12 +26,14 @@ struct PlaceStrip: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.weatherFormat) private var format
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let scenery = strip.scenery
-        let palette = Palette(
+        let own = Palette(
             scenery?.backdrop ?? .cloud, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
-        let ink = scenery == nil ? palette.ink : palette.words
+        let palette = strip.isOpen ? stand?.page ?? own : own
+        let ink = scenery == nil && stand?.isClear != true ? palette.ink : palette.words
         Group {
             if isEditing {
                 editing(ink, palette)
@@ -44,7 +51,9 @@ struct PlaceStrip: View {
         .foregroundStyle(Color(ink))
         .coordinateSpace(.named(StripSpace()))
         .background { ground(scenery, palette) }
-        .clipShape(.rect(topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular))
+        .modifier(StripEdge(isCut: stand?.isCut))
+        .overlay { if stand?.isMarked == true { KeyMark(color: Color(ink)) } }
+        .onHover { isHovered = $0 && stand != nil }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
@@ -59,37 +68,56 @@ struct PlaceStrip: View {
             text(ink, palette)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let row = strip.row {
-                PlaceFigure(text: format.temperature(row.temperature), palette: palette)
+                PlaceFigure(
+                    text: format.temperature(row.temperature), palette: palette,
+                    height: stand == nil ? PlacesPlan.figureHeight : PlacesColumn.figureHeight)
                     .padding(
                         .top,
-                        typeSize.isAccessibilitySize
-                            ? 0 : height - 2 * PlacesPlan.figureFoot - PlacesPlan.figureHeight
+                        stand.map { $0.column.figureTop - $0.column.wordsTop } ?? (typeSize.isAccessibilitySize
+                            ? 0 : height - 2 * PlacesPlan.figureFoot - PlacesPlan.figureHeight)
                     )
-                    .padding(.bottom, PlacesPlan.figureFoot)
+                    .padding(.bottom, stand == nil ? PlacesPlan.figureFoot : 0)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(StripSpace())) } action: { number = $0 }
             }
         }
         .padding(.horizontal, Stage.margin)
-        .modifier(StripHeight(height: height, isUnderFrog: strip.isUnderFrog))
+        .modifier(stripHeight)
+        .modifier(WholeStripWords(stand: stand))
+    }
+
+    private var stripHeight: StripHeight {
+        StripHeight(
+            height: height, isUnderFrog: strip.isUnderFrog && stand == nil, top: stand?.column.wordsTop ?? 19)
     }
 
     private func text(_ ink: LinearColor, _ palette: Palette) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                if strip.isHere { Image(systemName: "location.fill").font(.system(size: 18)).drawnInItsColour() }
-                Text(verbatim: strip.name).font(.title2.weight(.semibold)).tracking(-0.44)
+        let soft = Color(strip.row == nil && stand?.isClear != true ? palette.ink2 : ink)
+        return Group {
+            if stand != nil {
+                ColumnWords(strip: strip, soft: soft)
+            } else {
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        if strip.isHere {
+                            Image(systemName: "location.fill").font(.system(size: 18)).drawnInItsColour()
+                        }
+                        Text(verbatim: strip.name).font(.title2.weight(.semibold)).tracking(-0.44)
+                    }
+                    // A line of 22 in the drawing.
+                    if let area = strip.area {
+                        Text(verbatim: area).font(.body.weight(.medium)).padding(.bottom, 1.4)
+                    }
+                    Text(verbatim: strip.line)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(soft)
+                }
             }
-            // A line of 22 in the drawing.
-            if let area = strip.area { Text(verbatim: area).font(.body.weight(.medium)).padding(.bottom, 1.4) }
-            Text(verbatim: strip.line)
-                .font(.body.weight(.medium))
-                .foregroundStyle(Color(strip.row == nil ? palette.ink2 : ink))
         }
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(StripSpace())) } action: { words = $0 }
-        .padding(.top, 0.5)
-        .padding(.bottom, height - 68)
+        .padding(.top, stand == nil ? 0.5 : 0)
+        .padding(.bottom, stand.map { max(0, height - $0.column.wordsFoot) } ?? height - 68)
     }
 
     // MARK: While the list is changed
@@ -114,7 +142,8 @@ struct PlaceStrip: View {
                     .accessibilityElement(children: .ignore)
                     .modifier(SpokenStrip(strip: strip, act: act, steps: steps, step: step))
                 HStack(spacing: 0) {
-                    ForEach(strip.actions.filter { $0 != .remove }, id: \.self) { action in
+                    // A narrow column has no room for them beside a name. They are in its menu.
+                    ForEach(stand == nil ? strip.actions.filter { $0 != .remove } : [], id: \.self) { action in
                         tool(action) { Image(systemName: action.symbol).font(.system(size: 18)) }
                     }
                     if strip.isPinned { handle }
@@ -123,7 +152,8 @@ struct PlaceStrip: View {
         }
         .padding(.leading, 10)
         .padding(.trailing, 8)
-        .modifier(StripHeight(height: height, isUnderFrog: strip.isUnderFrog))
+        .modifier(stripHeight)
+        .modifier(WholeStripWords(stand: stand))
         .contentShape(.rect)
     }
 
@@ -167,13 +197,18 @@ struct PlaceStrip: View {
                 Label { Text(action.name) } icon: { Image(systemName: action.symbol) }
             }
         }
+        if let edit, strip.isPinned {
+            Divider()
+            Button("Edit", systemImage: "line.3.horizontal", action: edit)
+        }
     }
 
     /// The strip with its sky, as it is held up over the list by a long press.
     private func lifted(_ palette: Palette) -> some View {
         PlaceStrip(
             strip: strip, height: height, isEditing: false, isFrogAway: true,
-            tap: {}, act: { _ in }, steps: [], step: { _ in }, drag: { _ in }
+            tap: {}, act: { _ in }, steps: [], step: { _ in }, drag: { _ in },
+            stand: stand.map { ColumnStand(column: $0.column, page: $0.page, isOnList: false) }
         )
         .frame(width: width)
         // The corners cut out of it are rounder than those of the preview.
@@ -185,8 +220,33 @@ struct PlaceStrip: View {
 
     // MARK: Sky
 
-    /// Drawn once and then only moved, because a page of skies would be too much for every frame of scrolling.
     private func ground(_ scenery: Scenery?, _ palette: Palette) -> some View {
+        let isClear = stand?.isClear == true
+        return ZStack {
+            if isClear {
+                OpenRim(palette: palette).transition(.opacity)
+            } else {
+                sky(scenery, palette).transition(.opacity)
+            }
+            if isHovered {
+                // Half as much light again.
+                if isClear {
+                    OpenRim(palette: palette).opacity(0.5)
+                } else {
+                    RimLight(
+                        shape: UnevenRoundedRectangle(
+                            topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular),
+                        isDark: palette.isDark)
+                        .opacity(0.5)
+                }
+            }
+        }
+        .animation(reduceMotion ? nil : .coverFades, value: isClear)
+        .accessibilityHidden(true)
+    }
+
+    /// Drawn once and then only moved, because a page of skies would be too much for every frame of scrolling.
+    private func sky(_ scenery: Scenery?, _ palette: Palette) -> some View {
         GeometryReader { space in
             let shape = UnevenRoundedRectangle(
                 topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular)
@@ -206,7 +266,7 @@ struct PlaceStrip: View {
                 } else {
                     PaperSheet(palette: palette, isLit: true)
                 }
-                if strip.isOpen {
+                if strip.isOpen, stand == nil {
                     EdgeFrogShadow(isAwake: true, size: Self.frog, palette: palette)
                         // To the right of him in every language.
                         .offset(
@@ -218,7 +278,6 @@ struct PlaceStrip: View {
             }
             .drawingGroup()
         }
-        .accessibilityHidden(true)
     }
 
     private static let frog = CGSize(
@@ -231,7 +290,7 @@ struct PlaceStrip: View {
     }
 }
 
-private extension View {
+extension View {
     /// On the Mac a symbol that stands alone was white in the dark, whatever its colour. Drawn like this it is not.
     @ViewBuilder func drawnInItsColour() -> some View {
         #if os(macOS)
@@ -248,12 +307,41 @@ private struct StripSpace: Hashable {}
 private struct StripHeight: ViewModifier {
     let height: CGFloat
     let isUnderFrog: Bool
+    let top: CGFloat
 
     func body(content: Content) -> some View {
         content
-            .padding(.top, 19)
+            .padding(.top, top)
             .frame(minHeight: height, alignment: .top)
             .padding(.bottom, PlacesPlan.lap + (isUnderFrog ? PlacesPlan.frogRoom : 0))
+    }
+}
+
+/// - Parameter isCut: `nil` for a phone's page.
+private struct StripEdge: ViewModifier {
+    let isCut: Bool?
+
+    func body(content: Content) -> some View {
+        if let isCut {
+            content.modifier(ColumnEdge(isCut: isCut))
+        } else {
+            content.clipShape(
+                .rect(topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular))
+        }
+    }
+}
+
+private struct WholeStripWords: ViewModifier {
+    let stand: ColumnStand?
+
+    func body(content: Content) -> some View {
+        if let stand {
+            content.modifier(WholeWords(
+                top: stand.column.wordsTop, foot: stand.column.stripHeight - stand.column.wordsFoot - 7,
+                sight: stand.isOnList ? stand.column.sight : nil))
+        } else {
+            content
+        }
     }
 }
 
@@ -304,9 +392,10 @@ private struct DimmingButtonStyle: ButtonStyle {
 private struct PlaceFigure: View {
     let text: String
     let palette: Palette
+    let height: CGFloat
 
     var body: some View {
-        let figure = TemperatureFigure(text, height: PlacesPlan.figureHeight)
+        let figure = TemperatureFigure(text, height: height)
         ZStack(alignment: .topLeading) {
             paint(figure.outline)
             paint(figure.ring)
@@ -321,7 +410,7 @@ private struct PlaceFigure: View {
     }
 
     private func paint(_ path: Path) -> some View {
-        FigurePaint(path: path, scale: PlacesPlan.figureHeight / Stage.figureHeight, palette: palette)
+        FigurePaint(path: path, scale: height / Stage.figureHeight, palette: palette)
     }
 }
 

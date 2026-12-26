@@ -3,7 +3,10 @@ import WeatherFrogKit
 
 /// The words on the sky of a wide page: the place, the weather, and what comes, a line for each sentence.
 struct WideWords: View {
-    let name: String
+    /// `nil` at the first start, which is about no place.
+    let name: String?
+    /// Said in the place of the weather while there is none.
+    let saying: String?
     /// `nil` when there is no weather for now.
     let words: TodayWords?
     /// That the sun does not rise, and that the times are not those of the device.
@@ -17,11 +20,21 @@ struct WideWords: View {
 
     @State private var frames: [Line: CGRect] = [:]
 
-    private enum Line: Hashable { case name, note, condition, sentence(Int), trouble }
+    private enum Line: Hashable { case name, saying, note, condition, sentence(Int), trouble }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             heading
+            if let saying {
+                measured(.saying, EvenLines {
+                    Text(verbatim: saying).wideText(name == nil ? .title : .title2, weight: .semibold)
+                })
+                .accessibilityAddTraits(name == nil ? .isHeader : [])
+                .padding(.top, name == nil ? 0 : 2)
+                // Another sentence fades in, its letters do not move about.
+                .id(saying)
+                .transition(.opacity)
+            }
             if let words {
                 measured(.condition, Text(verbatim: words.condition).wideText(.title2))
                     .accessibilityLabel(words.spokenCondition)
@@ -55,23 +68,23 @@ struct WideWords: View {
 
     /// The note stands on the name's own line if it has room there.
     @ViewBuilder private var heading: some View {
-        if let note = words?.note {
+        if let name, let note = words?.note {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    title.fixedSize()
+                    title(name).fixedSize()
                     self.note(note)
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    title
+                    title(name)
                     self.note(note)
                 }
             }
-        } else {
-            title
+        } else if let name {
+            title(name)
         }
     }
 
-    private var title: some View {
+    private func title(_ name: String) -> some View {
         measured(.name, Text(verbatim: name).wideText(.title, weight: .semibold))
             .accessibilityAddTraits(.isHeader)
     }
@@ -90,7 +103,8 @@ struct WideWords: View {
     private var shown: [CGRect] {
         frames.filter { line, _ in
             switch line {
-            case .name: true
+            case .name: name != nil
+            case .saying: saying != nil
             case .note: words?.note != nil
             case .condition: words != nil
             case .sentence(let index): index < sentences.count

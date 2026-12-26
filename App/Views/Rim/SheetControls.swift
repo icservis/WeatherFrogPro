@@ -1,13 +1,14 @@
 import SwiftUI
 import WeatherFrogKit
 
-/// The one field for words, 54 high, on `well`.
+/// The one field for words, 54 high, on `well`. In a row of a wide window it is 44 high.
 struct SheetField: View {
     let prompt: Text
     @Binding var text: String
     /// Before the words, such as the glass of a search.
     var symbol: String?
     let palette: Palette
+    var isLow = false
 
     @ScaledMetric(relativeTo: .title3) private var size = 19
 
@@ -22,11 +23,11 @@ struct SheetField: View {
                 .textFieldStyle(.plain)
                 .foregroundStyle(Color(palette.ink))
         }
-        .font(.system(size: size))
+        .font(isLow ? .wide(.body) : .system(size: size))
         .padding(.horizontal, 18)
-        .padding(.vertical, 8)
-        .frame(minHeight: 54)
-        .modifier(Well(corner: 27, palette: palette))
+        .padding(.vertical, isLow ? 4 : 8)
+        .frame(minHeight: isLow ? 44 : 54)
+        .modifier(Well(corner: isLow ? 22 : 27, palette: palette))
     }
 }
 

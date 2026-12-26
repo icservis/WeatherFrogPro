@@ -15,10 +15,19 @@ struct PlacesList: View {
     let sounds: FrogSounds
     let window: WindowState
     let desk: PlaceDesk
+    var hasSettings = true
+    var close: (() -> Void)?
+    /// Set in a wide window, where the list is a narrow column under a head of its own. The page's sky shows through
+    /// its open strip, and the frog sits on the page.
+    var column: PlacesColumn?
+    /// The strip that the arrow keys have reached.
+    var marked: Place.ID?
     @Binding var isEditing: Bool
     let open: (Place.ID) -> Void
     let act: (PlaceAction, Place) -> Void
     let move: (Place.ID, (from: Int, to: Int)) -> Void
+    /// How high all strips are, with the headings between them.
+    var measure: (CGFloat) -> Void = { _ in }
 
     @State private var position = ScrollPosition(edge: .top)
     /// Nobody has scrolled or changed the list yet.
@@ -29,9 +38,13 @@ struct PlacesList: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                PlacesHead(plan: plan, palette: look.palette, window: window, isEditing: $isEditing)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headHeight = $0 }
-                    .padding(.top, safeTop)
+                if column == nil {
+                    PlacesHead(
+                        plan: plan, palette: look.palette, window: window, hasSettings: hasSettings, close: close,
+                        isEditing: $isEditing)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headHeight = $0 }
+                        .padding(.top, safeTop)
+                }
                 sheets
             }
             .frame(width: size.width)
@@ -60,7 +73,15 @@ struct PlacesList: View {
             desk.closePush(animation: slide)
         }
         .onChange(of: window.isFinding) { desk.closePush(animation: slide) }
-        .overlay(alignment: .top) { veil }
+        .onChange(of: column?.sight) { showOpenStrip() }
+        .onChange(of: openID) { if column != nil, let openID { bringIntoSight(openID) } }
+        .onChange(of: marked) {
+            guard let marked else { return }
+            isFresh = false
+            bringIntoSight(marked)
+        }
+        .overlay(alignment: .top) { if column == nil { veil } }
+        .modifier(ColumnScroll(isColumn: column != nil))
     }
 
     /// The list goes away under the clock, not through it.
@@ -85,12 +106,14 @@ struct PlacesList: View {
                     // They overlap, which would mix them up.
                     .accessibilitySortPriority(Double(plan.items.count - index))
             }
-            if !plan.items.isEmpty { end.zIndex(999) }
+            if column == nil, !plan.items.isEmpty { end.zIndex(999) }
         }
+        .scrollTargetLayout(isEnabled: column != nil)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height - PlacesPlan.lap } action: { measure(max(0, $0)) }
         .accessibilityElement(children: .contain)
         .overlayPreferenceValue(OpenStrip.self) { strip in
             GeometryReader { space in
-                if let strip {
+                if column == nil, let strip {
                     let frame = space[strip]
                     let height = SheetMotion.frogWidth * Stage.frogPicture.height / Stage.frogPicture.width
                     LivingFrog(
@@ -112,18 +135,25 @@ struct PlacesList: View {
     @ViewBuilder private func sheet(_ item: PlacesPlan.Item) -> some View {
         switch item {
         case .heading(let heading, let isUnderFrog):
-            Text(heading.name)
-                .modifier(PlacesHeading(palette: look.palette))
-                .frame(minHeight: 22)
-                .padding(.top, 15)
-                .padding(.bottom, plan.headingHeight - 37 + PlacesPlan.lap + (isUnderFrog ? PlacesPlan.frogRoom : 0))
-                .padding(.horizontal, Stage.margin)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background { PaperSheet(palette: look.palette) }
+            if let column {
+                ColumnBand(
+                    heading: heading, column: column, palette: look.palette, isCut: isUnderFrog && isOpenClear)
+            } else {
+                Text(heading.name)
+                    .modifier(PlacesHeading(palette: look.palette))
+                    .frame(minHeight: 22)
+                    .padding(.top, 15)
+                    .padding(
+                        .bottom, plan.headingHeight - 37 + PlacesPlan.lap + (isUnderFrog ? PlacesPlan.frogRoom : 0))
+                    .padding(.horizontal, Stage.margin)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background { PaperSheet(palette: look.palette) }
+            }
         case .strip(let strip):
             PlaceSlot(
-                strip: strip, height: plan.stripHeight, palette: look.palette, isEditing: isEditing && !strip.isHere,
-                isFrogAway: window.isFrogOnSheet, desk: desk, slide: slide, tap: { tap(strip.id) },
+                strip: strip, height: stripHeight, palette: look.palette, isEditing: isEditing && !strip.isHere,
+                isFrogAway: window.isFrogOnSheet, desk: desk, slide: slide, stand: stand(of: strip),
+                edit: editFromMenu, tap: { tap(strip.id) },
                 act: { act($0, strip.place) }, steps: steps(of: strip)
             ) { step(strip.id, by: $0) } drag: { moved in
                 drag(strip.id, moved)
@@ -138,6 +168,49 @@ struct PlacesList: View {
                 }
             }
         }
+    }
+
+    private var stripHeight: CGFloat { column?.stripHeight ?? plan.stripHeight }
+
+    // MARK: In a wide window
+
+    /// The sky of the page shows through the open strip while nothing moves there.
+    private var isOpenClear: Bool {
+        column != nil && desk.draggedID == nil && (desk.pushedID == nil || desk.pushedID != openID)
+    }
+
+    private var openID: Place.ID? { plan.strips.first(where: \.isOpen)?.id }
+
+    private func stand(of strip: PlaceStripPlan) -> ColumnStand? {
+        column.map {
+            ColumnStand(
+                column: $0, page: look.palette, isClear: strip.isOpen && isOpenClear,
+                isCut: strip.isUnderFrog && isOpenClear, isMarked: strip.id == marked)
+        }
+    }
+
+    /// A mouse moves the strips as they are.
+    private static var needsEdit: Bool {
+        #if os(macOS)
+        false
+        #else
+        true
+        #endif
+    }
+
+    /// The narrow list has no button for it over the strips.
+    private var editFromMenu: (() -> Void)? {
+        guard column != nil, Self.needsEdit, plan.canEdit else { return nil }
+        return { withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { isEditing = true } }
+    }
+
+    /// From where the list is now, and no further than it takes.
+    private func bringIntoSight(_ id: Place.ID) {
+        guard let column, let frame = desk.frames[id] else { return }
+        let offset = column.offset(
+            toShow: frame.minY...max(frame.minY, frame.maxY - PlacesPlan.lap), tops: desk.frames.values.map(\.minY),
+            scrolled: desk.scrolled)
+        if abs(offset - desk.scrolled) > 1 { withAnimation(slide) { position.scrollTo(y: offset) } }
     }
 
     /// The last sheet, with the mark of the weather once for all places.
@@ -178,14 +251,17 @@ struct PlacesList: View {
     private func showOpenStrip() {
         guard isFresh, !window.isFinding, let strip = plan.strips.first(where: \.isOpen),
             let frame = desk.frames[strip.id] else { return }
-        let offset = PlacesPlan.firstOffset(
-            of: (frame.minY, frame.height - PlacesPlan.lap), page: size.height, foot: foot)
+        let height = frame.height - PlacesPlan.lap
+        let offset = column?.offset(
+            toShow: frame.minY...frame.minY + max(0, height), tops: desk.frames.values.map(\.minY)
+        ) ?? PlacesPlan.firstOffset(of: (frame.minY, height), page: size.height, foot: foot)
         if abs(offset - desk.scrolled) > 1 { position.scrollTo(y: offset) }
     }
 
     private func reportOpenStrip() {
-        // Not once another place was opened, whose strip is on its way.
-        guard window.page == .places || window.isFinding, let strip = plan.strips.first(where: \.isOpen) else { return }
+        // Not once another place was opened, whose strip is on its way. From a wide window no page flies out.
+        guard column == nil, window.page == .places || window.isFinding,
+            let strip = plan.strips.first(where: \.isOpen) else { return }
         window.strip = desk.frameInWindow(strip.id).map { ($0, strip.scenery?.backdrop) }
     }
 
@@ -210,7 +286,8 @@ struct PlacesList: View {
             desk.endDrag(animation: slide) { if let change { move(id, change) } }
             return
         }
-        desk.drag(id, by: moved, in: plan, animation: slide)
+        desk.drag(
+            id, by: moved, in: plan, frogRoom: column == nil ? PlacesPlan.frogRoom : 0, animation: slide)
         scrollAlong()
     }
 
@@ -224,7 +301,8 @@ struct PlacesList: View {
         guard autoScroll == nil else { return }
         autoScroll = Task {
             while !Task.isCancelled, speedAtFinger != 0 {
-                let end = max(0, (desk.frames.values.map(\.maxY).max() ?? 0) + foot + 60 - size.height)
+                let rest = column == nil ? foot + 60 : 0
+                let end = max(0, (desk.frames.values.map(\.maxY).max() ?? 0) + rest - size.height)
                 let next = min(end, max(0, desk.scrolled + speedAtFinger))
                 if next == desk.scrolled { break }
                 position.scrollTo(y: next)
@@ -237,7 +315,7 @@ struct PlacesList: View {
     private var speedAtFinger: CGFloat {
         guard let top = desk.draggedTopInWindow else { return 0 }
         if top < safeTop + 24 { return -7 }
-        return top + plan.stripHeight > size.height - foot - 8 ? 7 : 0
+        return top + stripHeight > size.height - foot - 8 ? 7 : 0
     }
 }
 
@@ -257,6 +335,8 @@ private struct PlacesHead: View {
     let plan: PlacesPlan
     let palette: Palette
     let window: WindowState
+    let hasSettings: Bool
+    let close: (() -> Void)?
     @Binding var isEditing: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -269,7 +349,7 @@ private struct PlacesHead: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.trailing, plan.canEdit ? 146 : 52)
+                .padding(.trailing, (plan.canEdit ? 146 : 52) + (close == nil ? 0 : 52))
                 .padding(.top, 5)
                 // Up to his eyes, which large words would reach.
                 .padding(.bottom, plan.topHeading == nil && plan.isFrogFirst ? 42 : 0)
@@ -290,8 +370,15 @@ private struct PlacesHead: View {
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 8) {
                 if plan.canEdit { edit }
-                RoundButton(title: Text("Settings"), symbol: "gearshape.fill", symbolSize: 16, palette: palette) {
-                    window.isShowingSettings = true
+                if hasSettings {
+                    RoundButton(title: Text("Settings"), symbol: "gearshape.fill", symbolSize: 16, palette: palette) {
+                        window.isShowingSettings = true
+                    }
+                }
+                if let close {
+                    RoundButton(
+                        title: PlacesToggleTitle(isShown: true).title, symbol: "list.bullet", symbolSize: 17,
+                        palette: palette, action: close)
                 }
             }
             .padding(.trailing, 16)

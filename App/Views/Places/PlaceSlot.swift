@@ -12,6 +12,9 @@ struct PlaceSlot: View {
     let isFrogAway: Bool
     let desk: PlaceDesk
     let slide: Animation?
+    /// Set in a wide window.
+    var stand: ColumnStand?
+    var edit: (() -> Void)?
     let tap: () -> Void
     let act: (PlaceAction) -> Void
     /// Up is -1, down is 1.
@@ -31,10 +34,10 @@ struct PlaceSlot: View {
             if isPushed { behind }
             PlaceStrip(
                 strip: strip, height: height, isEditing: isEditing, isFrogAway: isFrogAway, tap: tap, act: act,
-                steps: steps, step: step, drag: drag)
+                steps: steps, step: step, drag: drag, stand: stand, edit: edit)
                 .anchorPreference(key: OpenStrip.self, value: .bounds) { strip.isOpen ? $0 : nil }
                 .offset(x: isPushed ? -desk.push : 0)
-                .pans(push(side), isEnabled: !isEditing && !strip.actions.isEmpty)
+                .pans(isPulled ? pull(side) : push(side), isEnabled: !isEditing && !strip.actions.isEmpty)
         }
         .offset(y: isDragged ? desk.dragTop - (desk.order?.top(of: strip.id) ?? 0) : 0)
         // It stays under the finger, while the others make room.
@@ -52,7 +55,9 @@ struct PlaceSlot: View {
                         } label: {
                             VStack(spacing: 5) {
                                 Image(systemName: action.symbol).font(.system(size: 20)).frame(height: 24)
-                                Text(action.name).font(.footnote.weight(.medium)).lineLimit(1)
+                                Text(action.name)
+                                    .font((stand == nil ? Font.footnote : .wide(.footnote)).weight(.medium))
+                                    .lineLimit(1)
                             }
                             .padding(.horizontal, 8)
                             .frame(minWidth: Self.actionWidth - Self.actionsEnd / CGFloat(strip.actions.count))
@@ -73,6 +78,32 @@ struct PlaceSlot: View {
     /// With its share of the air at the end.
     private static let actionWidth: CGFloat = 84
     private static let actionsEnd: CGFloat = 8
+
+    /// A mouse scrolls with its wheel. What it takes up or down in the narrow list is the strip itself, without a
+    /// button that changes the list first.
+    private var isPulled: Bool {
+        #if os(macOS)
+        stand != nil && !steps.isEmpty
+        #else
+        false
+        #endif
+    }
+
+    private func pull(_ side: CGFloat) -> TouchPan {
+        let push = push(side)
+        return TouchPan { way in
+            desk.draggedID == strip.id || !TouchPan.isSideways(way) || push.begins(way)
+        } changed: { moved in
+            let way = CGVector(dx: moved.width, dy: moved.height)
+            if desk.draggedID == strip.id || desk.pushedID != strip.id && !TouchPan.isSideways(way) {
+                drag(moved.height)
+            } else {
+                push.changed(moved)
+            }
+        } ended: { end in
+            if desk.draggedID == strip.id { drag(nil) } else { push.ended(end) }
+        }
+    }
 
     private func push(_ side: CGFloat) -> TouchPan {
         TouchPan { way in

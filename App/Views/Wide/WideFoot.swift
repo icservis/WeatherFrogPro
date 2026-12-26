@@ -16,8 +16,8 @@ struct WideFoot: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let isAway = stage.isPushed || isDayOpen
-        let isUnderValues = stage.hasMarkUnderValues(fits: fits)
+        let isAway = stage.isPushed || isDayOpen || stage.keyboard > 0
+        let isUnderValues = stage.hasMarkUnderValues(fits: fits) && stage.keyboard == 0
         let note = NoWarningWords(
             report: moment.forecast.warnings?.value, checkedAt: moment.warningsCheckedAt, timeZone: moment.timeZone)
         ZStack(alignment: .topLeading) {

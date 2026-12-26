@@ -10,6 +10,10 @@ struct PlaceMark: View {
     let weather: PlaceListWeather.Row?
     let side: LabelSide
     let palette: Palette
+    /// In a wide window, see `PlaceMarkLabel`.
+    var isWide = false
+    /// There a voice says why a place has no temperature.
+    var isMissing = false
     let choose: () -> Void
 
     @Environment(\.weatherFormat) private var format
@@ -34,7 +38,12 @@ struct PlaceMark: View {
         // Points are placed from the left, whatever the language.
         .environment(\.layoutDirection, .leftToRight)
         .accessibilityLabel(Text(verbatim: PlaceText.name(place)))
-        .accessibilityValue(Text(verbatim: weather.map { format.spokenTemperature($0.temperature) } ?? ""))
+        .accessibilityValue(value)
+    }
+
+    private var value: Text {
+        if let weather { return Text(verbatim: format.spokenTemperature(weather.temperature)) }
+        return isMissing ? Text("The weather is unavailable right now.") : Text(verbatim: "")
     }
 
     /// Where the point is within the view.
@@ -47,7 +56,7 @@ struct PlaceMark: View {
         }
     }
 
-    private var label: some View { PlaceMarkLabel(place: place, weather: weather, palette: palette) }
+    private var label: some View { PlaceMarkLabel(place: place, weather: weather, palette: palette, isWide: isWide) }
 }
 
 /// The name and the temperature, on paper.
@@ -55,6 +64,8 @@ struct PlaceMarkLabel: View {
     let place: Place
     let weather: PlaceListWeather.Row?
     let palette: Palette
+    /// As large on a Mac as on an iPad.
+    var isWide = false
 
     @Environment(\.weatherFormat) private var format
 
@@ -65,8 +76,7 @@ struct PlaceMarkLabel: View {
                 Text(verbatim: format.temperature(weather.temperature)).fontWeight(.bold)
             }
         }
-        .font(.subheadline.weight(.medium))
-        .tracking(-0.25)
+        .modifier(LabelText(isWide: isWide))
         .lineLimit(1)
         .foregroundStyle(Color(palette.ink))
         .padding(.horizontal, 10)
@@ -85,12 +95,26 @@ struct PlaceMarkLabel: View {
     }
 }
 
-/// The marked point. As dark in the dark, where its ring shows it.
+private struct LabelText: ViewModifier {
+    let isWide: Bool
+
+    func body(content: Content) -> some View {
+        if isWide {
+            content.wideText(.subheadline, weight: .medium)
+        } else {
+            content.font(.subheadline.weight(.medium)).tracking(-0.25)
+        }
+    }
+}
+
+/// The marked point. In the dark it is light, and its ring as dark as the paper.
 struct PinDot: View {
+    let palette: Palette
+
     var body: some View {
         Circle()
-            .fill(Color(LinearColor(hex: 0x0d1a26)))
-            .stroke(.white, lineWidth: 3)
+            .fill(Color(palette.ink))
+            .stroke(palette.isDark ? Color(palette.paper) : .white, lineWidth: 3)
             .frame(width: 21, height: 21)
             .modifier(MapShadow(opacity: 0.45))
             .accessibilityElement()

@@ -73,6 +73,9 @@ final class WindowState {
     var layout = PageLayout.phone
     /// The person closed the list that stands beside the page in a large window.
     var hidesPlaces = false
+    /// The list beside or over the page has a search, a new name or a change of its order under way, which Escape ends
+    /// first.
+    var isListBusy = false
     /// Somebody asked for new weather with a command, and it is on its way.
     private(set) var isRefreshing = false
 
@@ -177,10 +180,14 @@ final class WindowState {
     }
 
     #if DEBUG
+    /// What the search looks for at first.
+    static var askedTown: String? { UserDefaults.standard.string(forKey: "findTown") }
+
     @ObservationIgnored private var hasOpened = false
 
     /// `-showMap YES`, `-showPage settings|about|licence|credits` on a phone and `-showChart YES` in a wide window, once
-    /// the window has its size.
+    /// the window has its size. `-showPlaces YES` opens the list where it is not beside the page, `-findTown kol` the
+    /// search in it, `-editPlaces YES` and `-renamePlace YES` what changes it.
     func openAsked(isPhone: Bool) {
         guard !hasOpened else { return }
         hasOpened = true
@@ -192,6 +199,10 @@ final class WindowState {
         } else if isPhone, let name = asked.string(forKey: "showPage") {
             isShowingSettings = true
             settingsStep = SettingsStep(rawValue: name) ?? .settings
+        } else if Self.askedTown != nil {
+            isFinding = true
+        } else if layout != .places, ["showPlaces", "editPlaces", "renamePlace"].contains(where: asked.bool(forKey:)) {
+            page = .places
         }
     }
     #endif

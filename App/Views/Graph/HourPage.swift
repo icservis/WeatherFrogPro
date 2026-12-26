@@ -498,7 +498,7 @@ private struct HourStack: View {
 
 extension GraphParts {
     /// One hour as a whole sentence, with what is measured now for the running one.
-    fileprivate func spoken(at hour: Int) -> String {
+    func spoken(at hour: Int) -> String {
         guard let spot = layout.spots.first(where: { $0.slot == hour }) else {
             let reading = reading(at: hour)
             return "\(reading.time), \(reading.condition)"

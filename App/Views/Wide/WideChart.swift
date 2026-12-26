@@ -12,7 +12,8 @@ struct WideChart: View {
     var body: some View {
         GraphPage(
             placeName: moment.placeName, forecast: moment.forecast, timeZone: moment.timeZone, now: moment.now,
-            format: format, credit: moment.credit, localTimeNote: moment.localTimeNote, hasClose: false, close: close)
-            .frame(width: stage.sheetWidth, height: stage.height)
+            format: format, credit: moment.credit, localTimeNote: moment.localTimeNote,
+            pinned: GraphPage.askedHour, hasClose: false, wide: stage, close: close)
+            .accessibilityAction(.escape, close)
     }
 }
