@@ -177,17 +177,6 @@
         }
       }
     },
-    "About" : {
-      "comment" : "Title of the page about the app.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O aplikaci"
-          }
-        }
-      }
-    },
     "About WeatherFrog" : {
       "comment" : "Menu item and link that opens the page about the app.",
       "localizations" : {
@@ -2850,17 +2839,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zkusit znovu"
-          }
-        }
-      }
-    },
-    "Units" : {
-      "comment" : "Header of the unit settings.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jednotky"
           }
         }
       }

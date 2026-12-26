@@ -154,23 +154,6 @@
         }
       }
     },
-    "licence.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uživatelská licence"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "User licence"
-          }
-        }
-      }
-    },
     "licence.use.body" : {
       "extractionState" : "manual",
       "localizations" : {
