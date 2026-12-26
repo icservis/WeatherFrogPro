@@ -210,6 +210,17 @@
         }
       }
     },
+    "Back" : {
+      "comment" : "Spoken for the arrow that leads one page back on a sheet.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zpět"
+          }
+        }
+      }
+    },
     "Blinks and croaks." : {
       "comment" : "VoiceOver hint: what the frog does when he is tapped.",
       "localizations" : {

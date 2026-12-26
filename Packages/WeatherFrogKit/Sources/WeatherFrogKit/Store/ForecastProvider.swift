@@ -25,6 +25,18 @@ extension Forecast {
     public func hasHours(at date: Date) -> Bool { hours.map { !$0.isExpired(at: date) } ?? false }
 }
 
+/// A forecast, and why it is not newer.
+public struct ForecastAnswer: Sendable, Hashable {
+    public let forecast: Forecast
+    /// Set when asking failed or had to be put off after a failure, and the forecast is what was left.
+    public let trouble: ForecastError?
+
+    public init(forecast: Forecast, trouble: ForecastError? = nil) {
+        self.forecast = forecast
+        self.trouble = trouble
+    }
+}
+
 /// The one place the app, widgets and alerts ask for weather.
 public actor ForecastProvider {
     /// A part may arrive already expired, which must not turn into a stream of calls.
@@ -32,7 +44,7 @@ public actor ForecastProvider {
     private static let firstPause: TimeInterval = 60
     private static let longestPause: TimeInterval = 30 * 60
 
-    private typealias Load = Task<Result<Forecast, ForecastError>, Never>
+    private typealias Load = Task<Result<ForecastAnswer, ForecastError>, Never>
     private typealias CreditLoad = Task<Result<WeatherCredit?, ForecastError>, Never>
 
     private let source: any WeatherSource
@@ -41,6 +53,8 @@ public actor ForecastProvider {
 
     private var loads: [Coordinate: (task: Load, callers: Int)] = [:]
     private var lastSuccess: [Coordinate: Date] = [:]
+    /// What went wrong the last time a place was asked for, until it answers again.
+    private var troubles: [Coordinate: ForecastError] = [:]
     /// A refusal or fault is rarely about one place, so the pause covers all of them.
     private var failures = 0
     private var pause: (until: Date, error: ForecastError)?
@@ -64,14 +78,21 @@ public actor ForecastProvider {
     public func forecast(
         at place: Coordinate, askingNow: Bool = false, needing: ForecastNeed = .everything
     ) async throws(ForecastError) -> Forecast {
+        try await answer(at: place, askingNow: askingNow, needing: needing).forecast
+    }
+
+    /// The same, with the reason when there is nothing newer.
+    public func answer(
+        at place: Coordinate, askingNow: Bool = false, needing: ForecastNeed = .everything
+    ) async throws(ForecastError) -> ForecastAnswer {
         if needing != .everything, let stored = await storedForecast(at: place), needing.isMet(by: stored) {
-            return stored
+            return ForecastAnswer(forecast: stored)
         }
         if case .hoursValid = needing, let running = loads[place]?.task {
             // It may have been started by a caller who is content with the old forecast.
             loads[place]?.callers += 1
             let answer = try await running.value.get()
-            if needing.isMet(by: answer) { return answer }
+            if needing.isMet(by: answer.forecast) { return answer }
         }
         // No `await` between looking for a running load and starting one, or two callers could both start.
         let task: Load
@@ -80,7 +101,7 @@ public actor ForecastProvider {
             task = running.task
         } else if !askingNow, let reason = reasonToWait(for: place) {
             guard let stored = await store.forecast(for: place, at: now()) else { throw reason }
-            return stored
+            return ForecastAnswer(forecast: stored, trouble: trouble(of: stored, waitingFor: reason))
         } else {
             // Its own task, so a cancelled caller does not cancel it for the others.
             task = Load {
@@ -148,12 +169,18 @@ public actor ForecastProvider {
         return nil
     }
 
-    private func load(_ place: Coordinate, needing: ForecastNeed) async -> Result<Forecast, ForecastError> {
+    /// That a place answered a moment ago is a reason to wait, but no trouble.
+    private func trouble(of stored: Forecast, waitingFor reason: ForecastError) -> ForecastError? {
+        if stored.isComplete(at: now()) { return nil }
+        return hasJustAnswered(at: stored.place) ? troubles[stored.place] : reason
+    }
+
+    private func load(_ place: Coordinate, needing: ForecastNeed) async -> Result<ForecastAnswer, ForecastError> {
         // What is complete now may still run out too soon for this caller.
         let hasToLast = if case .hoursValid = needing { true } else { false }
         if let stored = await store.forecast(for: place, at: now()), stored.isComplete(at: now()),
            !hasToLast || needing.isMet(by: stored) {
-            return .success(stored)
+            return .success(ForecastAnswer(forecast: stored))
         }
 
         let failuresBefore = failures
@@ -161,6 +188,7 @@ public actor ForecastProvider {
             let fresh = try await source.forecast(at: place)
             let date = now()
             lastSuccess[place] = date
+            troubles[place] = nil
             failures = 0
             pause = nil
             guard let rest = fresh.unexpired(at: date) else {
@@ -169,7 +197,7 @@ public actor ForecastProvider {
                     comment: "Technical detail under an error message.")))
             }
             await store.save(rest, at: date)
-            return .success(rest)
+            return .success(ForecastAnswer(forecast: rest))
         } catch {
             // Requests that fail side by side count once, not once each.
             if error != .offline, error != .cancelled, failures == failuresBefore {
@@ -182,9 +210,13 @@ public actor ForecastProvider {
     }
 
     /// Whatever has not expired yet is better than an error.
-    private func leftovers(of place: Coordinate, or error: ForecastError) async -> Result<Forecast, ForecastError> {
+    private func leftovers(
+        of place: Coordinate, or error: ForecastError
+    ) async -> Result<ForecastAnswer, ForecastError> {
+        if error != .cancelled { troubles[place] = error }
         if let stored = await store.forecast(for: place, at: now()) {
-            return .success(stored)
+            // That a caller went away says nothing about the service.
+            return .success(ForecastAnswer(forecast: stored, trouble: error == .cancelled ? nil : error))
         }
         return .failure(error)
     }

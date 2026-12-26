@@ -87,8 +87,91 @@ struct WeatherModelTests {
         #expect(await source.asked == 2)
     }
 
-    private func model(_ source: ScriptedSource) -> WeatherModel {
+    /// What is left of an older forecast stays, with the reason, and goes at its own time. That is a reason to
+    /// ask at once, however short ago the last try was, and the failure stays until the answer is there.
+    @Test(arguments: [Attention.front, .visible])
+    func theReasonStandsBesideTheOldForecastUntilThatRunsOut(attention: Attention) async throws {
+        let source = ScriptedSource { _ in Answer(error: .offline) }
+        let model = try await model(source, afterStoring: Answer(lifetime: 1.5, current: 0.1))
+        model.attend(attention)
+        model.show(prague)
+        try await until { model.trouble == .offline }
+        #expect(model.forecast?.hours != nil)
+        await source.set { _ in Answer(after: 0.5) }
+        try await until { model.error == .offline }
+        #expect(model.trouble == nil)
+        try await until { await source.asked == 2 }
+        #expect(model.error == .offline)
+        try await until { model.forecast?.current != nil }
+        #expect(await source.asked == 2)
+    }
+
+    @Test func aForecastThatRanOutUnseenIsAskedForWhenTheWindowIsSeen() async throws {
+        let source = ScriptedSource { _ in Answer(error: .offline) }
+        let model = try await model(source, afterStoring: Answer(lifetime: 1.2, current: 0.1))
+        model.attend(.visible)
+        model.show(prague)
+        try await until { model.trouble == .offline }
+        model.attend(.hidden)
+        await source.set { _ in Answer() }
+        try await until { model.error == .offline }
+        try await Task.sleep(for: .seconds(0.2))
+        #expect(await source.asked == 1)
+        model.attend(.visible)
+        try await until { model.forecast != nil }
+        #expect(await source.asked == 2)
+    }
+
+    /// Somebody tried again, and the old forecast runs out before the answer is there.
+    @Test func aTryOnItsWayIsNoFailure() async throws {
+        let source = ScriptedSource { _ in Answer(error: .offline) }
+        let model = try await model(source, afterStoring: Answer(lifetime: 1.5, current: 0.1))
+        model.attend(.front)
+        model.show(prague)
+        try await until { model.trouble == .offline }
+        await source.set { _ in Answer(after: 2) }
+        model.tryAgain()
+        try await until { model.forecast == nil }
+        #expect(model.state == .loading(isSlow: false))
+        #expect(await source.answered == 1)
+        try await until { model.forecast?.current != nil }
+        #expect(await source.asked == 2)
+    }
+
+    @Test(arguments: [true, false])
+    func theReasonGoesWithTheNextSuccessAndWithThePlace(isSuccess: Bool) async throws {
+        let source = ScriptedSource { _ in Answer(current: 0.2) }
+        let model = model(source)
+        model.attend(.front)
+        model.show(prague)
+        try await until { model.forecast != nil && model.forecast?.current == nil }
+        await source.set { _ in Answer(error: .offline) }
+        model.tryAgain()
+        try await until { model.trouble == .offline }
+        await source.set { _ in Answer() }
+        if isSuccess {
+            await model.refresh()
+            #expect(model.forecast?.current != nil)
+        } else {
+            model.show(oslo)
+        }
+        #expect(model.trouble == nil)
+    }
+
+    /// With what an earlier run of the app has stored for Prague, whose current weather has expired.
+    private func model(_ source: ScriptedSource, afterStoring stored: Answer) async throws -> WeatherModel {
         let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let earlier = ForecastProvider(
+            source: ScriptedSource { _ in stored }, store: ForecastStore(directory: directory))
+        _ = try await earlier.forecast(at: prague.coordinate)
+        try await Task.sleep(for: .seconds(stored.current ?? 0))
+        return model(source, directory: directory)
+    }
+
+    private func model(
+        _ source: ScriptedSource,
+        directory: URL = .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+    ) -> WeatherModel {
         let provider = ForecastProvider(source: source, store: ForecastStore(directory: directory))
         return WeatherModel(provider: provider, credit: CreditModel(provider: provider, credit: .none))
     }
@@ -107,6 +190,8 @@ extension WeatherModel {
 private struct Answer {
     var after: TimeInterval = 0
     var lifetime: TimeInterval = 3600
+    /// Of the current weather, when it does not last as long as the rest.
+    var current: TimeInterval?
     var error: ForecastError?
 }
 
@@ -130,7 +215,12 @@ private actor ScriptedSource: WeatherSource {
         try? await Task.sleep(for: .seconds(answer.after))
         answered += 1
         if let error = answer.error { throw error }
-        return .sample(at: place, date: .now, lifetime: answer.lifetime)
+        let whole = Forecast.sample(at: place, date: .now, lifetime: answer.lifetime)
+        guard let current = answer.current else { return whole }
+        return Forecast(
+            place: place, fetchedAt: whole.fetchedAt,
+            current: whole.current.map { Expiring($0.value, expires: .now.addingTimeInterval(current)) },
+            hours: whole.hours, days: whole.days, warnings: whole.warnings)
     }
 
     func credit() async throws(ForecastError) -> WeatherCredit? { nil }

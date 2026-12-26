@@ -13,11 +13,21 @@ final class PlaceListWeather {
         let condition: WeatherCondition
     }
 
+    /// How it stands with the weather of a place.
+    enum Status: Equatable {
+        case known(Row)
+        /// Asked for now, or as soon as a list is on screen.
+        case onItsWay
+        case failed(ForecastError)
+    }
+
     /// The soonest a place is asked for again, whatever came of the last time.
     private static let shortestInterval: TimeInterval = 5 * 60
     private static let hourLength: TimeInterval = 60 * 60
 
     private(set) var rows: [Place.ID: Row] = [:]
+    /// One for every place in the list.
+    private(set) var statuses: [Place.ID: Status] = [:]
 
     /// Told of every forecast that is fetched for the list.
     @ObservationIgnored var onForecast: ((Forecast, Place) -> Void)?
@@ -28,6 +38,8 @@ final class PlaceListWeather {
     /// The windows whose list can be seen.
     @ObservationIgnored private var watchers: Set<UUID> = []
     @ObservationIgnored private var hours: [Coordinate: Expiring<[HourForecast]>] = [:]
+    /// What came of the last try, for places without hours.
+    @ObservationIgnored private var failures: [Coordinate: ForecastError] = [:]
     @ObservationIgnored private var nextAsk: [Coordinate: Date] = [:]
     @ObservationIgnored private var askTask: Task<Void, Never>?
     @ObservationIgnored private var timer: Task<Void, Never>?
@@ -74,9 +86,15 @@ final class PlaceListWeather {
             guard !watchers.isEmpty else { return }
             if let next = nextAsk[coordinate], .now < next { continue }
             credit.load()
-            let forecast = try? await provider.forecast(at: coordinate, needing: .hours)
-            hours[coordinate] = forecast?.hours
-            if let forecast { onForecast?(forecast, place) }
+            do throws(ForecastError) {
+                let answer = try await provider.answer(at: coordinate, needing: .hours)
+                hours[coordinate] = answer.forecast.hours
+                failures[coordinate] = answer.trouble ?? .unavailable(detail: "the forecast has no hours")
+                onForecast?(answer.forecast, place)
+            } catch {
+                hours[coordinate] = nil
+                failures[coordinate] = error
+            }
             // Noted for a failure too.
             nextAsk[coordinate] = .now.addingTimeInterval(Self.shortestInterval)
             publish()
@@ -88,6 +106,7 @@ final class PlaceListWeather {
         let now = Date.now
         hours = hours.filter { !$0.value.isExpired(at: now) }
         var newRows: [Place.ID: Row] = [:]
+        var newStatuses: [Place.ID: Status] = [:]
         var wakes: [Date] = []
         for place in places.all {
             if let held = hours[place.coordinate] {
@@ -97,11 +116,21 @@ final class PlaceListWeather {
                         temperature: hour.temperature, symbolName: hour.symbolName, condition: hour.condition)
                     wakes.append(hour.date.addingTimeInterval(Self.hourLength))
                 }
+                // Once these hours have run out, new ones are on their way again.
+                failures[place.coordinate] = nil
             } else if !watchers.isEmpty, let next = nextAsk[place.coordinate] {
                 wakes.append(next)
             }
+            newStatuses[place.id] = if let row = newRows[place.id] {
+                .known(row)
+            } else if hours[place.coordinate] != nil {
+                .failed(.unavailable(detail: "the forecast has no hour for now"))
+            } else {
+                failures[place.coordinate].map(Status.failed) ?? .onItsWay
+            }
         }
         if newRows != rows { rows = newRows }
+        if newStatuses != statuses { statuses = newStatuses }
 
         timer?.cancel()
         // Only times still to come, so the timer cannot spin.

@@ -7,31 +7,41 @@ struct SheetView: View {
     let isFrogAwake: Bool
 
     var body: some View {
+        let motion = Motion(stage: stage)
         // Longer than the screen, so that its end stays out of sight when the page is pulled.
-        let height = stage.size.height + 200
+        SheetPaper(size: CGSize(width: stage.size.width, height: stage.size.height + 200), palette: palette) {
+            EdgeFrogShadow(isAwake: isFrogAwake, size: stage.frogSize, palette: palette)
+                .follows(isNested: true) { motion.frogShadow($0) }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A sheet's shape, light and edge, with what throws a shadow on it.
+struct SheetPaper<Shadow: View>: View {
+    let size: CGSize
+    let palette: Palette
+    @ViewBuilder let shadow: Shadow
+
+    var body: some View {
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular)
-        let motion = Motion(stage: stage)
         shape
             .fill(LinearGradient(
                 stops: [
                     .init(color: Color(palette.lit), location: 0),
-                    .init(color: Color(palette.paper), location: 300 / height),
+                    .init(color: Color(palette.paper), location: 300 / size.height),
                 ],
                 startPoint: .top, endPoint: .bottom))
-            .overlay(alignment: .topLeading) {
-                EdgeFrogShadow(isAwake: isFrogAwake, size: stage.frogSize, palette: palette)
-                    .follows(isNested: true) { motion.frogShadow($0) }
-            }
+            .overlay(alignment: .topLeading) { shadow }
             .overlay { RimLight(shape: shape, isDark: palette.isDark) }
             .overlay {
                 // Half of the line is cut off with the shape.
                 if let outline = palette.outline { shape.stroke(Color(outline), lineWidth: 3) }
             }
             .clipShape(shape)
-            .frame(width: stage.size.width, height: height)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+            .frame(width: size.width, height: size.height)
     }
 }
 

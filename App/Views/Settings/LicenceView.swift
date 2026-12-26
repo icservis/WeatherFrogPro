@@ -8,26 +8,7 @@ struct LicenceView: View {
                 LicenceText(key: LocalizedStringResource("licence.title", table: "Licence"))
                     .font(.title.bold())
                     .accessibilityAddTraits(.isHeader)
-                LicenceText(key: LocalizedStringResource("licence.intro", table: "Licence"))
-                LicenceSection(
-                    heading: LocalizedStringResource("licence.use.heading", table: "Licence"),
-                    text: LocalizedStringResource("licence.use.body", table: "Licence"))
-                LicenceSection(
-                    heading: LocalizedStringResource("licence.weather.heading", table: "Licence"),
-                    text: LocalizedStringResource("licence.weather.body", table: "Licence"))
-                LicenceNotice()
-                LicenceSection(
-                    heading: LocalizedStringResource("licence.emergencies.heading", table: "Licence"),
-                    text: LocalizedStringResource("licence.emergencies.body", table: "Licence"))
-                LicenceSection(
-                    heading: LocalizedStringResource("licence.reverseEngineering.heading", table: "Licence"),
-                    text: LocalizedStringResource("licence.reverseEngineering.body", table: "Licence"))
-                LicenceSection(
-                    heading: LocalizedStringResource("licence.warranty.heading", table: "Licence"),
-                    text: LocalizedStringResource("licence.warranty.body", table: "Licence"))
-                LicenceSection(
-                    heading: LocalizedStringResource("licence.end.heading", table: "Licence"),
-                    text: LocalizedStringResource("licence.end.body", table: "Licence"))
+                LicenceContent()
             }
             .textSelection(.enabled)
             .padding()
@@ -39,6 +20,34 @@ struct LicenceView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+}
+
+/// Everything under the title.
+struct LicenceContent: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            LicenceText(key: LocalizedStringResource("licence.intro", table: "Licence"))
+            LicenceSection(
+                heading: LocalizedStringResource("licence.use.heading", table: "Licence"),
+                text: LocalizedStringResource("licence.use.body", table: "Licence"))
+            LicenceSection(
+                heading: LocalizedStringResource("licence.weather.heading", table: "Licence"),
+                text: LocalizedStringResource("licence.weather.body", table: "Licence"))
+            LicenceNotice()
+            LicenceSection(
+                heading: LocalizedStringResource("licence.emergencies.heading", table: "Licence"),
+                text: LocalizedStringResource("licence.emergencies.body", table: "Licence"))
+            LicenceSection(
+                heading: LocalizedStringResource("licence.reverseEngineering.heading", table: "Licence"),
+                text: LocalizedStringResource("licence.reverseEngineering.body", table: "Licence"))
+            LicenceSection(
+                heading: LocalizedStringResource("licence.warranty.heading", table: "Licence"),
+                text: LocalizedStringResource("licence.warranty.body", table: "Licence"))
+            LicenceSection(
+                heading: LocalizedStringResource("licence.end.heading", table: "Licence"),
+                text: LocalizedStringResource("licence.end.body", table: "Licence"))
+        }
     }
 }
 

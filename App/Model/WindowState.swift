@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Observation
 import WeatherFrogKit
 
@@ -7,6 +8,20 @@ struct TodayRest {
     let place: Place.ID?
     let offset: CGFloat
     let travel: CGFloat
+}
+
+/// The pages of the settings on a phone, which change in place on one sheet.
+enum SettingsStep: String, CaseIterable, Sendable {
+    case settings, about, licence, credits
+
+    /// One step up, or `nil` where only the way out is left.
+    var back: SettingsStep? {
+        switch self {
+        case .settings: nil
+        case .about: .settings
+        case .licence, .credits: .about
+        }
+    }
 }
 
 /// What one window is doing, shared with its menu commands.
@@ -18,11 +33,46 @@ final class WindowState {
     }
 
     var page = Page.today
+    /// On a phone the places with their search field active, elsewhere the search on a sheet of its own.
     var isFinding = false
-    var isShowingSettings = false
+    var isShowingSettings = false {
+        // Not when they close: the page is still on the sheet while that goes down.
+        didSet { if isShowingSettings, !oldValue { settingsStep = .settings } }
+    }
+    var settingsStep = SettingsStep.settings
+    /// These two only on a phone.
+    var isShowingMap = false
+    var isShowingWarnings = false
     var attention = Attention.hidden
+
+    /// A raised sheet has picked up the frog of the page below, which then shows none.
+    var isFrogOnSheet = false
+    /// Where the page's frog holds its edge. Not observed: it changes with every point of scrolling.
+    @ObservationIgnored var pageFrog: (id: UUID, stand: FrogStand)?
 
     /// Where Today came to rest, so that it stands there again after another page or another width of
     /// the window. Not observed: nothing is drawn anew for it.
     @ObservationIgnored var todayRest: TodayRest?
+
+    /// Something lies over the pages of a phone, or takes their place.
+    var isCovered: Bool {
+        isFinding || isShowingSettings || isShowingMap || isShowingWarnings || page != .today
+    }
+
+    #if DEBUG
+    @ObservationIgnored private var hasOpened = false
+
+    /// `-showMap YES` and `-showPage settings|about|licence|credits` once the window has the size of a phone.
+    func openAsked() {
+        guard !hasOpened else { return }
+        hasOpened = true
+        let asked = UserDefaults.standard
+        if asked.bool(forKey: "showMap") {
+            isShowingMap = true
+        } else if let name = asked.string(forKey: "showPage") {
+            isShowingSettings = true
+            settingsStep = SettingsStep(rawValue: name) ?? .settings
+        }
+    }
+    #endif
 }

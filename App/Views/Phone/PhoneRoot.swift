@@ -1,7 +1,7 @@
 import SwiftUI
 import WeatherFrogKit
 
-/// Decides what a phone-sized window shows.
+/// Decides what a phone-sized window shows: one page, the buttons over it, and the sheets that rise over both.
 struct PhoneRoot: View {
     let services: AppServices
     let weather: WeatherModel
@@ -9,48 +9,109 @@ struct PhoneRoot: View {
     /// "My location" is chosen and there is no position yet.
     let isSearchingHere: Bool
     @Binding var selection: Place.ID?
+    /// Opens a place that was found, on whatever page.
+    let choose: (Place) -> Void
 
     var body: some View {
-        switch window.page {
-        case .today, .chart:
-            // The present chart comes over Today, until it gets a page of its own.
-            TodayPage(
-                weather: weather, credit: services.credit.credit, window: window,
-                search: isSearchingHere ? services.location : nil, sounds: services.sounds)
-                #if os(macOS)
-                // The sky goes on up to the edge of the window, and the page names its place.
-                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-                .toolbar(removing: .title)
-                #endif
-        case .places:
-            PhonePlaces(services: services, window: window, selection: $selection)
-        }
+        PhonePages(
+            services: services, weather: weather, window: window, isSearchingHere: isSearchingHere,
+            selection: $selection, choose: choose)
+            .modifier(OwnAppearance())
     }
 }
 
-/// The list as it is beside the weather, until it gets a page of its own.
-private struct PhonePlaces: View {
+/// Inside `OwnAppearance`, where the colours are those of the device again.
+private struct PhonePages: View {
     let services: AppServices
+    let weather: WeatherModel
     let window: WindowState
+    let isSearchingHere: Bool
     @Binding var selection: Place.ID?
+    let choose: (Place) -> Void
 
-    /// Not the window's: when that gets wider, the list beside the weather comes before this one goes, which
-    /// would stop the weather of both.
-    @State private var id = UUID()
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        NavigationStack {
-            PlacesSidebar(
-                places: services.places, listWeather: services.listWeather, credit: services.credit,
-                window: window, windowID: id, columnVisibility: .all, selection: $selection)
-                .environment(\.isPlaceListAlone, true)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { window.page = .today }
+        // The colours go with the hour, as those of Today.
+        TimelineView(QuarterHours()) { context in
+            let moment = isSearchingHere ? nil : Moment(
+                weather: weather, credit: services.credit.credit, now: context.date + AppClock.offset)
+            let look = look(moment)
+            let hasPlaces = !services.places.all.isEmpty
+            let page = PhonePage(
+                window: window.page, isFinding: window.isFinding, hasPlaces: hasPlaces,
+                isSearchingHere: isSearchingHere, hasWeather: moment != nil)
+            ZStack {
+                show(page, look)
+            }
+            .overlay {
+                if page != .places, hasPlaces {
+                    VStack {
+                        Spacer(minLength: 0)
+                        PhoneFoot(window: window, hasChart: moment?.hours.isEmpty == false, palette: look.palette)
                     }
+                    .ignoresSafeArea()
                 }
+            }
+            .modifier(WarningsOverPage(moment: moment, window: window, look: look, sounds: services.sounds))
+            .raisedSheet(
+                isPresented: window.isShowingSettings, look: look, window: window, sounds: services.sounds,
+                close: closeSettings
+            ) {
+                SettingsPage(window: window, credit: services.credit, palette: look.palette, close: closeSettings)
+            }
+            .raisedSheet(
+                isPresented: window.isShowingMap, look: look, window: window, sounds: services.sounds, close: closeMap
+            ) {
+                MapPage(
+                    services: services, start: weather.place?.coordinate, palette: look.palette, choose: choose,
+                    close: closeMap)
+            }
         }
-        // A row that is still highlighted could not be chosen.
-        .onAppear { selection = nil }
+    }
+
+    @ViewBuilder private func show(_ page: PhonePage, _ look: PhoneLook) -> some View {
+        switch page {
+        case .today:
+            TodayPage(weather: weather, credit: services.credit.credit, window: window, sounds: services.sounds)
+                .modifier(SkyToTheTop())
+        case .noWeather:
+            NoWeatherPage(weather: weather, window: window, look: look, sounds: services.sounds)
+        case .start:
+            StartPage(
+                services: services, window: window,
+                isSearchingHere: isSearchingHere && !services.places.all.isEmpty, look: look)
+        case .places:
+            PlacesPage(
+                services: services, window: window, start: weather.place?.coordinate, look: look,
+                selection: $selection, choose: choose)
+        }
+    }
+
+    private func look(_ moment: Moment?) -> PhoneLook {
+        let backdrop = moment?.scenery?.backdrop
+        // Without weather he sleeps. While it is on its way he looks out for it.
+        let isAsleep = if !isSearchingHere, case .failed = weather.state { true } else { false }
+        return PhoneLook(
+            palette: Palette(
+                backdrop ?? .cloud, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased),
+            mood: isAsleep ? .asleep : backdrop.map(FrogMood.init) ?? .awake)
+    }
+
+    private func closeSettings() { window.isShowingSettings = false }
+    private func closeMap() { window.isShowingMap = false }
+}
+
+/// On the Mac the sky goes on up to the edge of the window, and the page names its place.
+struct SkyToTheTop: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+            .toolbar(removing: .title)
+        #else
+        content
+        #endif
     }
 }

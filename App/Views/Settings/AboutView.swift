@@ -12,20 +12,8 @@ struct AboutView: View {
                 Text(verbatim: "WeatherFrog")
                     .font(.title.bold())
                     .accessibilityAddTraits(.isHeader)
-                VersionLine()
-                Text(verbatim: "© 2013–2026 IC Servis, s.r.o.")
-                    .font(.footnote)
-                    .foregroundStyle(Color(.softText))
-                VStack(spacing: 4) {
-                    AboutPageLink(page: .licence, credit: credit)
-                    AboutPageLink(page: .credits, credit: credit)
-                    Link("Weather data sources", destination: credit.credit.legalPageURL)
-                        .frame(minHeight: rowHeight)
-                }
-                .foregroundStyle(Color(.leafText))
-                .padding(.top, 8)
+                AboutContent(credit: credit)
             }
-            .multilineTextAlignment(.center)
             .padding()
             .frame(maxWidth: .infinity)
         }
@@ -35,6 +23,32 @@ struct AboutView: View {
         .navigationTitle("About")
         .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+}
+
+/// Version, owner and links.
+struct AboutContent: View {
+    let credit: CreditModel
+    /// Opens a page behind this one where neither a navigation stack nor a window does.
+    var open: ((AboutPage) -> Void)?
+
+    var body: some View {
+        VStack(spacing: 8) {
+            VersionLine()
+            Text(verbatim: "© 2013–2026 IC Servis, s.r.o.")
+                .font(.footnote)
+                .foregroundStyle(Color(.softText))
+            VStack(spacing: 4) {
+                AboutPageLink(page: .licence, credit: credit, open: open)
+                AboutPageLink(page: .credits, credit: credit, open: open)
+                Link("Weather data sources", destination: credit.credit.legalPageURL)
+                    .frame(minHeight: rowHeight)
+            }
+            .foregroundStyle(Color(.leafText))
+            .padding(.top, 8)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
     }
 
     private var rowHeight: CGFloat {
@@ -73,12 +87,25 @@ enum AboutPage: String {
 private struct AboutPageLink: View {
     let page: AboutPage
     let credit: CreditModel
+    let open: ((AboutPage) -> Void)?
 
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
 
     var body: some View {
+        if let open {
+            Button { open(page) } label: {
+                Text(page.title)
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        } else {
+            link
+        }
+    }
+
+    @ViewBuilder private var link: some View {
         #if os(macOS)
         Button { openWindow(id: page.rawValue) } label: { Text(page.title) }
             .buttonStyle(.link)

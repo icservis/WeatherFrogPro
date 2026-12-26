@@ -229,6 +229,8 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [ ] Drawn but not built: small stars in a clear night sky. Built differently: the sentence can take one line more than drawn, so the rim sits lower
   - [ ] Not looked at: VoiceOver by ear, Reduce Motion in the running app
 - [ ] **6. Places and search.** Skies as a list, search in the field, my location, the map
+  - [x] The pieces that 6 and 8 share, 2026-12-26: a sheet that rises over any page and takes the frog along, its field, wide button and rows, and every page of a phone in its place with its old content. The app now knows why there is no newer weather, for the page and for each place in the list. 409 package tests and 1946 app tests pass, builds for Mac and iPhone without warnings
+  - [ ] Not proven: whether VoiceOver stays on a risen sheet (the buttons of the page below are still in the raw tree), and pulling it down with a pointer on the Mac. Closed with the keyboard up, the map changes its scale in the last moment
 - [ ] **7. Chart.** 72 hours with the line as the sheet's edge. Works however the phone is held, never turned by 90 degrees on an upright phone, and the hours are moved sideways with a finger (the owner's wish, 2026-12-25)
   - [x] First version, 2026-12-26: all 72 hours across a phone on its side, a large window, and stacked in the largest texts. A finger reads any hour. The capsule opens it since step 5. 344 package tests and 124 app tests pass, builds for Mac and iPhone without warnings. Looked at in every mood, light and dark, Czech, twelve-hour clock, more contrast
   - [ ] Hours that scroll sideways, on an upright phone and on its side, where about two days are seen at once (the owner's choice, 2026-12-25). It replaces the page that is turned by 90 degrees on an upright phone
@@ -236,6 +238,7 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
 - [ ] **8. First start, loading, errors, settings, about**
 - [ ] **9. iPad, Mac, iPhone Duo.** One column from 680 pt, places open from 1000 pt, the phone page below. Mac title bar, pointer, keyboard. Wide chart, search and map still need a drawing: made first, in this step
 - [ ] **10. Clean up.** Old views, colours and texts go. Czech complete. The accessibility audits are rewritten, since they tap buttons that no longer exist
+  - [ ] The test `theTextOfWeatherFormatIsUnderstood` failed once in about fifteen runs: the same digits came out 0.14 pt wider. 48,000 fonts made side by side were all alike, so the cause is still open
 - [ ] **11. Check everything.** All sizes, light and dark, English and Czech, real weather, no network, performance, and the open points of phase 2 that this touches
 
 3 and 4 do not depend on each other. 6, 7 and 8 need 5's pieces but not each other.

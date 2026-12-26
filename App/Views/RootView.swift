@@ -14,6 +14,8 @@ struct RootView: View {
     @SceneStorage("place") private var placeID: String?
     /// The row the list highlights. Not the same as `placeID`: going back on a narrow screen clears it.
     @State private var selection: Place.ID?
+    /// Not a phone's page. False until the size of the window is known.
+    @State private var isWide = false
     @State private var column = NavigationSplitViewColumn.sidebar
     @State private var columnVisibility = NavigationSplitViewVisibility.automatic
     @State private var id = UUID()
@@ -31,14 +33,15 @@ struct RootView: View {
         @Bindable var window = window
         content
             .tint(Color(.leaf))
-            .sheet(isPresented: $window.isFinding) {
+            // A phone-sized window has pages of its own for these.
+            .sheet(isPresented: inWideWindow($window.isFinding)) {
                 FindTownView(
                     places: services.places, towns: services.towns, start: weather.place?.coordinate
                 ) { choose($0) }
                     .modifier(OwnAppearance(isPresented: true))
             }
             #if os(iOS)
-            .sheet(isPresented: $window.isShowingSettings) {
+            .sheet(isPresented: inWideWindow($window.isShowingSettings)) {
                 SettingsSheet(credit: services.credit)
                     .modifier(OwnAppearance(isPresented: true))
             }
@@ -89,6 +92,41 @@ struct RootView: View {
     }
 
     @ViewBuilder private var content: some View {
+        if services.places.isLoaded {
+            GeometryReader { space in
+                let insets = space.safeAreaInsets
+                // With the bars, whose coming and going must not change the layout.
+                let layout = PageLayout(
+                    width: space.size.width, height: space.size.height + insets.top + insets.bottom,
+                    hasLargeText: typeSize.isAccessibilitySize)
+                ZStack {
+                    if layout == .phone {
+                        PhoneRoot(
+                            services: services, weather: weather, window: window,
+                            isSearchingHere: isSearchingHere, selection: $selection, choose: choose)
+                    } else {
+                        wideContent
+                    }
+                }
+                .onChange(of: layout == .phone, initial: true) { old, isPhone in
+                    isWide = !isPhone
+                    if old != isPhone { arrange(isPhone: isPhone) }
+                    #if DEBUG
+                    if isPhone { window.openAsked() }
+                    #endif
+                }
+            }
+        } else {
+            Color(.page)
+        }
+    }
+
+    /// Set only by the wide window's own sheet: one that closes because the window got narrow says nothing.
+    private func inWideWindow(_ isShown: Binding<Bool>) -> Binding<Bool> {
+        Binding { isWide && isShown.wrappedValue } set: { if isWide { isShown.wrappedValue = $0 } }
+    }
+
+    @ViewBuilder private var wideContent: some View {
         #if DEBUG
         // `-showMap YES` for pictures, where a sheet cannot be seen.
         if UserDefaults.standard.bool(forKey: "showMap") {
@@ -106,28 +144,10 @@ struct RootView: View {
     }
 
     @ViewBuilder private var main: some View {
-        if !services.places.isLoaded {
-            Color(.page)
-        } else if services.places.all.isEmpty {
+        if services.places.all.isEmpty {
             WelcomeView(window: window, location: services.location)
         } else {
-            GeometryReader { space in
-                let insets = space.safeAreaInsets
-                // With the bars, whose coming and going must not change the layout.
-                let layout = PageLayout(
-                    width: space.size.width, height: space.size.height + insets.top + insets.bottom,
-                    hasLargeText: typeSize.isAccessibilitySize)
-                ZStack {
-                    if layout == .phone {
-                        PhoneRoot(
-                            services: services, weather: weather, window: window,
-                            isSearchingHere: isSearchingHere, selection: $selection)
-                    } else {
-                        wide
-                    }
-                }
-                .onChange(of: layout == .phone) { _, isPhone in arrange(isPhone: isPhone) }
-            }
+            wide
         }
     }
 
@@ -169,6 +189,9 @@ struct RootView: View {
 
     /// The window got another width: a phone's page and the columns stand for the same.
     private func arrange(isPhone: Bool) {
+        // The search and the settings go on in the other kind of window, these two are the phone's.
+        window.isShowingMap = false
+        window.isShowingWarnings = false
         if isPhone {
             if isCompact, column == .sidebar {
                 window.page = .places
@@ -190,6 +213,7 @@ struct RootView: View {
     private func show(_ place: Place?, was old: Place?) {
         guard services.places.isLoaded else { return }
         weather.show(place)
+        if place?.id != old?.id { window.isShowingWarnings = false }
         guard let place else {
             if wantsHere { isAwaitingHere = true } else { selection = nil }
             return
@@ -213,6 +237,8 @@ struct RootView: View {
         services.places.use(place)
         placeID = place.id
         selection = place.id
+        window.isFinding = false
+        window.isShowingMap = false
         showWeather()
     }
 

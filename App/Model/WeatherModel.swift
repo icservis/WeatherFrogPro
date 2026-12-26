@@ -19,6 +19,8 @@ final class WeatherModel {
 
     private(set) var state = State.noPlace
     private(set) var place: Place?
+    /// Why there is nothing newer, while an older forecast that is still valid is shown.
+    private(set) var trouble: ForecastError?
     /// When warnings were last received for this place. Says something once that part has expired.
     private(set) var warningsCheckedAt: Date?
 
@@ -26,6 +28,7 @@ final class WeatherModel {
     @ObservationIgnored private let credit: CreditModel
     @ObservationIgnored private var attention = Attention.hidden
     @ObservationIgnored private var lastAsk: Date?
+    /// `nil` when no answer is awaited.
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var expiryTask: Task<Void, Never>?
     @ObservationIgnored private var slowTask: Task<Void, Never>?
@@ -44,10 +47,12 @@ final class WeatherModel {
         // All at once, so the old numbers never stand under the new name.
         generation += 1
         loadTask?.cancel()
+        loadTask = nil
         expiryTask?.cancel()
         stopSlowTimer()
         lastAsk = nil
         warningsCheckedAt = nil
+        trouble = nil
         state = newPlace == nil ? .noPlace : .loading(isSlow: false)
         // A window that nobody sees asks when it comes into sight.
         if attention != .hidden { load() }
@@ -102,9 +107,9 @@ final class WeatherModel {
         let generation = generation
         let coordinate = place.coordinate
         loadTask = Task { @concurrent [weak self, provider] in
-            let result: Result<Forecast, ForecastError>
+            let result: Result<ForecastAnswer, ForecastError>
             do throws(ForecastError) {
-                result = .success(try await provider.forecast(at: coordinate, askingNow: askingNow))
+                result = .success(try await provider.answer(at: coordinate, askingNow: askingNow))
             } catch {
                 result = .failure(error)
             }
@@ -113,17 +118,19 @@ final class WeatherModel {
     }
 
     /// The provider answers even a cancelled caller, so only the latest load may change the screen.
-    private func finish(_ result: Result<Forecast, ForecastError>, generation: Int) {
+    private func finish(_ result: Result<ForecastAnswer, ForecastError>, generation: Int) {
         guard generation == self.generation else { return }
+        loadTask = nil
         stopSlowTimer()
         switch result {
-        case .success(let forecast):
-            guard forecast.place == place?.coordinate else { return }
-            guard let fresh = forecast.unexpired(at: .now) else {
-                fail(.unavailable(detail: "the forecast had already expired"))
+        case .success(let answer):
+            guard answer.forecast.place == place?.coordinate else { return }
+            guard let fresh = answer.forecast.unexpired(at: .now) else {
+                fail(answer.trouble ?? .unavailable(detail: "the forecast had already expired"))
                 return
             }
             state = .forecast(fresh)
+            trouble = answer.trouble
             // Not the time of this answer, which may come from the store.
             if fresh.warnings != nil { warningsCheckedAt = fresh.fetchedAt }
             scheduleWake()
@@ -134,6 +141,7 @@ final class WeatherModel {
 
     private func fail(_ error: ForecastError) {
         state = .failed(error)
+        trouble = nil
         // Counted from the failure, or one that took a minute would be followed by the next try at once.
         lastAsk = .now
         scheduleWake()
@@ -145,7 +153,14 @@ final class WeatherModel {
         if let rest = forecast.unexpired(at: .now) {
             if rest != forecast { state = .forecast(rest) }
         } else {
-            state = .loading(isSlow: false)
+            if let trouble, loadTask == nil {
+                state = .failed(trouble)
+                // That there is nothing left is a new reason to ask, as soon as somebody is looking.
+                lastAsk = nil
+            } else {
+                state = .loading(isSlow: false)
+            }
+            trouble = nil
         }
     }
 

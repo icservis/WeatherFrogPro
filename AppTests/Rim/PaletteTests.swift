@@ -100,6 +100,34 @@ struct PaletteTests {
         }
     }
 
+    /// The highest field lies 62 under the sheet's edge, where 62 of the 300 points from `lit` to `paper` are
+    /// done. At the edge itself the second ink would fall just short in light rain and at night.
+    @Test(arguments: Look.all)
+    func textIsReadableInAWell(_ look: Look) {
+        let palette = look.palette
+        for sheet in [palette.paper, lay(palette.paper, 62.0 / 300, on: palette.lit)] {
+            let ground = lay(palette.well, palette.wellOpacity, on: sheet)
+            for (name, text) in [("ink", palette.ink), ("ink2", palette.ink2)] {
+                let ratio = contrast(text, ground)
+                #expect(ratio >= 4.5, "\(name) \(ratio)")
+            }
+            // Only symbols are blue there.
+            #expect(contrast(palette.blue, ground) >= 3)
+        }
+    }
+
+    /// The system mixes a thin colour with its ground as sRGB, not as light.
+    private func lay(_ color: LinearColor, _ opacity: Double, on ground: LinearColor) -> LinearColor {
+        func mix(_ part: KeyPath<LinearColor, Double>) -> Double {
+            func encoded(_ value: Double) -> Double {
+                value <= 0.0031308 ? value * 12.92 : 1.055 * pow(value, 1 / 2.4) - 0.055
+            }
+            let value = encoded(color[keyPath: part]) * opacity + encoded(ground[keyPath: part]) * (1 - opacity)
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return LinearColor(red: mix(\.red), green: mix(\.green), blue: mix(\.blue))
+    }
+
     @Test(arguments: Look.all)
     func increasedContrastDarkensTheSecondInkAndDrawsOutlines(_ look: Look) throws {
         let palette = Palette(look.backdrop, isDark: look.isDark, hasIncreasedContrast: true)

@@ -7,8 +7,6 @@ struct TodayPage: View {
     let weather: WeatherModel
     let credit: CreditModel.Credit
     let window: WindowState
-    /// Set while "My location" is chosen and there is no position yet.
-    let search: LocationModel?
     let sounds: FrogSounds
 
     var body: some View {
@@ -16,35 +14,33 @@ struct TodayPage: View {
             let insets = space.safeAreaInsets
             // Hours that are over go when the hour turns, with or without a new answer.
             TimelineView(QuarterHours()) { context in
-                TodayScreen(
-                    weather: weather, credit: credit, window: window, search: search, sounds: sounds,
-                    size: CGSize(width: space.size.width, height: space.size.height + insets.top + insets.bottom),
-                    safeTop: insets.top, now: context.date + AppClock.offset)
-                    // Another place starts at the top.
-                    .id(weather.place?.id)
+                if let moment = Moment(weather: weather, credit: credit, now: context.date + AppClock.offset) {
+                    TodayScreen(
+                        moment: moment, weather: weather, window: window, sounds: sounds,
+                        size: CGSize(width: space.size.width, height: space.size.height + insets.top + insets.bottom),
+                        safeTop: insets.top)
+                        // Another place starts at the top.
+                        .id(moment.place.id)
+                }
             }
             .ignoresSafeArea()
         }
-        .modifier(OwnAppearance())
     }
 }
 
 private struct TodayScreen: View {
+    let moment: Moment
     let weather: WeatherModel
-    let credit: CreditModel.Credit
     let window: WindowState
-    let search: LocationModel?
     let sounds: FrogSounds
     let size: CGSize
     let safeTop: CGFloat
-    let now: Date
 
     @State private var header: CGFloat = 82
     @State private var title = CGSize(width: 0, height: 26)
     @State private var saying = CGSize.zero
     @State private var reach = CGSize(width: 62, height: 56)
     @State private var cache = TemperatureFigureCache()
-    @State private var showsWarnings = false
     @State private var position: ScrollPosition
     @State private var jump: DayJump?
     @State private var isRefreshing = false
@@ -56,25 +52,21 @@ private struct TodayScreen: View {
     @Environment(\.layoutDirection) private var layoutDirection
 
     init(
-        weather: WeatherModel, credit: CreditModel.Credit, window: WindowState, search: LocationModel?,
-        sounds: FrogSounds, size: CGSize, safeTop: CGFloat, now: Date
+        moment: Moment, weather: WeatherModel, window: WindowState, sounds: FrogSounds, size: CGSize, safeTop: CGFloat
     ) {
+        self.moment = moment
         self.weather = weather
-        self.credit = credit
         self.window = window
-        self.search = search
         self.sounds = sounds
         self.size = size
         self.safeTop = safeTop
-        self.now = now
-        let rest = window.todayRest.flatMap { $0.place == weather.place?.id ? $0 : nil }
+        let rest = window.todayRest.flatMap { $0.place == moment.place.id ? $0 : nil }
         _position = State(initialValue: rest.map { ScrollPosition(y: $0.offset) } ?? ScrollPosition(edge: .top))
     }
 
     var body: some View {
-        let moment = moment
-        let scenery = moment?.scenery
-        let mood = mood(under: scenery?.backdrop)
+        let scenery = moment.scenery
+        let mood = scenery.map { FrogMood($0.backdrop) } ?? .awake
         let palette = Palette(
             scenery?.backdrop ?? .cloud, isDark: colorScheme == .dark,
             hasIncreasedContrast: contrast == .increased)
@@ -82,11 +74,11 @@ private struct TodayScreen: View {
             size: size, safeTop: safeTop, header: header, title: title.height,
             hasLargeText: typeSize.isAccessibilitySize)
         // The largest sizes show high and low on the sheet; beside the number the frog would sit on them.
-        let range = page.hasLargeText ? nil : moment?.range
-        let figures = figures(moment, isBesideRange: range != nil, on: page)
-        let stage = moment == nil ? page : page.under(figures.big)
+        let range = page.hasLargeText ? nil : moment.range
+        let figures = figures(isBesideRange: range != nil, on: page)
+        let stage = page.under(figures.big)
         ScrollView {
-            rows(moment, stage, palette)
+            rows(stage, palette)
                 .mask(alignment: .top) { RowFade(stage: stage) }
                 .padding(.top, stage.rim)
                 .frame(width: size.width, alignment: .top)
@@ -95,13 +87,13 @@ private struct TodayScreen: View {
                 // make the page longer.
                 .background(alignment: .topLeading) {
                     TodaySky(
-                        moment: moment, name: name, figures: figures, range: range,
-                        isFrogAwake: mood != .asleep, isCovered: isCovered, stage: stage, palette: palette,
+                        moment: moment, figures: figures, range: range, isFrogAway: window.isFrogOnSheet,
+                        isCovered: window.isCovered, stage: stage, palette: palette,
                         format: format, header: $header, title: $title, saying: $saying, reach: $reach)
                 }
                 .overlay(alignment: .topLeading) {
                     TodayFrog(
-                        mood: mood, isResting: isCovered, sounds: sounds, hasWarnings: moment?.hasWarnings == true,
+                        mood: mood, window: window, sounds: sounds, hasWarnings: moment.hasWarnings,
                         hasSnow: scenery?.falling == .snow, stage: stage, palette: palette)
                 }
                 .rimPage()
@@ -115,11 +107,11 @@ private struct TodayScreen: View {
         .onScrollPhaseChange { _, phase, context in
             guard phase == .idle else { return }
             window.todayRest = TodayRest(
-                place: weather.place?.id, offset: context.geometry.contentOffset.y, travel: stage.travel)
+                place: moment.place.id, offset: context.geometry.contentOffset.y, travel: stage.travel)
         }
         .onChange(of: stage.travel) { _, travel in
             // The rim stays pinned when the words above it take more or less room.
-            guard let rest = window.todayRest, rest.place == weather.place?.id, rest.offset >= rest.travel - 1
+            guard let rest = window.todayRest, rest.place == moment.place.id, rest.offset >= rest.travel - 1
             else { return }
             position.scrollTo(y: rest.offset + travel - rest.travel)
         }
@@ -141,80 +133,53 @@ private struct TodayScreen: View {
                     .padding(.trailing, Stage.margin)
             }
         }
-        .overlay(alignment: .bottom) {
-            TodayFoot(window: window, hasChart: moment?.hours.isEmpty == false, palette: palette)
-        }
         .background(Color(palette.paper))
         .clipped()
         .modifier(ChartOverPage(moment: moment, window: window))
-        .clockScheme(palette.words.isLight ? .dark : .light)
-    }
-
-    private var moment: Moment? {
-        guard search == nil, case .forecast(let forecast) = weather.state, let place = weather.place else { return nil }
-        return Moment(
-            forecast: forecast, timeZone: place.timeZone(startOfDay: forecast.days?.value.first?.date), now: now,
-            place: place, warningsCheckedAt: weather.warningsCheckedAt, credit: credit)
-    }
-
-    /// Nobody sees the rain then.
-    private var isCovered: Bool {
-        window.isFinding || window.isShowingSettings || showsWarnings || window.page != .today
+        .clockScheme(palette.clock)
     }
 
     /// The number, as high as its line allows. In a language that runs from the right its ring is on the side
     /// of high and low.
-    private func figures(_ moment: Moment?, isBesideRange: Bool, on stage: Stage) -> TemperatureFigures {
+    private func figures(isBesideRange: Bool, on stage: Stage) -> TemperatureFigures {
         let beside = isBesideRange ? 6 + reach.width : 0
         let isMirrored = layoutDirection == .rightToLeft
         return cache.figures(
-            moment?.headline.map { format.temperature($0.temperature) }, height: stage.figureRoom,
+            moment.headline.map { format.temperature($0.temperature) }, height: stage.figureRoom,
             line: isMirrored ? stage.line - beside : stage.line, beside: isMirrored ? 0 : beside)
-    }
-
-    private var name: String {
-        search == nil ? weather.place.map(PlaceText.name) ?? "WeatherFrog" : String(localized: "My location")
-    }
-
-    /// Without weather he sleeps. While it is on its way he looks out for it.
-    private func mood(under backdrop: Backdrop?) -> FrogMood {
-        if search == nil, case .failed = weather.state { .asleep } else { backdrop.map(FrogMood.init) ?? .awake }
     }
 
     private func scroll(to offset: CGFloat, on stage: Stage) {
         withAnimation(reduceMotion ? nil : .smooth) { position.scrollTo(y: offset) }
         // Without an animation the page is there at once, and no scroll phase tells of its rest.
-        window.todayRest = TodayRest(place: weather.place?.id, offset: offset, travel: stage.travel)
+        window.todayRest = TodayRest(place: moment.place.id, offset: offset, travel: stage.travel)
     }
 
-    @ViewBuilder private func rows(_ moment: Moment?, _ stage: Stage, _ palette: Palette) -> some View {
-        if let moment {
-            TodayRows(
-                moment: moment, stage: stage, palette: palette, format: format, jump: jump,
-                showsWarnings: $showsWarnings
-            ) { day, hours in
-                jump = DayJump(day: day)
-                scroll(to: stage.offset(showing: hours), on: stage)
-            } reveal: { day in
-                if let offset = stage.offset(revealing: day.frame, scrolled: day.scrolled) {
-                    scroll(to: offset, on: stage)
-                }
+    private func rows(_ stage: Stage, _ palette: Palette) -> some View {
+        @Bindable var window = window
+        return TodayRows(
+            moment: moment, stage: stage, palette: palette, format: format, jump: jump,
+            showsWarnings: $window.isShowingWarnings
+        ) { day, hours in
+            jump = DayJump(day: day)
+            scroll(to: stage.offset(showing: hours), on: stage)
+        } reveal: { day in
+            if let offset = stage.offset(revealing: day.frame, scrolled: day.scrolled) {
+                scroll(to: offset, on: stage)
             }
-        } else {
-            NoWeatherRows(weather: weather, window: window, search: search, palette: palette)
         }
     }
 }
 
 private struct ChartOverPage: ViewModifier {
-    let moment: Moment?
+    let moment: Moment
     let window: WindowState
 
     @Environment(\.weatherFormat) private var format
 
     func body(content: Content) -> some View {
         let isShown = Binding {
-            window.page == .chart && moment != nil
+            window.page == .chart
         } set: { isShown in
             if !isShown, window.page == .chart { window.page = .today }
         }
@@ -226,12 +191,10 @@ private struct ChartOverPage: ViewModifier {
     }
 
     private var chart: some View {
-        moment.map { moment in
-            GraphPage(
-                placeName: moment.placeName, forecast: moment.forecast, timeZone: moment.timeZone, now: moment.now,
-                format: format, credit: moment.credit, localTimeNote: moment.localTimeNote
-            ) { window.page = .today }
-        }
+        GraphPage(
+            placeName: moment.placeName, forecast: moment.forecast, timeZone: moment.timeZone, now: moment.now,
+            format: format, credit: moment.credit, localTimeNote: moment.localTimeNote
+        ) { window.page = .today }
         #if os(macOS)
         .frame(minWidth: 340, idealWidth: 760, minHeight: 380, idealHeight: 440)
         #endif
@@ -240,8 +203,17 @@ private struct ChartOverPage: ViewModifier {
 }
 
 extension Moment {
+    /// `nil` while the place has no valid weather.
+    @MainActor
+    init?(weather: WeatherModel, credit: CreditModel.Credit, now: Date) {
+        guard case .forecast(let forecast) = weather.state, let place = weather.place else { return nil }
+        self.init(
+            forecast: forecast, timeZone: place.timeZone(startOfDay: forecast.days?.value.first?.date), now: now,
+            place: place, warningsCheckedAt: weather.warningsCheckedAt, credit: credit)
+    }
+
     /// The sky of now, or of the whole day when nothing is known of now.
-    fileprivate var scenery: Scenery? {
+    var scenery: Scenery? {
         headline.map { Scenery(condition: $0.condition, temperature: $0.temperature, isDaylight: $0.isDaylight) }
             ?? today.map { Scenery(day: $0) }
     }
@@ -262,18 +234,13 @@ extension Stage {
     }
 }
 
-extension LinearColor {
-    /// Reads as white, so what lies behind it is dark.
-    fileprivate var isLight: Bool { 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.5 }
-}
-
 /// What lies behind the rows: the sky, the number and the words, and the sheet that rises over them.
 private struct TodaySky: View {
-    let moment: Moment?
-    let name: String
+    let moment: Moment
     let figures: TemperatureFigures
     let range: DayRange?
-    let isFrogAwake: Bool
+    /// A raised sheet has him, and his shadow.
+    let isFrogAway: Bool
     let isCovered: Bool
     let stage: Stage
     let palette: Palette
@@ -287,14 +254,14 @@ private struct TodaySky: View {
 
     var body: some View {
         let motion = Motion(stage: stage)
-        let falling = moment?.scenery?.falling ?? .none
+        let falling = moment.scenery?.falling ?? .none
         ZStack(alignment: .topLeading) {
             SkyView(fields: palette.sky, ratio: stage.skyHeight / stage.rim)
                 .frame(width: stage.size.width, height: stage.skyHeight)
                 .follows { motion.sky($0) }
             // Not on the sky, which is pushed together and would flatten every drop.
             FallingView(
-                falling: falling, gust: moment?.headline?.wind.push ?? 0, quiet: quiet, isCovered: isCovered)
+                falling: falling, gust: moment.headline?.wind.push ?? 0, quiet: quiet, isCovered: isCovered)
                 .frame(width: stage.size.width, height: stage.skyHeight)
                 .follows { _ in Pose() }
             if falling == .rain {
@@ -304,14 +271,13 @@ private struct TodaySky: View {
             }
             // The words come first for VoiceOver, too.
             TodayHeader(
-                name: name, words: words, stage: stage, palette: palette, height: $header, title: $title,
+                name: moment.placeName, words: words, stage: stage, palette: palette, height: $header, title: $title,
                 saying: $saying)
-            if let moment {
-                TodayNumber(
-                    temperature: moment.headline?.temperature, figures: figures, range: range, stage: stage,
-                    palette: palette, format: format, reach: $reach)
-            }
-            SheetView(stage: stage, palette: sheetPalette, isFrogAwake: isFrogAwake)
+            TodayNumber(
+                temperature: moment.headline?.temperature, figures: figures, range: range, stage: stage,
+                palette: palette, format: format, reach: $reach)
+            SheetView(stage: stage, palette: sheetPalette, isFrogAwake: true)
+                .animation(.easeOut(duration: 0.2), value: isFrogAway)
                 .follows { motion.sheet($0) }
         }
     }
@@ -325,7 +291,7 @@ private struct TodaySky: View {
         }
         var places = stage.systemSigns
         places.append(line(title, endingAt: stage.headerTop + title.height))
-        if moment?.headline != nil { places.append(line(saying, endingAt: stage.headerTop + stage.header)) }
+        if moment.headline != nil { places.append(line(saying, endingAt: stage.headerTop + stage.header)) }
         if range != nil {
             let pose = Motion(stage: stage).reach(reach, beside: figures.big, isMirrored: isMirrored)(0)
             places.append(CGRect(origin: CGPoint(x: pose.x, y: pose.y), size: reach))
@@ -334,26 +300,24 @@ private struct TodaySky: View {
     }
 
     private var words: TodayWords? {
-        moment.flatMap { moment in
-            moment.headline.map {
-                TodayWords(
-                    forecast: moment.forecast, headline: $0, now: moment.now, timeZone: moment.timeZone, format: format)
-            }
+        moment.headline.map {
+            TodayWords(
+                forecast: moment.forecast, headline: $0, now: moment.now, timeZone: moment.timeZone, format: format)
         }
     }
 
     /// The frog's shadow falls on the warning then, see `TodayFrog`.
     private var sheetPalette: Palette {
         var palette = palette
-        if moment?.hasWarnings == true { palette.castOpacity = 0 }
+        if moment.hasWarnings || isFrogAway { palette.castOpacity = 0 }
         return palette
     }
 }
 
 /// The frog in front of the rows, whose fingers they pass under.
-private struct TodayFrog: View {
+struct TodayFrog: View {
     let mood: FrogMood
-    let isResting: Bool
+    let window: WindowState
     let sounds: FrogSounds
     let hasWarnings: Bool
     let hasSnow: Bool
@@ -369,7 +333,7 @@ private struct TodayFrog: View {
                 .contentShape(.rect)
                 .accessibilityHidden(true)
                 .follows { _ in Pose() }
-            if hasWarnings {
+            if hasWarnings, !window.isFrogOnSheet {
                 Color.clear
                     .frame(width: stage.size.width, height: 100)
                     .overlay(alignment: .topLeading) {
@@ -386,14 +350,15 @@ private struct TodayFrog: View {
                     .frame(width: stage.size.width)
                     .follows { Pose(y: motion.rim($0) - LyingSnow.edge) }
             }
-            LivingFrog(mood: mood, isResting: isResting, size: stage.frogSize, sounds: sounds)
+            LivingFrog(mood: mood, isResting: window.isCovered, size: stage.frogSize, sounds: sounds)
+                .pageFrog(window)
                 .follows { motion.frog($0) }
         }
     }
 }
 
 /// Hides the rows under the frog's fingers once the rim is pinned.
-private struct RowFade: View {
+struct RowFade: View {
     let stage: Stage
 
     var body: some View {
@@ -410,41 +375,5 @@ private struct RowFade: View {
             let past = max(0, scrolled - travel)
             return Pose(y: past - 27 * (1 - min(1, past / 30)))
         }
-    }
-}
-
-/// The buttons over the foot, and the paper that hides the rows behind them.
-private struct TodayFoot: View {
-    let window: WindowState
-    let hasChart: Bool
-    let palette: Palette
-
-    var body: some View {
-        let paper = Color(palette.paper)
-        LinearGradient(
-            stops: [
-                .init(color: paper.opacity(0), location: 0), .init(color: paper.opacity(0.9), location: 0.26),
-                .init(color: paper, location: 0.38),
-            ],
-            startPoint: .top, endPoint: .bottom)
-            .frame(height: 84)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .overlay(alignment: .bottom) {
-                FloatingCapsule(items: items, palette: palette)
-                    .padding(.bottom, 27)
-            }
-            #if SAMPLE_WEATHER
-            .overlay(alignment: .bottom) { SampleLabel().padding(.bottom, 93) }
-            #endif
-    }
-
-    private var items: [FloatingCapsule.Item] {
-        let places = FloatingCapsule.Item(title: Text("Places"), symbol: "list.bullet") { window.page = .places }
-        let chart = FloatingCapsule.Item(title: Text("Chart"), symbol: "chart.xyaxis.line") { window.page = .chart }
-        let find = FloatingCapsule.Item(title: Text("Find a town"), symbol: "magnifyingglass") {
-            window.isFinding = true
-        }
-        return hasChart ? [places, chart, find] : [places, find]
     }
 }

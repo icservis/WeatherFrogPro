@@ -212,7 +212,7 @@ private struct GraphFull: View {
                 .frame(width: stage.size.width - 2 * stage.margin, height: 44)
                 .position(x: stage.size.width / 2, y: stage.credit + 22)
                 .accessibilitySortPriority(0)
-            GraphClose(palette: palette, action: parts.page.close)
+            CloseButton(palette: palette, action: parts.page.close)
                 .position(layout.middle(CGRect(origin: stage.button, size: CGSize(width: 44, height: 44))))
                 .accessibilitySortPriority(5)
         }
@@ -386,7 +386,7 @@ private struct GraphStack: View {
 
     @ViewBuilder private var heading: some View {
         let title = parts.layout.stage.type.title
-        GraphClose(palette: parts.palette, action: parts.page.close)
+        CloseButton(palette: parts.palette, action: parts.page.close)
         Text(verbatim: parts.page.placeName)
             .font(.system(size: title, weight: .semibold))
             .tracking(-0.02 * title)
@@ -555,72 +555,6 @@ private struct GraphHold: UIGestureRecognizerRepresentable {
 
 // MARK: Around the chart
 
-private struct GraphClose: View {
-    let palette: Palette
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            label
-                .labelStyle(.iconOnly)
-                // Does not grow with the text. A long press shows it large instead.
-                .font(.system(size: 13, weight: .semibold))
-                .frame(width: 44, height: 44)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Color(palette.ink))
-        .modifier(CloseGround(palette: palette))
-        .keyboardShortcut(.cancelAction)
-        #if os(iOS)
-        .accessibilityShowsLargeContentViewer { label }
-        #else
-        .help(Text("Close", comment: "Spoken for the cross that closes a page."))
-        #endif
-    }
-
-    private var label: some View {
-        Label {
-            Text("Close", comment: "Spoken for the cross that closes a page.")
-        } icon: {
-            Image(systemName: "xmark")
-        }
-    }
-}
-
-/// Clear glass, through which the sky still shows. The glass of `FloatingCapsule` is made for paper and
-/// would be a white disc here, or in the dark not enough ground for a light cross on a hot sky.
-private struct CloseGround: ViewModifier {
-    let palette: Palette
-
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    func body(content: Content) -> some View {
-        Group {
-            if reduceTransparency || palette.outline != nil {
-                content.background(Color(palette.paper), in: .circle)
-            } else if #available(iOS 26, macOS 26, *) {
-                content.glassEffect(.clear.tint(tint).interactive(), in: .circle)
-            } else {
-                content
-                    .background(tint, in: .circle)
-                    .background(.ultraThinMaterial, in: .circle)
-                    .overlay { Circle().strokeBorder(.white.opacity(palette.isDark ? 0.2 : 0.6), lineWidth: 1) }
-            }
-        }
-        .overlay {
-            if let outline = palette.outline {
-                Circle().strokeBorder(Color(outline), lineWidth: 1.5).allowsHitTesting(false)
-            }
-        }
-        .shadow(color: .black.opacity(0.14), radius: 14, y: 9)
-    }
-
-    private var tint: Color {
-        palette.isDark ? Color(LinearColor(hex: 0x465260)).opacity(0.5) : .white.opacity(0.36)
-    }
-}
-
 /// The credit, with the notes that belong to the whole page between its two ends.
 private struct GraphFoot: View {
     let page: GraphPage
@@ -687,7 +621,7 @@ private struct GraphMissing: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                GraphClose(palette: palette, action: page.close)
+                CloseButton(palette: palette, action: page.close)
                 Text(verbatim: page.placeName)
                     .font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)

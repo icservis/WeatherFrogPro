@@ -1,0 +1,277 @@
+import SwiftUI
+import WeatherFrogKit
+
+/// The colours and the frog that a phone's page and a sheet over it have in common.
+struct PhoneLook: Hashable {
+    var palette: Palette
+    var mood: FrogMood
+}
+
+extension View {
+    /// Raises a sheet over a phone's page, with the frog on its edge. What lies on it is a `RaisedPage`.
+    ///
+    /// Not a presentation of the system: that one has its own times, its own shade and no place for a frog who
+    /// sits on the edge and comes along from the page below.
+    /// - Parameter rim: the sheet's upper edge, from the top of the window.
+    func raisedSheet(
+        isPresented: Bool, rim: CGFloat = SheetMotion.usualRim, look: PhoneLook, window: WindowState,
+        sounds: FrogSounds, close: @escaping () -> Void, @ViewBuilder page: @escaping () -> some View
+    ) -> some View {
+        modifier(RaisedSheet(
+            isPresented: isPresented, rim: rim, look: look, window: window, sounds: sounds, close: close, page: page))
+    }
+
+    /// For the frog of a phone's page: tells a raised sheet where he is, and is gone while it has him.
+    func pageFrog(_ window: WindowState) -> some View {
+        modifier(PageFrog(window: window))
+    }
+}
+
+private struct PageFrog: ViewModifier {
+    let window: WindowState
+
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(window.isFrogOnSheet ? 0 : 1)
+            .accessibilityHidden(true, isEnabled: window.isFrogOnSheet)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                let chin = Stage.frogChin / Stage.frogPicture.height
+                window.pageFrog = (id, FrogStand(
+                    x: frame.minX, rim: frame.minY + frame.height * chin, width: frame.width))
+            }
+            // Not the one of the page that came in its place.
+            .onDisappear { if window.pageFrog?.id == id { window.pageFrog = nil } }
+    }
+}
+
+private struct RaisedSheet<Page: View>: ViewModifier {
+    let isPresented: Bool
+    let rim: CGFloat
+    let look: PhoneLook
+    let window: WindowState
+    let sounds: FrogSounds
+    let close: () -> Void
+    @ViewBuilder let page: () -> Page
+
+    /// Longer than `isPresented`, until the sheet has gone down.
+    @State private var isThere = false
+    /// From 0, out of sight, to 1.
+    @State private var rise: CGFloat = 0
+    @State private var pulled: CGFloat = 0
+    /// What the keyboard covered when the sheet began to go. The page keeps its height until it is gone.
+    @State private var lastKeyboard: CGFloat?
+    @State private var room = PullRoom()
+    @State private var spoken = SpokenPlace()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            // Not `accessibilityHidden(isThere)`: a `false` out here would show what is hidden further in.
+            .accessibilityHidden(true, isEnabled: isThere)
+            .overlay {
+                if isThere {
+                    GeometryReader { space in
+                        let insets = space.safeAreaInsets
+                        let motion = SheetMotion(
+                            size: CGSize(
+                                width: space.size.width, height: space.size.height + insets.top + insets.bottom),
+                            rim: rim, page: window.pageFrog?.stand)
+                        RaisedLayer(
+                            motion: motion, rise: rise, pulled: pulled, keyboard: lastKeyboard ?? insets.bottom,
+                            look: look, sounds: sounds, pull: pull(motion), close: close, page: page)
+                            .environment(\.pullRoom, room)
+                            .onChange(of: isPresented) { lastKeyboard = isPresented ? nil : insets.bottom }
+                            // In a cross-fade the page's frog comes back while the sheet still goes.
+                            .onChange(
+                                of: motion.hasFrog && (isPresented || !reduceMotion), initial: true
+                            ) { _, isHere in
+                                withAnimation(reduceMotion ? .falls : nil) { window.isFrogOnSheet = isHere }
+                            }
+                    }
+                    // The keyboard may push what lies on the sheet, but never the sheet.
+                    .ignoresSafeArea(.container)
+                    .onAppear { withAnimation(.rises) { rise = 1 } }
+                }
+            }
+            .onChange(of: isPresented, initial: true) { isPresented ? open() : leave() }
+            // The page goes with the sheet still on it when the window gets wide.
+            .onDisappear { if isThere { window.isFrogOnSheet = false } }
+    }
+
+    private func open() {
+        if isThere {
+            withAnimation(.rises) { (rise, pulled) = (1, 0) }
+        } else {
+            spoken.remember()
+            pulled = 0
+            lastKeyboard = nil
+            isThere = true
+        }
+    }
+
+    private func leave() {
+        guard isThere else { return }
+        #if os(iOS)
+        // Down with the sheet, not after it.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        #endif
+        withAnimation(.falls, completionCriteria: .logicallyComplete) {
+            rise = 0
+        } completion: {
+            // Asked for again on its way down.
+            guard rise == 0 else { return }
+            isThere = false
+            window.isFrogOnSheet = false
+            spoken.goBack()
+        }
+    }
+
+    private func pull(_ motion: SheetMotion) -> SheetPull {
+        SheetPull(room: room, motion: motion) { points in
+            if isPresented { pulled = points }
+        } ended: { points, speed in
+            guard isPresented else { return }
+            if motion.closes(pulled: points, speed: speed) {
+                close()
+            } else {
+                withAnimation(.smooth(duration: 0.3)) { pulled = 0 }
+            }
+        }
+    }
+}
+
+extension Animation {
+    fileprivate static let rises = Animation.timingCurve(0.35, 0.1, 0.4, 1, duration: 0.56)
+    fileprivate static let falls = Animation.timingCurve(0.35, 0.1, 0.4, 1, duration: 0.42)
+}
+
+/// The shade, the sheet and the frog, all placed by how far the sheet has come up.
+private struct RaisedLayer<Page: View>: View {
+    let motion: SheetMotion
+    let rise: CGFloat
+    let pulled: CGFloat
+    /// How much of the window it covers from below. The page ends over it, the sheet does not move.
+    let keyboard: CGFloat
+    let look: PhoneLook
+    let sounds: FrogSounds
+    let pull: SheetPull
+    let close: () -> Void
+    @ViewBuilder let page: () -> Page
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        // Without movement the sheet is in its place at once and fades in there.
+        let height = reduceMotion ? 1 : rise
+        ZStack(alignment: .topLeading) {
+            Color(Palette.scrim)
+                .opacity(Palette.scrimOpacity)
+                .modifier(Carried(rise: height, pulled: pulled) { Pose(opacity: motion.shade($0, pulled: $1)) })
+                .contentShape(.rect)
+                .onTapGesture(perform: close)
+                .accessibilityHidden(true)
+            sheet(height)
+            if motion.hasFrog {
+                LivingFrog(mood: look.mood, size: Self.frog, sounds: sounds)
+                    .modifier(Carried(rise: height, pulled: pulled, pose: motion.frogPose))
+            }
+        }
+        .frame(width: motion.size.width, height: motion.size.height, alignment: .topLeading)
+        .opacity(reduceMotion ? rise : 1)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape, close)
+    }
+
+    private static var frog: CGSize {
+        CGSize(
+            width: SheetMotion.frogWidth,
+            height: SheetMotion.frogWidth * Stage.frogPicture.height / Stage.frogPicture.width)
+    }
+
+    private func sheet(_ height: CGFloat) -> some View {
+        page()
+            .frame(height: max(0, motion.size.height - motion.rim - keyboard), alignment: .topLeading)
+            .ignoresSafeArea(.keyboard)
+            .frame(width: motion.size.width, height: motion.size.height - motion.rim, alignment: .topLeading)
+            .background(alignment: .top) {
+                SheetPaper(size: CGSize(width: motion.size.width, height: motion.size.height), palette: look.palette) {
+                    if motion.hasFrog {
+                        EdgeFrogShadow(isAwake: look.mood != .asleep, size: Self.frog, palette: look.palette)
+                            .modifier(Carried(rise: height, pulled: pulled, pose: motion.shadowPose))
+                    }
+                }
+                .accessibilityHidden(true)
+            }
+            .clipShape(.rect(
+                topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular))
+            .contentShape(.rect)
+            .pulls(pull)
+            .foregroundStyle(Color(look.palette.ink))
+            .tint(Color(look.palette.blue))
+            .offset(y: motion.top(height, pulled: pulled))
+    }
+}
+
+/// What follows the sheet on another way than its own, and so has to be asked in every frame.
+private struct Carried: ViewModifier, Animatable {
+    var rise: CGFloat
+    var pulled: CGFloat
+    let pose: (_ rise: CGFloat, _ pulled: CGFloat) -> Pose
+
+    nonisolated var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(rise, pulled) }
+        set { (rise, pulled) = (newValue.first, newValue.second) }
+    }
+
+    func body(content: Content) -> some View {
+        let pose = pose(rise, pulled)
+        content
+            .scaleEffect(x: pose.scaleX, y: pose.scaleY, anchor: .topLeading)
+            .offset(x: pose.x, y: pose.y)
+            .opacity(pose.opacity)
+    }
+}
+
+extension SheetMotion {
+    /// His picture is as wide as he is on the sheet, and larger on the page below.
+    fileprivate func frogPose(_ rise: CGFloat, _ pulled: CGFloat) -> Pose {
+        let stand = frog(rise, pulled: pulled)
+        let scale = stand.width / Self.frogWidth
+        let chin = Stage.frogChin * Self.frogWidth / Stage.frogPicture.width
+        return Pose(x: stand.x, y: stand.rim - chin * scale, scaleX: scale, scaleY: scale)
+    }
+
+    /// Measured from the edge of the sheet it falls on.
+    fileprivate func shadowPose(_ rise: CGFloat, _ pulled: CGFloat) -> Pose {
+        var pose = frogPose(rise, pulled)
+        pose.x += 9 * pose.scaleX
+        pose.y += 10 * pose.scaleY - top(rise, pulled: pulled)
+        pose.opacity = hasShadow(rise, pulled: pulled) ? 1 : 0
+        return pose
+    }
+}
+
+/// What VoiceOver stood on before the sheet came, so that it can go back there.
+@MainActor
+private final class SpokenPlace {
+    #if os(iOS)
+    private weak var element: AnyObject?
+
+    func remember() {
+        element = UIAccessibility.focusedElement(using: .notificationVoiceOver) as AnyObject?
+    }
+
+    func goBack() {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        let element = element
+        // Not before the page below can be reached again.
+        Task { UIAccessibility.post(notification: .screenChanged, argument: element) }
+    }
+    #else
+    func remember() {}
+    func goBack() {}
+    #endif
+}

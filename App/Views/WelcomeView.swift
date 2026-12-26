@@ -23,6 +23,7 @@ struct WelcomeView: View {
         ScrollView {
             VStack(spacing: 16) {
                 WaitingFrog()
+                    .opacity(window.isFrogOnSheet ? 0 : 1)
                 Text("Pick a town, and the frog will tell you its weather.")
                     .font(.title3)
                     .multilineTextAlignment(.center)

@@ -21,11 +21,17 @@ struct Palette: Sendable, Hashable {
     /// The frog's shadow on the sheet.
     var cast: LinearColor
     var castOpacity: Double
+    /// The ground of fields and wide buttons, laid thinly on the sheet.
+    var well: LinearColor
+    var wellOpacity: Double
     /// Drawn around the sheet and the capsule with increased contrast.
     var outline: LinearColor?
     var isDark: Bool
 
     static let figureStops = [0, 0.6, 1.0]
+    /// What dims the page under a raised sheet, the same over every weather.
+    static let scrim = LinearColor(hex: 0x040c18)
+    static let scrimOpacity = 0.3
 
     init(_ backdrop: Backdrop, isDark: Bool, hasIncreasedContrast: Bool = false) {
         let own = isDark ? BackdropColors.dark(backdrop) : BackdropColors.light(backdrop)
@@ -53,8 +59,17 @@ struct Palette: Sendable, Hashable {
         star = LinearColor(hex: isDark ? 0xa9b6ff : 0x97a3f0)
         cast = LinearColor(hex: own.cast)
         castOpacity = isDark ? 0.8 : 0.34
+        well = isDark ? LinearColor(hex: 0xffffff) : ink
+        wellOpacity = isDark ? 0.09 : 0.075
         outline = hasIncreasedContrast ? ink : nil
         self.isDark = isDark
+    }
+}
+
+extension Palette {
+    /// The appearance whose clock can be read on the sky: where the words are white, the sky is dark.
+    var clock: ColorScheme {
+        0.2126 * words.red + 0.7152 * words.green + 0.0722 * words.blue > 0.5 ? .dark : .light
     }
 }
 
