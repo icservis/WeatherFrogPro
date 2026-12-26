@@ -5,7 +5,6 @@ import WeatherFrogKit
 struct GraphChart: View {
     let layout: GraphLayout
     let palette: Palette
-    let isFrogAwake: Bool
 
     var body: some View {
         let stage = layout.stage
@@ -13,7 +12,7 @@ struct GraphChart: View {
             GraphSky(layout: layout)
             GraphSheet(layout: layout, palette: palette)
             if stage.frogWidth > 0 {
-                GraphFrog(layout: layout, palette: palette, isAwake: isFrogAwake)
+                GraphFrog(layout: layout, palette: palette)
             }
             ForEach(layout.symbols) { symbol in
                 WeatherSymbol(name: symbol.name, palette: colors(symbol))
@@ -191,7 +190,6 @@ enum GraphDot {
 private struct GraphFrog: View {
     let layout: GraphLayout
     let palette: Palette
-    let isAwake: Bool
 
     var body: some View {
         let stage = layout.stage
@@ -202,7 +200,7 @@ private struct GraphFrog: View {
             CGRect(origin: CGPoint(x: stage.margin, y: edge - stage.frogChin), size: stage.frogSize))
         ZStack(alignment: .topLeading) {
             // Only on the sheet.
-            EdgeFrogShadow(isAwake: isAwake, size: Stage.frogPicture, palette: palette)
+            EdgeFrogShadow(isAwake: true, size: Stage.frogPicture, palette: palette)
                 .scaleEffect(scale, anchor: .topLeading)
                 .offset(
                     x: frog.minX - shelf.minX + 9 * stage.frogWidth / 320,
@@ -210,7 +208,7 @@ private struct GraphFrog: View {
                 .frame(width: shelf.width, height: shelf.height, alignment: .topLeading)
                 .clipped()
                 .offset(x: shelf.minX, y: shelf.minY)
-            EdgeFrog(isAwake: isAwake, size: stage.frogSize)
+            LivingFrog(mood: FrogMood(layout.sky.backdrop), size: stage.frogSize)
                 .offset(x: frog.minX, y: frog.minY)
         }
     }

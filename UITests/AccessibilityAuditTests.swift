@@ -66,30 +66,32 @@ final class AccessibilityAuditTests: XCTestCase {
 
     func testPlaces() throws {
         let app = launch(Self.weather)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["Místa"].tap()
         XCTAssert(app.staticTexts["Moje poloha"].waitForExistence(timeout: 5))
         try audit(app)
     }
 
     func testFindTown() throws {
         let app = launch(Self.weather)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons["Najít město"].firstMatch.tap()
+        app.buttons["Najít město"].firstMatch.tap()
         app.textFields.firstMatch.typeText("Spring")
         try audit(app)
     }
 
     func testTenDays() throws {
         let app = launch(Self.weather)
-        app.buttons.matching(NSPredicate(format: "label CONTAINS 'prosince'")).firstMatch.tap()
-        XCTAssert(app.navigationBars["Deset dní"].waitForExistence(timeout: 5))
+        app.swipeUp()
+        // Tomorrow opens its details in the page.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'sobota'")).firstMatch.tap()
+        XCTAssert(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'prosince'")).firstMatch
+            .waitForExistence(timeout: 5))
         try audit(app)
     }
 
     func testChart() throws {
         let app = launch(Self.weather)
-        app.navigationBars.buttons["Graf"].tap()
-        XCTAssert(app.buttons["Hotovo"].waitForExistence(timeout: 5))
+        app.buttons["Graf"].tap()
+        XCTAssert(app.buttons["Zavřít"].waitForExistence(timeout: 5))
         try audit(app)
     }
 

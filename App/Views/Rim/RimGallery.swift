@@ -77,7 +77,7 @@ private struct RimGalleryPage: View {
 
     @State private var header: CGFloat = 82
     @State private var title = CGSize(width: 0, height: 26)
-    @State private var rangeWidth: CGFloat = 62
+    @State private var range = CGSize(width: 62, height: 56)
     @State private var position = ScrollPosition(edge: .top)
     @State private var cache = TemperatureFigureCache()
     @Environment(\.colorScheme) private var colorScheme
@@ -88,24 +88,43 @@ private struct RimGalleryPage: View {
     var body: some View {
         let palette = Palette(
             sample.backdrop, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
-        let stage = Stage(
+        let known = text == "-" ? nil : text ?? format.temperature(sample.temperature)
+        let page = Stage(
             size: size, safeTop: safeTop, header: header, title: title.height,
             hasLargeText: typeSize.isAccessibilitySize)
+        let figures = cache.figures(
+            known, height: page.figureRoom, line: page.line, beside: page.hasLargeText ? 0 : 6 + range.width)
+        let stage = Stage(
+            size: size, safeTop: safeTop, header: header, title: title.height, hasLargeText: page.hasLargeText,
+            figure: figures.big.height)
         let motion = Motion(stage: stage)
         ScrollView {
             ZStack(alignment: .topLeading) {
                 Color.clear.frame(width: size.width, height: stage.pageHeight)
                 sky(stage, palette)
-                number(stage, palette)
+                FallingView(falling: sample.falling, isCovered: isCovered)
+                    .frame(width: stage.size.width, height: stage.skyHeight)
+                    .follows { _ in Pose() }
+                if sample.falling == .rain {
+                    Splashes(isCovered: isCovered)
+                        .frame(width: stage.size.width)
+                        .follows { Pose(y: motion.rim($0) - Splashes.edge) }
+                }
+                number(known, figures, stage, palette)
                 words(stage)
                     .foregroundStyle(Color(palette.words))
                 SheetView(stage: stage, palette: palette, isFrogAwake: isFrogAwake)
                     .follows { motion.sheet($0) }
                 if stage.hasLargeText {
-                    HStack(spacing: 24) { range }
+                    HStack(spacing: 24) { highAndLow }
                         .foregroundStyle(Color(palette.ink))
                         .padding(.horizontal, Stage.margin)
                         .padding(.top, stage.rim + 40)
+                }
+                if sample.falling == .snow {
+                    LyingSnow()
+                        .frame(width: stage.size.width)
+                        .follows { Pose(y: motion.rim($0) - LyingSnow.edge) }
                 }
                 EdgeFrog(isAwake: isFrogAwake, size: stage.frogSize)
                     .follows { motion.frog($0) }
@@ -144,16 +163,14 @@ private struct RimGalleryPage: View {
     private func sky(_ stage: Stage, _ palette: Palette) -> some View {
         let motion = Motion(stage: stage)
         return SkyView(fields: palette.sky, ratio: stage.skyHeight / stage.rim)
-            .overlay { FallingView(falling: sample.falling, isCovered: isCovered) }
             .frame(width: stage.size.width, height: stage.skyHeight)
             .follows { motion.sky($0) }
     }
 
-    @ViewBuilder private func number(_ stage: Stage, _ palette: Palette) -> some View {
+    @ViewBuilder private func number(
+        _ known: String?, _ figures: TemperatureFigures, _ stage: Stage, _ palette: Palette
+    ) -> some View {
         let motion = Motion(stage: stage)
-        let known = text == "-" ? nil : text ?? format.temperature(sample.temperature)
-        let figures = cache.figures(
-            known, height: stage.figureRoom, line: stage.line, beside: stage.hasLargeText ? 0 : 6 + rangeWidth)
         let tall = figures.big.height
         let small = figures.docked.height
         TemperatureFigureView(figure: figures.big, palette: palette, stage: stage)
@@ -167,15 +184,15 @@ private struct RimGalleryPage: View {
         // The largest sizes show it on the sheet, here the frog would sit on it.
         if !stage.hasLargeText {
             let ring = figures.big.degree.maxY
-            let x = min(figures.big.degree.minX + 2, stage.line - rangeWidth)
-            VStack(alignment: .leading, spacing: 0) { range }
+            let x = min(figures.big.degree.minX + 2, stage.line - range.width)
+            VStack(alignment: .leading, spacing: 0) { highAndLow }
                 .foregroundStyle(Color(palette.range))
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rangeWidth = $0 }
-                .follows { motion.range(beside: tall, under: ring, x: x, $0) }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { range = $0 }
+                .follows { [size = range.height] in motion.range(beside: tall, under: ring, x: x, size: size, $0) }
         }
     }
 
-    @ViewBuilder private var range: some View {
+    @ViewBuilder private var highAndLow: some View {
         RimReach(symbol: "arrow.up", name: "High", text: format.temperature(sample.high))
         RimReach(symbol: "arrow.down", name: "Low", text: format.temperature(sample.low))
     }

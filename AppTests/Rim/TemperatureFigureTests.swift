@@ -80,7 +80,7 @@ struct TemperatureFigureTests {
     @Test func theDockedNumberEndsAtTwiceItsSize() {
         for text in ["21°", "−14°", "104°", nil] {
             let figures = TemperatureFigures(text, height: 188, line: 288, beside: 68)
-            #expect(abs(figures.docked.height - 42.4) < 0.001)
+            #expect(abs(figures.docked.height - 42) < 0.001)
         }
     }
 

@@ -130,6 +130,23 @@ import Testing
         #expect(format(locale).scaleNumber(-0.0) == "0")
     }
 
+    @Test func pressureComesApart() {
+        #expect(format(Self.cz).pressureParts(1019) == ("1019", "hPa"))
+        #expect(format(Self.us).pressureParts(1019).value == "30.09")
+    }
+
+    @Test(arguments: [
+        (400.0, "0,4"), (2_000, "2"), (7_250, "7,3"), (9_960, "10"), (24_000, "24"), (0, "0"),
+    ])
+    func visibilityInKilometres(meters: Double, text: String) {
+        #expect(format(Self.cz).visibilityParts(meters) == (text, "km"))
+    }
+
+    @Test(arguments: [us, gb])
+    func visibilityInMiles(locale: Locale) {
+        #expect(format(locale).visibilityParts(16_093.44) == ("10", "mi"))
+    }
+
     @Test func rainTooSmallToShow() {
         #expect(!format(Self.cz).showsRain(0.04))
         #expect(format(Self.cz).showsRain(0.05))

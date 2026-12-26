@@ -69,18 +69,7 @@ public struct WeatherFormat: Sendable, Hashable {
     /// The number and the unit of `windSpeed` apart, for a row that names the unit once.
     public func windParts(_ metersPerSecond: Double) -> (value: String, unit: String) {
         let (value, unit) = windValue(metersPerSecond)
-        let text = Measurement(value: value, unit: unit).formatted(
-            .measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: style(decimals: 0))
-                .locale(locale).attributed)
-        var parts = (value: "", unit: "")
-        for run in text.runs {
-            switch run.measurement {
-            case .value: parts.value += String(text[run.range].characters)
-            case .unit: parts.unit += String(text[run.range].characters)
-            default: break
-            }
-        }
-        return parts
+        return parts(value, unit, decimals: 0)
     }
 
     private func wind(_ metersPerSecond: Double, width: Width<UnitSpeed>) -> String {
@@ -131,6 +120,17 @@ public struct WeatherFormat: Sendable, Hashable {
     // MARK: Others
 
     public func pressure(_ hectopascals: Double) -> String {
+        let (value, unit, decimals) = pressureValue(hectopascals)
+        return measurement(value, unit, decimals: decimals, width: .abbreviated)
+    }
+
+    /// The number and the unit of `pressure` apart.
+    public func pressureParts(_ hectopascals: Double) -> (value: String, unit: String) {
+        let (value, unit, decimals) = pressureValue(hectopascals)
+        return parts(value, unit, decimals: decimals)
+    }
+
+    private func pressureValue(_ hectopascals: Double) -> (value: Double, unit: UnitPressure, decimals: Int) {
         let unit: UnitPressure = switch units.pressure {
         case .automatic, .hectopascals: .hectopascals
         case .millibars: .millibars
@@ -139,7 +139,17 @@ public struct WeatherFormat: Sendable, Hashable {
         }
         let decimals = unit == .inchesOfMercury ? 2 : 0
         let value = Measurement(value: hectopascals, unit: UnitPressure.hectopascals).converted(to: unit).value
-        return measurement(rounded(value, decimals: decimals), unit, decimals: decimals, width: .abbreviated)
+        return (rounded(value, decimals: decimals), unit, decimals)
+    }
+
+    /// How far one can see, number and unit apart: kilometres, or miles where roads are measured in them.
+    /// One decimal below 10, unless it is a zero.
+    public func visibilityParts(_ meters: Double) -> (value: String, unit: String) {
+        let unit: UnitLength = locale.measurementSystem == .metric ? .kilometers : .miles
+        let value = Measurement(value: meters, unit: UnitLength.meters).converted(to: unit).value
+        let tenths = rounded(value, decimals: 1)
+        let decimals = tenths < 10 && tenths != tenths.rounded() ? 1 : 0
+        return parts(rounded(value, decimals: decimals), unit, decimals: decimals)
     }
 
     /// A share from 0 to 1.
@@ -179,6 +189,22 @@ public struct WeatherFormat: Sendable, Hashable {
     /// Most locales write a hyphen, which is lost beside figures. The minus is as wide as the plus.
     private func withMinus(_ number: String) -> String {
         number.replacing("-", with: "\u{2212}")
+    }
+
+    /// Number and unit apart, as the locale writes them.
+    private func parts<U: Dimension>(_ value: Double, _ unit: U, decimals: Int) -> (value: String, unit: String) {
+        let text = Measurement(value: value, unit: unit).formatted(
+            .measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: style(decimals: decimals))
+                .locale(locale).attributed)
+        var parts = (value: "", unit: "")
+        for run in text.runs {
+            switch run.measurement {
+            case .value: parts.value += String(text[run.range].characters)
+            case .unit: parts.unit += String(text[run.range].characters)
+            default: break
+            }
+        }
+        return parts
     }
 
     private func measurement<U: Dimension>(_ value: Double, _ unit: U, decimals: Int, width: Width<U>) -> String {

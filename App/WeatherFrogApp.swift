@@ -15,6 +15,7 @@ struct WeatherFrogApp: App {
                 .frogGalleryHook()
                 .graphGalleryHook()
                 .widgetGalleryHook()
+                .todaySectionsHook()
                 .weatherFormatFromSettings()
             #if os(macOS)
                 .frame(minWidth: 360, minHeight: 480)

@@ -10,6 +10,7 @@ final class AppServices {
     let towns: TownList?
     let location: LocationModel
     let alerts: AlertsModel
+    let sounds = FrogSounds()
     /// A place asked for by a launch argument. It wins over what a window remembers, which may arrive
     /// after the window has appeared, until a person picks a place.
     var launchPlaceID: Place.ID?

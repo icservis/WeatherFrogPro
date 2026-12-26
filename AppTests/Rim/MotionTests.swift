@@ -14,6 +14,7 @@ struct MotionTests {
             Stage(size: size, safeTop: safeTop, header: 150, title: 36),
             Stage(size: size, safeTop: safeTop, header: 190, title: 53, hasLargeText: true),
             Stage(size: size, safeTop: safeTop, header: 300, title: 53, hasLargeText: true),
+            Stage(size: size, safeTop: safeTop, figure: 104),
         ]
     }
     private static let steps = 200
@@ -40,20 +41,51 @@ struct MotionTests {
         let motion = Motion(stage: stage)
         #expect(stage.travel > 0)
         #expect(motion.rim(0) == stage.rim)
-        #expect(motion.rim(stage.travel) == stage.pin)
+        #expect(abs(motion.rim(stage.travel) - stage.pin) < 0.001)
         #expect(motion.rim(stage.travel + 500) == stage.pin)
 
-        let height = stage.figureRoom
+        let height = min(stage.figure, stage.figureRoom)
         let rest = motion.figure(height, 0)
         #expect(rest.scaleY == 1)
         #expect(abs(rest.y + height + stage.foot - stage.rim) < 0.001)
-        #expect(motion.docked(42.4, over: height, 0).opacity == 0)
+        #expect(motion.docked(42, over: height, 0).opacity == 0)
 
-        let pinned = motion.docked(42.4, over: height, stage.travel)
+        let pinned = motion.docked(42, over: height, stage.travel)
         #expect(pinned.opacity == 1)
         #expect(motion.figure(height, stage.travel).opacity == 0)
-        #expect(abs(pinned.scaleY - 0.5) < 0.001)
-        #expect(abs(pinned.y + 30.6 - stage.pin) < 0.001)
+        // The drawing's number stands 12 to 33 pt over the rim, and grows with the name over it.
+        #expect(abs(pinned.scaleY - 0.5 * stage.title / 26) < 0.001)
+        #expect(abs(pinned.y + 12 + 21 * stage.title / 26 - stage.pin) < 0.001)
+        #expect(pinned.y >= stage.headerTop + stage.title)
+    }
+
+    /// The number's height moves the rim, whatever it says, and only that does.
+    @Test func theRimHangsUnderTheNumber() {
+        let page = Stage(size: CGSize(width: 402, height: 874), safeTop: 62)
+        func stage(_ text: String) -> (height: CGFloat, stage: Stage) {
+            let figure = TemperatureFigure.fitting(text, height: page.figureRoom, line: page.line, beside: 68)
+            return (figure.height, Stage(size: page.size, safeTop: page.safeTop, figure: figure.height))
+        }
+        let (usual, minus, hundred) = (stage("21°"), stage("−14°"), stage("104°"))
+        #expect(usual.stage == page)
+        #expect(stage("9°").stage == page)
+        for long in [minus, hundred] {
+            #expect(long.height < 170)
+            #expect(abs(page.rim - long.stage.rim - (188 - long.height)) < 0.001)
+            // The air over the number stays, and so does the header it is pinned under.
+            let top = Motion(stage: long.stage).figure(long.height, 0).y
+            #expect(abs(top - Motion(stage: page).figure(188, 0).y) < 0.001)
+            #expect(long.stage.pin == page.pin)
+        }
+    }
+
+    @Test(arguments: [320, 402, 440])
+    func theEdgeGoesDownBesideItsCorners(_ width: CGFloat) {
+        #expect(Stage.edge(at: 0, width: width) == 40)
+        #expect(Stage.edge(at: width, width: width) == 40)
+        #expect(Stage.edge(at: 40, width: width) == 0)
+        #expect(Stage.edge(at: width / 2, width: width) == 0)
+        #expect(abs(Stage.edge(at: 8, width: width) - 16) < 0.001)
     }
 
     /// Every step moves each layer by the same share of its whole way.
@@ -63,8 +95,8 @@ struct MotionTests {
         let height = stage.figureRoom
         let layers: [(CGFloat) -> Pose] = [
             motion.sky, motion.header, motion.sheet, motion.frog, motion.frogShadow,
-            { motion.figure(height, $0) }, { motion.docked(42.4, over: height, $0) },
-            { motion.ring(left: 250, $0) }, { motion.range(beside: height, under: 38, x: 250, $0) },
+            { motion.figure(height, $0) }, { motion.docked(42, over: height, $0) },
+            { motion.ring(left: 250, $0) },
         ]
         let parts: [KeyPath<Pose, CGFloat>] = [\.x, \.y, \.scaleX, \.scaleY]
         for layer in layers {
@@ -79,8 +111,11 @@ struct MotionTests {
         }
         for scrolled in offsets(stage) {
             let next = scrolled + stage.travel / CGFloat(Self.steps)
-            #expect(abs(motion.range(beside: height, under: 38, x: 250, next).opacity
-                - motion.range(beside: height, under: 38, x: 250, scrolled).opacity) <= 0.0151)
+            let before = motion.range(beside: height, under: 38, x: 250, size: 56, scrolled)
+            let after = motion.range(beside: height, under: 38, x: 250, size: 56, next)
+            #expect(abs(after.opacity - before.opacity) <= 0.0151)
+            // Held over his eyes they stand a few points higher at first, so not every step is alike.
+            #expect(abs(after.y - before.y) <= stage.travel / CGFloat(Self.steps) * 1.5)
         }
     }
 
@@ -136,20 +171,23 @@ struct MotionTests {
         }
     }
 
-    /// Two rows of 28 pt. The largest texts have them on the sheet.
+    /// Two rows of 28 pt, clear of the frog's eyes. The largest texts have them on the sheet.
     @Test(arguments: stages.filter { !$0.hasLargeText }, ["21°", "8°", "104°", "−23°", "−40°"])
     func highAndLowStandBetweenTheRingAndTheFoot(_ stage: Stage, text: String) {
-        let motion = Motion(stage: stage)
         let figure = TemperatureFigure.fitting(text, height: stage.figureRoom, line: stage.line, beside: 68)
+        var stage = stage
+        stage.figure = figure.height
+        let motion = Motion(stage: stage)
         for scrolled in offsets(stage) {
-            let range = motion.range(beside: figure.height, under: figure.degree.maxY, x: 0, scrolled)
+            let range = motion.range(
+                beside: figure.height, under: figure.degree.maxY, x: 0, size: 56, scrolled)
             guard range.opacity > 0 else { continue }
             let number = motion.figure(figure.height, scrolled)
             let ring = figure.degree.height * motion.ring(left: figure.degree.minX, scrolled).scaleY
-            #expect(range.y >= number.y + ring * number.scaleY)
+            #expect(range.y >= number.y + ring * number.scaleY - 0.001)
         }
-        let rest = motion.range(beside: figure.height, under: figure.degree.maxY, x: 0, 0)
-        #expect(rest.y + 56 <= stage.rim - stage.foot)
+        let rest = motion.range(beside: figure.height, under: figure.degree.maxY, x: 0, size: 56, 0)
+        #expect(rest.y + 56 <= stage.rim - 0.21 * stage.frogSize.width)
     }
 
     @Test(arguments: stages)
@@ -158,16 +196,16 @@ struct MotionTests {
         let height = stage.figureRoom
         for scrolled in offsets(stage) {
             let big = motion.figure(height, scrolled)
-            let small = motion.docked(42.4, over: height, scrolled)
+            let small = motion.docked(42, over: height, scrolled)
             #expect(abs(big.y - small.y) < 0.001)
-            #expect(abs(big.scaleY * height - small.scaleY * 42.4) < 0.001)
+            #expect(abs(big.scaleY * height - small.scaleY * 42) < 0.001)
         }
     }
 
     @Test(arguments: stages, [1, 0.8, 0.5])
     func theNumberNeverCoversTheWords(_ stage: Stage, share: CGFloat) {
         let motion = Motion(stage: stage)
-        let height = stage.figureRoom * share
+        let height = min(stage.figure, stage.figureRoom) * share
         for scrolled in offsets(stage) + [-120, -40] {
             let top = motion.figure(height, scrolled).y
             #expect(top >= stage.headerTop + stage.title)
@@ -195,7 +233,7 @@ struct MotionTests {
             #expect(rest <= 0 || rest >= stage.travel)
             if y <= 0 || y >= stage.travel { #expect(rest == y) }
         }
-        #expect(stage.pageHeight - stage.size.height >= stage.travel)
+        #expect(stage.pageHeight - stage.size.height >= stage.travel - 0.001)
     }
 
     @Test func aFlickGoesOnAndASlowReleaseGoesToTheNearerEnd() {

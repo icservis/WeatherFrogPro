@@ -136,6 +136,9 @@ struct GraphStage: Sendable, Hashable {
     /// Between the warmest and the coldest hour.
     var lineHeight: CGFloat { low - top }
 
+    /// While a page comes up the system may first lay it out in no size at all, where there is nothing to draw.
+    var hasRoom: Bool { hourWidth > 0 && top > 0 && lineHeight > 0 }
+
     /// By the size alone. Large text may still ask for another arrangement.
     private static func kind(_ size: CGSize, typeSize: DynamicTypeSize) -> Kind {
         if typeSize.isAccessibilitySize || size.width < 560 { return .stacked }

@@ -37,7 +37,7 @@ struct Motion: Sendable, Hashable {
 
     /// The words under the name. They are gone before the number, on its way up, reaches them.
     func words(_ scrolled: CGFloat) -> Double {
-        let way = stage.headerTop + stage.header + stage.figureGap - (stage.pin - Stage.dockedTop)
+        let way = stage.headerTop + stage.header + stage.figureGap - (stage.pin - stage.dockedTop)
         return 1 - share(progress(scrolled) * max(3, way / stage.figureGap))
     }
 
@@ -68,13 +68,19 @@ struct Motion: Sendable, Hashable {
         return Pose(x: left * (1 - scale), scaleX: scale, scaleY: scale)
     }
 
-    /// High and low, always as far over the rim. Only beside a number so low that they would reach its
-    /// ring, which ends at `ring`, they stand lower.
-    func range(beside height: CGFloat, under ring: CGFloat, x: CGFloat, _ scrolled: CGFloat) -> Pose {
+    /// High and low, `size` high together, hang under the ring at the same share of the number's height,
+    /// but clear of the frog's eyes. Beside a low number they would reach its ring then, which ends at `ring`
+    /// at rest. They stay under it.
+    func range(
+        beside height: CGFloat, under ring: CGFloat, x: CGFloat, size: CGFloat, _ scrolled: CGFloat
+    ) -> Pose {
         let (foot, scale) = stand(height, scrolled)
-        let top = min(100, height - ring - 6)
-        return Pose(
-            x: Stage.margin + x * scale, y: foot - top * scale, opacity: 1 - share(progress(scrolled) * 3))
+        let opacity = 1 - share(progress(scrolled) * 3)
+        let hanging = foot - height * scale * 100 / Stage.figureHeight
+        let frog = stage.frogSize.width * frog(scrolled).scaleX
+        let overEyes = rim(scrolled) - frog * Stage.frogEyes - size - 10 * opacity
+        let underRing = foot - (height - ring * self.ring(left: 0, scrolled).scaleY) * scale
+        return Pose(x: Stage.margin + x * scale, y: max(underRing, min(hanging, overEyes)), opacity: opacity)
     }
 
     /// A name too long to stay beside the frog, and the cut one that takes over while he moves aside.
@@ -85,7 +91,7 @@ struct Motion: Sendable, Hashable {
     private func stand(_ height: CGFloat, _ scrolled: CGFloat) -> (foot: CGFloat, scale: CGFloat) {
         let progress = progress(scrolled)
         let foot = rim(scrolled) - mix(stage.foot, Stage.dockedFoot, progress)
-        let top = mix(stage.rim - stage.foot - height, stage.pin - Stage.dockedTop, progress)
+        let top = mix(stage.rim - stage.foot - height, stage.pin - stage.dockedTop, progress)
         return (foot, min((foot - top) / height, 1.06))
     }
 

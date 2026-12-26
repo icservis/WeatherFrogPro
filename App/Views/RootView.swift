@@ -3,14 +3,12 @@ import WeatherFrogKit
 
 /// One window: the places beside the weather of the chosen one.
 struct RootView: View {
-    /// Below this the list and the weather do not both fit.
-    nonisolated private static let narrowWidth: CGFloat = 620
-
     let services: AppServices
 
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var widthClass
     #endif
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var weather: WeatherModel
     @State private var window = WindowState()
     @SceneStorage("place") private var placeID: String?
@@ -37,10 +35,12 @@ struct RootView: View {
                 FindTownView(
                     places: services.places, towns: services.towns, start: weather.place?.coordinate
                 ) { choose($0) }
+                    .modifier(OwnAppearance(isPresented: true))
             }
             #if os(iOS)
             .sheet(isPresented: $window.isShowingSettings) {
                 SettingsSheet(credit: services.credit)
+                    .modifier(OwnAppearance(isPresented: true))
             }
             #endif
             .focusedSceneValue(weather)
@@ -55,7 +55,7 @@ struct RootView: View {
                 if let selection {
                     if selection != services.launchPlaceID { services.launchPlaceID = nil }
                     placeID = selection
-                    column = .detail
+                    showWeather()
                     if selection == Place.hereID, selection != highlighted,
                        services.places.book.isHereOld(at: .now) {
                         services.location.ask()
@@ -111,28 +111,79 @@ struct RootView: View {
         } else if services.places.all.isEmpty {
             WelcomeView(window: window, location: services.location)
         } else {
-            NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $column) {
-                PlacesSidebar(
-                    places: services.places, listWeather: services.listWeather, credit: services.credit,
-                    window: window, windowID: id, columnVisibility: columnVisibility, selection: $selection)
-                    .navigationSplitViewColumnWidth(min: 180, ideal: 260)
-                    #if os(iOS)
-                    .environment(\.isPlaceListAlone, widthClass == .compact)
-                    #endif
-            } detail: {
-                if wantsHere, services.places.book.here == nil {
-                    MyLocationDetail(location: services.location, window: window)
-                } else {
-                    WeatherDetail(weather: weather, credit: services.credit)
+            GeometryReader { space in
+                let insets = space.safeAreaInsets
+                // With the bars, whose coming and going must not change the layout.
+                let layout = PageLayout(
+                    width: space.size.width, height: space.size.height + insets.top + insets.bottom,
+                    hasLargeText: typeSize.isAccessibilitySize)
+                ZStack {
+                    if layout == .phone {
+                        PhoneRoot(
+                            services: services, weather: weather, window: window,
+                            isSearchingHere: isSearchingHere, selection: $selection)
+                    } else {
+                        wide
+                    }
                 }
+                .onChange(of: layout == .phone) { _, isPhone in arrange(isPhone: isPhone) }
             }
-            #if os(macOS)
-            // The Mac keeps the list beside the weather however narrow the window gets, so it is put away
-            // here. Only on crossing the width, so that a person can still bring it back.
-            .onGeometryChange(for: Bool.self) { $0.size.width < Self.narrowWidth } action: { isNarrow in
-                columnVisibility = isNarrow ? .detailOnly : .all
+        }
+    }
+
+    /// The list beside the weather, or on a phone on its side in place of it.
+    private var wide: some View {
+        NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $column) {
+            PlacesSidebar(
+                places: services.places, listWeather: services.listWeather, credit: services.credit,
+                window: window, windowID: id, columnVisibility: columnVisibility, selection: $selection)
+                .navigationSplitViewColumnWidth(min: 180, ideal: 260)
+                #if os(iOS)
+                .environment(\.isPlaceListAlone, widthClass == .compact)
+                #endif
+        } detail: {
+            if isSearchingHere {
+                MyLocationDetail(location: services.location, window: window)
+            } else {
+                WeatherDetail(weather: weather, credit: services.credit)
             }
-            #endif
+        }
+    }
+
+    private var isSearchingHere: Bool { wantsHere && services.places.book.here == nil }
+
+    /// Brings the weather to the front where the list and the weather do not both fit.
+    private func showWeather() {
+        column = .detail
+        window.page = .today
+    }
+
+    /// The list takes the place of the weather and does not stand beside it.
+    private var isCompact: Bool {
+        #if os(iOS)
+        widthClass == .compact
+        #else
+        false
+        #endif
+    }
+
+    /// The window got another width: a phone's page and the columns stand for the same.
+    private func arrange(isPhone: Bool) {
+        if isPhone {
+            if isCompact, column == .sidebar {
+                window.page = .places
+            } else if window.page == .places {
+                window.page = .today
+            }
+        } else if isCompact, window.page == .places {
+            column = .sidebar
+        } else {
+            column = .detail
+            // The list is on show again and marks the place beside it.
+            if let place = weather.place, selection == nil {
+                highlighted = place.id
+                selection = place.id
+            }
         }
     }
 
@@ -153,7 +204,7 @@ struct RootView: View {
             highlighted = place.id
             selection = place.id
         }
-        if isFirst { column = .detail }
+        if isFirst { showWeather() }
     }
 
     /// A town picked in the search.
@@ -162,7 +213,7 @@ struct RootView: View {
         services.places.use(place)
         placeID = place.id
         selection = place.id
-        column = .detail
+        showWeather()
     }
 
     private func attend(_ attention: Attention, isWake: Bool) {

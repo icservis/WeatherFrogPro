@@ -65,9 +65,11 @@ private struct GraphSide: View {
         let backdrop = backdrop(forecast)
         let palette = Palette(
             backdrop, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
+        let stage = stage
         Group {
-            if let forecast, let meteogram = meteogram(forecast) {
-                let stage = stage
+            if !stage.hasRoom {
+                Color.clear
+            } else if let forecast, let meteogram = meteogram(forecast) {
                 let layout = layout(meteogram, forecast, stage: stage, backdrop: backdrop)
                 let parts = GraphParts(
                     page: page, forecast: forecast, meteogram: meteogram, layout: layout, palette: palette)
@@ -191,7 +193,7 @@ private struct GraphFull: View {
         let (layout, palette) = (parts.layout, parts.palette)
         let stage = layout.stage
         ZStack(alignment: .topLeading) {
-            GraphChart(layout: layout, palette: palette, isFrogAwake: true)
+            GraphChart(layout: layout, palette: palette)
             GraphReader(parts: parts, isHeldFirst: false, selected: $selected)
             Text(verbatim: parts.page.placeName)
                 .foregroundStyle(.clear)
@@ -349,7 +351,7 @@ private struct GraphStack: View {
                 .environment(\.layoutDirection, direction)
                 Section {
                     ZStack(alignment: .topLeading) {
-                        GraphChart(layout: layout, palette: palette, isFrogAwake: true)
+                        GraphChart(layout: layout, palette: palette)
                         GraphReader(parts: parts, isHeldFirst: true, selected: $selected)
                     }
                     GraphFoot(page: parts.page, palette: palette)

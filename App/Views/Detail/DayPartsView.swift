@@ -36,7 +36,7 @@ struct DayPartsView: View {
 }
 
 extension DayPart.Name {
-    fileprivate var title: LocalizedStringResource {
+    var title: LocalizedStringResource {
         switch self {
         case .morning: "Morning"
         case .day: LocalizedStringResource("Day", comment: "The part of the day between morning and evening.")

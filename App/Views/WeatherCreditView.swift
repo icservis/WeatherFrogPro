@@ -17,22 +17,33 @@ struct WeatherCreditView: View {
             CreditLines(isCompact: isCompact, palette: palette) {
                 Text(verbatim: "\u{F8FF} Weather")
             } link: {
-                Link("Other data sources", destination: credit.legalPageURL)
+                SourcesLink(page: credit.legalPageURL)
             }
         case .service(let service):
             CreditLines(isCompact: isCompact, palette: palette) {
                 CreditMark(service: service)
             } link: {
-                Link("Other data sources", destination: service.legalPageURL)
+                SourcesLink(page: service.legalPageURL)
             }
         #if SAMPLE_WEATHER
         case .sample:
             CreditLines(isCompact: isCompact, palette: palette) {
                 SampleMark()
             } link: {
-                Link("Other data sources", destination: credit.legalPageURL)
+                SourcesLink(page: credit.legalPageURL)
             }
         #endif
+        }
+    }
+}
+
+private struct SourcesLink: View {
+    let page: URL
+
+    var body: some View {
+        Link(destination: page) {
+            // A link centres the lines of its words, whatever stands around it.
+            Text("Other data sources").multilineTextAlignment(.leading)
         }
     }
 }

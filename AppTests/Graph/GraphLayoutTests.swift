@@ -318,5 +318,21 @@ struct GraphLayoutTests {
         #expect(GraphStage(size: size, margin: 0, typeSize: .large).kind == kind)
         #expect(GraphStage(size: size, margin: 0, typeSize: .accessibility1).kind == .stacked)
     }
+
+    /// A page that comes up is laid out in every size on its way, from none at all.
+    @Test(arguments: [DynamicTypeSize.large, .accessibility3])
+    func noSizeIsTooSmallToLayOut(_ type: DynamicTypeSize) throws {
+        #expect(!GraphStage(size: .zero, margin: 0, typeSize: type).hasRoom)
+        for width in stride(from: 0.0, through: 900, by: 60) {
+            for height in stride(from: 0.0, through: 900, by: 60) {
+                for margin in [0.0, 62] {
+                    let stage = GraphStage(
+                        size: CGSize(width: width, height: height), margin: margin, typeSize: type)
+                    guard stage.hasRoom else { continue }
+                    _ = SkyMarks(try Self.layout(.rain, stage: stage))
+                }
+            }
+        }
+    }
 }
 

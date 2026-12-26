@@ -181,7 +181,12 @@ targets:
       - path: App/Model
         includes: [WeatherModel.swift, CreditModel.swift, PlaceListWeather.swift, PlacesModel.swift]
       - path: App/Support
-        includes: [AppClock.swift, PlaceText.swift, WeatherCondition+Name.swift, WarningSeverity+Name.swift]
+        includes:
+          - AppClock.swift
+          - FormatStyle+Zone.swift
+          - PlaceText.swift
+          - WeatherCondition+Name.swift
+          - WarningSeverity+Name.swift
       - path: App/Alerts
         includes: [AlertScheduler.swift, AlertsModel.swift, BackgroundRefresh.swift]
       - path: App/Views/Frog
@@ -190,6 +195,7 @@ targets:
         includes:
           - Palette.swift
           - SkyField.swift
+          - Dice.swift
           - DigitFont.swift
           - TemperatureFigure.swift
           - TemperatureFigureView.swift
@@ -209,6 +215,16 @@ targets:
           - SkyMarks.swift
       - path: Widgets/Views
         includes: [WidgetType.swift, WidgetContent.swift, WidgetStrips.swift, "WidgetPlan*.swift", WidgetLook.swift]
+      - path: App/Views/Today
+        includes:
+          - TodayStage.swift
+          - HourRun.swift
+          - River.swift
+          - DayCourse.swift
+          - SunArc.swift
+          - SunLabels.swift
+          - SunTagRooms.swift
+          - DateNames.swift
     dependencies:
       - package: WeatherFrogKit
     settings:

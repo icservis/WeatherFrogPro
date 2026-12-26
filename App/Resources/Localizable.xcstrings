@@ -73,6 +73,110 @@
         }
       }
     },
+    "%@, gusts %@" : {
+      "comment" : "Wind speed with its unit, then the speed of gusts without one.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, nárazy %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, gusts %2$@"
+          }
+        }
+      }
+    },
+    "%lld days" : {
+      "comment" : "Title over the list of the coming days.",
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld den"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dny"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dne"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dní"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld h %lld min" : {
+      "comment" : "A length of time: hours, then minutes.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h %2$lld min"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h %2$lld min"
+          }
+        }
+      }
+    },
+    "%@, feels like %@" : {
+      "comment" : "The weather in words, then a temperature, as in: Rain, feels like 6°",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, pocitově %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, feels like %2$@"
+          }
+        }
+      }
+    },
     "About" : {
       "comment" : "Title of the page about the app.",
       "localizations" : {
@@ -322,6 +426,17 @@
         }
       }
     },
+    "Collapsed" : {
+      "comment" : "Spoken state of a day whose details are hidden.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sbaleno"
+          }
+        }
+      }
+    },
     "compass.east" : {
       "comment" : "Short for east, on a compass.",
       "localizations" : {
@@ -513,6 +628,28 @@
         }
       }
     },
+    "Daylight" : {
+      "comment" : "Time from sunrise to sunset.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den trvá"
+          }
+        }
+      }
+    },
+    "Daylight %@" : {
+      "comment" : "Time from sunrise to sunset, as in Daylight 16 h 20 min.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den trvá %@"
+          }
+        }
+      }
+    },
     "Days expire: %@" : {
       "comment" : "Developer data. The variable is a date and time.",
       "localizations" : {
@@ -542,6 +679,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Podrobnosti výstrahy"
+          }
+        }
+      }
+    },
+    "Dew point" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosný bod"
           }
         }
       }
@@ -608,6 +755,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Večer"
+          }
+        }
+      }
+    },
+    "Expanded" : {
+      "comment" : "Spoken state of a day whose details are shown below it.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozbaleno"
+          }
+        }
+      }
+    },
+    "Feels like" : {
+      "comment" : "Name over a temperature.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pocitově"
           }
         }
       }
@@ -955,6 +1124,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Přijato hodin: %lld"
+          }
+        }
+      }
+    },
+    "Humidity" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vlhkost"
           }
         }
       }
@@ -1629,6 +1808,16 @@
         }
       }
     },
+    "No forecast for this day" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro tento den předpověď chybí"
+          }
+        }
+      }
+    },
     "No forecast" : {
       "comment" : "On a Lock Screen widget while the frog sleeps. Very short.",
       "localizations" : {
@@ -2284,6 +2473,16 @@
         }
       }
     },
+    "Sunrise" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Východ slunce"
+          }
+        }
+      }
+    },
     "Sunrise %@" : {
       "comment" : "The variable is a time of day.",
       "localizations" : {
@@ -2308,6 +2507,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sunrise %1$@, sunset %2$@"
+          }
+        }
+      }
+    },
+    "Sunset" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Západ slunce"
           }
         }
       }
@@ -2496,6 +2705,17 @@
         }
       }
     },
+    "Tomorrow" : {
+      "comment" : "Over the parts of the next day.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zítra"
+          }
+        }
+      }
+    },
     "Top" : {
       "comment" : "Name of a value in the chart, never shown.",
       "localizations" : {
@@ -2634,6 +2854,16 @@
         }
       }
     },
+    "UV index" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UV index"
+          }
+        }
+      }
+    },
     "Version %@ (%@)" : {
       "comment" : "The version of the app, then its build number.",
       "localizations" : {
@@ -2647,6 +2877,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Visibility" : {
+      "comment" : "How far one can see.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dohlednost"
           }
         }
       }
@@ -2768,6 +3009,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vítr %@"
+          }
+        }
+      }
+    },
+    "Wind %@, gusts %@." : {
+      "comment" : "A sentence. A speed with its unit, then a number in the same unit.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vítr %1$@, nárazy %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wind %1$@, gusts %2$@."
+          }
+        }
+      }
+    },
+    "Wind %@." : {
+      "comment" : "A sentence. A speed with its unit.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vítr %@."
           }
         }
       }

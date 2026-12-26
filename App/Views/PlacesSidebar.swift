@@ -68,7 +68,11 @@ struct PlacesSidebar: View {
             }
         }
         .onAppear { isOnScreen = true }
-        .onDisappear { isOnScreen = false }
+        .onDisappear {
+            isOnScreen = false
+            // A view that is gone is not told of its own change any more.
+            listWeather.watch(windowID, false)
+        }
         .onChange(of: isWatched, initial: true) { listWeather.watch(windowID, isWatched) }
         .onChange(of: places.all) { listWeather.refresh() }
     }
