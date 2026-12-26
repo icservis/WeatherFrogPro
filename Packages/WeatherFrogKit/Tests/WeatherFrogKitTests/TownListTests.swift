@@ -84,6 +84,48 @@ struct TownSearchTests {
         #expect(town.name(in: czech) == inCzech)
     }
 
+    /// East Jerusalem is "Östra Jerusalem" in Swedish, and Trabzon "Trebisonda" in Italian.
+    @Test(arguments: [("ostr", "Ostrava"), ("ost", "Ostrava"), ("treb", "Třebíč"), ("jih", "Jihlava")])
+    func aTownsOwnNameComesBeforeAForeignOne(text: String, name: String) async throws {
+        let found = try await list.towns(matching: text)
+        let own = try #require(found.firstIndex { $0.name == name && $0.countryCode == "CZ" })
+        let isOwn = found.map { town in
+            [town.name, town.czechName].compactMap(\.self).map(NameKey.fold)
+                .contains { $0.hasPrefix(text) || $0.contains(" " + text) }
+        }
+        #expect(isOwn.prefix(own).allSatisfy { $0 }, "\(found.prefix(own).map(\.name))")
+    }
+
+    /// The whole name in any language is no guess any more.
+    @Test(arguments: [("Wien", "Vienna"), ("München", "Munich"), ("Leipzig", "Leipzig"), ("Lipsko", "Leipzig"),
+                      ("Praga", "Prague"), ("Dresde", "Dresden"), ("Firenze", "Florence")])
+    func theWholeNameAbroadFindsItsTownFirst(text: String, name: String) async throws {
+        #expect(try await list.towns(matching: text).first?.name == name)
+    }
+
+    /// The beginning of a foreign name still finds its town where few others begin so.
+    @Test(arguments: [("Warsz", "Warsaw"), ("Firenz", "Florence"), ("Wrocla", "Wrocław"), ("Wie", "Vienna")])
+    func aForeignNameStillFindsItsTown(text: String, name: String) async throws {
+        #expect(try await list.towns(matching: text).contains { $0.name == name })
+    }
+
+    /// A big city stays before small towns that begin so.
+    @Test(arguments: [("Münch", "Munich"), ("Nürnb", "Nuremberg")])
+    func aBigCityIsFirstByItsForeignName(text: String, name: String) async throws {
+        #expect(try await list.towns(matching: text).first?.name == name)
+    }
+
+    /// Cologne is "Kolín nad Rýnem" in Czech, and a village in Slovakia is called Jablonec.
+    @Test(arguments: [("Kolín", "Kolín"), ("Jablonec", "Jablonec nad Nisou")])
+    func theWholeNameWeighsAsMuchAsItShould(text: String, name: String) async throws {
+        #expect(try await list.towns(matching: text).first?.name == name)
+    }
+
+    /// Hundreds of towns begin so, and many are bigger.
+    @Test func aSmallTownIsInTheListByItsWholeName() async throws {
+        #expect(try await list.towns(matching: "Bor").contains { $0.name == "Bor" && $0.countryCode == "CZ" })
+    }
+
     @Test func aLaterWordFindsTheTown() async throws {
         let found = try await list.towns(matching: "budejovice")
         #expect(found.first?.name == "České Budějovice")

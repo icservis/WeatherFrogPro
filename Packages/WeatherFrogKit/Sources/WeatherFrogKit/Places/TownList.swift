@@ -14,7 +14,10 @@ public actor TownList {
     /// 0.35 km for 1,000 people, 12 km for a million.
     private static let cityRadius = 0.35
     private static let earthRadius = 6371.0
-    private static let exactMatchWeight = 20
+    private static let exactMatchWeight = 40
+    private static let ownNameWeight = 20
+    /// So many towns are read at once in a search. Nearly always the first page is enough.
+    private static let pageSize = 100
 
     private static let columns = """
         SELECT t.id, t.name, t.name_cs, r.name, r.name_cs, t.country, t.lat, t.lon, z.name, t.population, t.kind
@@ -32,30 +35,39 @@ public actor TownList {
         database = try Database(url: url)
     }
 
-    /// Towns with a name, or a later word of it, that starts with the text. Biggest first,
-    /// but a town called exactly that counts as much bigger. Of two that count the same, a whole town comes first.
+    /// Towns with a name, or a later word of it, that starts with the text. Biggest first, but a town called
+    /// exactly that counts as much bigger, and one that begins so only in some other language as much smaller:
+    /// East Jerusalem is "Östra Jerusalem" in Swedish, and a person who types "Ostr" means Ostrava.
+    /// Of two that count the same, a whole town comes first.
     public func towns(matching text: String, limit: Int = 20) throws(TownListError) -> [Town] {
         let key = NameKey.fold(text)
         guard !key.isEmpty, limit > 0 else { return [] }
 
         // A town can reach the top by its size or by an exact match, so each is looked up on its own.
-        // The sizes of all matches are compared first: rows are only read for the few that are shown.
         var found: [Int: (town: Town, score: Int)] = [:]
-        let biggest = try towns(
-            """
-            \(Self.columns) WHERE t.id IN (
-                SELECT id FROM towns WHERE id IN (SELECT town FROM keys WHERE key >= ?1 AND key < ?2)
-                ORDER BY population DESC, id LIMIT ?3)
-            """,
-            [.text(key), .text(Self.upperBound(of: key)), .number(limit)])
-        for town in biggest {
-            found[town.id] = (town, town.population)
-        }
-        let exact = try towns(
-            "\(Self.columns) WHERE t.id IN (SELECT town FROM keys WHERE key = ?1)", [.text(key)])
+        let exact = try towns("\(Self.columns) WHERE t.id IN (SELECT town FROM keys WHERE key = ?1)", [.text(key)])
         for town in exact where !Self.isOnlyLaterWord(key, of: town) {
-            found[town.id] = (town, town.population * Self.exactMatchWeight)
+            found[town.id] = (town, town.population * Self.exactMatchWeight * Self.ownNameWeight)
         }
+        // The keys do not tell their language, so the names are looked at, from the biggest town on, until
+        // enough of them begin so: all that follow count less.
+        var page: [Town] = []
+        var (read, own) = (0, 0)
+        repeat {
+            page = try towns(
+                """
+                \(Self.columns) WHERE t.id IN (
+                    SELECT id FROM towns WHERE id IN (SELECT town FROM keys WHERE key >= ?1 AND key < ?2)
+                    ORDER BY population DESC, id LIMIT ?3 OFFSET ?4)
+                """,
+                [.text(key), .text(Self.upperBound(of: key)), .number(Self.pageSize), .number(read)])
+            for town in page where found[town.id] == nil {
+                let isOwn = Self.hasOwnName(key, town)
+                own += isOwn ? 1 : 0
+                found[town.id] = (town, town.population * (isOwn ? Self.ownNameWeight : 1))
+            }
+            read += page.count
+        } while own < limit && page.count == Self.pageSize
         return found.values
             .sorted {
                 ($1.score, $0.town.isPartOfCity ? 1 : 0, $0.town.id) < ($0.score, $1.town.isPartOfCity ? 1 : 0, $1.town.id)
@@ -125,8 +137,17 @@ public actor TownList {
 
     /// "budejovice" is a key of České Budějovice, but not its whole name.
     private static func isOnlyLaterWord(_ key: String, of town: Town) -> Bool {
-        let names = [town.name, town.czechName].compactMap(\.self).map(NameKey.fold)
+        let names = foldedNames(town)
         return !names.contains(key) && names.contains { $0.hasSuffix(" " + key) }
+    }
+
+    /// Whether a word of the names that the app shows begins so.
+    private static func hasOwnName(_ key: String, _ town: Town) -> Bool {
+        foldedNames(town).contains { $0.hasPrefix(key) || $0.contains(" " + key) }
+    }
+
+    private static func foldedNames(_ town: Town) -> [String] {
+        [town.name, town.czechName].compactMap(\.self).map(NameKey.fold)
     }
 
     /// The longitudes within reach, split in two where they cross the date line.

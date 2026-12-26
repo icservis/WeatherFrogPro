@@ -210,12 +210,28 @@ public struct WeatherFormat: Sendable, Hashable {
             default: break
             }
         }
+        parts.unit = Self.sign(unit) ?? parts.unit
         return parts
     }
 
+    /// Where the system writes a unit otherwise than the settings name it: "mi/h", "mb" and "mm Hg" in Czech.
+    private static func sign(_ unit: Dimension) -> String? {
+        switch unit {
+        case UnitSpeed.milesPerHour: "mph"
+        case UnitPressure.millibars: "mbar"
+        case UnitPressure.millimetersOfMercury: "mmHg"
+        default: nil
+        }
+    }
+
     private func measurement<U: Dimension>(_ value: Double, _ unit: U, decimals: Int, width: Width<U>) -> String {
-        Measurement(value: value, unit: unit).formatted(
-            .measurement(width: width, usage: .asProvided, numberFormatStyle: style(decimals: decimals))
-                .locale(locale))
+        let style = Measurement<U>.FormatStyle.measurement(
+            width: width, usage: .asProvided, numberFormatStyle: style(decimals: decimals)).locale(locale)
+        var text = Measurement(value: value, unit: unit).formatted(style.attributed)
+        if width == .abbreviated, let sign = Self.sign(unit),
+           let run = text.runs.first(where: { $0.measurement == .unit }) {
+            text.replaceSubrange(run.range, with: AttributedString(sign))
+        }
+        return String(text.characters)
     }
 }

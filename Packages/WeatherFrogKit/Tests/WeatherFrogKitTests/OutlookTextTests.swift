@@ -58,7 +58,7 @@ import Testing
         let time = String(format: "%02d:00", hour)
         let ve = [2, 3, 4, 12, 13, 14, 20, 21, 22, 23].contains(hour) ? "ve" : "v"
         let czech = try sentence("cs_CZ", from: start, count: 40, wet: [0])
-        #expect(czech == "Ustane \(ve) \(time).")
+        #expect(czech == "Ustane \(ve) \(hour):00.")
         #expect(try sentence("en_GB", from: start, count: 40, wet: [0]) == "Stops at \(time).")
     }
 
@@ -199,7 +199,7 @@ import Testing
         let start = try zone.at(6, 10, 2)
         let wet = Set(0..<25)
         #expect(try sentence("en_GB", from: start, count: 40, wet: wet) == "Stops tomorrow at 03:00.")
-        #expect(try sentence("cs_CZ", from: start, count: 40, wet: wet) == "Ustane zítra ve 03:00.")
+        #expect(try sentence("cs_CZ", from: start, count: 40, wet: wet) == "Ustane zítra ve 3:00.")
         #expect(try sentence("en_GB", from: start, count: 40, wet: [25]) == "Dry until tomorrow.")
     }
 

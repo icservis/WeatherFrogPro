@@ -89,7 +89,7 @@ extension WindChoice: UnitChoice {
 
     static func words(_ value: Double, _ format: WeatherFormat) -> UnitWords {
         let parts = format.windParts(value)
-        return UnitWords(number: parts.value, sign: format.units.wind.name ?? "", spoken: format.spokenWindSpeed(value))
+        return UnitWords(number: parts.value, sign: parts.unit, spoken: format.spokenWindSpeed(value))
     }
 
     var name: String? {

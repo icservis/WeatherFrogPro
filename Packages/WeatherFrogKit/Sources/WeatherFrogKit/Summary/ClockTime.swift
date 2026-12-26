@@ -22,7 +22,8 @@ struct ClockTime {
             text = date.formatted(style)
             shown = locale.hourCycle == .oneToTwelve && hour % 12 == 0 ? 12 : hour % 12
         default:
-            text = String(format: "%02d:%02d", hour, minute)
+            text = date.formatted(
+                Date.FormatStyle(locale: locale, calendar: calendar, timeZone: timeZone).hour().minute())
             shown = hour
         }
         takesVe = Self.veHours.contains(shown)

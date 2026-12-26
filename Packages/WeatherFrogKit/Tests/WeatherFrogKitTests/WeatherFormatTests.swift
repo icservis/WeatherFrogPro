@@ -69,7 +69,7 @@ import Testing
         (gb, .metersPerSecond, "10 m/s"), (gb, .kilometersPerHour, "36 km/h"),
         (gb, .milesPerHour, "22 mph"), (gb, .knots, "19 kn"),
         (cz, .metersPerSecond, "10 m/s"), (cz, .kilometersPerHour, "36 km/h"),
-        (cz, .milesPerHour, "22 mi/h"), (cz, .knots, "19 kn"),
+        (cz, .milesPerHour, "22 mph"), (cz, .knots, "19 kn"),
     ])
     func windChoices(locale: Locale, choice: WindChoice, text: String) {
         let format = format(locale, UnitChoices(wind: choice))
@@ -95,9 +95,9 @@ import Testing
         (us, PressureChoice.hectopascals, "1000 hPa"), (us, .millibars, "1000 mbar"),
         (us, .inchesOfMercury, "29.53 inHg"), (us, .millimetersOfMercury, "750 mmHg"),
         (gb, .hectopascals, "1000 hPa"), (gb, .millibars, "1000 mbar"),
-        (gb, .inchesOfMercury, "29.53 inHg"), (gb, .millimetersOfMercury, "750 mm Hg"),
-        (cz, .hectopascals, "1000 hPa"), (cz, .millibars, "1000 mb"),
-        (cz, .inchesOfMercury, "29,53 inHg"), (cz, .millimetersOfMercury, "750 mm Hg"),
+        (gb, .inchesOfMercury, "29.53 inHg"), (gb, .millimetersOfMercury, "750 mmHg"),
+        (cz, .hectopascals, "1000 hPa"), (cz, .millibars, "1000 mbar"),
+        (cz, .inchesOfMercury, "29,53 inHg"), (cz, .millimetersOfMercury, "750 mmHg"),
     ])
     func pressureChoices(locale: Locale, choice: PressureChoice, text: String) {
         #expect(format(locale, UnitChoices(pressure: choice)).pressure(1000) == text)

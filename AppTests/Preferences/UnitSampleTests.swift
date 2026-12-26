@@ -21,7 +21,7 @@ struct UnitSampleTests {
     @Test func eachTileShowsTheWeatherInItsUnit() {
         #expect(numbers(TemperatureChoice.self, "cs_CZ") == ["−14 °C °C", "−14 °C °C", "8 °F °F"])
         #expect(numbers(WindChoice.self, "en_CZ") == [
-            "3 m/s m/s", "3 m/s m/s", "11 km/h km/h", "7 mph mph", "6 knots knots",
+            "3 m/s m/s", "3 m/s m/s", "11 km/h km/h", "7 mph mph", "6 kn knots",
         ])
         #expect(numbers(RainChoice.self, "cs_CZ") == ["7,5 mm mm", "7,5 mm mm", "0,30 in inches"])
         #expect(numbers(PressureChoice.self, "en_GB") == [

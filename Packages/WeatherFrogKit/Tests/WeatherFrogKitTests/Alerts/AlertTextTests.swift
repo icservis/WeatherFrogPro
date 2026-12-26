@@ -21,7 +21,7 @@ import Testing
         (.thunderstorm, 3, 14, "Thunderstorm at 14:00.", "Bouřka ve 14:00."),
         (.thunderstorm, 4, 18, "Severe storm at 18:00.", "Silná bouřka v 18:00."),
         (.thunderstorm, 4, 22, "Severe storm at 22:00.", "Silná bouřka ve 22:00."),
-        (.ice, 3, 5, "Freezing rain from 05:00.", "Mrznoucí déšť od 05:00."),
+        (.ice, 3, 5, "Freezing rain from 05:00.", "Mrznoucí déšť od 5:00."),
     ] as [(WeatherAlert.Kind, Int, Int, String, String)])
     func sentences(kind: WeatherAlert.Kind, level: Int, hour: Int, english: String, czech: String) throws {
         let alert = WeatherAlert(kind: kind, level: level, start: try zone.at(6, 10, hour), amount: 3.6)

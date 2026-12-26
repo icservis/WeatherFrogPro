@@ -303,7 +303,7 @@ private struct TileNumber<Choice: UnitChoice>: View {
                     .font(.system(size: size, weight: .medium, design: .rounded))
                     .tracking(-0.03 * size)
                 if tile.isAutomatic && !isRinged || shape == .lines {
-                    Text(verbatim: shape == .lines ? tile.unit : words.sign)
+                    Text(verbatim: words.sign)
                         // Leaves room for the check mark beside a long number.
                         .sheetText(isTight ? .smallest : .small, .medium)
                 }

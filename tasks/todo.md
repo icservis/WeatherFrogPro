@@ -232,7 +232,7 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [x] Places and search, 2026-12-26: every place is a strip of its own sky with its temperature, and the frog sits on the open one. A tapped strip grows into the page and takes the frog along. Order, names and pins change in place, towns are found while typing. 2400 app tests pass, builds for Mac and iPhone without warnings. Filmed on the simulator and looked at picture by picture
   - [x] The map and the warnings, 2026-12-26: a map over the page, a pin with the nearest town and a name of one's own, and the weather of the pinned places on it. Several official warnings stand as a stack, each with its own words, agency and link. 2435 app tests pass, builds for Mac and iPhone without warnings
   - [ ] In the largest texts the map's form is lower than drawn, so that Apple's mark stays. A place under that mark is hidden until the map moves
-  - [ ] "Ostr" lists East Jerusalem before Ostrava, because of a Swedish name in the town list. A town's own name should come first
+  - [x] "Ostr" listed East Jerusalem before Ostrava, because of a Swedish name in the town list. A town's own name counts more now, 2026-12-26
   - [ ] The minus in edit mode removes a place at once, without a way back
   - [ ] The frog sits on the low sheet when "My location" is open without a position
   - [x] The pieces that 6 and 8 share, 2026-12-26: a sheet that rises over any page and takes the frog along, its field, wide button and rows, and every page of a phone in its place with its old content. The app now knows why there is no newer weather, for the page and for each place in the list. 409 package tests and 1946 app tests pass, builds for Mac and iPhone without warnings
@@ -249,7 +249,7 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [x] Settings and about, 2026-12-26: every unit is a tile with a number of its own, so the choice shows what it does. Switches for the alerts and for the sounds. About, licence and credits on the same sheet, and in windows of their own on the Mac. All four pages together: 409 package tests and 2496 app tests pass, builds for Mac and iPhone without warnings, tried on an iPhone 18 Pro simulator
   - [x] First start, loading and errors, 2026-12-26: a sky, one giant sign (a question mark, three dots, a sleeping frog's Zzz) and the frog on the sheet. When the weather comes, the page turns into Today without a cut. 2318 app tests pass, builds for Mac and iPhone without warnings
   - [ ] Changes of these pages are announced to VoiceOver, but nobody has heard it yet
-  - [ ] American units at 375 pt stand in two columns. In Czech the header still says "mi/h" where the settings say "mph"
+  - [ ] American units at 375 pt stand in two columns
   - [ ] In the largest texts the gear and the capsule did not react to a simulated tap. The cause is open
   - [ ] The chart opens again by itself when weather returns after it ran out
 - [ ] **9. iPad, Mac, iPhone Duo.** One column from 680 pt, places open from 1000 pt, the phone page below. Mac title bar, pointer, keyboard. Wide chart, search and map still need a drawing: made first, in this step
