@@ -42,18 +42,31 @@ final class WindowState {
     }
 
     var page = Page.today {
-        didSet { if page != oldValue { leavePage() } }
+        didSet {
+            guard page != oldValue else { return }
+            leavePage()
+            guard isWide else { return }
+            // One thing stands in the place of the page, and the list that moves it aside has the page beside it.
+            if page != .today { isShowingMap = false }
+            if layout == .column, page != .places { isFinding = false }
+        }
     }
-    /// On a phone the places with their search field active, elsewhere the search on a sheet of its own.
+    /// The search field of the places is active. It brings the places with it where they are not on show.
     var isFinding = false {
-        didSet { if isFinding != oldValue { leavePage() } }
+        didSet {
+            guard isFinding != oldValue else { return }
+            leavePage()
+            if isFinding, layout == .column { page = .places }
+        }
     }
     var isShowingSettings = false {
         // Not when they close: the page is still on the sheet while that goes down.
         didSet { if isShowingSettings, !oldValue { settingsStep = .settings } }
     }
     var settingsStep = SettingsStep.settings
-    var isShowingMap = false
+    var isShowingMap = false {
+        didSet { if isShowingMap, isWide { page = .today } }
+    }
     /// Only on a phone.
     var isShowingWarnings = false
     var attention = Attention.hidden
@@ -90,13 +103,17 @@ final class WindowState {
     /// the window. Not observed: nothing is drawn anew for it.
     @ObservationIgnored var todayRest: TodayRest?
 
-    /// The list stands beside the page and takes nothing from it.
-    var hasPlacesOpen: Bool { layout == .places && !hidesPlaces }
+    /// The window is as wide as one of an iPad.
+    private var isWide: Bool { layout == .column || layout == .places }
+
+    /// The list stands beside the page and takes nothing from it. Closed, it comes only for a search.
+    var hasPlacesOpen: Bool { layout == .places && (!hidesPlaces || isFinding) }
     var showsPlaces: Bool { hasPlacesOpen || page == .places }
 
     func togglePlaces() {
         if layout == .places {
-            hidesPlaces.toggle()
+            hidesPlaces = hasPlacesOpen
+            isFinding = false
         } else {
             page = page == .places ? .today : .places
         }
@@ -112,6 +129,9 @@ final class WindowState {
         guard new != layout else { return }
         layout = new
         if new == .places, page == .places { page = .today }
+        guard isWide else { return }
+        if isShowingMap { page = .today }
+        if isFinding, new == .column { page = .places }
     }
 
     func refresh(_ weather: WeatherModel) async {

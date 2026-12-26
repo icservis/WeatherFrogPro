@@ -8,6 +8,11 @@ struct PageSubject {
     /// Set while "My location" is chosen and there is no position yet.
     let search: LocationModel?
     let now: Date
+    /// None at all is the first start.
+    let hasPlaces: Bool
+
+    /// What the sky says without weather, a line for each.
+    @MainActor var sentences: [String] { [] }
 
     @MainActor var moment: Moment? {
         search == nil ? Moment(weather: weather, credit: credit, now: now) : nil

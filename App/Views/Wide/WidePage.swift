@@ -28,7 +28,9 @@ struct WidePage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let subject = PageSubject(weather: weather, credit: services.credit.credit, search: search, now: now)
+        let subject = PageSubject(
+            weather: weather, credit: services.credit.credit, search: search, now: now,
+            hasPlaces: !services.places.all.isEmpty)
         let moment = subject.moment
         let scenery = moment?.scenery
         let mood = subject.mood(under: scenery?.backdrop)
@@ -44,7 +46,9 @@ struct WidePage: View {
         ZStack(alignment: .topLeading) {
             WideSky(fields: palette.sky, light: WideLight(stage, isMirrored: layoutDirection == .rightToLeft))
             WideWeather(
-                moment: moment, stage: stage, quiet: quiet(moment, stage, words, number), isCovered: isCovered)
+                moment: moment, stage: stage, quiet: quiet(cover, moment, stage, words, number),
+                // The chart has a sky of its own, which leaves this one only beside it.
+                isCovered: isCovered || cover == .chart && !stage.hasPlacesOpen && !stage.isPushed)
             ZStack(alignment: .topLeading) {
                 switch cover {
                 case nil:
@@ -73,7 +77,7 @@ struct WidePage: View {
     ) -> some View {
         ZStack(alignment: .topLeading) {
             WideWords(
-                name: subject.name, words: moment?.words(format), notes: moment.map(notes) ?? [],
+                name: subject.name, words: moment?.words(format), notes: moment.map(notes) ?? subject.sentences,
                 trouble: moment == nil ? nil : weather.trouble.map { String(localized: $0.sentence) },
                 width: stage.wordsWidth, lines: $lines, height: $wordsHeight)
                 .foregroundStyle(Color(palette.words))
@@ -95,6 +99,11 @@ struct WidePage: View {
                         .opacity(stage.isPushed ? 0 : 1)
                         .accessibilitySortPriority(7)
                 }
+            } else {
+                WideSign(
+                    weather: weather, search: search, stage: stage, number: number, palette: palette,
+                    isResting: isCovered)
+                    .opacity(stage.isPushed ? 0 : 1)
             }
             WideTools(
                 window: window, cover: nil, hasChart: moment?.hours.isEmpty == false, stage: stage, palette: palette)
@@ -166,18 +175,19 @@ struct WidePage: View {
     }
 
     /// Nobody sees the rain then.
-    private var isCovered: Bool { window.isFinding || window.isShowingSettings || window.page == .chart }
+    private var isCovered: Bool { window.isShowingSettings }
 
     /// Where words stand in the window.
     private func quiet(
-        _ moment: Moment?, _ stage: WideStage, _ words: [CGRect], _ number: WideNumber
+        _ cover: WideCover?, _ moment: Moment?, _ stage: WideStage, _ words: [CGRect], _ number: WideNumber
     ) -> [CGRect] {
-        let tools = stage.capsuleWidth(stage.hasPlacesOpen ? 1 : 3)
-        var places = words
+        let tools = stage.capsuleWidth(stage.hasPlacesOpen || cover != nil ? 1 : 3)
+        // The chart and the map have one line there.
+        var places = cover == nil ? words : [CGRect(x: stage.margin, y: stage.wordsTop, width: 320, height: 36)]
         places.append(CGRect(
             x: stage.page - stage.capsuleMargin - tools, y: stage.capsuleTop, width: tools,
             height: stage.capsuleHeight))
-        if moment?.range != nil, !stage.isPushed {
+        if cover == nil, moment?.range != nil, !stage.isPushed {
             places.append(CGRect(origin: number.range, size: number.isRangeSmall ? ranges.small : ranges.large))
         }
         places = places.map { $0.offsetBy(dx: stage.origin + stage.push, dy: 0) }

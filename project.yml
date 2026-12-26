@@ -255,7 +255,7 @@ targets:
           - WarningRules.swift
           - DayTale.swift
       - path: App/Views/Wide
-        includes: [WideStage.swift, WideNumber.swift]
+        includes: [WideStage.swift, WideNumber.swift, WideCover.swift]
       - path: App/Views/WideSheet
         includes:
           - SheetPlan.swift
