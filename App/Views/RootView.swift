@@ -94,11 +94,7 @@ struct RootView: View {
     @ViewBuilder private var content: some View {
         if services.places.isLoaded {
             GeometryReader { space in
-                let insets = space.safeAreaInsets
-                // With the bars, whose coming and going must not change the layout.
-                let layout = PageLayout(
-                    width: space.size.width, height: space.size.height + insets.top + insets.bottom,
-                    hasLargeText: typeSize.isAccessibilitySize)
+                let layout = pageLayout(in: space)
                 ZStack {
                     if isPhone(layout) {
                         PhoneRoot(
@@ -120,7 +116,9 @@ struct RootView: View {
                 .onChange(of: isPhone(layout)) { _, isPhone in arrange(isPhone: isPhone) }
             }
         } else {
-            Color(.page)
+            GeometryReader { space in
+                if pageLayout(in: space) == .phone { OpeningSky() } else { Color(.page).ignoresSafeArea() }
+            }
         }
     }
 
@@ -128,6 +126,14 @@ struct RootView: View {
     private func isPhone(_ layout: PageLayout) -> Bool {
         guard layout == .chart, case .forecast = weather.state else { return layout == .phone }
         return !isSearchingHere && window.page != .places
+    }
+
+    /// With the bars, whose coming and going must not change the layout.
+    private func pageLayout(in space: GeometryProxy) -> PageLayout {
+        let insets = space.safeAreaInsets
+        return PageLayout(
+            width: space.size.width, height: space.size.height + insets.top + insets.bottom,
+            hasLargeText: typeSize.isAccessibilitySize)
     }
 
     /// Set only by the wide window's own sheet: one that closes because the window got narrow says nothing.

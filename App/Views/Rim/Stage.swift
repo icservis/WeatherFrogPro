@@ -12,6 +12,12 @@ struct Stage: Sendable, Hashable {
     /// Height of the number as it is drawn. A long one is lower, and the rim comes up with it, so there is
     /// never a gap over it.
     var figure = Self.figureHeight
+    /// How much lower the rim stands than the words and the number ask: on a page without weather, and on its
+    /// way from one.
+    var lowered: CGFloat = 0
+    /// The frog's width and left side where they are not the usual.
+    var frogWidth: CGFloat?
+    var frogLeft: CGFloat?
 
     static let figureHeight: CGFloat = 188
     static let margin: CGFloat = 20
@@ -26,7 +32,7 @@ struct Stage: Sendable, Hashable {
     var foot: CGFloat { hasLargeText ? 30 : 46 }
 
     /// The upper edge of the sheet, at rest and once it is pinned under the header.
-    var rim: CGFloat { headerTop + header + figureGap + min(figure, figureRoom) + foot }
+    var rim: CGFloat { headerTop + header + figureGap + min(figure, figureRoom) + foot + lowered }
     var pin: CGFloat { safeTop + max(26, title) + 9 + dockedTop }
     var travel: CGFloat { rim - pin }
 
@@ -66,11 +72,13 @@ struct Stage: Sendable, Hashable {
 
     /// Beside the largest texts he is small from the start.
     var frogSize: CGSize {
-        let width = hasLargeText ? Self.frogFull * Self.frogPinned : Self.frogFull
+        let width = frogWidth ?? (hasLargeText ? Self.frogFull * Self.frogPinned : Self.frogFull)
         return CGSize(width: width, height: width * Self.frogPicture.height / Self.frogPicture.width)
     }
     /// On the narrowest screens he has no air at his right, or his left hand would be cut off.
-    var frogX: CGFloat { hasLargeText ? size.width - frogSize.width - 12 : max(0, size.width - 340) }
+    var frogX: CGFloat {
+        frogLeft ?? (hasLargeText ? size.width - frogSize.width - 12 : max(0, size.width - 340))
+    }
 
     /// What stays free for the name beside the pinned frog: up to his eye.
     var nameRoom: CGFloat { size.width - 12 - Self.frogFull * Self.frogPinned * 0.77 - 28 }

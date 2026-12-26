@@ -59,6 +59,15 @@ final class WindowState {
     /// Where the page's frog holds its edge. Not observed: it changes with every point of scrolling.
     @ObservationIgnored var pageFrog: (id: UUID, stand: FrogStand)?
 
+    /// What stands on the screen, for the page that comes in its place. Not observed: read once by that page.
+    @ObservationIgnored var departure: (page: UUID, look: Departure)?
+    /// The last weather that was shown, also after another page.
+    @ObservationIgnored var lastSky: PageSky?
+
+    /// What is over the page now, for the buttons at its foot. Kept until the next page says otherwise, so that
+    /// they never go through a colour in between.
+    var pageSky: PageSky?
+
     /// Where Today came to rest, so that it stands there again after another page or another width of
     /// the window. Not observed: nothing is drawn anew for it.
     @ObservationIgnored var todayRest: TodayRest?
@@ -78,8 +87,11 @@ final class WindowState {
     func forgetHour() { hourRest = nil }
 
     /// Something lies over the pages of a phone, or takes their place.
-    var isCovered: Bool {
-        isFinding || isShowingSettings || isShowingMap || isShowingWarnings || page != .today
+    var isCovered: Bool { isSceneCovered || page == .chart }
+
+    /// The same for a page without weather: over that one there is no chart, even if the window comes back to it.
+    var isSceneCovered: Bool {
+        isFinding || isShowingSettings || isShowingMap || isShowingWarnings || page == .places
     }
 
     #if DEBUG

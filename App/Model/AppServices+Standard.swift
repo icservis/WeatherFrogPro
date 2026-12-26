@@ -15,6 +15,8 @@ extension AppServices {
         //   is the weather of every place that -samplePlaces moods does not list.
         // -sampleNow 2026-12-25T07:30:00Z: the clock, else the moment of the mood or of the list of moods.
         // -sampleFailure offline|notPermitted|unavailable, -sampleLifetime and -sampleDelay in seconds.
+        // -sampleFailureAfter 1: so many answers come before the failure.
+        // -sampleCurrentLifetime 5: only the current weather runs out so soon, and the hours stand in for it.
         let arguments = UserDefaults.standard
         let failure: ForecastError? = switch arguments.string(forKey: "sampleFailure") {
         case "offline": .offline
@@ -24,14 +26,18 @@ extension AppServices {
         }
         let lifetime = arguments.double(forKey: "sampleLifetime")
         let opened = openedPlaceKey
-        let source = SampleWeatherSource(
-            failure: failure,
+        let answers = arguments.integer(forKey: "sampleFailureAfter")
+        let sample = SampleWeatherSource(
+            failure: answers > 0 ? nil : failure,
             // A past `-sampleNow` would otherwise make everything expired on arrival.
             lifetime: (lifetime > 0 ? lifetime : 60 * 60) + max(0, -AppClock.offset),
             delay: arguments.double(forKey: "sampleDelay"),
             moods: SamplePlaces.spots(arguments.string(forKey: "samplePlaces"), opened: opened),
             // Where the person is cannot be listed beforehand, so every unlisted place gets the mood.
             everywhere: opened == "here" ? SamplePlaces.mood : nil, now: { AppClock.now })
+        let source = FailingLater(
+            source: sample, answers: answers > 0 ? answers : .max, failure: failure,
+            currentLifetime: arguments.double(forKey: "sampleCurrentLifetime"))
         // Folders and files of their own, so that a WeatherKit build never reads made-up things as real.
         // Emptied at launch, so that the arguments above always take effect.
         let directory = URL.cachesDirectory.appending(path: "SampleForecasts", directoryHint: .isDirectory)
@@ -91,3 +97,34 @@ extension AppServices {
     }
     #endif
 }
+
+#if SAMPLE_WEATHER
+/// Answers a few times, and then no more. What is current may run out before the rest.
+private actor FailingLater: WeatherSource {
+    private let source: SampleWeatherSource
+    private var answers: Int
+    private let failure: ForecastError?
+    /// 0 is that of the rest.
+    private let currentLifetime: TimeInterval
+
+    init(source: SampleWeatherSource, answers: Int, failure: ForecastError?, currentLifetime: TimeInterval) {
+        self.source = source
+        self.answers = answers
+        self.failure = failure
+        self.currentLifetime = currentLifetime
+    }
+
+    func forecast(at place: Coordinate) async throws(ForecastError) -> Forecast {
+        if answers <= 0, let failure { throw failure }
+        answers -= 1
+        let forecast = try await source.forecast(at: place)
+        guard currentLifetime > 0, let current = forecast.current else { return forecast }
+        return Forecast(
+            place: forecast.place, fetchedAt: forecast.fetchedAt,
+            current: Expiring(current.value, expires: AppClock.now.addingTimeInterval(currentLifetime)),
+            hours: forecast.hours, days: forecast.days, warnings: forecast.warnings)
+    }
+
+    func credit() async throws(ForecastError) -> WeatherCredit? { try await source.credit() }
+}
+#endif

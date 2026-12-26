@@ -42,11 +42,11 @@ private struct PhonePages: View {
         TimelineView(QuarterHours()) { context in
             let moment = isSearchingHere ? nil : Moment(
                 weather: weather, credit: services.credit.credit, now: context.date + AppClock.offset)
-            let look = look(moment)
             let hasPlaces = !services.places.all.isEmpty
             let page = PhonePage(
                 window: window.page, isFinding: window.isFinding, hasPlaces: hasPlaces,
                 isSearchingHere: isSearchingHere, hasWeather: moment != nil)
+            let look = look(moment, isStart: page == .start || !hasPlaces)
             ZStack {
                 // First, because the first one here says how the clock is written.
                 if let moment, window.page == .chart || isOnSide {
@@ -61,8 +61,8 @@ private struct PhonePages: View {
                                 VStack {
                                     Spacer(minLength: 0)
                                     PhoneFoot(
-                                        window: window, hasChart: moment?.hours.isEmpty == false,
-                                        palette: look.palette)
+                                        window: window, hasWeather: moment != nil,
+                                        hasChart: moment?.hours.isEmpty == false, palette: look.palette)
                                 }
                                 .ignoresSafeArea()
                             }
@@ -123,13 +123,13 @@ private struct PhonePages: View {
         }
     }
 
-    private func look(_ moment: Moment?) -> PhoneLook {
+    private func look(_ moment: Moment?, isStart: Bool) -> PhoneLook {
         let backdrop = moment?.scenery?.backdrop
         // Without weather he sleeps. While it is on its way he looks out for it.
         let isAsleep = if !isSearchingHere, case .failed = weather.state { true } else { false }
+        let sky = backdrop.map(PageSky.weather) ?? (moment != nil ? .weather(.cloud) : isStart ? .weather(.sun) : .off)
         return PhoneLook(
-            palette: Palette(
-                backdrop ?? .cloud, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased),
+            palette: sky.palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased),
             mood: isAsleep ? .asleep : backdrop.map(FrogMood.init) ?? .awake)
     }
 

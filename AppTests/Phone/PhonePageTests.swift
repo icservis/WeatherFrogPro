@@ -18,6 +18,19 @@ struct PhonePageTests {
         #expect(page(.chart, hasWeather: false) == .noWeather)
     }
 
+    /// The chart goes with the weather, though the window comes back to it.
+    @MainActor @Test func aChartCoversNoPageWithoutWeather() {
+        let window = WindowState()
+        #expect(!window.isCovered && !window.isSceneCovered)
+        window.page = .chart
+        #expect(window.isCovered && !window.isSceneCovered)
+        window.isShowingSettings = true
+        #expect(window.isSceneCovered)
+        window.isShowingSettings = false
+        window.page = .places
+        #expect(window.isCovered && window.isSceneCovered)
+    }
+
     @Test func aWindowWithoutAPlaceStartsAnew() {
         #expect(page(hasPlaces: false, hasWeather: false) == .start)
         #expect(page(isSearchingHere: true, hasWeather: false) == .start)

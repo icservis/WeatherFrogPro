@@ -8,7 +8,7 @@ struct AsleepView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Text(message)
+            Text(error.sentence)
                 .font(.title3)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Try again", action: tryAgain)
@@ -22,14 +22,6 @@ struct AsleepView: View {
         }
         .multilineTextAlignment(.center)
         .padding()
-    }
-
-    private var message: LocalizedStringResource {
-        switch error {
-        case .offline: "The weather service can't be reached. Check your internet connection."
-        case .notPermitted: "WeatherKit refused this app. It may not be switched on for it."
-        case .cancelled, .unavailable: "The weather is unavailable right now."
-        }
     }
 
     private var detail: String? {

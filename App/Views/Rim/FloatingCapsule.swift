@@ -6,6 +6,8 @@ struct FloatingCapsule: View {
     struct Item: Identifiable {
         let title: Text
         let symbol: String
+        /// Otherwise it stands there pale, until there is something behind it.
+        var isEnabled = true
         let action: () -> Void
 
         var id: String { symbol }
@@ -36,7 +38,8 @@ private struct CapsuleButton: View {
                 .frame(width: 66, height: 50)
                 .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CapsuleButtonStyle())
+        .disabled(!item.isEnabled)
         #if os(iOS)
         .accessibilityShowsLargeContentViewer { label }
         #else
@@ -46,6 +49,14 @@ private struct CapsuleButton: View {
 
     private var label: some View {
         Label { item.title } icon: { Image(systemName: item.symbol) }
+    }
+}
+
+private struct CapsuleButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(isEnabled ? configuration.isPressed ? 0.5 : 1 : 0.35)
     }
 }
 

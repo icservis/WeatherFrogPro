@@ -63,7 +63,10 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSHumanReadableCopyright: "© 2013–2026 IC Servis, s.r.o. All rights reserved."
         LSApplicationCategoryType: public.app-category.weather
-        UILaunchScreen: {}
+        # The middle colour of a sky without weather, or the app would open with a white flash. On an iPad that of
+        # the page, as wide windows have no sky while they start.
+        UILaunchScreen:
+          UIColorName: LaunchSky
         NSLocationWhenInUseUsageDescription: "To show the weather where you are."
         NSLocationUsageDescription: "To show the weather where you are."
         NSLocationDefaultAccuracyReduced: true
@@ -179,7 +182,13 @@ targets:
     sources:
       - path: AppTests
       - path: App/Model
-        includes: [WeatherModel.swift, CreditModel.swift, PlaceListWeather.swift, PlacesModel.swift, WindowState.swift]
+        includes:
+          - WeatherModel.swift
+          - CreditModel.swift
+          - PlaceListWeather.swift
+          - PlacesModel.swift
+          - WindowState.swift
+          - DeviceLocation.swift
       - path: App/Support
         includes:
           - AppClock.swift
@@ -223,6 +232,8 @@ targets:
           - HourNames.swift
       - path: Widgets/Views
         includes: [WidgetType.swift, WidgetContent.swift, WidgetStrips.swift, "WidgetPlan*.swift", WidgetLook.swift]
+      - path: App/Views/States
+        includes: [Scene.swift, SceneLayout.swift, PageSky.swift, Departure.swift, Announcer.swift]
       - path: App/Views/Today
         includes:
           - TodayStage.swift

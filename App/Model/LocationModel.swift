@@ -45,7 +45,11 @@ final class LocationModel {
             #if DEBUG
             if UserDefaults.standard.string(forKey: "sampleLocation") != nil { return }
             #endif
-            if DeviceLocation.isAllowedOrUnasked { problem = nil }
+            if DeviceLocation.isAllowedOrUnasked {
+                problem = nil
+                // The tap that found the way barred is answered now.
+                start(mayAsk: false)
+            }
         default: break
         }
     }
@@ -87,11 +91,17 @@ final class LocationModel {
 
     private func position(mayAsk: Bool) async throws(LocationFailure) -> (latitude: Double, longitude: Double) {
         #if DEBUG
-        // `-sampleLocation prague|none|denied` stands in for the system, which is then not asked.
+        // `-sampleLocation prague|none|denied|off|restricted|looking` stands in for the system, which is then
+        // not asked. `looking` never ends.
         switch UserDefaults.standard.string(forKey: "sampleLocation") {
         case "prague": return (50.088, 14.4208)
         case "none": throw .notFound
         case "denied": throw .denied
+        case "off": throw .switchedOff
+        case "restricted": throw .restricted
+        case "looking":
+            try? await Task.sleep(for: .seconds(3600))
+            throw .cancelled
         default: break
         }
         #endif

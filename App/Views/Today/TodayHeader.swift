@@ -6,6 +6,10 @@ struct TodayHeader: View {
     let name: String
     /// `nil` when there is no weather for now.
     let words: TodayWords?
+    /// Why there is nothing newer.
+    let trouble: ForecastError?
+    /// The end of the first line is taken by a wheel that turns.
+    let isRefreshing: Bool
     let stage: Stage
     let palette: Palette
     /// The measured height of all the words, and the size of the name alone.
@@ -18,11 +22,14 @@ struct TodayHeader: View {
         let motion = Motion(stage: stage)
         VStack(alignment: .leading, spacing: 0) {
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    PlaceName(name: name, stage: stage, size: $title)
-                    if let note = words?.note {
-                        Spacer(minLength: 0)
-                        TodayNote(text: note, motion: motion)
+                // The largest texts keep a line for each.
+                if !stage.hasLargeText || words?.note == nil {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        PlaceName(name: name, stage: stage, size: $title)
+                        if let note = words?.note {
+                            Spacer(minLength: 0)
+                            TodayNote(text: note, motion: motion)
+                        }
                     }
                 }
                 VStack(alignment: .leading, spacing: 0) {
@@ -30,25 +37,37 @@ struct TodayHeader: View {
                     if let note = words?.note { TodayNote(text: note, motion: motion) }
                 }
             }
+            .padding(.trailing, isRefreshing ? 26 : 0)
+            .animation(.easeOut(duration: 0.2), value: isRefreshing)
             .padding(.bottom, 1.7)
-            if let words {
+            if words != nil || trouble != nil {
                 VStack(alignment: .leading, spacing: 5.5) {
-                    Text(verbatim: words.condition)
-                        .font(.title2)
-                        .tracking(-0.44)
-                        .accessibilityLabel(words.spokenCondition)
-                    VStack(alignment: .leading, spacing: 1.7) {
-                        // Rather a line for each sentence than a break within one.
-                        ViewThatFits(in: .horizontal) {
-                            Text(verbatim: words.outlook.joined(separator: " "))
-                                .lineLimit(1)
-                            SentenceLines(sentences: words.outlook)
+                    if let words {
+                        Text(verbatim: words.condition)
+                            .font(.title2)
+                            .tracking(-0.44)
+                            .accessibilityLabel(words.spokenCondition)
+                        VStack(alignment: .leading, spacing: 1.7) {
+                            // Rather a line for each sentence than a break within one.
+                            ViewThatFits(in: .horizontal) {
+                                Text(verbatim: words.outlook.joined(separator: " "))
+                                    .lineLimit(1)
+                                SentenceLines(sentences: words.outlook)
+                            }
+                            .accessibilityElement(children: .combine)
+                            if let wind = words.wind { Text(verbatim: wind) }
                         }
-                        .accessibilityElement(children: .combine)
-                        if let wind = words.wind { Text(verbatim: wind) }
+                        .font(.body.weight(.medium))
+                        .tracking(-0.25)
                     }
-                    .font(.body.weight(.medium))
-                    .tracking(-0.25)
+                    // Also where only the days still hold.
+                    if let trouble {
+                        BalancedLines { Text(trouble.sentence).font(.subheadline).tracking(-0.15) }
+                            .frame(maxWidth: 350, alignment: .leading)
+                            // 8 under the words, and a little closer to the number than they are.
+                            .padding(.top, words == nil ? 6.3 : 4.5)
+                            .padding(.bottom, -4)
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { saying = $0 }

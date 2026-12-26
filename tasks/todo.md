@@ -239,6 +239,9 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [ ] A phone on its side still shows the old loading page for a moment when a forecast has run out
   - [ ] Not looked at yet: VoiceOver's order, a real iPad window, the Mac, how smoothly it scrolls. Names of days are small in the largest texts
 - [ ] **8. First start, loading, errors, settings, about**
+  - [x] First start, loading and errors, 2026-12-26: a sky, one giant sign (a question mark, three dots, a sleeping frog's Zzz) and the frog on the sheet. When the weather comes, the page turns into Today without a cut. 2318 app tests pass, builds for Mac and iPhone without warnings
+  - [ ] Changes of these pages are announced to VoiceOver, but nobody has heard it yet
+  - [ ] The chart opens again by itself when weather returns after it ran out
 - [ ] **9. iPad, Mac, iPhone Duo.** One column from 680 pt, places open from 1000 pt, the phone page below. Mac title bar, pointer, keyboard. Wide chart, search and map still need a drawing: made first, in this step
 - [ ] **10. Clean up.** Old views, colours and texts go. Czech complete. The accessibility audits are rewritten, since they tap buttons that no longer exist
   - [ ] The test `theTextOfWeatherFormatIsUnderstood` failed once in about fifteen runs: the same digits came out 0.14 pt wider. 48,000 fonts made side by side were all alike, so the cause is still open
