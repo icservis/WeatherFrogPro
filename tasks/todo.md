@@ -293,6 +293,7 @@ The owner: "keep going until the whole app is finished". Done without asking:
   - [x] The switches `SHARED_GROUP` and `WIDGETS_EMBEDDED` in `project.yml` are on for every build for iPhone and iPad. The owner said yes on 2026-12-27; the app group and the App ID of the widgets are registered, and app and widgets are signed with the group and with WeatherKit
   - [ ] The signed Mac app carries no widgets yet: it needs a profile of its own, for which the owner has not been asked
   - [ ] With more than 16 places the forecast of the open one can be thrown away and the page says there is no weather
+- [ ] The phone stopped the version of 2026-12-26 on 2026-12-27 at 17:59 (0x8BADF00D, scene-update, in the background): the main thread laid out pages for ten seconds without an end, inside a scroll view, with none of our own functions on the stack. Find the loop, prove it gone
 - [ ] A place that was removed by mistake comes back; the chart no longer opens by itself; stars in a clear night sky; what the last review finds
 - [x] An icon, my pick
 - [x] The Mac window tried by hand on 2026-12-27, in the background and with sample weather: list, search, Escape, chart with the arrow keys, settings, menus, live map with a pin and its name. A covered window asks for no weather, and the system stops drawing its map; both come back when it is seen
@@ -374,7 +375,8 @@ Limits checked on 2026-12-24:
 - [x] On the Home Screen of the iPhone simulator, 2026-12-26: placed from the app's icon, medium and large, another town chosen in its settings, in the system's own default, dark, clear and tinted styles. The next reload is asked for ten minutes before the hours expire
 - [x] On the Lock Screen of the simulator, 2026-12-26: the system keeps a margin of 7 points at every side whatever the widget says, which had left the temperature 5 points high. Under a height of 71 points there is now a second arrangement with a number of 20 points or more. Tests cover the sizes with the margin taken off
 - [ ] Official warnings on the Lock Screen: long ones go under 11 points (8 for a title of 100 letters), because nothing of a warning may be left out. Decide whether the agency or the end of a long title should give way instead
-- [ ] In StandBy, on the Mac's desktop, and on a real iPhone. Since 2026-12-27 builds for a real iPhone carry the widgets
+- [x] On the owner's iPhone since 2026-12-27, version c8d8ff6 with real weather: the app starts, the widgets' own process runs, places and forecast lie in the shared folder
+- [ ] A widget placed there and looked at by the owner; StandBy; the Mac's desktop
 - [x] A tap opens the place, or its warnings (2026-12-27). From a cold start, from the background, while the weather loads, offline and with any page open. An address from another app can only choose among the places of the list
 - [x] Reload the widgets when the app has a new forecast, another place or other units (2026-12-27), and never without news
 - [ ] The link to the other data sources: a widget has no room for it, so a tap leads to a page that has it (built 2026-12-27). Check against Apple's rules before the release
