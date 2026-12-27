@@ -15,12 +15,16 @@ struct SunWay: View {
 
     var body: some View {
         let text = labels == nil ? 1 : hundredth / 100
+        // On a day of a few hours the ground is so high that times over it would reach into the title.
+        let drop = labels?.sunrise == nil || arc.kind != .rises
+            ? 0 : max(0, SunTagRooms.air + 46 * text - arc.horizon)
         GeometryReader { space in
             let width = space.size.width
             let rooms = rooms(in: width, text: text)
+            let stand = SunStand(arc: arc, width: width, share: arc.share(of: now), times: times(in: rooms))
             ZStack(alignment: .topLeading) {
-                SunDrawing(arc: arc, palette: palette)
-                SunNow(arc: arc, share: arc.share(of: now), width: width, times: times(in: rooms), palette: palette)
+                SunDrawing(arc: arc, stand: stand, palette: palette)
+                SunNow(arc: arc, stand: stand, width: width, palette: palette)
                 if arc.kind == .rises, let labels {
                     SunTagLayout {
                         if let time = labels.sunrise {
@@ -36,7 +40,7 @@ struct SunWay: View {
                     .frame(
                         height: rooms.isBeside ? arc.horizon - SunTagRooms.air : nil,
                         alignment: rooms.isBeside ? .bottom : .top)
-                    .padding(.top, rooms.isBeside ? 0 : arc.horizon + 10)
+                    .padding(.top, rooms.isBeside ? 0 : arc.horizon + SunStand.names)
                 } else if let whole = labels?.wholeDay {
                     Text(whole)
                         .font(.title2.weight(.medium))
@@ -49,6 +53,7 @@ struct SunWay: View {
             }
         }
         .frame(height: max(arc.foot, arc.horizon + 20 + 42 * text))
+        .padding(.top, drop)
     }
 
     private func rooms(in width: CGFloat, text: CGFloat) -> SunTagRooms {
@@ -122,108 +127,55 @@ private struct SunTag: View {
     }
 }
 
-/// The line, orange over the ground and grey under it.
-private struct SunDrawing: View {
-    let arc: SunArc
-    let palette: Palette
-
-    private static let low = LinearColor(hex: 0xff7a1c)
-    private static let middle = LinearColor(hex: 0xffae12)
-    private static let high = LinearColor(hex: 0xffc21c)
-    private static let light = LinearColor(hex: 0xffb515)
-
-    var body: some View {
-        Canvas { context, size in
-            let line = arc.line(width: size.width)
-            let ink = Color(palette.ink)
-            let ground = CGRect(x: 0, y: arc.horizon, width: size.width, height: size.height - arc.horizon)
-            context.fill(Path(ground), with: .linearGradient(
-                Gradient(colors: [ink.opacity(palette.isDark ? 0.13 : 0.09), ink.opacity(0)]),
-                startPoint: ground.origin, endPoint: CGPoint(x: 0, y: size.height)))
-            context.stroke(line, with: .color(ink.opacity(0.2)), lineWidth: 5)
-
-            guard arc.kind != .staysDown else { return }
-            context.clip(to: Path(CGRect(x: 0, y: -10, width: size.width, height: arc.horizon + 10)))
-            let top = arc.peak
-            let bottom = CGPoint(x: 0, y: arc.horizon)
-            var area = line
-            area.addLine(to: CGPoint(x: size.width, y: arc.horizon))
-            area.addLine(to: bottom)
-            area.closeSubpath()
-            let light = Color(Self.light)
-            context.fill(area, with: .linearGradient(
-                Gradient(colors: [
-                    light.opacity(palette.isDark ? 0.3 : 0.34), light.opacity(palette.isDark ? 0.02 : 0.04),
-                ]),
-                startPoint: CGPoint(x: 0, y: top), endPoint: bottom))
-            // The grey line would show through the edges of the orange one.
-            context.stroke(line, with: .color(Color(palette.paper)), lineWidth: 5)
-            context.stroke(line, with: .linearGradient(
-                Gradient(stops: [
-                    .init(color: Color(Self.low), location: 0), .init(color: Color(Self.middle), location: 0.55),
-                    .init(color: Color(Self.high), location: 1),
-                ]),
-                startPoint: bottom, endPoint: CGPoint(x: 0, y: top)), lineWidth: 5)
-        }
-        // The line is as wide as this below its lowest point.
-        .padding(.bottom, -2.5)
-        .drawnFromLeft()
-        .accessibilityHidden(true)
-    }
-}
-
-/// The sun on its way, or a moon under the ground, with the word for now.
+/// The sun on its way, or the moon under the ground, with the word for now, and half a sun where it rises and sets.
 private struct SunNow: View {
     let arc: SunArc
-    let share: CGFloat
+    let stand: SunStand
     let width: CGFloat
-    /// What the times of sunrise and sunset take up under the ground.
-    let times: ClosedRange<CGFloat>?
     let palette: Palette
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        // Around midnight a little beside its time, or the edge of the page would cut it.
-        let x = min(max(share * width, 17), width - 17)
-        let y = arc.height(at: x / width)
-        let isUp = y < arc.horizon - 2
-        ZStack {
-            if isUp {
-                Circle().fill(Color(palette.paper)).frame(width: 34, height: 34).position(x: x, y: y)
-                Image(systemName: "sun.max.fill")
-                    .font(.system(size: 19))
-                    .foregroundStyle(Color(palette.sun))
-                    .position(x: x, y: y)
-            } else {
-                Circle()
-                    .fill(Color(palette.moon))
-                    .stroke(Color(palette.paper), lineWidth: 4)
-                    .frame(width: 17, height: 17)
-                    .position(x: x, y: y)
+        ZStack(alignment: .topLeading) {
+            if arc.kind == .rises, let up = arc.span(over: arc.horizon) {
+                half(at: up.lowerBound * width, isSunrise: true)
+                half(at: up.upperBound * width, isSunrise: false)
+            }
+            if stand.isUp {
+                SunSign(isDark: palette.isDark)
+                    .position(stand.center)
+                    // It rises from behind the ground and sinks there.
+                    .frame(height: arc.horizon)
+                    .clipShape(OverGround())
+            }
+            SunHorizon(arc: arc, isDark: palette.isDark)
+            if !stand.isUp {
+                MoonSign(isDark: palette.isDark).position(stand.center)
             }
             // Hidden from VoiceOver as all of the drawing, and an ornament: it does not grow with the text,
             // and beside the largest text it would only be too small to read.
             if !typeSize.isAccessibilitySize {
                 Text("Now")
                     .font(.system(size: 13, weight: .semibold))
-                    .position(label(x: x, y: y, isUp: isUp))
+                    .position(stand.word)
             }
         }
         .accessibilityHidden(true)
     }
 
-    /// Over the sun, under it where the page ends, and under the moon. Clear of the edges and of the
-    /// times beside the moon.
-    private func label(x: CGFloat, y: CGFloat, isUp: Bool) -> CGPoint {
-        let half: CGFloat = 16
-        let room = (half + 4)...(width - half - 4)
-        let inside = min(max(x, room.lowerBound), room.upperBound)
-        guard !isUp else { return CGPoint(x: inside, y: y < 48 ? y + 28 : y - 30) }
-        guard let times else { return CGPoint(x: inside, y: y + 21) }
-        let clear = x < times.lowerBound + half
-            ? min(x, times.lowerBound - half - 2) : max(x, times.upperBound + half + 2)
-        // Beside a time close to the edge there is no room left, but over the ground there is.
-        return room.contains(clear) ? CGPoint(x: clear, y: y + 21) : CGPoint(x: inside, y: arc.horizon - 21)
+    /// Makes way for the sun and the moon.
+    @ViewBuilder private func half(at x: CGFloat, isSunrise: Bool) -> some View {
+        if stand.leavesRoom(at: x, on: arc.horizon, width: HalfSunSign.size.width) {
+            HalfSunSign(isSunrise: isSunrise)
+                .position(x: x, y: arc.horizon - HalfSunSign.size.height / 2)
+        }
+    }
+}
+
+/// All but what is under the ground.
+private struct OverGround: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX - 60, y: rect.minY - 60, width: rect.width + 120, height: rect.height + 60))
     }
 }

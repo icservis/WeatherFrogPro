@@ -9,6 +9,7 @@ struct SunArc: Sendable, Hashable {
 
     let kind: Kind
     let day: DateInterval
+    private let place: Coordinate
     /// Of every quarter of an hour, down from the top.
     private let heights: [CGFloat]
     /// Where the sun rises and sets.
@@ -23,6 +24,7 @@ struct SunArc: Sendable, Hashable {
     ///   its times are only missing.
     init(day: DateInterval, place: Coordinate, daylight: Daylight?) {
         self.day = day
+        self.place = place
         let degrees = stride(from: 0, through: day.duration, by: Self.quarter).map {
             SunHeight.degrees(at: day.start + $0, place: place)
         }
@@ -53,6 +55,10 @@ struct SunArc: Sendable, Hashable {
     /// The highest and the lowest point of the line.
     var peak: CGFloat { heights.min() ?? 0 }
     var foot: CGFloat { heights.max() ?? 0 }
+    /// When the sun stands highest, as a share of the day.
+    var noon: CGFloat {
+        CGFloat(heights.firstIndex(of: peak) ?? 0) * Self.quarter / day.duration
+    }
 
     /// How far into the day, from 0 to 1.
     func share(of date: Date) -> CGFloat {
@@ -64,6 +70,11 @@ struct SunArc: Sendable, Hashable {
         let index = min(Int(place), heights.count - 1)
         let next = min(index + 1, heights.count - 1)
         return heights[index] + (heights[next] - heights[index]) * (place - CGFloat(index))
+    }
+
+    /// How high the sun stands over the horizon, which gives its light the colour.
+    func degrees(at share: CGFloat) -> Double {
+        SunHeight.degrees(at: day.start + share * day.duration, place: place)
     }
 
     /// The part of the day in which the line runs over this height, or `nil` when it never does.

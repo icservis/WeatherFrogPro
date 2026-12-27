@@ -300,10 +300,10 @@ The owner: "keep going until the whole app is finished". Done without asking:
 - [ ] One review of everything together, all tests, a new version on the owner's iPhone
 
 The owner's notes of 2026-12-27, first in line:
-- [ ] Sun graph on the page of Today: a sun of our own in place of the system's symbol, and a richer drawing
-  - [ ] The first sun of ours, a disc with painted rays, was turned down on 2026-12-27. Three new ones without any rays: pure light, golden glass, and a glowing globe in the spirit of 2014
+- [x] Sun graph on the page of Today: a sun of our own in place of the system's symbol, and a richer drawing (2026-12-27)
+  - [x] The first sun of ours, a disc with painted rays, was turned down on 2026-12-27. Three new ones without any rays: pure light, golden glass, and a glowing globe in the spirit of 2014
   - [x] The owner chose the globe on 2026-12-27. It stands in the new graph and was looked at in the app at sunrise, noon and evening, on a cloudy and a winter day and in dark mode, also enlarged. It lands together with the graph
-  - Three graphs were built and shown to the owner: the real sky under the line, a track of dots, a golden ribbon. My pick is the sky; it is being finished
+  - Three graphs were built and shown to the owner: the real sky under the line, a track of dots, a golden ribbon. My pick is the sky, finished 2026-12-27: the colours of the sky by the height of the sun, night with stars under the ground, the past quieter. Looked at in all moments, light and dark, Czech, right to left, 320 to 440 pt, largest text, more contrast, iPad and Mac. A second pair of eyes found "Now" printed over the times on short days, repaired. 4,197 app tests pass
 - [ ] Hour chart, first hour: no bare paper under the frog
   - Three starts were built and shown: the frog on the readout, highest and lowest under him, the frog riding along the line. My pick is the frog on the readout; it is being finished
 - [ ] Hour chart: day and night run up to the upper edge of the screen
@@ -312,6 +312,10 @@ The owner's notes of 2026-12-27, first in line:
   - Three lines were built and shown: a lit cord, light behind the hill, a ribbon that shows time. My pick is the light behind the hill, with more body by day; it is being finished
 - [ ] The bar at the foot in real Liquid Glass (added later the same day). It is glass already, but tinted white and over an opaque fade of paper, so it looks like a flat pill: the page has to go on under it
   - Three bars were built and shown: Places and Chart with words and the search on its own, one clear drop, three drops. The owner chose the first on 2026-12-27 ("this one i love it"). It is being finished for every page and size
+- [ ] The sky itself (added in the evening): "i just basic radiant and the snow rain etc could look better". A cloudy night looks like a clear one, partly cloudy has no cloud, drizzle and thunderstorm are the same lines
+  - [ ] The sky is told more: how much is covered, what falls and how strongly, fog, lightning, the height of the sun
+  - [ ] Three looks in the real app to choose from: a real sky, one formed like the frog, one of pure light
+  - [ ] The chosen one everywhere: phone, wide window, page turns, list, widgets, in step with the chart's own sky
 
 Only the owner can do these, and none of them holds up the list above:
 - The App ID and the App Group of the widgets in the developer account, before they run on a real iPhone

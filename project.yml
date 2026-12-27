@@ -280,6 +280,7 @@ targets:
           - DayCourse.swift
           - SunArc.swift
           - SunLabels.swift
+          - SunStand.swift
           - SunTagRooms.swift
           - DateNames.swift
           - WarningRules.swift

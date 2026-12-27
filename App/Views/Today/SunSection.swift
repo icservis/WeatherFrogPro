@@ -67,7 +67,8 @@ private struct SunList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let whole = labels.wholeDay {
-                Text(whole).font(.title2.weight(.medium))
+                // The line of the polar night ends close over it.
+                Text(whole).font(.title2.weight(.medium)).padding(.top, 12)
             }
             if let time = labels.sunrise { SunPair(name: Text("Sunrise"), value: time, palette: palette) }
             if let time = labels.sunset { SunPair(name: Text("Sunset"), value: time, palette: palette) }
