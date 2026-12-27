@@ -33,14 +33,22 @@ extension String {
     /// Short words that must not stand at the end of a line, in English and Czech.
     private static let leaning: Set<Substring> = ["at", "to", "from", "until", "by", "v", "ve", "od", "do", "o"]
 
+    /// Words of one letter that are short words in Czech only. In English "a" would hold too much together.
+    private static let leaningInCzech: Set<Substring> = ["k", "s", "z", "u", "a", "i"]
+
     /// The same text with a space that does not break after every such word.
-    public var keepingShortWords: String {
+    public var keepingShortWords: String { keeping(Self.leaning) }
+
+    /// The same for a longer text in Czech, where no word of one letter may stand at the end of a line.
+    public var keepingShortCzechWords: String { keeping(Self.leaning.union(Self.leaningInCzech)) }
+
+    private func keeping(_ leaning: Set<Substring>) -> String {
         let words = split(separator: " ", omittingEmptySubsequences: false)
         var text = ""
         for (index, word) in words.enumerated() {
             text += word
             guard index < words.count - 1 else { break }
-            text += Self.leaning.contains(Substring(word.lowercased())) ? "\u{a0}" : " "
+            text += leaning.contains(Substring(word.lowercased())) ? "\u{a0}" : " "
         }
         return text
     }

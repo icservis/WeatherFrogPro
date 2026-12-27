@@ -12,6 +12,17 @@ extension Animation {
     static let arrives = Animation.timingCurve(0.35, 0.1, 0.4, 1, duration: 0.56)
     /// What the old page leaves goes before the rim is far from where it was.
     static let departs = Animation.easeOut(duration: 0.3)
+    /// What is said in the place of other words waits until these are gone, and is there with the rim.
+    static let tells = Animation.easeOut(duration: 0.26).delay(0.3)
+}
+
+extension AnyTransition {
+    /// One sentence or sign after the other in the same place, never both at once.
+    static var tellsNext: AnyTransition {
+        .asymmetric(
+            insertion: .opacity.animation(.easeInOut(duration: 0.25).delay(0.25)),
+            removal: .opacity.animation(.easeInOut(duration: 0.25)))
+    }
 }
 
 extension View {

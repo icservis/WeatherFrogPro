@@ -7,6 +7,7 @@ struct MapPage: View {
     /// The middle of the map at first.
     let start: Coordinate?
     let palette: Palette
+    let isSeen: Bool
     let choose: (Place) -> Void
     let close: () -> Void
 
@@ -20,7 +21,8 @@ struct MapPage: View {
             title: Text("Choose on a map"), palette: palette, scrolls: false, hidesTitle: isTitleCovered, close: close
         ) {
             PinMap(
-                services: services, start: start, palette: palette, isOverTitle: $isTitleCovered, choose: choose)
+                services: services, start: start, palette: palette, isSeen: isSeen,
+                isOverTitle: $isTitleCovered, choose: choose)
                 #if SAMPLE_WEATHER
                 // Not over the foot, where the form is. With the largest text the map has no room for it.
                 .overlay(alignment: isOnForm ? .bottom : .topLeading) {

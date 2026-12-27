@@ -497,22 +497,8 @@ extension GraphParts {
             let reading = reading(at: hour)
             return "\(reading.time), \(reading.condition)"
         }
-        let isNow = hour == 0 && layout.startsNow
         return HourSentence.text(
-            isNow ? spot.hour.measured(forecast.current?.value) : spot.hour, isNow: isNow, isFirstOfDay: true,
-            timeZone: page.timeZone, format: page.format)
-    }
-}
-
-extension HourForecast {
-    fileprivate func measured(_ current: CurrentWeather?) -> HourForecast {
-        guard let current else { return self }
-        return HourForecast(
-            date: date, condition: current.condition, symbolName: current.symbolName, isDaylight: current.isDaylight,
-            temperature: current.temperature, feelsLike: current.feelsLike, dewPoint: current.dewPoint,
-            precipitation: precipitation, precipitationChance: precipitationChance,
-            precipitationAmount: precipitationAmount, snowfall: snowfall, humidity: current.humidity,
-            pressure: current.pressure, cloudCover: current.cloudCover, visibility: current.visibility,
-            uvIndex: current.uvIndex, wind: current.wind)
+            spot.hour, isNow: hour == 0 && layout.startsNow, isFirstOfDay: true, timeZone: page.timeZone,
+            format: page.format)
     }
 }

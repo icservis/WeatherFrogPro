@@ -128,7 +128,7 @@ struct SheetContent {
         self.moment = moment
         self.type = type
         let (forecast, timeZone, now) = (moment.forecast, moment.timeZone, moment.now)
-        let known = forecast.days?.value ?? []
+        let known = forecast.signedDays(at: now, timeZone: timeZone, format: format)
         days = Array(ForecastDay.unbroken(known, timeZone: timeZone, now: now).prefix(10))
         tales = days.map { day in
             guard let own = day.forecast, day.reach != nil else { return nil }
@@ -148,8 +148,8 @@ struct SheetContent {
                 note: hasWarnings || note.isEmpty ? nil : note.width(type), mark: 191 * type.scale),
             words: DayWidths(tales.compactMap(\.self), type: type))
         hours = WideHours(
-            hours: moment.hours, days: known, timeZone: timeZone, now: now, page: stage.page, margin: stage.margin,
-            line: plan.hoursLine, type: type, format: format)
+            hours: moment.hours, measured: moment.measuredHours, days: known, timeZone: timeZone, now: now,
+            page: stage.page, margin: stage.margin, line: plan.hoursLine, type: type, format: format)
     }
 }
 
@@ -242,7 +242,9 @@ private struct SheetList: View {
 
     var body: some View {
         let (forecast, timeZone, now) = (moment.forecast, moment.timeZone, moment.now)
-        let run = HourRun(hours: moment.hours, timeZone: timeZone, now: now) { format.temperature($0.temperature) }
+        let run = HourRun(hours: moment.measuredHours, timeZone: timeZone, now: now) {
+            format.temperature($0.temperature)
+        }
         VStack(alignment: .leading, spacing: 48) {
             VStack(spacing: 24) {
                 HoursList(run: run, day: listed, palette: palette, format: format, timeZone: timeZone, note: nil) {

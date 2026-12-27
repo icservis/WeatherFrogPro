@@ -16,6 +16,8 @@ final class WeatherModel {
     }
 
     private static let slowAfter: Duration = .seconds(12)
+    /// A try that fails at once would otherwise not be seen.
+    private static let leastTry: Duration = .seconds(0.6)
 
     private(set) var state = State.noPlace
     private(set) var place: Place?
@@ -118,11 +120,13 @@ final class WeatherModel {
         let generation = generation
         let coordinate = place.coordinate
         loadTask = Task { @concurrent [weak self, provider] in
+            let start = ContinuousClock.now
             let result: Result<ForecastAnswer, ForecastError>
             do throws(ForecastError) {
                 result = .success(try await provider.answer(at: coordinate, askingNow: askingNow))
             } catch {
                 result = .failure(error)
+                if askingNow { try? await Task.sleep(until: start + Self.leastTry) }
             }
             await self?.finish(result, generation: generation)
         }

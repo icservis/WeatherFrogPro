@@ -315,17 +315,6 @@
         }
       }
     },
-    "Change the order" : {
-      "comment" : "Spoken for the handle that moves a place in the list.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Změnit pořadí"
-          }
-        }
-      }
-    },
     "Chart" : {
       "comment" : "Toolbar button that shows the chart, a noun.",
       "localizations" : {
@@ -3184,13 +3173,13 @@
         }
       }
     },
-    "Your own name (optional)" : {
+    "Your own name" : {
       "comment" : "Placeholder for a name of a place marked on the map.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vlastní název (nepovinné)"
+            "value" : "Vlastní název"
           }
         }
       }

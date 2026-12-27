@@ -1059,7 +1059,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Husté sněžení od %1$@, asi %2$@ vody."
+            "value" : "Silné sněžení od %1$@, asi %2$@ vody."
           }
         },
         "en" : {
@@ -1127,7 +1127,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déšť od %1$@, husté sněžení od %2$@, asi %3$@ vody."
+            "value" : "Déšť od %1$@, silné sněžení od %2$@, asi %3$@ vody."
           }
         },
         "en" : {
@@ -1229,7 +1229,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sněžení od %1$@, husté od %2$@, asi %3$@ vody."
+            "value" : "Sněžení od %1$@, silné od %2$@, asi %3$@ vody."
           }
         },
         "en" : {

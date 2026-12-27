@@ -1,4 +1,5 @@
 import SwiftUI
+import WeatherFrogKit
 
 /// The user licence. Its words are in Licence.xcstrings, one key for each paragraph.
 struct LicenceContent: View {
@@ -38,11 +39,16 @@ struct LicenceContent: View {
 private struct LicenceText: View {
     let key: LocalizedStringResource
     var weight = Font.Weight.regular
+    /// In every language.
+    var isEnglish = false
 
     var body: some View {
-        Text(verbatim: String(localized: key))
+        Text(verbatim: isCzech ? text.keepingShortCzechWords : text)
             .sheetText(.body, weight)
     }
+
+    private var text: String { String(localized: key) }
+    private var isCzech: Bool { !isEnglish && Bundle.main.preferredLocalizations.first == "cs" }
 }
 
 private struct LicenceSection: View {
@@ -65,7 +71,8 @@ private struct LicenceNotice: View {
     var body: some View {
         let translation = LocalizedStringResource("licence.notice.translation", table: "Licence")
         VStack(alignment: .leading, spacing: 8) {
-            LicenceText(key: LocalizedStringResource("licence.notice", table: "Licence"), weight: .semibold)
+            LicenceText(key: LocalizedStringResource("licence.notice", table: "Licence"), weight: .semibold,
+                isEnglish: true)
             if !String(localized: translation).isEmpty {
                 LicenceText(key: translation)
             }

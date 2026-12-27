@@ -1,8 +1,8 @@
 """Waiting (stopwatch) frog: cuts the drumming fingers and one cheek finger, rebuilds what is behind them, fits painted lids."""
 from PIL import Image,ImageDraw
-import numpy as np,json
+import numpy as np,json,os
 from scipy.ndimage import gaussian_filter as G,binary_dilation as DL,binary_fill_holes as FH,binary_closing as CL,binary_opening as OP,label
-S='/private/tmp/claude-501/s/928268643403/scratchpad/';O=S+'page/img/'
+S=os.environ['FROG_WORK']+'/';O=S+'page/img/'
 src=Image.open(S+'page/watch-before.webp').convert('RGBA');W=np.asarray(src).astype(np.float32);H,V=W.shape[:2];yy,xx=np.mgrid[:H,:V].astype(np.float32)
 R,Gn,B,Al=[W[...,i] for i in range(4)]
 CX,CY=355.5,627.

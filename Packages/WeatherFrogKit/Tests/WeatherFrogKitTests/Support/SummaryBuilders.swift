@@ -46,10 +46,13 @@ func madeHours(
     (0..<count).map { change($0, start.addingTimeInterval(Double($0) * 3600)) }
 }
 
-func madeDay(_ date: Date, sunrise: Date? = nil, sunset: Date? = nil) -> DayForecast {
+func madeDay(
+    _ date: Date, sunrise: Date? = nil, sunset: Date? = nil, condition: WeatherCondition = .cloudy,
+    symbol: String = "cloud", chance: Double = 0, amount: Double = 0
+) -> DayForecast {
     DayForecast(
-        date: date, condition: .cloudy, symbolName: "cloud", high: 12, low: 5, precipitation: .none,
-        precipitationChance: 0, precipitationAmount: 0, snowfall: 0, uvIndex: 2,
+        date: date, condition: condition, symbolName: symbol, high: 12, low: 5, precipitation: .none,
+        precipitationChance: chance, precipitationAmount: amount, snowfall: 0, uvIndex: 2,
         wind: Wind(speed: 3, gust: nil, direction: 90),
         sun: SunTimes(dawn: nil, sunrise: sunrise, noon: nil, sunset: sunset, dusk: nil))
 }

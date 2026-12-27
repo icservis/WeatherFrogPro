@@ -192,6 +192,7 @@ struct SampleMoodTests {
         (.frost, [12, 25, 9, 41]), (.heat, [7, 24, 15, 41]), (.cloud, [11, 3, 13, 41]),
         (.fog, [11, 10, 9, 41]), (.frostDay, [1, 15, 12, 0]), (.severe, [8, 18, 16, 41]),
         (.midnightSun, [6, 21, 23, 41]), (.dryWeek, [4, 14, 10, 41]), (.missingHours, [6, 12, 9, 41]),
+        (.faintDrizzle, [11, 20, 9, 41]),
     ])
     func momentsAreInTheTownsOwnTime(mood: SampleMood, expected: [Int]) throws {
         #expect(try Made(mood).clock(mood.moment) == expected)
@@ -231,6 +232,18 @@ struct SampleMoodTests {
         #expect(dry.hours.allSatisfy { $0.precipitationAmount == 0 && $0.precipitationChance == 0 })
         let fair: [WeatherCondition] = [.clear, .mostlyClear, .partlyCloudy]
         #expect(dry.days.allSatisfy { $0.precipitationAmount == 0 && fair.contains($0.condition) })
+    }
+
+    @Test func theFaintDrizzleIsHardlyThere() throws {
+        let made = try Made(.faintDrizzle)
+        #expect(made.current.temperature == 5 && made.hours[0].temperature == 3)
+        #expect(made.current.condition == .partlyCloudy && made.hours[0].condition == .cloudy)
+        #expect(made.days.prefix(4).map(\.precipitationAmount) == [0.01, 0, 0.2, 7.2])
+        #expect(made.days.prefix(4).map(\.condition) == [.drizzle, .partlyCloudy, .drizzle, .rain])
+        let outlook = Outlook(
+            hours: made.hours, days: made.days, headline: made.forecast.headline(at: SampleMood.faintDrizzle.moment),
+            now: SampleMood.faintDrizzle.moment, timeZone: made.calendar.timeZone)
+        #expect(outlook?.sentences(format("en_GB")).first == "Dry until Sunday.")
     }
 
     @Test func missingHoursAreFourAtTheMiddleOfToday() throws {

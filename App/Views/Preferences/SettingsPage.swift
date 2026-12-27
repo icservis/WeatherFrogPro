@@ -10,7 +10,10 @@ struct SettingsPage: View {
     let palette: Palette
     let close: () -> Void
 
+    /// How far the settings were scrolled when a page under them was opened.
+    @State private var rest: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityVoiceOverEnabled) private var isSpoken
 
     var body: some View {
         let step = window.settingsStep
@@ -35,7 +38,9 @@ struct SettingsPage: View {
             .padding(.horizontal, Stage.margin)
             .padding(.top, top(step))
         }
-        // Each page starts at its top, with its title read out.
+        .modifier(StartsAt(rest: step == .settings && !isSpoken ? $rest : nil))
+        // Each page starts at its top, with its title read out. Only back in the settings the row that was tapped
+        // is in sight again.
         .id(step)
     }
 
@@ -55,6 +60,27 @@ struct SettingsPage: View {
         case .licence: Text(AboutPage.licence.title)
         case .credits: Text(AboutPage.credits.title)
         }
+    }
+}
+
+/// Opens a page where it was left.
+private struct StartsAt: ViewModifier {
+    /// `nil` for a page that starts at its top.
+    let rest: Binding<CGFloat>?
+    @State private var position: ScrollPosition
+
+    init(rest: Binding<CGFloat>?) {
+        self.rest = rest
+        let offset = rest?.wrappedValue ?? 0
+        _position = State(initialValue: offset > 0 ? ScrollPosition(y: offset) : ScrollPosition(edge: .top))
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition($position)
+            .onScrollPhaseChange { _, phase, context in
+                if phase == .idle { rest?.wrappedValue = context.geometry.contentOffset.y }
+            }
     }
 }
 

@@ -243,6 +243,18 @@ struct WideMapStageTests {
         #expect(MapStep.way(x: -1, y: 0, isLong: false) == CGSize(width: -80, height: 0))
         #expect(MapStep.way(x: 0, y: 1, isLong: true) == CGSize(width: 0, height: 240))
     }
+
+    /// The next key goes on from where the last one brings the map only while it is still going there. After that it
+    /// may have been dragged.
+    @Test func aKeyIsOnItsWayOnlyWhileTheMapMoves() {
+        #expect(MapStep.isOnItsWay(after: .zero) && MapStep.isOnItsWay(after: .seconds(MapStep.duration)))
+        #expect(!MapStep.isOnItsWay(after: .milliseconds(350)) && !MapStep.isOnItsWay(after: .seconds(60)))
+    }
+
+    @Test(arguments: [(50.0, 50.0), (84.0, 84.0), (84.5, 84.0), (90.0, 84.0), (-84.5, -84.0), (-90.0, -84.0)])
+    func theKeysStopBeforeThePoles(asked: Double, reached: Double) {
+        #expect(MapStep.latitude(asked) == reached)
+    }
 }
 
 /// The pin is a point on the earth. In whichever window, it stands where that point is.

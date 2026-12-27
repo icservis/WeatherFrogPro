@@ -46,6 +46,14 @@ struct WideHoursTests {
         #expect(zip(figures, figures.dropFirst()).map { $1 - $0 }.min() == 2)
     }
 
+    @Test func underNowStandsWhatIsMeasured() throws {
+        let weather = try SheetWeather(.faintDrizzle)
+        let hours = weather.hours(SheetWindow.all[0].stage, SheetLanguage(name: "en"))
+        let (first, measured) = (hours.dry.run.stops[0].hour, weather.forecast.headline(at: weather.now))
+        #expect(first.temperature == 5 && first.condition == .partlyCloudy)
+        #expect(first.temperature == measured?.temperature && first.symbolName == measured?.symbolName)
+    }
+
     @Test func everyDayAndItsPartsAreNamed() throws {
         let hours = try SheetWeather(.sun).hours(SheetWindow.all[0].stage, SheetLanguage(name: "cs"))
         #expect(hours.words.prefix(5).map(\.name) == ["Ráno", "Přes den", "Večer", "Sobota", "Ráno"])

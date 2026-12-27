@@ -7,6 +7,8 @@ import WeatherFrogKit
 struct PinMap: View {
     let services: AppServices
     let palette: Palette
+    /// Somebody can see the window. Otherwise nothing is asked for the places.
+    let isSeen: Bool
     let choose: (Place) -> Void
     /// The form has gone up over the sheet's title, which then has to go.
     @Binding var isOverTitle: Bool
@@ -48,11 +50,12 @@ struct PinMap: View {
     private var left: CGFloat { air.width + (direction == .rightToLeft ? bar : 0) }
 
     init(
-        services: AppServices, start: Coordinate?, palette: Palette, isOverTitle: Binding<Bool> = .constant(false),
-        wide: WideMapStage? = nil, choose: @escaping (Place) -> Void
+        services: AppServices, start: Coordinate?, palette: Palette, isSeen: Bool,
+        isOverTitle: Binding<Bool> = .constant(false), wide: WideMapStage? = nil, choose: @escaping (Place) -> Void
     ) {
         self.services = services
         self.palette = palette
+        self.isSeen = isSeen
         self.choose = choose
         _isOverTitle = isOverTitle
         self.wide = wide
@@ -126,7 +129,7 @@ struct PinMap: View {
                 AccessibilityNotification.Announcement(place.unnamedPinName()).post()
             }
         }
-        .onAppear { services.listWeather.watch(id, true) }
+        .onChange(of: isSeen, initial: true) { services.listWeather.watch(id, isSeen) }
         // A pin that has just been kept wants its temperature.
         .onChange(of: services.places.all) { services.listWeather.refresh() }
         .onDisappear {

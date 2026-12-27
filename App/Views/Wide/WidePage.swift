@@ -162,7 +162,8 @@ struct WidePage: View {
             case .map:
                 WideMap(
                     services: services, start: weather.place?.coordinate, stage: stage, palette: palette, mood: mood,
-                    falling: moment?.scenery?.falling ?? .none, isCovered: isCovered, choose: choose)
+                    falling: moment?.scenery?.falling ?? .none, isCovered: isCovered,
+                    isSeen: window.attention != .hidden, choose: choose)
             }
             WideTools(
                 window: window, cover: cover, hasPlaces: true, hasChart: false, stage: stage, palette: palette)
@@ -215,6 +216,7 @@ struct WidePage: View {
             places.append(CGRect(origin: number.range, size: number.isRangeSmall ? ranges.small : ranges.large))
         }
         places = places.map { $0.offsetBy(dx: stage.origin + stage.push, dy: 0) }
+        places += window.listWords?.places ?? []
         // The system's own signs.
         let signs: CGFloat = stage.isMac ? 40 : 28
         places.append(CGRect(x: 0, y: 0, width: stage.isMac ? 90 : 180, height: signs))

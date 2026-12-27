@@ -54,6 +54,21 @@ import Testing
         #expect(headline.pressure == 1012)
     }
 
+    @Test func theRunningHourIsMeasuredWhileThatLasts() throws {
+        let forecast = try made()
+        let now = expiry.addingTimeInterval(-1)
+        let plain = try #require(forecast.hours?.value)
+        let hours = forecast.measuredHours(at: now)
+        #expect(hours[0] == plain[0] && hours[2] == plain[2])
+        #expect(hours[1].date == plain[1].date)
+        #expect(hours[1].temperature == 4 && hours[1].condition == .rain && hours[1].symbolName == "cloud.rain")
+        #expect(hours[1].wind == Wind(speed: 8, gust: 12, direction: 200))
+        #expect(hours[1].precipitationAmount == plain[1].precipitationAmount)
+        #expect(forecast.measuredHours(at: expiry) == plain)
+        #expect(try made(current: false).measuredHours(at: now) == plain)
+        #expect(try made(hours: false).measuredHours(at: now).isEmpty)
+    }
+
     @Test func nothingWithoutUsableData() throws {
         // Expired hours, a time after the last hour, a time before the first, and no parts at all.
         #expect(try made().headline(at: try zone.at(6, 10, 11, 30)) == nil)

@@ -113,7 +113,8 @@ struct SheetWeather {
     func hours(_ stage: WideStage, _ language: SheetLanguage, line: CGFloat = 100, text: CGFloat = 1) -> WideHours {
         let running = now.addingTimeInterval(-3600)
         return WideHours(
-            hours: (forecast.hours?.value ?? []).filter { $0.date > running }, days: forecast.days?.value ?? [],
+            hours: (forecast.hours?.value ?? []).filter { $0.date > running },
+            measured: forecast.measuredHours(at: now).filter { $0.date > running }, days: forecast.days?.value ?? [],
             timeZone: timeZone, now: now, page: stage.page, margin: stage.margin, line: line,
             type: WideType(scale: text), format: language.format, bundle: language.bundle)
     }

@@ -80,12 +80,13 @@ struct WideHours: Sendable, Hashable {
     }
 
     /// - Parameters:
+    ///   - measured: the same hours with what is measured in the running one. The parts of a day are of the forecast.
     ///   - page: the width in sight.
     ///   - line: as in `height(line:text:)`.
     ///   - bundle: with the names of the parts of a day.
     init(
-        hours: [HourForecast], days: [DayForecast], timeZone: TimeZone, now: Date, page: CGFloat, margin: CGFloat,
-        line: CGFloat, type: WideType, format: WeatherFormat, bundle: Bundle = .main
+        hours: [HourForecast], measured: [HourForecast], days: [DayForecast], timeZone: TimeZone, now: Date,
+        page: CGFloat, margin: CGFloat, line: CGFloat, type: WideType, format: WeatherFormat, bundle: Bundle = .main
     ) {
         let text = type.scale
         let lead = margin + 16
@@ -96,7 +97,7 @@ struct WideHours: Sendable, Hashable {
 
         func run(isWet: Bool) -> HourRun {
             HourRun(
-                hours: hours, timeZone: timeZone, now: now, textScale: text, grid: grid,
+                hours: measured, timeZone: timeZone, now: now, textScale: text, grid: grid,
                 figure: { format.temperature($0.temperature) },
                 levels: { _ in
                     let height = isWet ? line - 38 : line - 9 + 16 * text

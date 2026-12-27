@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Shows the page of a phone-sized window. Between the places and the page of one of them the strip grows to the
-/// whole screen, or shrinks back, and the frog travels along. Every other change has no movement of its own.
+/// whole screen, or shrinks back, and the frog travels along. From and to the start page only he does. Every other
+/// change has no movement of its own.
 struct PageTurn<Page: View>: View {
     let page: PhonePage
     let window: WindowState
@@ -44,6 +45,8 @@ struct PageTurn<Page: View>: View {
             .overlay {
                 if let flight {
                     FlightLayer(time: time, flight: flight, window: window, look: look)
+                        // As one picture, or the sky would show through the frog.
+                        .compositingGroup()
                         .opacity(cover)
                         .frame(width: size.width, height: size.height)
                         .ignoresSafeArea()
@@ -52,7 +55,11 @@ struct PageTurn<Page: View>: View {
             .onChange(of: page) { old, new in
                 latest = new
                 // Without weather, or with it: a turn under way goes on to the page that has come in the meantime.
-                if (old == .places) != (new == .places) { turn(from: old, to: new, size: size) }
+                if (old == .places) != (new == .places) {
+                    turn(to: new, size: size)
+                } else if !window.isTurning {
+                    settled = new
+                }
             }
         }
         .allowsHitTesting(!window.isTurning)
@@ -69,7 +76,7 @@ struct PageTurn<Page: View>: View {
             .accessibilityHidden(true, isEnabled: !isNew)
     }
 
-    private func turn(from old: PhonePage, to new: PhonePage, size: CGSize) {
+    private func turn(to new: PhonePage, size: CGSize) {
         // Back before it had arrived, or behind a sheet that has the frog.
         guard !window.isTurning, !window.isFrogOnSheet else { return land() }
         generation += 1
@@ -77,7 +84,7 @@ struct PageTurn<Page: View>: View {
         window.isTurning = true
         time = 0
         cover = 1
-        let flies = !reduceMotion && old != .start && new != .start
+        let flies = !reduceMotion
         if flies {
             let way: PlaceFlight.Way = new == .places ? .closes : .opens
             let strip = window.strip?.frame
@@ -216,8 +223,7 @@ private struct FlightLayer: View, Animatable {
 
     /// Where the frog of the new page sits. It tells once it is laid out.
     private var end: FrogStand {
-        if let frog = window.pageFrog, frog.id != window.lastFrog?.id { return frog.stand }
-        return flight.start
+        window.nextFrog ?? flight.start
     }
 
     private static let frog = CGSize(

@@ -21,6 +21,7 @@ struct SheetField: View {
             }
             TextField(text: $text, prompt: prompt.foregroundStyle(Color(palette.ink2))) { prompt }
                 .textFieldStyle(.plain)
+                .accessibilityLabel(prompt)
                 .foregroundStyle(Color(palette.ink))
         }
         .font(isLow ? .wide(.body) : .system(size: size))

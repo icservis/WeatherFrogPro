@@ -11,6 +11,38 @@ private let columns: [PlacesColumn] = [
     PlacesColumn(size: CGSize(width: 288, height: height), isMac: isMac, safeTop: isMac ? 0 : 24)
 }
 
+/// The same windows with the list beside the page or pushed in.
+private let stages: [WideStage] = [
+    (1194, 834, false), (1366, 1024, false), (834, 1194, false), (744, 1133, false), (1440, 900, true),
+    (980, 760, true), (680, 760, true),
+].map { width, height, isMac in
+    var stage = WideStage(
+        size: CGSize(width: width, height: height), hasPlacesOpen: width >= 1000, isMac: isMac,
+        safeTop: isMac ? 0 : 24)
+    stage.wordsFoot = stage.wordsTop + 118
+    stage.isPushed = width < 1000
+    return stage
+}
+
+/// Clear glass as it was measured on pictures of the simulator, in sRGB. In the light it lifts the sky by 44 % to 54 %
+/// to white, in the dark half of it is its own tint, a little lighter.
+private func glass(over sky: LinearColor, isDark: Bool) -> LinearColor {
+    func mix(_ part: KeyPath<LinearColor, Double>, _ tint: Double) -> Double {
+        let light = sky[keyPath: part]
+        let value = light <= 0.0031308 ? light * 12.92 : 1.055 * pow(light, 1 / 2.4) - 0.055
+        let mixed = isDark ? (value + tint) / 2 + 0.02 : value * 0.55 + 0.45
+        return mixed <= 0.04045 ? mixed / 12.92 : pow((mixed + 0.055) / 1.055, 2.4)
+    }
+    return LinearColor(red: mix(\.red, 0.275), green: mix(\.green, 0.322), blue: mix(\.blue, 0.376))
+}
+
+/// As WCAG counts it.
+private func contrast(_ one: LinearColor, _ other: LinearColor) -> Double {
+    func light(_ color: LinearColor) -> Double { 0.2126 * color.red + 0.7152 * color.green + 0.0722 * color.blue }
+    let (high, low) = (max(light(one), light(other)), min(light(one), light(other)))
+    return (high + 0.05) / (low + 0.05)
+}
+
 struct PlacesColumnTests {
     private func column(
         height: CGFloat = 834, isMac: Bool = false, strips: Int, bands: Int = 0, ways: Int = 3, scale: CGFloat = 1
@@ -189,13 +221,104 @@ struct PlacesColumnTests {
 
     @Test func theListButtonIsBlueWhereThatCanBeRead() {
         for backdrop in Backdrop.allCases {
-            #expect(PlacesColumn.isToggleBlue(under: .weather(backdrop), isDark: true))
+            #expect(PlacesColumn.isToggleBlue(under: .weather(backdrop), isDark: true) == (backdrop != .heat))
         }
+        #expect(PlacesColumn.isToggleBlue(under: .off, isDark: true))
         #expect(PlacesColumn.isToggleBlue(under: .weather(.sun), isDark: false))
         #expect(PlacesColumn.isToggleBlue(under: .weather(.cloud), isDark: false))
         #expect(!PlacesColumn.isToggleBlue(under: .weather(.night), isDark: false))
         #expect(!PlacesColumn.isToggleBlue(under: .weather(.rain), isDark: false))
         #expect(!PlacesColumn.isToggleBlue(under: .off, isDark: false))
+    }
+
+    @Test(arguments: Backdrop.allCases.map(PageSky.weather) + [.off], [false, true])
+    func whatStandsOnTheGlassCanBeRead(_ sky: PageSky, isDark: Bool) {
+        let palette = sky.palette(isDark: isDark)
+        let ink = PlacesColumn.glassInk(palette, under: sky, isClear: true)
+        let accent = PlacesColumn.isToggleBlue(under: sky, isDark: isDark) ? palette.blue : ink
+        for stage in stages {
+            let light = WideLight(stage, isMirrored: false)
+            let column = PlacesColumn(
+                size: CGSize(width: stage.placesWidth, height: stage.size.height), isMac: stage.isMac,
+                safeTop: stage.safeTop)
+            func worst(_ color: LinearColor, over frame: CGRect) -> Double {
+                var worst = Double.infinity
+                for x in stride(from: frame.minX, through: frame.maxX, by: 8) {
+                    for y in stride(from: frame.minY, through: frame.maxY, by: 6) {
+                        let place = light.place(x: x, y: y)
+                        let light = SkyField.light(of: palette.sky, x: place.x, y: place.y)
+                        worst = min(worst, contrast(color, glass(over: light, isDark: isDark)))
+                    }
+                }
+                return worst
+            }
+            let (words, symbol) = (worst(ink, over: column.field), worst(accent, over: column.toggle))
+            #expect(words >= 4.5, "\(words)")
+            #expect(symbol >= 3, "\(symbol)")
+        }
+    }
+
+    /// Plain paper in the dark is dark over a hot sky too.
+    @Test(arguments: Backdrop.allCases.map(PageSky.weather) + [.off], [false, true])
+    func whatStandsOnPaperInPlaceOfGlassCanBeRead(_ sky: PageSky, isDark: Bool) {
+        let palette = sky.palette(isDark: isDark)
+        #expect(contrast(PlacesColumn.glassInk(palette, under: sky, isClear: false), palette.paper) >= 4.5)
+    }
+
+    // MARK: What falls from the sky
+
+    @Test func wordsOnTheSkyAreTheOpenStripTheTitleAndTheGlass() {
+        let column = column(strips: 7, bands: 1)
+        let strip = CGRect(x: 0, y: 200, width: 288, height: column.stripHeight + PlacesPlan.lap)
+        let words = column.words(open: strip, hasTitle: true)
+        #expect(words.prefix(2) == [column.toggle, column.field])
+        #expect(words[2] == CGRect(x: 20, y: 92, width: 248, height: 20))
+        #expect(words[3].minY == 213)
+        #expect(abs(words[3].height - 45) < 0.01)
+        #expect(column.words(open: nil, hasTitle: false) == [column.toggle, column.field])
+    }
+
+    /// Its words are gone by then, see `opacity`.
+    @Test func anOpenStripThatIsCutHasNoWords() {
+        let column = column(strips: 20, bands: 1)
+        func count(at y: CGFloat) -> Int {
+            let strip = CGRect(x: 0, y: y, width: 288, height: column.stripHeight + PlacesPlan.lap)
+            return column.words(open: strip, hasTitle: false).count
+        }
+        #expect(count(at: column.first) == 3)
+        #expect(count(at: column.first - 20) == 2)
+        #expect(count(at: column.floor - 30) == 2)
+    }
+
+    // MARK: What is still wanted
+
+    @Test func anotherPlaceIsOpenedOnlyWhileTheOldOneIsThere() {
+        let ids = ["a", "b"]
+        #expect(PlacesColumn.isChosen("b", after: "a", among: ids))
+        // From the search for the current location, which has no place yet.
+        #expect(PlacesColumn.isChosen("b", after: Place.hereID, among: ids))
+        #expect(!PlacesColumn.isChosen("b", after: "gone", among: ids))
+        #expect(!PlacesColumn.isChosen(Place.hereID, after: "a", among: ids))
+        #expect(!PlacesColumn.isChosen(nil, after: "a", among: ids))
+        #expect(!PlacesColumn.isChosen("a", after: nil, among: ids))
+        #expect(!PlacesColumn.isChosen("a", after: "a", among: ids))
+    }
+
+    @Test func returnWaitsForTheAnswerToWhatIsTyped() {
+        var key = TownReturn()
+        let atOnce = (key.press(on: "brno", isAnswered: true), key.answer(to: "brno"))
+        #expect(atOnce == (true, false))
+        let later = (key.press(on: "brno", isAnswered: false), key.answer(to: "brno"), key.answer(to: "brno"))
+        #expect(later == (false, true, false))
+    }
+
+    @Test func returnIsForgottenWhenMoreIsTyped() {
+        var key = TownReturn()
+        _ = key.press(on: "brn", isAnswered: false)
+        key.type("brno")
+        key.type("brn")
+        let isWanted = key.answer(to: "brn")
+        #expect(!isWanted)
     }
 
     @Test func arrowsWalkTheListAndStopAtItsEnds() {

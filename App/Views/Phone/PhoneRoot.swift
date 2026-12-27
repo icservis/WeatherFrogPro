@@ -49,11 +49,21 @@ private struct PhonePages: View {
             let look = look(moment, isStart: page == .start || !hasPlaces)
             ZStack {
                 // First, because the first one here says how the clock is written.
-                if let moment, window.page == .chart || isOnSide {
-                    chart(moment)
-                        .zIndex(1)
-                        .transition(isOnSide || reduceMotion ? .opacity : .move(edge: .bottom))
+                // The safe area is read outside of what moves, or the chart would lie elsewhere on its way.
+                GeometryReader { space in
+                    let insets = space.safeAreaInsets
+                    ZStack {
+                        if let moment, window.page == .chart || isOnSide {
+                            chart(moment)
+                                .safeAreaPadding(insets)
+                                .geometryGroup()
+                                .transition(isOnSide || reduceMotion ? .opacity : .move(edge: .bottom))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .ignoresSafeArea()
                 }
+                .zIndex(1)
                 if !isOnSide {
                     PageTurn(page: page, window: window, look: look) { show($0, look) }
                         .overlay {
@@ -76,6 +86,8 @@ private struct PhonePages: View {
                         .accessibilityHidden(true, isEnabled: window.page == .chart && moment != nil)
                 }
             }
+            // While the window turns, neither page covers all of it.
+            .background { Color(look.palette.paper).ignoresSafeArea() }
             .animation(.smooth(duration: 0.4), value: window.page == .chart)
             // Opened anew the chart begins at Now. Gone for lack of weather it comes back at its hour.
             .onChange(of: window.page == .chart || isOnSide, initial: true) { _, isOpen in
@@ -93,8 +105,8 @@ private struct PhonePages: View {
                 isPresented: window.isShowingMap, look: look, window: window, sounds: services.sounds, close: closeMap
             ) {
                 MapPage(
-                    services: services, start: weather.place?.coordinate, palette: look.palette, choose: choose,
-                    close: closeMap)
+                    services: services, start: weather.place?.coordinate, palette: look.palette,
+                    isSeen: window.attention != .hidden, choose: choose, close: closeMap)
             }
         }
     }
@@ -108,6 +120,9 @@ private struct PhonePages: View {
             hasClose: window.page == .chart, rest: window.hourRest(for: moment.place.id)
         ) { window.page = .today }
             .modifier(SkyToTheTop())
+            .accessibilityElement(children: .contain)
+            // A phone that was only turned has no page to go back to.
+            .accessibilityAction(.escape) { if window.page == .chart { window.page = .today } }
             .id(moment.place.id)
     }
 

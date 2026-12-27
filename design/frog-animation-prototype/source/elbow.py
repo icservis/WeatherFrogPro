@@ -1,6 +1,6 @@
 from PIL import Image
-import numpy as np
-S='/private/tmp/claude-501/s/928268643403/scratchpad/'
+import numpy as np,os
+S=os.environ['FROG_WORK']+'/'
 im=Image.open(S+'page/img/close2.webp').convert('RGBA');a=np.asarray(im).astype(np.float32).copy()
 x0,x1,y0,y1=900,1020,130,200
 r=a[y0:y1,x0:x1];ch=np.ptp(r[...,:3],axis=2);br=r[...,:3].min(2);al=r[...,3]

@@ -8,6 +8,7 @@ struct TodayRows: View {
     let palette: Palette
     let format: WeatherFormat
     let jump: DayJump?
+    let rest: RowsRest
     @Binding var showsWarnings: Bool
     /// Asks for the hours of a day, which stand here on the page.
     let showHours: (Date, CGRect) -> Void
@@ -35,7 +36,8 @@ struct TodayRows: View {
                 }
                 DaysRiver(
                     forecast: moment.forecast, timeZone: moment.timeZone, now: moment.now, palette: palette,
-                    format: format, showHours: { showHours($0, hoursFrame) }, reveal: reveal)
+                    format: format, opened: rest.day, showHours: { showHours($0, hoursFrame) }, reveal: reveal
+                ) { rest.day = $0 }
                     // Its title alone may come, the days follow.
                     .emerges(on: stage, showing: 34, over: 24)
                     .padding(.top, 56)
@@ -73,12 +75,12 @@ struct TodayRows: View {
     private func hours(isUnderWarning: Bool) -> some View {
         let next = UpcomingPart.next(hours: moment.hours, timeZone: moment.timeZone, now: moment.now)
         let run = HourRun(
-            hours: moment.hours, timeZone: moment.timeZone, now: moment.now, textScale: textScale,
+            hours: moment.measuredHours, timeZone: moment.timeZone, now: moment.now, textScale: textScale,
             isUnderWarning: isUnderWarning, hasDayLine: next.first?.day != next.last?.day
         ) { format.temperature($0.temperature) }
         return HoursSection(
             hours: moment.hours, now: moment.now, run: run, stage: stage, palette: palette, format: format,
-            timeZone: moment.timeZone, note: moment.localTimeNote, jump: jump)
+            timeZone: moment.timeZone, note: moment.localTimeNote, jump: jump, rest: rest)
             .onGeometryChange(for: CGRect.self) {
                 $0.frame(in: .named(TodaySpace()))
             } action: {

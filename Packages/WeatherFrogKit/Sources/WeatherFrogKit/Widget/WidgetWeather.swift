@@ -40,7 +40,7 @@ public struct WidgetWeather: Sendable, Hashable {
               let headline = forecast.headline(at: now)
         else { return nil }
         let calendar = LocalHours.calendar(timeZone)
-        let days = forecast.days?.value ?? []
+        let days = forecast.signedDays(at: now, timeZone: timeZone, format: format)
 
         condition = headline.condition
         scenery = Scenery(
@@ -63,7 +63,7 @@ public struct WidgetWeather: Sendable, Hashable {
                 date: day.date, name: name.prefix(1).uppercased(with: format.locale) + name.dropFirst(),
                 symbolName: day.symbolName, low: day.low, high: day.high,
                 lowText: format.temperature(day.low), highText: format.temperature(day.high),
-                chance: day.precipitationAmount > 0 ? format.percent(day.precipitationChance) : nil)
+                chance: format.showsRain(day.precipitationAmount) ? format.percent(day.precipitationChance) : nil)
         }
         warning = forecast.warnings?.value.gravest
     }

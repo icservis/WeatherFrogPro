@@ -35,6 +35,21 @@ struct WideHoldTests {
         #expect(hold.isQuiet(for: "prague"))
     }
 
+    /// Only then the rim goes with the words that are measured. Later, as when the window gets another size, it is
+    /// there at once.
+    @Test func thePageIsOnItsWayForAMomentAfterEachTurn() {
+        let hold = WideHold()
+        let first = ContinuousClock.now
+        #expect(!hold.isTurning(at: first))
+        hold.turn(at: first)
+        #expect(hold.isTurning(at: first) && hold.isTurning(at: first + .milliseconds(559)))
+        #expect(!hold.isTurning(at: first + .milliseconds(560)))
+        // The next one begins anew, also before the first is over.
+        hold.turn(at: first + .milliseconds(300))
+        #expect(hold.isTurning(at: first + .milliseconds(800)))
+        #expect(!hold.isTurning(at: first + .milliseconds(860)))
+    }
+
     @Test(arguments: WideWindow.all)
     func rimAndFrogStayUntilSomethingIsTold(window: WideWindow) {
         let hold = WideHold()

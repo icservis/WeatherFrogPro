@@ -100,7 +100,7 @@ struct MapForm: View {
 
     var field: some View {
         SheetField(
-            prompt: Text("Your own name (optional)"), text: $model.name, palette: palette, isLow: wide?.hasRows == true)
+            prompt: Text("Your own name"), text: $model.name, palette: palette, isLow: wide?.hasRows == true)
             .focused($isTyping)
             .submitLabel(.done)
             .onSubmit(model.keepName)

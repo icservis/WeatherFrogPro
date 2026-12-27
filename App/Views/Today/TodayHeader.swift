@@ -12,6 +12,10 @@ struct TodayHeader: View {
     let isRefreshing: Bool
     let stage: Stage
     let palette: Palette
+    /// The page still stands as the one before it.
+    let isHeld: Bool
+    /// How the words under the name come then.
+    let told: Animation
     /// The measured height of all the words, and the size of the name alone.
     @Binding var height: CGFloat
     @Binding var title: CGSize
@@ -72,6 +76,7 @@ struct TodayHeader: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { saying = $0 }
                 .follows(isNested: true) { Pose(opacity: motion.words($0)) }
+                .animation(told) { $0.opacity(isHeld ? 0 : 1) }
             }
         }
         .foregroundStyle(Color(palette.words))
@@ -170,8 +175,8 @@ struct TodayWords: Equatable {
         }
         outlook = Outlook(
             hours: forecast.hours?.value ?? [], days: forecast.days?.value ?? [], headline: headline, now: now,
-            timeZone: timeZone)?.sentences(format) ?? []
-        wind = Self.wind(headline.wind, format: format)
+            timeZone: timeZone)?.sentences(format).map(\.keepingShortWords) ?? []
+        wind = Self.wind(headline.wind, format: format)?.keepingShortWords
         note = if case .hour(let date) = headline.source {
             String(
                 localized: "Forecast for \(date.formatted(.inZone(timeZone).hour().minute()))",

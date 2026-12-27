@@ -20,8 +20,6 @@ struct RootView: View {
     @State private var isWide = false
     /// What the app last highlighted, to tell it from a person's tap.
     @State private var highlighted: Place.ID?
-    /// "My location" was chosen with no position yet, so what arrives is not the window's first place.
-    @State private var isAwaitingHere = false
 
     init(services: AppServices) {
         self.services = services
@@ -35,7 +33,7 @@ struct RootView: View {
             // Every other window has the search among its places. A phone that lies on its side has no room for both.
             .sheet(isPresented: only(window.layout == .chart, $window.isFinding)) {
                 FindTownView(
-                    places: services.places, towns: services.towns, start: weather.place?.coordinate
+                    places: services.places, towns: services.towns, start: weather.place?.coordinate, window: window
                 ) { choose($0) }
                     .modifier(OwnAppearance(isPresented: true))
             }
@@ -61,6 +59,8 @@ struct RootView: View {
             .onChange(of: selection) {
                 if let selection {
                     if selection != services.launchPlaceID { services.launchPlaceID = nil }
+                    // First, or the page that comes would be built for the place before.
+                    if let place = services.places.book.place(withID: selection) { weather.show(place) }
                     // Beside the page the list also marks the place that is already there, which chooses nothing.
                     if !window.hasPlacesOpen || selection != placeID { showWeather() }
                     placeID = selection
@@ -81,6 +81,13 @@ struct RootView: View {
             .onAppear { window.hidesPlaces = hidesPlaces }
             .onChange(of: window.hidesPlaces) { hidesPlaces = window.hidesPlaces }
             .onChange(of: window.hasPlacesOpen, initial: true) { mark() }
+            // Without a place there is no list to stand on, whichever way it got empty.
+            .onChange(of: isListGone, initial: true) {
+                guard isListGone else { return }
+                // There is no strip any more that could grow.
+                window.strip = nil
+                window.page = .today
+            }
             .onChange(of: wantsHere, initial: true) {
                 if wantsHere { services.location.refreshIfDue() }
             }
@@ -193,6 +200,12 @@ struct RootView: View {
         }
     }
 
+    /// Only where the list takes the place of the page.
+    private var isListGone: Bool {
+        window.page == .places && (window.layout == .phone || window.layout == .chart)
+            && services.places.isLoaded && services.places.all.isEmpty
+    }
+
     private var isSearchingHere: Bool { wantsHere && services.places.book.here == nil }
 
     /// Brings the weather to the front where the list and the weather do not both fit.
@@ -218,20 +231,16 @@ struct RootView: View {
         weather.show(place)
         if place?.id != old?.id { window.isShowingWarnings = false }
         guard let place else {
-            if wantsHere { isAwaitingHere = true } else { selection = nil }
+            if !wantsHere { selection = nil }
             return
         }
         placeID = place.id
         services.places.use(place)
-        // The first place opens on the weather. Later the highlight follows, but a narrow screen
-        // that stands on the list is not pushed away from it.
-        let isFirst = old == place || (old == nil && !isAwaitingHere)
-        isAwaitingHere = false
-        if isFirst || selection != nil, selection != place.id {
+        // The highlight follows. Whatever is open stays, also when this is the window's first place.
+        if window.hasPlacesOpen || selection != nil, selection != place.id {
             highlighted = place.id
             selection = place.id
         }
-        if isFirst { showWeather() }
     }
 
     /// A town picked in the search.
@@ -239,6 +248,7 @@ struct RootView: View {
         services.launchPlaceID = nil
         services.places.use(place)
         placeID = place.id
+        weather.show(place)
         selection = place.id
         window.isFinding = false
         window.isShowingMap = false

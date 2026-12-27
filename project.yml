@@ -255,6 +255,9 @@ targets:
           - DateNames.swift
           - WarningRules.swift
           - DayTale.swift
+          - HourSentence.swift
+      - path: App/Views/Detail
+        includes: [RainText.swift]
       - path: App/Views/Wide
         includes:
           - WideStage.swift

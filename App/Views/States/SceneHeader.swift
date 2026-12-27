@@ -29,7 +29,7 @@ struct SceneHeader: View {
                 .follows(isNested: true) { Pose(opacity: motion.words($0)) }
                 // Another sentence fades in, its letters do not move about.
                 .id(sentence)
-                .transition(.opacity)
+                .transition(.tellsNext)
             }
         }
         .foregroundStyle(Color(palette.words))

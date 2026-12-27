@@ -13,6 +13,7 @@ struct WidePlaces: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         let sky = window.pageSky ?? .weather(.cloud)
@@ -27,9 +28,15 @@ struct WidePlaces: View {
         } else {
             WidePlacesColumn(
                 services: services, window: window, openID: openID, stage: stage, look: look,
+                glassInk: PlacesColumn.glassInk(look.palette, under: sky, isClear: isGlassClear),
                 isToggleBlue: PlacesColumn.isToggleBlue(under: sky, isDark: colorScheme == .dark),
                 selection: $selection, choose: choose)
         }
+    }
+
+    private var isGlassClear: Bool {
+        guard #available(iOS 26, macOS 26, *) else { return false }
+        return !reduceTransparency && contrast != .increased
     }
 
     /// Without weather he sleeps. While it is on its way he looks out for it.
@@ -47,6 +54,7 @@ private struct WidePlacesColumn: View {
     let openID: Place.ID?
     let stage: WideStage
     let look: PhoneLook
+    let glassInk: LinearColor
     let isToggleBlue: Bool
     @Binding var selection: Place.ID?
     let choose: (Place) -> Void
@@ -66,8 +74,11 @@ private struct WidePlacesColumn: View {
     @State private var answer: TownAnswer?
     /// The town that Return opens.
     @State private var markedHit: Place.ID?
+    @State private var townReturn = TownReturn()
     /// The list came only for the search, and goes with it.
     @State private var isHereToFind = false
+    /// The one that the field was opened for, see `WindowState.searches`.
+    @State private var knownSearch = 0
     /// "Use my location" was pressed here, so its weather opens once it is found.
     @State private var isAskingHere = false
     @FocusState private var focus: ColumnFocus?
@@ -78,13 +89,14 @@ private struct WidePlacesColumn: View {
 
     init(
         services: AppServices, window: WindowState, openID: Place.ID?, stage: WideStage, look: PhoneLook,
-        isToggleBlue: Bool, selection: Binding<Place.ID?>, choose: @escaping (Place) -> Void
+        glassInk: LinearColor, isToggleBlue: Bool, selection: Binding<Place.ID?>, choose: @escaping (Place) -> Void
     ) {
         self.services = services
         self.window = window
         self.openID = openID
         self.stage = stage
         self.look = look
+        self.glassInk = glassInk
         self.isToggleBlue = isToggleBlue
         _selection = selection
         self.choose = choose
@@ -113,16 +125,28 @@ private struct WidePlacesColumn: View {
                     .accessibilitySortPriority(1)
             }
             ColumnHead(
-                window: window, column: column, palette: look.palette, isToggleBlue: isToggleBlue,
+                window: window, column: column, palette: look.palette, ink: glassInk, isToggleBlue: isToggleBlue,
                 heading: plan.topHeading, isActive: window.isFinding, text: $search.text,
                 isEditing: $isEditing, focus: $focus, open: { window.isFinding = true }, close: stopFinding,
-                submit: openMarkedHit, step: stepThroughHits)
+                submit: pressReturn, step: stepThroughHits)
                 .accessibilitySortPriority(3)
         }
         .animation(.easeOut(duration: 0.2), value: window.isFinding)
         .animation(reduceMotion ? nil : .placesSlide, value: renaming)
         .frame(width: column.size.width, height: column.size.height, alignment: .topLeading)
         .background { escape }
+        .backgroundPreferenceValue(OpenStrip.self) { open in
+            GeometryReader { space in
+                let words = column.words(
+                    open: isOpenClear ? open.map { space[$0] } : nil,
+                    hasTitle: plan.topHeading != nil && !window.isFinding)
+                // Once the list stands still.
+                Color.clear.task(id: words) {
+                    guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
+                    window.setListWords(id, words)
+                }
+            }
+        }
         .foregroundStyle(Color(look.palette.ink))
         .tint(Color(look.palette.blue))
         .accessibilityElement(children: .contain)
@@ -141,6 +165,8 @@ private struct WidePlacesColumn: View {
         }
         .onDisappear {
             isOnScreen = false
+            desk.endDrag(animation: nil) {}
+            window.setListWords(id, nil)
             // A view that is gone is not told of its own change any more.
             services.listWeather.watch(id, false)
             window.isListBusy = false
@@ -150,18 +176,38 @@ private struct WidePlacesColumn: View {
         .onChange(of: services.places.all) {
             services.listWeather.refresh()
             if services.places.all.isEmpty { isEditing = false }
+            if !services.places.all.contains(where: { $0.id == marked }) { marked = nil }
+        }
+        .onChange(of: openID) { old, new in
+            if PlacesColumn.isChosen(new, after: old, among: services.places.all.map(\.id)) { isAskingHere = false }
+        }
+        .onChange(of: renaming) { if renaming != nil { isAskingHere = false } }
+        .onChange(of: search.text) {
+            townReturn.type(search.text)
+            if !search.text.isEmpty { isAskingHere = false }
         }
         .onChange(of: window.isFinding, initial: true) { find(window.isFinding) }
         .onChange(of: search.outcome) {
             answer = .after(answer, of: search)
             markedHit = hits.first?.id
+            if search.outcome != .nothing, townReturn.answer(to: search.text) { openMarkedHit() }
         }
         .onChange(of: focus) { old, _ in
-            // The keyboard was put away before anything was typed.
-            if old == .field, focus == nil, search.text.isEmpty { stopFinding() }
+            guard old == .field, focus == nil, window.isFinding else { return }
+            if knownSearch != window.searches {
+                // The list was on its way out when the next search began, and lost the field there.
+                search.text = ""
+                find(true)
+            } else if search.text.isEmpty {
+                // The keyboard was put away before anything was typed.
+                stopFinding()
+            }
         }
         .onChange(of: services.places.book.here != nil) { _, hasHere in
-            if hasHere, isAskingHere { open(Place.hereID) }
+            if hasHere, isAskingHere {
+                window.isFinding = false
+                open(Place.hereID)
+            }
             isAskingHere = false
         }
     }
@@ -214,7 +260,15 @@ private struct WidePlacesColumn: View {
             stripsHeight: plan.items.isEmpty ? 0 : stripsHeight, lowHeight: lowHeight)
     }
 
-    private var isWatched: Bool { isOnScreen && window.attention != .hidden }
+    /// The strips can be seen. A search needs no weather.
+    private var isWatched: Bool {
+        isOnScreen && window.showsPlaces && !window.isFinding && window.attention != .hidden
+    }
+
+    /// The page's sky shows through the open strip, as in `PlacesList`.
+    private var isOpenClear: Bool {
+        !window.isFinding && desk.draggedID == nil && (desk.pushedID == nil || desk.pushedID != openID)
+    }
 
     // MARK: What is done with a place
 
@@ -261,6 +315,10 @@ private struct WidePlacesColumn: View {
         if isFinding {
             renaming = nil
             isEditing = false
+            isAskingHere = false
+            knownSearch = window.searches
+            // The strips go, and with them the finger's hold on one.
+            desk.endDrag(animation: nil) {}
             focus = .field
             #if DEBUG
             if let town = WindowState.askedTown { search.text = town }
@@ -275,6 +333,11 @@ private struct WidePlacesColumn: View {
     private func stopFinding() {
         guard window.isFinding else { return }
         if isHereToFind, !window.hasPlacesOpen { window.closePlaces() } else { window.isFinding = false }
+    }
+
+    private func pressReturn() {
+        let isAnswered = search.outcome != .nothing && answer == TownAnswer(search.outcome)
+        if townReturn.press(on: search.text, isAnswered: isAnswered) { openMarkedHit() }
     }
 
     private func openMarkedHit() {

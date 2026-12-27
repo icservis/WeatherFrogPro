@@ -11,6 +11,7 @@ struct DaysRiver: View {
     private let format: WeatherFormat
     private let showHours: ((Date) -> Void)?
     private let reveal: ((DayStand) -> Void)?
+    private let remember: ((Date?) -> Void)?
 
     @State private var opened: Date?
     @ScaledMetric(relativeTo: .body) private var row = 52
@@ -21,9 +22,11 @@ struct DaysRiver: View {
     ///   - opened: the start of a day that is open from the beginning.
     ///   - showHours: goes to the hours of the day that starts at the date.
     ///   - reveal: told where a day stands that has just opened, so that the page can make room for it.
+    ///   - remember: told which day is open whenever that changes.
     init(
         forecast: Forecast, timeZone: TimeZone, now: Date, palette: Palette, format: WeatherFormat,
-        opened: Date? = nil, showHours: ((Date) -> Void)? = nil, reveal: ((DayStand) -> Void)? = nil
+        opened: Date? = nil, showHours: ((Date) -> Void)? = nil, reveal: ((DayStand) -> Void)? = nil,
+        remember: ((Date?) -> Void)? = nil
     ) {
         self.forecast = forecast
         self.timeZone = timeZone
@@ -32,11 +35,13 @@ struct DaysRiver: View {
         self.format = format
         self.showHours = showHours
         self.reveal = reveal
+        self.remember = remember
         _opened = State(initialValue: opened)
     }
 
     var body: some View {
-        let days = ForecastDay.unbroken(forecast.days?.value ?? [], timeZone: timeZone, now: now)
+        let days = ForecastDay.unbroken(
+            forecast.signedDays(at: now, timeZone: timeZone, format: format), timeZone: timeZone, now: now)
         if let scale = RiverScale(days.compactMap(\.reach), text: row / 52) {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(text: Text("\(days.count) days", comment: "Title over the list of the coming days."))
@@ -82,6 +87,7 @@ struct DaysRiver: View {
         withAnimation(reduceMotion ? nil : .dayOpens) {
             opened = opened == date ? nil : date
         }
+        remember?(opened)
     }
 }
 

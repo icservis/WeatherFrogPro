@@ -179,6 +179,18 @@ struct WidgetWeatherTests {
         #expect(weather(mood.moment + 3600) == nil)
     }
 
+    @Test func aDayShowsNoRainThatIsWrittenAsZero() throws {
+        let zone = try TestZone("Europe/Prague")
+        let forecast = Forecast.sample(
+            .faintDrizzle, at: try Places.prague(), date: SampleMood.faintDrizzle.moment, timeZone: zone.timeZone,
+            lifetime: 24 * 3600)
+        let weather = try #require(WidgetWeather(
+            forecast: forecast, now: SampleMood.faintDrizzle.moment, timeZone: zone.timeZone, format: format("en_GB")))
+        #expect(weather.days.prefix(3).map(\.chance) == [nil, "50%", "80%"])
+        #expect(weather.days.prefix(3).map(\.symbolName) == ["cloud.sun", "cloud.drizzle", "cloud.rain"])
+        #expect(weather.sentences.first == "Dry until Sunday.")
+    }
+
     @Test func theGravestWarningIsShownAsItCame() {
         func warning(_ severity: OfficialWarning.Severity, _ text: String) -> OfficialWarning {
             OfficialWarning(agency: "A", summary: text, region: nil, severity: severity, detailsURL: URL(filePath: "/"))
@@ -219,6 +231,13 @@ struct WidgetLineTests {
     ])
     func shortWordsStayWithTheNextOne(text: String, expected: String) {
         #expect(text.keepingShortWords == expected.replacing("~", with: "\u{a0}"))
+    }
+
+    @Test func everyWordOfOneLetterStaysWithTheNextOneInCzech() {
+        let text = "V rozsahu, v jakém je web s daty a texty k dispozici, i u nás."
+        #expect(text.keepingShortCzechWords
+            == "V~rozsahu, v~jakém je web s~daty a~texty k~dispozici, i~u~nás.".replacing("~", with: "\u{a0}"))
+        #expect("What a day I had".keepingShortWords == "What a day I had")
     }
 }
 

@@ -7,16 +7,21 @@ struct FindTownView: View {
     let towns: TownList?
     /// Where the map starts.
     let start: Coordinate?
+    let window: WindowState
     let choose: (Place) -> Void
 
     @State private var search: TownSearch
     @FocusState private var isTyping: Bool
     @Environment(\.dismiss) private var dismiss
 
-    init(places: PlacesModel, towns: TownList?, start: Coordinate?, choose: @escaping (Place) -> Void) {
+    init(
+        places: PlacesModel, towns: TownList?, start: Coordinate?, window: WindowState,
+        choose: @escaping (Place) -> Void
+    ) {
         self.places = places
         self.towns = towns
         self.start = start
+        self.window = window
         self.choose = choose
         _search = State(initialValue: TownSearch(towns: towns))
     }
@@ -60,7 +65,11 @@ struct FindTownView: View {
         }
         .foregroundStyle(Color(.ink))
         .presentationBackground(Color(.page))
-        .onAppear { isTyping = true }
+        .onAppear {
+            search.text = window.findWords
+            isTyping = true
+        }
+        .onChange(of: search.text) { if window.isFinding { window.findWords = search.text } }
         #if os(macOS)
         .frame(minWidth: 360, idealWidth: 420, minHeight: 420, idealHeight: 480)
         #endif
@@ -160,14 +169,12 @@ struct PinLabel: View {
     let isPinned: Bool
 
     var body: some View {
-        Label {
-            if isPinned {
-                Text("place.isPinned", comment: "State of a pin button after the place has been pinned.")
-            } else {
-                Text("Pin", comment: "Button that pins a place to the list, a verb.")
-            }
-        } icon: {
-            Image(systemName: isPinned ? "pin.fill" : "pin")
-        }
+        Label { Self.title(isPinned: isPinned) } icon: { Image(systemName: isPinned ? "pin.fill" : "pin") }
+    }
+
+    static func title(isPinned: Bool) -> Text {
+        isPinned
+            ? Text("place.isPinned", comment: "State of a pin button after the place has been pinned.")
+            : Text("Pin", comment: "Button that pins a place to the list, a verb.")
     }
 }

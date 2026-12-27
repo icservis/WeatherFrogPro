@@ -232,4 +232,19 @@ struct HourRunTests {
             #expect(isOffered == run.days.contains { $0.date == start })
         }
     }
+
+    /// The strip comes back to its hour, in a gap to the next one there is.
+    @Test func theStripFindsItsHourAgain() throws {
+        let hours = Self.course { _ in 12 }
+        let run = run(hours, without: [30, 31])
+        #expect(run.hour(at: 0) == nil)
+        for column in [1, 29, 32, 71] {
+            #expect(run.column(of: try #require(run.hour(at: column))) == column)
+        }
+        #expect(run.column(of: try #require(run.hour(at: 30))) == 32)
+        // An hour later everything stands one hour further on, and what is over is gone.
+        let later = self.run(hours, from: start.addingTimeInterval(3600))
+        #expect(later.column(of: try #require(run.hour(at: 5))) == 4)
+        #expect(later.column(of: start) == 0)
+    }
 }

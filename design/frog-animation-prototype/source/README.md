@@ -6,4 +6,4 @@
 - `elbow.py`: removes a pale smudge beside the branch frog's right elbow.
 - `index.src.html` + `sample.json`: the page before and after its data is filled in (`/*DATA*/null` is replaced by the JSON). Forecast data from MET Norway, CC BY 4.0.
 
-The scripts point at a temporary folder and at files extracted from the old repository's history, so adjust the paths at the top before running them again. Run with `uv run --with pillow --with numpy --with scipy python <script>`.
+The scripts read and write a work folder of their own, named by the environment variable `FROG_WORK`. It holds the files extracted from the old repository's history in `legacy2014/`, `dl/` and `art/`, and what the scripts make in `art/`, `page/` and `unused/`. Run with `FROG_WORK=<folder> uv run --with pillow --with numpy --with scipy python <script>`.

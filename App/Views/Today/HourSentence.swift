@@ -16,10 +16,10 @@ enum HourSentence {
         return [
             time, String(localized: hour.condition.name), format.spokenTemperature(hour.temperature),
             precipitation(hour, format: format), breeze,
-        ].joined(separator: ", ")
+        ].compactMap(\.self).joined(separator: ", ")
     }
 
-    private static func precipitation(_ hour: HourForecast, format: WeatherFormat) -> String {
+    private static func precipitation(_ hour: HourForecast, format: WeatherFormat) -> String? {
         let rain = RainText(chance: hour.precipitationChance, amount: hour.precipitationAmount, format: format)
         let amount = rain.amount == nil ? nil : format.spokenRainAmount(hour.precipitationAmount)
         return switch (rain.chance, amount) {
@@ -30,7 +30,8 @@ enum HourSentence {
         case (nil, let amount?):
             String(localized: "precipitation \(amount)", comment: "Spoken for one hour. The variable is an amount.")
         case (nil, nil):
-            String(
+            // Rain can be measured, or be the hour's condition, without an amount worth naming.
+            Falling(hour.condition) != .none ? nil : String(
                 localized: "dry",
                 comment: "In place of a chance and an amount when neither rain nor snow is expected.")
         }

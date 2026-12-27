@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import SwiftUI
+import Synchronization
 import Testing
 import WeatherFrogKit
 
@@ -64,6 +65,23 @@ struct TemperatureFigureTests {
                         == TemperatureFigure("\(degrees)", height: 188))
             }
         }
+    }
+
+    /// A font that two threads make and let go at the same moment now and then does not come.
+    @Test func allAreRoundedWhenMadeSideBySide() {
+        let heights: [CGFloat] = [100, 107]
+        // Fonts that wait in a pool would stay all the while, and nothing would be made anew.
+        let figures = autoreleasepool { heights.map { TemperatureFigure("2", height: $0) } }
+        let others = Mutex(0)
+        DispatchQueue.concurrentPerform(iterations: 2) { thread in
+            for round in 0..<2000 {
+                autoreleasepool {
+                    let index = (thread + round) % 2
+                    if TemperatureFigure("2", height: heights[index]) != figures[index] { others.withLock { $0 += 1 } }
+                }
+            }
+        }
+        #expect(others.withLock { $0 } == 0)
     }
 
     @Test func aMissingTemperatureIsADashAsThickAsTheDigits() {

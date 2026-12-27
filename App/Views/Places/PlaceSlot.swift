@@ -34,7 +34,7 @@ struct PlaceSlot: View {
             if isPushed { behind }
             PlaceStrip(
                 strip: strip, height: height, isEditing: isEditing, isFrogAway: isFrogAway, tap: tap, act: act,
-                steps: steps, step: step, drag: drag, stand: stand, edit: edit)
+                steps: steps, step: step, drag: drag, isLifted: isDragged, stand: stand, edit: edit)
                 .anchorPreference(key: OpenStrip.self, value: .bounds) { strip.isOpen ? $0 : nil }
                 .offset(x: isPushed ? -desk.push : 0)
                 .pans(isPulled ? pull(side) : push(side), isEnabled: !isEditing && !strip.actions.isEmpty)

@@ -116,6 +116,8 @@ private struct RaisedSheet<Page: View>: ViewModifier {
             withAnimation(.rises) { (rise, pulled) = (1, 0) }
         } else {
             spoken.remember()
+            // What is under the sheet must not go on typing.
+            putKeysAway()
             pulled = 0
             isThere = true
         }
@@ -123,10 +125,8 @@ private struct RaisedSheet<Page: View>: ViewModifier {
 
     private func leave() {
         guard isThere else { return }
-        #if os(iOS)
         // Down with the sheet, not after it.
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        #endif
+        putKeysAway()
         withAnimation(.falls, completionCriteria: .logicallyComplete) {
             rise = 0
         } completion: {
@@ -136,6 +136,14 @@ private struct RaisedSheet<Page: View>: ViewModifier {
             window.isFrogOnSheet = false
             spoken.goBack()
         }
+    }
+
+    private func putKeysAway() {
+        #if os(iOS)
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        #else
+        NSApp.keyWindow?.makeFirstResponder(nil)
+        #endif
     }
 
     private func pull(_ motion: SheetMotion) -> SheetPull {
@@ -189,10 +197,11 @@ private struct RaisedLayer<Page: View>: View {
             }
         }
         .frame(width: motion.size.width, height: motion.size.height, alignment: .topLeading)
-        .opacity(reduceMotion ? rise : 1)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape, close)
+        // Not before these: the first time, Close got the frame of the whole sheet.
+        .opacity(reduceMotion ? rise : 1)
     }
 
     private static var frog: CGSize {

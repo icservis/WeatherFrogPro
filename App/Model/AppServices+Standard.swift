@@ -10,8 +10,8 @@ extension AppServices {
         // Launch arguments for testing, such as `-sampleFailure offline -place oslo`.
         // -place prague|oslo|longyearbyen|sydney|seville|brno|reykjavik|tokyo|here: the opened place.
         // -samplePlaces none|many|moods|twenty: another list; `moods` has a different mood in each place.
-        // -sampleMood sun|heat|clearNight|rain|cloud|fog|frost|frostDay|severe|midnightSun|dryWeek|missingHours:
-        //   the opened place's weather; without -place it opens the mood's own town. With -place here it
+        // -sampleMood sun|heat|clearNight|rain|cloud|fog|frost|frostDay|severe|midnightSun|dryWeek|missingHours|
+        //   faintDrizzle: the opened place's weather; without -place it opens the mood's own town. With -place here it
         //   is the weather of every place that -samplePlaces moods does not list.
         // -sampleNow 2026-12-25T07:30:00Z: the clock, else the moment of the mood or of the list of moods.
         // -sampleWarnings 1|2|3: so many short official warnings in every place.

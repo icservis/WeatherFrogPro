@@ -6,6 +6,8 @@ struct ColumnHead: View {
     let window: WindowState
     let column: PlacesColumn
     let palette: Palette
+    /// Words on the glass.
+    let ink: LinearColor
     let isToggleBlue: Bool
     let heading: PlacesPlan.Heading?
     /// The search is on.
@@ -40,9 +42,12 @@ struct ColumnHead: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// Marks what is open.
+    private var accent: LinearColor { isToggleBlue ? palette.blue : ink }
+
     private var toggle: some View {
         var colors = palette
-        if isToggleBlue { colors.ink = palette.blue }
+        colors.ink = accent
         let title = PlacesToggleTitle(isShown: true).title
         return FloatingCapsule(
             items: [FloatingCapsule.Item(title: title, symbol: "list.bullet") { window.togglePlaces() }],
@@ -70,7 +75,7 @@ struct ColumnHead: View {
         HStack(spacing: 7) {
             if isActive {
                 glass
-                TextField(text: $text, prompt: Text("Find a town").foregroundStyle(Color(palette.ink))) {
+                TextField(text: $text, prompt: Text("Find a town").foregroundStyle(Color(ink))) {
                     Text("Find a town")
                 }
                 .textFieldStyle(.plain)
@@ -100,7 +105,7 @@ struct ColumnHead: View {
         }
         .font(.wide(textSize))
         .tracking(-0.2)
-        .foregroundStyle(Color(palette.ink))
+        .foregroundStyle(Color(ink))
         .padding(.leading, 14)
         .padding(.trailing, isActive ? 0 : 14)
         .frame(height: 44)
@@ -109,7 +114,7 @@ struct ColumnHead: View {
         .modifier(SkyGlass(palette: palette, shape: Capsule(style: .circular)))
         .overlay {
             if isActive {
-                Capsule(style: .circular).strokeBorder(Color(palette.blue), lineWidth: 2).allowsHitTesting(false)
+                Capsule(style: .circular).strokeBorder(Color(accent), lineWidth: 2).allowsHitTesting(false)
             }
         }
     }
@@ -126,7 +131,6 @@ struct ColumnHead: View {
         Button(action: close) {
             Image(systemName: "xmark.circle.fill")
                 .font(.system(size: 15.5))
-                .foregroundStyle(Color(palette.ink2))
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }

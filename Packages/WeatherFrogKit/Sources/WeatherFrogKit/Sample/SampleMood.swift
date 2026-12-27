@@ -5,6 +5,9 @@ import Foundation
 /// `sun`, `heat`, `clearNight`, `rain` and `frost` repeat the invented numbers of the approved drawing.
 public enum SampleMood: String, CaseIterable, Sendable {
     case sun, heat, clearNight, rain, cloud, fog, frost, frostDay, severe, midnightSun, dryWeek, missingHours
+    /// Drizzle that hardly wets: that of today is written as zero, that of the day after tomorrow no hour tells. And
+    /// what is measured differs from the forecast of the running hour.
+    case faintDrizzle
 
     /// The time at which the mood looks as it was meant to.
     public var moment: Date {
@@ -20,13 +23,14 @@ public enum SampleMood: String, CaseIterable, Sendable {
         case .severe: Self.utc(month: 8, day: 18, hour: 7, minute: 41)
         case .midnightSun: Self.utc(month: 6, day: 21, hour: 21, minute: 41)
         case .dryWeek: Self.utc(month: 4, day: 14, hour: 8, minute: 41)
+        case .faintDrizzle: Self.utc(month: 11, day: 20, hour: 8, minute: 41)
         }
     }
 
     /// The town the mood belongs to, as `-place` names it.
     public var townKey: String {
         switch self {
-        case .sun, .clearNight, .rain, .frostDay, .dryWeek, .missingHours: "prague"
+        case .sun, .clearNight, .rain, .frostDay, .dryWeek, .missingHours, .faintDrizzle: "prague"
         case .heat: "seville"
         case .cloud: "brno"
         case .fog: "reykjavik"
@@ -78,11 +82,13 @@ extension Forecast {
 
         let first = made[0].hour
         let isDaylight = SunHeight.degrees(at: date, place: place) >= SunHeight.horizon
+        let isBrighter = mood == .faintDrizzle
+        let condition = isBrighter ? .partlyCloudy : first.condition
+        let warmer = isBrighter ? 2.0 : 0
         let current = CurrentWeather(
-            date: date, condition: first.condition,
-            symbolName: first.condition.sampleSymbol(isDaylight: isDaylight), isDaylight: isDaylight,
-            temperature: first.temperature, feelsLike: first.feelsLike, dewPoint: first.dewPoint,
-            humidity: first.humidity, pressure: first.pressure, cloudCover: first.cloudCover,
+            date: date, condition: condition, symbolName: condition.sampleSymbol(isDaylight: isDaylight),
+            isDaylight: isDaylight, temperature: first.temperature + warmer, feelsLike: first.feelsLike + warmer,
+            dewPoint: first.dewPoint, humidity: first.humidity, pressure: first.pressure, cloudCover: first.cloudCover,
             visibility: first.visibility, uvIndex: isDaylight ? pattern.air.uvIndex : 0, wind: first.wind)
 
         let expires = date.addingTimeInterval(lifetime)
@@ -209,6 +215,9 @@ private struct SamplePattern {
                 feels: 2, wind: 5, gust: 9, direction: 230, humidity: 0.85, pressure: 996, uvIndex: 4,
                 visibility: 20_000, dewPoint: 21)
             drawn = nil
+        case .faintDrizzle:
+            air = calm(humidity: 0.85, uvIndex: 1, visibility: 12_000, dewPoint: 1)
+            drawn = nil
         case .midnightSun:
             air = calm(feels: -2, humidity: 0.7, uvIndex: 2, visibility: 30_000, dewPoint: 2)
             drawn = nil
@@ -308,6 +317,19 @@ private struct SamplePattern {
             } else {
                 weather.condition = .partlyCloudy
             }
+        case .faintDrizzle:
+            weather.condition = day == 1 || day > 4 ? .partlyCloudy : .cloudy
+            let wet: (amount: Double, chance: Double)? = switch (day, clock) {
+            case (0, 15): (0.01, 0.2)
+            case (2, 14): (0.1, 0.11)
+            case (2, 15): (0.1, 0.13)
+            case (3, 9..<15): (1.2, 0.8)
+            default: nil
+            }
+            if let wet {
+                weather.condition = wet.amount > 1 ? .rain : .drizzle
+                (weather.amount, weather.chance) = wet
+            }
         default:
             break
         }
@@ -321,6 +343,7 @@ private struct SamplePattern {
         case .fog: 4
         case .frostDay: -6
         case .severe: 24
+        case .faintDrizzle: 3
         default: 7
         }
     }
@@ -336,7 +359,8 @@ private struct SamplePattern {
 
     /// - Parameter hours: those of this day, from which its totals come.
     func day(_ day: Int, hours: [HourForecast], sun: SunTimes, start: Date) -> DayForecast {
-        let amount = Self.tenths(hours.reduce(0) { $0 + $1.precipitationAmount })
+        let sum = hours.reduce(0) { $0 + $1.precipitationAmount }
+        let amount = mood == .faintDrizzle && day == 0 ? sum : Self.tenths(sum)
         let condition: WeatherCondition
         let chance: Double
         if let drawn {
@@ -348,10 +372,12 @@ private struct SamplePattern {
             condition = switch mood {
             case .cloud: .cloudy
             case .fog: .fog
-            case .severe: worst?.condition ?? .partlyCloudy
+            case .severe, .faintDrizzle: worst?.condition ?? .partlyCloudy
             default: .clear
             }
-            chance = hours.map(\.precipitationChance).max() ?? 0
+            let highest = hours.map(\.precipitationChance).max() ?? 0
+            // Drizzle at some time of the day is likelier than in any one hour.
+            chance = mood == .faintDrizzle && (day == 0 || day == 2) ? 0.5 : highest
         }
         let isSnow = drawn?.isSnow == true
         return DayForecast(

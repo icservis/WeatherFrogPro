@@ -56,7 +56,7 @@ public struct Outlook: Sendable, Hashable {
             }
             known.append(hour)
         }
-        precipitation = Self.precipitation(known, headline: headline, now: now, calendar: calendar)
+        precipitation = Self.precipitation(known, days: days, headline: headline, now: now, calendar: calendar)
         temperature = Self.temperature(
             known, allHours: hours, days: days, headline: headline, now: now, calendar: calendar)
         self.timeZone = timeZone
@@ -69,6 +69,10 @@ public struct Outlook: Sendable, Hashable {
         hour.precipitationChance >= wetChance && hour.precipitationAmount >= wetAmount
     }
 
+    private static func isWet(_ day: DayForecast) -> Bool {
+        day.precipitationChance >= wetChance && day.precipitationAmount >= wetAmount
+    }
+
     /// The first dry hour after the wet one at `index`. One dry hour does not end a spell,
     /// so the hour after it has to be known and dry too.
     private static func stop(after index: Int, in hours: [HourForecast]) -> Int? {
@@ -77,7 +81,7 @@ public struct Outlook: Sendable, Hashable {
 
     /// `known` starts with the running hour and has no gaps.
     private static func precipitation(
-        _ known: [HourForecast], headline: Headline?, now: Date, calendar: Calendar
+        _ known: [HourForecast], days: [DayForecast], headline: Headline?, now: Date, calendar: Calendar
     ) -> Precipitation? {
         guard let running = known.first else { return nil }
         // An hour can have rain as its condition and stay under the thresholds, so this asks either source.
@@ -130,21 +134,28 @@ public struct Outlook: Sendable, Hashable {
 
         if headlineFalls { return nil }
         let wet = known.first(where: isWet)
-        if let wet {
-            if isSoon(wet.date) { return .dryUntil(wet.date) }
-            switch daysAhead(wet.date) {
-            case 1: return .dryUntilTomorrow(wet.date)
-            case 2...6: return .dryUntilDay(wet.date)
+        let knownEnd = LocalHours.end(of: known[known.count - 1])
+        // Rain that no hour tells, only its day as a whole. The value of today counts what fell already.
+        let wetDay = days.filter { isWet($0) && daysAhead($0.date) > 0 }
+            .map { LocalHours.day(of: $0.date, in: calendar) }
+            .filter { $0.start <= knownEnd }
+            .min { $0.start < $1.start }
+        let untold = wetDay.flatMap { day in wet.map { $0.date < day.end } == true ? nil : day.start }
+        if untold == nil, let wet, isSoon(wet.date) { return .dryUntil(wet.date) }
+        if let date = untold ?? wet?.date {
+            switch daysAhead(date) {
+            case 1: return .dryUntilTomorrow(date)
+            case 2...6: return .dryUntilDay(date)
             default: break
             }
         }
         // How many whole days after today are known to stay dry.
-        let knownEnd = LocalHours.end(of: known[known.count - 1])
         var day = LocalHours.day(of: now, in: calendar)
         var count = 0
         while count < 7 {
             day = LocalHours.day(of: day.end, in: calendar)
-            guard day.end <= knownEnd, wet.map({ $0.date >= day.end }) ?? true else { break }
+            guard day.end <= knownEnd, wet.map({ $0.date >= day.end }) ?? true,
+                  wetDay.map({ $0.start >= day.end }) ?? true else { break }
             count += 1
         }
         return count > 0 ? .dryForDays(count) : nil

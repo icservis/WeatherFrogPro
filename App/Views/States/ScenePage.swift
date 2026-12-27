@@ -114,9 +114,10 @@ private struct SceneScreen<Rows: View>: View {
                 .opacity(isHeld ? 0 : 1)
             if let sign = layout.sign {
                 SceneSignView(stand: sign, stage: stage, palette: own, isResting: page.window.isSceneCovered)
-                    .opacity(isHeld ? 0 : 1)
+                    // Not before the sheet has arrived, which would push it through the sentence.
+                    .animation(.easeInOut(duration: 0.25)) { $0.opacity(arrival == nil ? 1 : 0) }
                     .id(sign.sign)
-                    .transition(.opacity)
+                    .transition(.tellsNext)
             }
             SheetView(stage: stage, palette: sheet(own), isFrogAwake: page.mood != .asleep)
                 .follows { motion.sheet($0) }

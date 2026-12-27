@@ -32,6 +32,23 @@ struct PlaceUndoTests {
         #expect(places.book.pinned.map(\.id) == towns.map(\.id))
     }
 
+    /// Each one is taken off by itself, as the turns of the run loop part them.
+    @Test func twoRemovedPlacesComeBackOneByOne() async throws {
+        var book = PlaceBook()
+        let towns = try [town(1), town(2), town(3)]
+        for place in towns { book.pin(place) }
+        let places = places(book)
+        let undo = UndoManager()
+        places.remove(towns[0], undo: undo)
+        try await Task.sleep(for: .milliseconds(50))
+        places.remove(towns[1], undo: undo)
+        try await Task.sleep(for: .milliseconds(50))
+        undo.undo()
+        #expect(places.book.pinned.map(\.id) == [towns[1].id, towns[2].id])
+        undo.undo()
+        #expect(places.book.pinned.map(\.id) == towns.map(\.id))
+    }
+
     @Test func theLastPinComesBackToTheEnd() throws {
         var book = PlaceBook()
         let towns = try [town(1), town(2)]

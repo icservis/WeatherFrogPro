@@ -134,7 +134,7 @@ extension GraphSubject {
 
     func meteogram(_ forecast: Forecast) -> Meteogram? {
         Meteogram(
-            hours: forecast.hours?.value ?? [], days: forecast.days?.value ?? [], timeZone: timeZone,
+            hours: forecast.measuredHours(at: now), days: forecast.days?.value ?? [], timeZone: timeZone,
             now: now, unit: format.temperatureUnit, rainUnit: format.rainUnit)
     }
 

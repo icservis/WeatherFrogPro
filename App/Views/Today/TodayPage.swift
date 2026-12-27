@@ -106,6 +106,7 @@ private struct TodayScreen: View {
                     TodayFrog(
                         mood: mood, window: window, sounds: sounds, hasWarnings: moment.hasWarnings,
                         hasSnow: scenery?.falling == .snow, isResting: window.isCovered, stage: stage, palette: palette)
+                        .accessibilitySortPriority(1)
                 }
                 .rimPage()
                 .coordinateSpace(.named(TodaySpace()))
@@ -116,7 +117,8 @@ private struct TodayScreen: View {
         .plainScrollEdge()
         // Not with every offset: while a window turns, the page is laid out without its insets for a moment.
         .onScrollPhaseChange { _, phase, context in
-            guard phase == .idle else { return }
+            // Until it has arrived it stands where another place was left.
+            guard phase == .idle, !isHeld else { return }
             window.todayRest = TodayRest(
                 place: moment.place.id, offset: context.geometry.contentOffset.y, travel: stage.travel)
         }
@@ -183,7 +185,7 @@ private struct TodayScreen: View {
         @Bindable var window = window
         return TodayRows(
             moment: moment, stage: stage, palette: palette, format: format, jump: jump,
-            showsWarnings: $window.isShowingWarnings
+            rest: window.rowsRest(for: moment.place.id), showsWarnings: $window.isShowingWarnings
         ) { day, hours in
             jump = DayJump(day: day)
             scroll(to: stage.offset(showing: hours), on: stage)
@@ -251,15 +253,17 @@ private struct TodaySky: View {
                 DepartingSky(arrival: arrival, isHeld: isHeld, stage: stage)
                     .departing(!isHeld)
             }
-            // The words come first for VoiceOver, too.
+            // The words come first for VoiceOver, too, however far the page is scrolled.
             TodayHeader(
                 name: moment.placeName, words: moment.words(format), trouble: trouble, isRefreshing: isRefreshing, stage: stage,
-                palette: palette, height: $header, title: $title, saying: $saying)
+                palette: palette, isHeld: isHeld, told: told, height: $header, title: $title, saying: $saying)
                 .opacity(isHeld ? 0 : 1)
+                .accessibilitySortPriority(3)
             TodayNumber(
                 temperature: moment.headline?.temperature, figures: figures, range: range, stage: stage,
                 palette: palette, format: format, reach: $reach)
-                .opacity(isHeld ? 0 : 1)
+                .animation(told) { $0.opacity(isHeld ? 0 : 1) }
+                .accessibilitySortPriority(2)
             SheetView(stage: stage, palette: sheetPalette, isFrogAwake: true)
                 .animation(.easeOut(duration: 0.2), value: isFrogAway)
                 .follows { motion.sheet($0) }
@@ -269,6 +273,9 @@ private struct TodaySky: View {
             }
         }
     }
+
+    /// How the words and the number come: not over others that still go in their place.
+    private var told: Animation { arrival?.words?.sentence == nil ? .arrives : .tells }
 
     /// Where words stand while the page is at rest. They are gone before they get far from there.
     private var quiet: [CGRect] {

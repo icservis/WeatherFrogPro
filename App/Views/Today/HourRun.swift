@@ -170,12 +170,25 @@ struct HourRun: Sendable, Hashable {
     ///   - column: how many hours the strip is swiped.
     ///   - isWet: whether an hour's rain or snow is shown.
     func look(at column: Int, isWet: (HourForecast) -> Bool) -> Look {
-        let x = grid.lead + CGFloat(column) * grid.column
-        // Within a gap, the next hour there is.
-        let index = stops.firstIndex { $0.x > x - grid.column / 2 } ?? stops.endIndex - 1
-        guard stops.indices.contains(index) else { return Look() }
+        guard let index = index(at: column) else { return Look() }
         return Look(
             day: days.first { $0.stops.contains(index) }?.date, hasRain: hasRain(after: index, isWet: isWet))
+    }
+
+    /// The hour the strip begins with once it is swiped, or `nil` at its beginning.
+    func hour(at column: Int) -> Date? {
+        column > 0 ? index(at: column).map { stops[$0].hour.date } : nil
+    }
+
+    /// How many hours the strip is swiped to begin with that one. 0 when it is over.
+    func column(of hour: Date) -> Int {
+        stops.first { $0.hour.date == hour }.map { Int((($0.x - grid.lead) / grid.column).rounded()) } ?? 0
+    }
+
+    private func index(at column: Int) -> Int? {
+        let x = grid.lead + CGFloat(column) * grid.column
+        // Within a gap, the next hour there is.
+        return stops.firstIndex { $0.x > x - grid.column / 2 } ?? stops.indices.last
     }
 
     /// Whether only the running hour is wet. Its rain is then written beside it and opens no room below.

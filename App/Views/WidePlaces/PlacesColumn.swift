@@ -118,6 +118,26 @@ struct PlacesColumn: Sendable, Hashable {
         min(1, max(0, 1 + min(words.lowerBound, sight - words.upperBound) / 4))
     }
 
+    // MARK: On the sky
+
+    /// Where words and buttons stand on the page's sky. What falls there keeps clear of them.
+    /// - Parameter open: the open strip in the window with what lies under the next one, or `nil` while no sky shows
+    ///   through it.
+    func words(open: CGRect?, hasTitle: Bool) -> [CGRect] {
+        var words = [toggle, field]
+        let line = size.width - 2 * Self.margin
+        if hasTitle { words.append(CGRect(x: Self.margin, y: title, width: line, height: 20)) }
+        if let open {
+            let top = open.minY + wordsTop
+            let end = max(top, open.maxY - PlacesPlan.lap - (stripHeight - wordsFoot))
+            // They are gone where they would be cut.
+            if Self.opacity(of: top - first...end - first, sight: sight) > 0 {
+                words.append(CGRect(x: Self.margin, y: top, width: line, height: end - top))
+            }
+        }
+        return words
+    }
+
     // MARK: The answers of the search
 
     var answersTop: CGFloat { isMac ? 104 : top + 60 }
@@ -126,18 +146,57 @@ struct PlacesColumn: Sendable, Hashable {
     /// So that the last answer can be scrolled over the keyboard.
     var answersFoot: CGFloat { keyboard > 0 ? 46 : 24 }
 
-    /// The button is blue while the list is open, except on a sky that is too dark for it under light glass.
+    /// The button is blue while the list is open, except on a sky that is too dark for it under light glass, or too
+    /// light under dark glass.
     static func isToggleBlue(under sky: PageSky, isDark: Bool) -> Bool {
-        guard !isDark, case .weather(let backdrop) = sky else { return isDark }
+        if isDark { return sky != .weather(.heat) }
+        guard case .weather(let backdrop) = sky else { return false }
         return switch backdrop {
         case .sun, .heat, .cloud: true
         case .rain, .night, .frost: false
         }
     }
 
+    /// Words on the glass over the sky. The darkest sky under light glass and the lightest under dark glass leave it so
+    /// grey that only black can be read.
+    /// - Parameter isClear: the sky shows through. Plain paper and older materials are as dark as the page.
+    static func glassInk(_ palette: Palette, under sky: PageSky, isClear: Bool) -> LinearColor {
+        switch sky {
+        case .weather(.night) where !palette.isDark, .weather(.heat) where palette.isDark && isClear:
+            LinearColor(hex: 0)
+        case .weather, .off: palette.ink
+        }
+    }
+
+    /// Somebody opened another place. It was not only the next one that came for a place that was removed.
+    static func isChosen(_ new: Place.ID?, after old: Place.ID?, among ids: [Place.ID]) -> Bool {
+        guard let new, let old, new != old, new != Place.hereID else { return false }
+        return old == Place.hereID || ids.contains(old)
+    }
+
     /// The place that an arrow key reaches, from the marked one or else the open one.
     static func next<ID: Equatable>(_ step: Int, from id: ID?, in ids: [ID]) -> ID? {
         guard let id, let index = ids.firstIndex(of: id) else { return step > 0 ? ids.first : ids.last }
         return ids[min(ids.count - 1, max(0, index + step))]
+    }
+}
+
+/// Return opens a town, but never one that was found for what stood in the field before. It waits for the answer.
+struct TownReturn: Sendable, Equatable {
+    private var text: String?
+
+    /// - Returns: whether the marked town can be opened at once.
+    mutating func press(on text: String, isAnswered: Bool) -> Bool {
+        self.text = isAnswered ? nil : text
+        return isAnswered
+    }
+
+    /// Whoever types on wants something else.
+    mutating func type(_ text: String) { if text != self.text { self.text = nil } }
+
+    /// - Returns: whether the best town is to be opened now.
+    mutating func answer(to text: String) -> Bool {
+        defer { self.text = nil }
+        return text == self.text
     }
 }

@@ -177,6 +177,57 @@ import Testing
         #expect(short == (days > 1 ? .dryForDays(days - 1) : nil))
     }
 
+    // MARK: Rain only the day tells
+
+    /// Wet by its own values, on so many days after today.
+    private func wetDay(_ ahead: Int, chance: Double = 0.47, amount: Double = 0.2) throws -> DayForecast {
+        madeDay(try zone.at(6, 10 + ahead), condition: .drizzle, chance: chance, amount: amount)
+    }
+
+    /// As it came from the service: hardly any drizzle today, a little the day after tomorrow, but in none of its
+    /// hours likely, and rain on the day after that.
+    @Test func aDayThatIsWetAsAWholeEndsTheDryTime() throws {
+        let hours = madeHours(from: start, count: 120) { index, date in
+            switch index {
+            case 53: madeHour(date, chance: 0.11, amount: 0.1)
+            case 54: madeHour(date, chance: 0.13, amount: 0.1)
+            case 72: madeHour(date, chance: 0.8, amount: 1)
+            default: madeHour(date)
+            }
+        }
+        #expect(outlook(hours)?.precipitation == .dryUntilDay(try zone.at(6, 13, 9)))
+        let days = [try wetDay(0, chance: 0.51, amount: 0.01), try wetDay(2)]
+        #expect(outlook(hours, days: days)?.precipitation == .dryUntilDay(try zone.at(6, 12)))
+        #expect(outlook(hours, days: days)?.sentences(format("en_GB")).first == "Dry until Friday.")
+    }
+
+    @Test(arguments: [(0.29, 0.2, false), (0.3, 0.09, false), (0.3, 0.1, true)])
+    func aDayIsWetFromBothThresholds(chance: Double, amount: Double, isWet: Bool) throws {
+        let days = [try wetDay(1, chance: chance, amount: amount)]
+        #expect(outlook(rainyHours(from: start, count: 63), days: days)?.precipitation
+            == (isWet ? .dryUntilTomorrow(try zone.at(6, 11)) : .dryForDays(2)))
+    }
+
+    @Test func theDayLeavesTheHoursTheirWord() throws {
+        // An hour of the same day, or one before it, says more.
+        let days = [try wetDay(1), try wetDay(3)]
+        #expect(outlook(rainyHours(from: start, count: 60, wet: [17]), days: days)?.precipitation
+            == .dryUntil(try zone.at(6, 11, 2)))
+        #expect(outlook(rainyHours(from: start, count: 60, wet: [4]), days: days)?.precipitation
+            == .dryUntil(try zone.at(6, 10, 13)))
+        #expect(outlook(rainyHours(from: start, count: 60, wet: [0]), days: days)?.precipitation
+            == .stops(try zone.at(6, 10, 10)))
+        // What today brought may have fallen already.
+        #expect(outlook(rainyHours(from: start, count: 39), days: [try wetDay(0)])?.precipitation == .dryForDays(1))
+    }
+
+    @Test func aWetDayIsOnlyNamedWhenTheHoursReachItAndTheWeekHasNoOtherOfItsName() throws {
+        #expect(outlook(rainyHours(from: start, count: 39), days: [try wetDay(4)])?.precipitation == .dryForDays(1))
+        #expect(outlook(rainyHours(from: start, count: 39), days: [try wetDay(2)])?.precipitation
+            == .dryUntilDay(try zone.at(6, 12)))
+        #expect(outlook(rainyHours(from: start, count: 240), days: [try wetDay(7)])?.precipitation == .dryForDays(6))
+    }
+
     @Test func neverDryPastAMissingHour() throws {
         var hours = rainyHours(from: start, count: 60, wet: [30])
         hours.remove(at: 20)

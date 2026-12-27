@@ -139,7 +139,7 @@ private struct PinForm: View {
         let buttons = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
         let isPinned = places.book.pinned.contains { $0.id == draft?.id }
         VStack(spacing: 8) {
-            TextField("Your own name (optional)", text: $name)
+            TextField("Your own name", text: $name)
                 .textFieldStyle(.roundedBorder)
             buttons {
                 Button {

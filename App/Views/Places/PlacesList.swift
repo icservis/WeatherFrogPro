@@ -48,6 +48,7 @@ struct PlacesList: View {
                 sheets
             }
             .frame(width: size.width)
+            .frame(minHeight: column == nil ? size.height : nil, alignment: .top)
             .coordinateSpace(.named(ListSpace()))
             .background {
                 Color.clear.contentShape(.rect).onTapGesture(perform: tapBeside).accessibilityHidden(true)
@@ -148,6 +149,7 @@ struct PlacesList: View {
                     .padding(.horizontal, Stage.margin)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background { PaperSheet(palette: look.palette) }
+                    .onTapGesture(perform: tapBeside)
             }
         case .strip(let strip):
             PlaceSlot(
@@ -228,6 +230,7 @@ struct PlacesList: View {
         .padding(.bottom, foot + 20)
         // Longer than the page, so that its end stays out of sight when that is pulled.
         .background { PaperSheet(palette: look.palette).padding(.bottom, -600) }
+        .onTapGesture(perform: tapBeside)
     }
 
     // MARK: What a finger does
@@ -372,6 +375,8 @@ private struct PlacesHead: View {
                 if plan.canEdit { edit }
                 if hasSettings {
                     RoundButton(title: Text("Settings"), symbol: "gearshape.fill", symbolSize: 16, palette: palette) {
+                        // The places stay under the settings, also after a search from another page.
+                        if window.isFinding { (window.page, window.isFinding) = (.places, false) }
                         window.isShowingSettings = true
                     }
                 }

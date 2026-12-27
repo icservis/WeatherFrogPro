@@ -168,6 +168,33 @@ struct WeatherModelTests {
         #expect(await source.asked == 2)
     }
 
+    /// So that a tap on "Try again" is seen, also without a connection.
+    @Test func aTryThatFailsAtOnceIsShownForAMoment() async throws {
+        let source = ScriptedSource { _ in Answer(error: .offline) }
+        let model = model(source)
+        model.attend(.front)
+        model.show(prague)
+        try await until { model.error == .offline }
+        let start = ContinuousClock.now
+        model.tryAgain()
+        #expect(model.state == .loading(isSlow: false))
+        try await until { model.error == .offline }
+        #expect(ContinuousClock.now - start >= .seconds(0.6))
+    }
+
+    @Test func weatherAfterATryIsNotHeldBack() async throws {
+        let source = ScriptedSource { _ in Answer(error: .offline) }
+        let model = model(source)
+        model.attend(.front)
+        model.show(prague)
+        try await until { model.error == .offline }
+        await source.set { _ in Answer() }
+        let start = ContinuousClock.now
+        model.tryAgain()
+        try await until { model.forecast != nil }
+        #expect(ContinuousClock.now - start < .seconds(0.5))
+    }
+
     @Test(arguments: [true, false])
     func theReasonGoesWithTheNextSuccessAndWithThePlace(isSuccess: Bool) async throws {
         let source = ScriptedSource { _ in Answer(current: 0.2) }

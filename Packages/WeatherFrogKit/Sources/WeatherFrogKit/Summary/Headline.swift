@@ -64,4 +64,27 @@ public struct Headline: Sendable, Hashable {
 extension Forecast {
     /// `nil` when neither unexpired current weather nor an unexpired hour covers `date`.
     public func headline(at date: Date) -> Headline? { Headline.make(from: self, at: date) }
+
+    /// The hours with what is measured in the running one, as long as that lasts: what stands under "Now" is what
+    /// the headline says.
+    public func measuredHours(at date: Date) -> [HourForecast] {
+        let hours = hours?.value ?? []
+        guard let current, !current.isExpired(at: date) else { return hours }
+        return hours.map { hour in
+            hour.date <= date && date < LocalHours.end(of: hour) ? hour.measured(current.value) : hour
+        }
+    }
+}
+
+extension HourForecast {
+    /// Rain and snow stay those of the forecast: nobody measures them.
+    fileprivate func measured(_ current: CurrentWeather) -> HourForecast {
+        HourForecast(
+            date: date, condition: current.condition, symbolName: current.symbolName, isDaylight: current.isDaylight,
+            temperature: current.temperature, feelsLike: current.feelsLike, dewPoint: current.dewPoint,
+            precipitation: precipitation, precipitationChance: precipitationChance,
+            precipitationAmount: precipitationAmount, snowfall: snowfall, humidity: current.humidity,
+            pressure: current.pressure, cloudCover: current.cloudCover, visibility: current.visibility,
+            uvIndex: current.uvIndex, wind: current.wind)
+    }
 }

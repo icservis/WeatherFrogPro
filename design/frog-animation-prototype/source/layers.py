@@ -1,7 +1,7 @@
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-import numpy as np, json
+import numpy as np, json, os
 from scipy.ndimage import gaussian_filter as G, label, binary_dilation as DL
-S='/private/tmp/claude-501/s/928268643403/scratchpad/';A=S+'art/';O=S+'page/img/'
+S=os.environ['FROG_WORK']+'/';A=S+'art/';O=S+'page/img/'
 def up(im,k=2):
     # premultiplied upscale so edges stay clean
     a=np.asarray(im.convert('RGBA')).astype(np.float32);al=a[...,3:]/255;p=np.dstack([a[...,:3]*al,a[...,3:]])

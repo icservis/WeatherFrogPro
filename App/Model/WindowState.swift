@@ -19,6 +19,18 @@ final class HourRest {
     init(place: Place.ID) { self.place = place }
 }
 
+/// What is open in the rows of Today for a place. It outlives the page, as when the phone lies on its side.
+@MainActor
+final class RowsRest {
+    let place: Place.ID
+    /// The start of the day that is open in the ten days.
+    var day: Date?
+    /// The hour the strip was swiped to, or `nil` at its beginning.
+    var hour: Date?
+
+    init(place: Place.ID) { self.place = place }
+}
+
 /// The pages of the settings on a phone, which change in place on one sheet.
 enum SettingsStep: String, CaseIterable, Sendable {
     case settings, about, licence, credits
@@ -45,6 +57,7 @@ final class WindowState {
         didSet {
             guard page != oldValue else { return }
             leavePage()
+            if page == .places, !isFinding { beginPlaces() }
             guard isWide else { return }
             // One thing stands in the place of the page, and the list that moves it aside has the page beside it.
             if page != .today { isShowingMap = false }
@@ -56,16 +69,41 @@ final class WindowState {
         didSet {
             guard isFinding != oldValue else { return }
             leavePage()
-            if isFinding, layout == .column { page = .places }
+            guard isFinding else { return findWords = "" }
+            searches += 1
+            if page != .places { beginPlaces() }
+            // They would lie over the search, which then takes the keys unseen.
+            isShowingSettings = false
+            if layout == .column { page = .places }
+            guard !isWide else { return }
+            // So would these on a phone.
+            if page == .chart { page = .today }
+            (isShowingMap, isShowingWarnings) = (false, false)
         }
     }
+    /// How many there were. A list that is called back while it goes sees no other change.
+    @ObservationIgnored private(set) var searches = 0
+    /// What was typed there. A phone that is turned makes its page anew. Not observed: the search has its own.
+    @ObservationIgnored var findWords = ""
+    /// The pin that gets a new name in the list of a phone.
+    var renaming: Place? {
+        didSet { newName = nil }
+    }
+    /// What was typed for it.
+    @ObservationIgnored var newName: String?
+    /// The order of that list is being changed.
+    var isEditingPlaces = false
     var isShowingSettings = false {
         // Not when they close: the page is still on the sheet while that goes down.
         didSet { if isShowingSettings, !oldValue { settingsStep = .settings } }
     }
     var settingsStep = SettingsStep.settings
     var isShowingMap = false {
-        didSet { if isShowingMap, isWide { page = .today } }
+        didSet {
+            guard isShowingMap, isWide else { return }
+            page = .today
+            isFinding = false
+        }
     }
     /// Only on a phone.
     var isShowingWarnings = false
@@ -76,6 +114,8 @@ final class WindowState {
     /// The list beside or over the page has a search, a new name or a change of its order under way, which Escape ends
     /// first.
     var isListBusy = false
+    /// Where the words of that list stand on the sky, for what falls there.
+    private(set) var listWords: (list: UUID, places: [CGRect])?
     /// Somebody asked for new weather with a command, and it is on its way.
     private(set) var isRefreshing = false
 
@@ -90,6 +130,9 @@ final class WindowState {
     @ObservationIgnored var strip: (frame: CGRect, backdrop: Backdrop?)?
     /// Where the frog sat when the page before was left.
     @ObservationIgnored private(set) var lastFrog: (id: UUID, stand: FrogStand)?
+    /// Where he sits on the page that comes. The first one: with its last place gone, the list that goes gets
+    /// another one, too.
+    var nextFrog: FrogStand? { frogs.first { $0.id != lastFrog?.id }?.stand }
     /// One page is on its way to another, see `PageTurn`.
     var isTurning = false
 
@@ -105,6 +148,17 @@ final class WindowState {
     /// Where Today came to rest, so that it stands there again after another page or another width of
     /// the window. Not observed: nothing is drawn anew for it.
     @ObservationIgnored var todayRest: TodayRest?
+
+    /// The same for what is open there.
+    @ObservationIgnored private var rowsRest: RowsRest?
+
+    /// That of a place, where nothing is open at first.
+    func rowsRest(for place: Place.ID) -> RowsRest {
+        if let rowsRest, rowsRest.place == place { return rowsRest }
+        let rest = RowsRest(place: place)
+        rowsRest = rest
+        return rest
+    }
 
     /// The window is as wide as one of an iPad.
     private var isWide: Bool { layout == .column || layout == .places }
@@ -122,6 +176,11 @@ final class WindowState {
         }
     }
 
+    /// The list of a phone stands there with nothing under way in it and nothing over it.
+    var isListAtRest: Bool {
+        page == .places && !isFinding && renaming == nil && !isShowingMap && !isShowingSettings
+    }
+
     /// As often as it is called: a finger that swipes the page back may press it as well.
     func closePlaces() {
         if showsPlaces { togglePlaces() }
@@ -133,8 +192,20 @@ final class WindowState {
         layout = new
         if new == .places, page == .places { page = .today }
         guard isWide else { return }
-        if isShowingMap { page = .today }
+        if isShowingMap {
+            page = .today
+            isFinding = false
+        }
         if isFinding, new == .column { page = .places }
+    }
+
+    /// - Parameter places: `nil` when the list goes. Another one may have come by then, whose words stay.
+    func setListWords(_ list: UUID, _ places: [CGRect]?) {
+        if let places {
+            listWords = (list, places)
+        } else if listWords?.list == list {
+            listWords = nil
+        }
     }
 
     func refresh(_ weather: WeatherModel) async {
@@ -168,6 +239,9 @@ final class WindowState {
 
     private func leavePage() { lastFrog = pageFrog }
 
+    /// The list of a phone comes as it is at rest. What was under way in it only outlives turning the phone.
+    private func beginPlaces() { (renaming, isEditingPlaces) = (nil, false) }
+
     /// - Parameter stand: `nil` when he is gone, or scrolled away.
     func setFrog(_ id: UUID, at stand: FrogStand?) {
         let index = frogs.firstIndex { $0.id == id }
@@ -199,7 +273,8 @@ final class WindowState {
         } else if isPhone, let name = asked.string(forKey: "showPage") {
             isShowingSettings = true
             settingsStep = SettingsStep(rawValue: name) ?? .settings
-        } else if Self.askedTown != nil {
+        } else if let town = Self.askedTown {
+            findWords = town
             isFinding = true
         } else if layout != .places, ["showPlaces", "editPlaces", "renamePlace"].contains(where: asked.bool(forKey:)) {
             page = .places

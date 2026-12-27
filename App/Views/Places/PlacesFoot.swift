@@ -15,7 +15,6 @@ struct PlacesFoot: View {
     let hasHere: Bool
     /// He sits on this sheet, for lack of a strip.
     let hasFrog: Bool
-    @Binding var renaming: Place?
     /// What it covers of the list while nobody types.
     @Binding var restHeight: CGFloat
     let find: (Place) -> Void
@@ -23,6 +22,8 @@ struct PlacesFoot: View {
 
     @State private var search: TownSearch
     @State private var answer: TownAnswer?
+    /// The search as it was when the page began to go, which takes it along.
+    @State private var wasFinding = false
     /// "Use my location" was tapped here, so its weather opens once it is found.
     @State private var isAskingHere = false
     /// As high as their words.
@@ -33,8 +34,8 @@ struct PlacesFoot: View {
 
     init(
         services: AppServices, window: WindowState, look: PhoneLook, size: CGSize, safeTop: CGFloat,
-        headHeight: CGFloat, inset: CGFloat, hasHere: Bool, hasFrog: Bool, renaming: Binding<Place?>,
-        restHeight: Binding<CGFloat>, find: @escaping (Place) -> Void, openHere: @escaping () -> Void
+        headHeight: CGFloat, inset: CGFloat, hasHere: Bool, hasFrog: Bool, restHeight: Binding<CGFloat>,
+        find: @escaping (Place) -> Void, openHere: @escaping () -> Void
     ) {
         self.services = services
         self.window = window
@@ -45,7 +46,6 @@ struct PlacesFoot: View {
         self.inset = inset
         self.hasHere = hasHere
         self.hasFrog = hasFrog
-        _renaming = renaming
         _restHeight = restHeight
         self.find = find
         self.openHere = openHere
@@ -56,6 +56,8 @@ struct PlacesFoot: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             sheet
+                // After the list, and all of it together.
+                .accessibilityElement(children: .contain)
                 .background {
                     // Longer than the window, so that its end stays out of sight when it moves.
                     PaperSheet(palette: look.palette).padding(.bottom, -80)
@@ -72,31 +74,39 @@ struct PlacesFoot: View {
         .onChange(of: isTyping) {
             if isTyping {
                 window.isFinding = true
-            } else if search.text.isEmpty, renaming == nil {
+            } else if search.text.isEmpty, window.renaming == nil {
                 window.isFinding = false
             }
         }
         // A place was renamed during a search, which goes on.
-        .onChange(of: renaming) { if renaming == nil, window.isFinding { isTyping = true } }
+        .onChange(of: window.renaming) { if window.renaming == nil, window.isFinding { isTyping = true } }
         // Not while the page is still on its way: the keyboard would come up through it.
-        .onChange(of: window.isFinding && !window.isTurning, initial: true) { _, isFinding in
+        .onChange(of: window.isFinding && !window.isTurning) { _, isFinding in
             if isFinding { isTyping = true }
         }
-        #if DEBUG
-        .onAppear { if window.isFinding, let town = WindowState.askedTown { search.text = town } }
-        #endif
-        .onChange(of: window.isFinding) {
-            guard !window.isFinding else { return }
-            isTyping = false
+        .task {
+            await ScreenTurn.end()
+            if window.isFinding, !window.isTurning, !window.isShowingMap { isTyping = true }
+        }
+        .onAppear { if window.isFinding { search.text = window.findWords } }
+        .onChange(of: search.text) { if window.isFinding { window.findWords = search.text } }
+        .onChange(of: window.isFinding, initial: true) {
+            if window.isFinding { wasFinding = true } else { isTyping = false }
+        }
+        .onChange(of: isFinding) {
+            guard !isFinding else { return }
+            wasFinding = false
             search.text = ""
         }
         .onChange(of: hasHere) {
-            if hasHere, isAskingHere { openHere() }
+            // Whoever has begun something else meanwhile is not taken away from it.
+            if hasHere, isAskingHere, window.isListAtRest { openHere() }
             isAskingHere = false
         }
     }
 
-    private var isBusy: Bool { window.isFinding || renaming != nil }
+    private var isFinding: Bool { window.isFinding || wasFinding && !window.showsPlaces }
+    private var isBusy: Bool { isFinding || window.renaming != nil }
     private var move: Animation? { reduceMotion ? nil : .timingCurve(0.25, 0.85, 0.3, 1, duration: 0.38) }
     private var hasKeyboard: Bool { inset > 100 }
 
@@ -109,9 +119,12 @@ struct PlacesFoot: View {
                 .padding(.top, -6)
                 .padding(.bottom, 12)
             #endif
-            if let renaming {
+            if let renaming = window.renaming {
                 FootScroll(room: size.height - limit - own, last: 0) {
-                    RenameForm(pin: renaming, places: services.places, palette: look.palette) { self.renaming = nil }
+                    RenameForm(
+                        pin: renaming, places: services.places, palette: look.palette, typed: window.newName,
+                        isCovered: window.isShowingSettings, remember: { window.newName = $0 }
+                    ) { window.renaming = nil }
                 }
                 .id(renaming.id)
             } else {
@@ -127,12 +140,12 @@ struct PlacesFoot: View {
 
     @ViewBuilder private var finder: some View {
         @Bindable var search = search
-        if window.isFinding, let answer {
+        if isFinding, let answer {
             TownAnswers(
                 answer: answer, pinned: Set(services.places.book.pinned.map(\.id)), palette: look.palette,
                 room: roomForTowns, choose: find, pin: { services.places.pin($0) }, showMap: showMap)
         }
-        if !window.isFinding, let sentence = way.sentence {
+        if !isFinding, let sentence = way.sentence {
             FootScroll(room: roomForSentence, last: .infinity) {
                 Text(sentence)
                     .foregroundStyle(Color(look.palette.ink2))
@@ -148,7 +161,7 @@ struct PlacesFoot: View {
             .autocorrectionDisabled()
             .submitLabel(.search)
             .onSubmit { if case .found(let hits) = answer, let best = hits.first { find(best.place) } }
-        if !window.isFinding {
+        if !isFinding {
             ways
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { waysHeight = $0 }
                 .padding(.top, 6)
@@ -317,6 +330,9 @@ struct RenameForm: View {
     let places: PlacesModel
     let palette: Palette
     let titleFont: Font
+    /// A sheet lies over it.
+    let isCovered: Bool
+    let remember: (String) -> Void
     let close: () -> Void
 
     @State private var name: String
@@ -324,15 +340,18 @@ struct RenameForm: View {
     @FocusState private var isTyping: Bool
 
     init(
-        pin: Place, places: PlacesModel, palette: Palette, titleFont: Font = .headline, close: @escaping () -> Void
+        pin: Place, places: PlacesModel, palette: Palette, titleFont: Font = .headline, typed: String? = nil,
+        isCovered: Bool = false, remember: @escaping (String) -> Void = { _ in }, close: @escaping () -> Void
     ) {
         self.pin = pin
         self.places = places
         self.palette = palette
         self.titleFont = titleFont
+        self.isCovered = isCovered
+        self.remember = remember
         self.close = close
         let own: String? = if case .pin(_, let own, _) = pin.kind { own } else { nil }
-        _name = State(initialValue: own ?? "")
+        _name = State(initialValue: typed ?? own ?? "")
     }
 
     var body: some View {
@@ -353,7 +372,11 @@ struct RenameForm: View {
             .font(.system(size: size, weight: .semibold))
             .buttonStyle(WideButtonStyle(palette: palette))
         }
-        .onAppear { isTyping = true }
+        .onChange(of: name) { remember(name) }
+        .task {
+            await ScreenTurn.end()
+            if !isCovered { isTyping = true }
+        }
     }
 
     @ViewBuilder private var buttons: some View {
@@ -411,6 +434,8 @@ private struct TownAnswers: View {
             }
             .accessibilityElement(children: .contain)
         }
+        // Begun anew for other towns. A list that only changed would stay at the end of a large best one.
+        .id(hits.map(\.id))
     }
 
     private func empty(_ sentence: Text) -> some View {
@@ -468,7 +493,6 @@ struct TownHitRow: View {
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                 .contentShape(.rect)
             }
-            .accessibilityElement(children: .combine)
             Button { pin(hit.place) } label: {
                 PinLabel(isPinned: isPinned)
                     .labelStyle(.iconOnly)
@@ -485,9 +509,34 @@ struct TownHitRow: View {
             if isMarked { Color.clear.modifier(Well(corner: 28, palette: palette)) }
         }
         // One element for each town: choosing it, with pinning among its actions.
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isMarked ? .isSelected : [])
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(hit.name), \(hit.area)"))
+        .accessibilityValue(isPinned ? PinLabel.title(isPinned: true) : Text(verbatim: ""))
+        .accessibilityAddTraits(isMarked ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { choose(hit.place) }
+        .accessibilityActions {
+            if !isPinned { Button { pin(hit.place) } label: { PinLabel.title(isPinned: false) } }
+        }
     }
+}
+
+/// The phone while it is turned, or a sheet of the system on its way. A keyboard that is called up then stays in the
+/// measures of the page.
+@MainActor
+private enum ScreenTurn {
+    static func end() async {
+        #if os(iOS)
+        while isUnderWay, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(16)) }
+        #endif
+    }
+
+    #if os(iOS)
+    private static var isUnderWay: Bool {
+        UIApplication.shared.connectedScenes.contains { scene in
+            (scene as? UIWindowScene)?.windows.contains { $0.rootViewController?.transitionCoordinator != nil } == true
+        }
+    }
+    #endif
 }
 
 /// Words on the low sheet, as high as they are up to their room. Then they scroll, soft where they go on.

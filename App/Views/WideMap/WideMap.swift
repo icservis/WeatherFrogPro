@@ -14,6 +14,7 @@ struct WideMap: View {
     let falling: Falling
     /// Nobody sees the rain then.
     let isCovered: Bool
+    let isSeen: Bool
     let choose: (Place) -> Void
 
     @State private var titleHeight: CGFloat = 34
@@ -55,7 +56,7 @@ struct WideMap: View {
     }
 
     private func sheet(_ map: WideMapStage) -> some View {
-        PinMap(services: services, start: start, palette: palette, wide: map, choose: choose)
+        PinMap(services: services, start: start, palette: palette, isSeen: isSeen, wide: map, choose: choose)
             .overlay(alignment: .topLeading) {
                 if let frog = map.frog {
                     let scale = frog.width / 320

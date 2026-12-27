@@ -12,6 +12,8 @@ struct PlaceStrip: View {
     let steps: Set<Int>
     let step: (Int) -> Void
     let drag: (CGFloat?) -> Void
+    /// No sheet lies over its lower end.
+    var isLifted = false
     /// Set in a wide window, where the list is a narrow column.
     var stand: ColumnStand?
     /// Begins to change the list, where no button over it does.
@@ -34,9 +36,11 @@ struct PlaceStrip: View {
             scenery?.backdrop ?? .cloud, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
         let palette = strip.isOpen ? stand?.page ?? own : own
         let ink = scenery == nil && stand?.isClear != true ? palette.ink : palette.words
-        Group {
+        // Not a `Group`, which would fade the sky with the words. The old words go at once, or both could be read.
+        ZStack(alignment: .topLeading) {
             if isEditing {
                 editing(ink, palette)
+                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
             } else {
                 Button(action: tap) {
                     resting(ink, palette)
@@ -46,12 +50,13 @@ struct PlaceStrip: View {
                 // On the words only: on the whole strip every tap would raise it over the next one.
                 .contextMenu { menu } preview: { lifted(palette) }
                 .modifier(SpokenStrip(strip: strip, act: act, steps: steps, step: step))
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
             }
         }
         .foregroundStyle(Color(ink))
         .coordinateSpace(.named(StripSpace()))
         .background { ground(scenery, palette) }
-        .modifier(StripEdge(isCut: stand?.isCut))
+        .modifier(StripEdge(isCut: stand?.isCut, isLifted: isLifted))
         .overlay { if stand?.isMarked == true { KeyMark(color: Color(ink)) } }
         .onHover { isHovered = $0 && stand != nil }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -179,16 +184,8 @@ struct PlaceStrip: View {
             .drawnInItsColour()
             .contentShape(.rect)
             .pans(TouchPan { drag($0.height) } ended: { _ in drag(nil) })
-            .accessibilityElement()
-            .accessibilityLabel(Text(verbatim: "\(Self.order): \(strip.name)"))
-            .accessibilityAdjustableAction { direction in
-                let way = direction == .increment ? -1 : 1
-                if steps.contains(way) { step(way) }
-            }
-    }
-
-    private static var order: String {
-        String(localized: "Change the order", comment: "Spoken for the handle that moves a place in the list.")
+            // Moving up and down is among the actions of the place.
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder private var menu: some View {
@@ -320,13 +317,17 @@ private struct StripHeight: ViewModifier {
 /// - Parameter isCut: `nil` for a phone's page.
 private struct StripEdge: ViewModifier {
     let isCut: Bool?
+    let isLifted: Bool
 
     func body(content: Content) -> some View {
         if let isCut {
             content.modifier(ColumnEdge(isCut: isCut))
         } else {
+            let foot = isLifted ? Stage.corner : 0
             content.clipShape(
-                .rect(topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular))
+                .rect(
+                    topLeadingRadius: Stage.corner, bottomLeadingRadius: foot, bottomTrailingRadius: foot,
+                    topTrailingRadius: Stage.corner, style: .circular))
         }
     }
 }

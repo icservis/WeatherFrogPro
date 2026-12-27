@@ -1,5 +1,6 @@
 import CoreText
 import SwiftUI
+import Synchronization
 
 /// The outline of the big temperature: rounded digits at their natural width, a small ring that hangs
 /// from the cap line and a short minus.
@@ -117,20 +118,31 @@ struct TemperatureFigure: Sendable, Equatable {
         return copy
     }
 
+    private static let rounded = Mutex<DigitFont.Platform?>(nil)
+
+    /// The rounded design, from which every size is made. It is kept: a font that several threads make and let go at
+    /// the same moment now and then does not come. Then it is asked for again, and the plain one is never kept.
+    private static func roundedFont() -> DigitFont.Platform {
+        let size: CGFloat = 100
+        return rounded.withLock { rounded in
+            for _ in 0..<5 where rounded == nil {
+                let descriptor = DigitFont.Platform.systemFont(ofSize: size).fontDescriptor.withDesign(.rounded)
+                #if os(macOS)
+                rounded = descriptor.flatMap { NSFont(descriptor: $0, size: size) }
+                #else
+                rounded = descriptor.map { UIFont(descriptor: $0, size: size) }
+                #endif
+            }
+            return rounded ?? .systemFont(ofSize: size)
+        }
+    }
+
     private static func font(_ size: CGFloat, weight: CGFloat) -> CTFont {
-        #if os(macOS)
-        let plain = NSFont.systemFont(ofSize: size)
-        let descriptor = plain.fontDescriptor.withDesign(.rounded)
-        let rounded = descriptor.flatMap { NSFont(descriptor: $0, size: size) } ?? plain
-        #else
-        let plain = UIFont.systemFont(ofSize: size)
-        let descriptor = plain.fontDescriptor.withDesign(.rounded)
-        let rounded = descriptor.map { UIFont(descriptor: $0, size: size) } ?? plain
-        #endif
         // The axis "wght", to reach weights between the named ones.
         let variation = [kCTFontVariationAttribute: [0x7767_6874: weight]] as CFDictionary
         return CTFontCreateWithFontDescriptor(
-            CTFontDescriptorCreateCopyWithAttributes(CTFontCopyFontDescriptor(rounded as CTFont), variation), size, nil)
+            CTFontDescriptorCreateCopyWithAttributes(CTFontCopyFontDescriptor(roundedFont() as CTFont), variation),
+            size, nil)
     }
 }
 

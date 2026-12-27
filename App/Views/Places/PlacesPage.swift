@@ -32,8 +32,6 @@ struct PlacesPage: View {
     /// would stop the weather of both.
     @State private var id = UUID()
     @State private var isOnScreen = false
-    @State private var isEditing = false
-    @State private var renaming: Place?
     @State private var footHeight: CGFloat = 152
     /// From the safe area down to the first edge, with large text further than planned.
     @State private var headHeight: CGFloat = 94
@@ -44,6 +42,7 @@ struct PlacesPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        @Bindable var window = window
         let plan = held?.plan ?? plan
         let look = held?.look ?? look
         GeometryReader { space in
@@ -55,11 +54,12 @@ struct PlacesPage: View {
                     plan: plan, look: look, size: size, safeTop: insets.top,
                     foot: footHeight + (plan.isFrogBelow ? PlacesPlan.frogRise : 0), headHeight: $headHeight,
                     credit: services.credit.credit, sounds: services.sounds, window: window, desk: desk,
-                    hasSettings: hasSettings, close: close, isEditing: $isEditing, open: open, act: act, move: move)
+                    hasSettings: hasSettings, close: close, isEditing: $window.isEditingPlaces, open: open, act: act,
+                    move: move)
                 PlacesFoot(
                     services: services, window: window, look: look, size: size, safeTop: insets.top,
                     headHeight: headHeight, inset: insets.bottom, hasHere: services.places.book.here != nil,
-                    hasFrog: plan.isFrogBelow, renaming: $renaming, restHeight: $footHeight, find: find,
+                    hasFrog: plan.isFrogBelow, restHeight: $footHeight, find: find,
                     openHere: { open(Place.hereID) })
             }
             .frame(width: size.width, height: size.height)
@@ -70,15 +70,19 @@ struct PlacesPage: View {
         .tint(Color(look.palette.blue))
         .modifier(SkyToTheTop())
         .clockScheme(look.palette.isDark ? .dark : .light)
+        // So that every place and button on it answers, too.
+        .accessibilityElement(children: .contain)
         .accessibilityAction(.escape, leave)
         .onAppear {
             isOnScreen = true
             // A row that is still highlighted could not be chosen.
             selection = nil
+            // It may have been removed on the page of a phone that lies on its side.
+            if let pin = window.renaming, services.places.book.place(withID: pin.id) == nil { window.renaming = nil }
             #if DEBUG
-            isEditing = UserDefaults.standard.bool(forKey: "editPlaces")
+            if UserDefaults.standard.bool(forKey: "editPlaces") { window.isEditingPlaces = true }
             if UserDefaults.standard.bool(forKey: "renamePlace") {
-                renaming = services.places.all.first { if case .pin = $0.kind { true } else { false } }
+                window.renaming = services.places.all.first { if case .pin = $0.kind { true } else { false } }
             }
             #endif
         }
@@ -89,14 +93,14 @@ struct PlacesPage: View {
         }
         .onChange(of: isWatched, initial: true) { services.listWeather.watch(id, isWatched) }
         .onChange(of: services.places.all) { services.listWeather.refresh() }
-        // Called back while it was going.
-        .onChange(of: isLeft) { if !isLeft { held = nil } }
+        // Called back while it was going. A row that is still highlighted could not be chosen again.
+        .onChange(of: isLeft) { if !isLeft { (held, selection) = (nil, nil) } }
     }
 
     private var plan: PlacesPlan {
         PlacesPlan(
             book: desk.arranged(services.places.book), statuses: services.listWeather.statuses, openID: openID,
-            isEditing: isEditing, isFrogFirst: desk.isFrogFirst,
+            isEditing: window.isEditingPlaces, isFrogFirst: desk.isFrogFirst,
             isAsking: window.page == .places || !window.isFinding)
     }
 
@@ -105,8 +109,8 @@ struct PlacesPage: View {
     private var isLeft: Bool { window.page != .places && !window.isFinding }
 
     private func open(_ id: Place.ID) {
-        if renaming != nil {
-            renaming = nil
+        if window.renaming != nil {
+            window.renaming = nil
             return
         }
         let backdrop = plan.strips.first { $0.id == id }?.scenery?.backdrop
@@ -129,7 +133,7 @@ struct PlacesPage: View {
 
     private func act(_ action: PlaceAction, _ place: Place) {
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
-            if action == .rename { renaming = place } else { services.places.apply(action, to: place) }
+            if action == .rename { window.renaming = place } else { services.places.apply(action, to: place) }
         }
     }
 
