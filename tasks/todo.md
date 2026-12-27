@@ -242,7 +242,8 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [x] Hours that scroll sideways, on an upright phone and on its side (the owner's choice, 2026-12-25), 2026-12-26: a finger moves them, they come to rest on a whole hour, a tap goes to an hour, "Now" goes back. The hour stays when the phone is turned and when new weather comes. It replaces the page that was turned by 90 degrees. 409 package tests and 2301 app tests pass, builds for Mac and iPhone without warnings. Swiped, tapped and turned on the simulator, compared with the drawing in 23 pictures
   - [ ] The frog moves out of sight with the first hours, as drawn. Asked the owner whether he should stay, no answer yet
   - [x] Found on a real iPhone 16 Pro (iOS 27.0, 2026-12-26): the chart took 72 % of a processor core while it was moved, because every hour that passed built the whole chart anew. Repaired the same day: everything the chart is made from is one value, and only a change of that makes a new one. While 48 hours pass, the layout was made 48 times and is now made not once
-  - [x] Measured again on the same iPhone, 2026-12-27, real weather, by `xctrace` with a trial build that rolled the hours to and fro without a pause: 27 % of a core while they move (between 21 and 31), 6 % at rest, which is the frog's own movement. The app's own code is less than a tenth of the 27, the rest is the system drawing
+  - [x] Measured again on the same iPhone, 2026-12-27, real weather, by `xctrace` with a trial build that rolled the hours to and fro without a pause: 27 % of a core while they move (between 21 and 31), 6 % at rest, which is the frog's own movement. The rest of the 27 is SwiftUI bringing the words and marks of each new hour onto the page
+  - [x] The endless animation that the test tool reports after the phone was turned costs nothing: app and drawing process use as much at rest as after a fresh start (simulator, 2026-12-27)
   - [ ] Not measured: a finger instead of the trial build, the phone on its side, and the graphics chip
   - [ ] Not proven: a real iPhone (smoothness at 120 Hz, the tick under the finger), iOS 18, VoiceOver by ear. Colour of the clock over a changing sky waits 0.4 s, found by trying on iOS 27.2 only
   - [ ] A phone on its side still shows the old loading page for a moment when a forecast has run out
@@ -294,7 +295,7 @@ Limits checked on 2026-12-24:
 - [x] Forecast for the place where the person was last found, or else the first place of the list, straight from WeatherKit
 - [x] Alert rules as pure, tested code: four levels, 12 hours ahead, one alert per spell, silent until something worse comes
 - [x] The croak is a short audio file in the app bundle, for the notifications too. Several at the same moment croak once
-- [ ] Local notification with the frog's croak as its sound, mutable
+- [x] Local notification with the frog's croak as its sound, mutable (was built with the alerts, 2026-12-26)
 - [x] Safety net: whenever a forecast arrives, the coming alerts are scheduled from it and replaced when a newer one arrives. No alert outlives its forecast, which is valid for about an hour, so in the background most depends on the hourly check. `AlertPlan.mayOutliveForecast` is the one switch if clause 1.6 allows more
 - [x] Official warnings where Apple has them: text unaltered, agency named, link included
 - [x] Notifications are asked for only when the person turns alerts on. The app never asks for location in the background
@@ -304,7 +305,7 @@ Limits checked on 2026-12-24:
 ## Phase 4: the frog
 
 - [x] Start from `design/frog-animation-prototype` (layers, timing, sounds)
-- [ ] The branch frog's right hand has a white highlight that spills past its outline, seen on the night sky: clean it in the layers
+- [x] The white highlight on the branch frog's hand: that frog is no longer shown anywhere in the new look. The frog on the edge had a pale rest of his old white background beside both cheeks, seen on a dark sky; taken out of all nine pictures, nothing else in them changed (2026-12-27)
 - [ ] Use the original separate layers in `design/originals` for the branch frog (three heads, one log) in place of my cut-outs
 - [x] Waiting frog drums its fingers and blinks (asked for by the user, 2026-12-24): in the app on the first start and while loading
 - [ ] The same for the lying waiting frog, for wide windows
@@ -313,7 +314,7 @@ Limits checked on 2026-12-24:
 - [x] The frog on the edge blinks, breathes and lifts a finger, in five moods: awake, rain, heat, night and frost, asleep. Still when Reduce Motion is on
 - [x] Put him on the Today page and into the chart in place of the still `EdgeFrog`, with the mood that follows from the weather. Done 2026-12-26: he goes on blinking while the page is scrolled, and a tap makes him blink and croak. Pulling the page down to refresh plays the drip
 - [x] Paused when off screen or in the background
-- [ ] Larger artwork, or enlarged and retouched layers, for full-width iPhone, Mac and the icon
+- [x] Larger artwork: not needed. The frog is at most 320 pt wide, his picture has 848 pixels, so on the sharpest screens he is enlarged by 13 % and everywhere else made smaller (checked 2026-12-27)
 - [x] Tiny sounds, with their switch in the settings (phase 2b, step 8, 2026-12-26). Not heard on a real device yet. Only after a tap, quiet, in step with the animation. Ambient audio session, so the silent switch mutes them and music keeps playing. Never from widgets
 - [ ] Ladder score with a visible explanation of why the frog sits where it does
 - [ ] Layered app icon in Icon Composer
