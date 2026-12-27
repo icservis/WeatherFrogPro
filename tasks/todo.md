@@ -317,7 +317,7 @@ Limits checked on 2026-12-24:
 - [x] Larger artwork: not needed. The frog is at most 320 pt wide, his picture has 848 pixels, so on the sharpest screens he is enlarged by 13 % and everywhere else made smaller (checked 2026-12-27)
 - [x] Tiny sounds, with their switch in the settings (phase 2b, step 8, 2026-12-26). Not heard on a real device yet. Only after a tap, quiet, in step with the animation. Ambient audio session, so the silent switch mutes them and music keeps playing. Never from widgets
 - [ ] Ladder score with a visible explanation of why the frog sits where it does
-- [ ] Layered app icon in Icon Composer
+- [x] Layered app icon in Icon Composer, light, dark, tinted and clear: the frog's face before the sun, from the original painting (2026-12-27). It is my pick out of three. The owner has not chosen yet; the other two are kept, and a change is one folder
 - [ ] Stopwatch frog for loading, sleeping frog for old data
 - [ ] Verify: every mood beside the original art, sounds listened to on a real iPhone and Mac
 
