@@ -289,8 +289,17 @@ The owner: "keep going until the whole app is finished". Done without asking:
 - [ ] A tap on a widget or an alert opens its place; app and widgets share places, units and the newest forecast, behind one switch, proven in the simulator
 - [ ] A place that was removed by mistake comes back; the chart no longer opens by itself; stars in a clear night sky; what the last review finds
 - [x] An icon, my pick
-- [ ] The Mac window tried by hand: glass, scrolling, keyboard, map
+- [x] The Mac window tried by hand on 2026-12-27, in the background and with sample weather: list, search, Escape, chart with the arrow keys, settings, menus, live map with a pin and its name. A covered window asks for no weather, and the system stops drawing its map; both come back when it is seen
+- [ ] From that try: "WeatherFrog Help" leads to the system's "Help isn't available" (put licence and credits there instead); the View menu has no "Show Chart"
+- [ ] Not tried on the Mac: a click on an hour of the chart (a click from the background did nothing), scrolling with a real trackpad, waking from sleep
 - [ ] One review of everything together, all tests, a new version on the owner's iPhone
+
+The owner's notes of 2026-12-27, first in line:
+- [ ] Sun graph on the page of Today: a sun of our own in place of the system's symbol, and a richer drawing
+- [ ] Hour chart, first hour: no bare paper under the frog
+- [ ] Hour chart: day and night run up to the upper edge of the screen
+- [ ] Hour chart, last hour: no end of the drawing to be seen, also when it is pulled
+- [ ] Hour chart: a better line than a flat stripe of one colour, without kinks, and a better line of the reading
 
 Only the owner can do these, and none of them holds up the list above:
 - The App ID and the App Group of the widgets in the developer account, before they run on a real iPhone
