@@ -298,10 +298,13 @@ The owner's notes of 2026-12-27, first in line:
 - [ ] Sun graph on the page of Today: a sun of our own in place of the system's symbol, and a richer drawing
   - [ ] The first sun of ours, a disc with painted rays, was turned down on 2026-12-27. Three new ones without any rays: pure light, golden glass, and a glowing globe in the spirit of 2014
   - [x] The owner chose the globe on 2026-12-27. It stands in the new graph and was looked at in the app at sunrise, noon and evening, on a cloudy and a winter day and in dark mode, also enlarged. It lands together with the graph
+  - Three graphs were built and shown to the owner: the real sky under the line, a track of dots, a golden ribbon. My pick is the sky; it is being finished
 - [ ] Hour chart, first hour: no bare paper under the frog
+  - Three starts were built and shown: the frog on the readout, highest and lowest under him, the frog riding along the line. My pick is the frog on the readout; it is being finished
 - [ ] Hour chart: day and night run up to the upper edge of the screen
 - [ ] Hour chart, last hour: no end of the drawing to be seen, also when it is pulled
 - [ ] Hour chart: a better line than a flat stripe of one colour, without kinks, and a better line of the reading
+  - Three lines were built and shown: a lit cord, light behind the hill, a ribbon that shows time. My pick is the light behind the hill, with more body by day; it is being finished
 - [ ] The bar at the foot in real Liquid Glass (added later the same day). It is glass already, but tinted white and over an opaque fade of paper, so it looks like a flat pill: the page has to go on under it
 
 Only the owner can do these, and none of them holds up the list above:
