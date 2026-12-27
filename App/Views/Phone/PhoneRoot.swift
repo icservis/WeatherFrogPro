@@ -78,7 +78,7 @@ private struct PhonePages: View {
                                             // its rows for VoiceOver's finger.
                                             .accessibilityElement(children: .contain)
                                     }
-                                    .ignoresSafeArea()
+                                    .ignoresSafeArea(edges: .vertical)
                                     .transition(.opacity)
                                 }
                             }

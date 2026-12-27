@@ -39,10 +39,10 @@ struct Arrival {
     }
 
     /// The stage of the new page with the rim and the frog of the old one.
-    func begin(_ stage: Stage) -> Stage {
+    func begin(_ stage: Stage, isMirrored: Bool) -> Stage {
         var stage = stage
         stage.lowered += stand.rim - stage.rim
-        stage.frogLeft = stand.x
+        stage.frogLeft = stand.onPage(stage.size.width, beside: stage.sides, isMirrored: isMirrored).x
         stage.frogWidth = stand.width
         return stage
     }

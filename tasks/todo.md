@@ -285,6 +285,8 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
 
 The owner: "keep going until the whole app is finished". Done without asking:
 - [ ] A phone on its side without a chart in the new look, and the closed iPhone Duo
+  - [x] The closed iPhone Duo on 2026-12-27: sky, rain and snow run on under the column of the camera, pages, sheets and buttons keep to the page, the turns land without a jump, also right to left. Reviewed by a second pair of eyes; the other phones draw the same pixels as before
+  - [ ] The upright chart on the closed Duo does not know the column yet
 - [ ] The old screens, colours and texts deleted
 - [ ] A tap on a widget or an alert opens its place; app and widgets share places, units and the newest forecast, behind one switch, proven in the simulator
 - [ ] A place that was removed by mistake comes back; the chart no longer opens by itself; stars in a clear night sky; what the last review finds

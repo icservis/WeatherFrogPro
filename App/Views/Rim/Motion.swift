@@ -25,8 +25,9 @@ struct Motion: Sendable, Hashable {
 
     // MARK: Behind the sheet
 
-    /// Pulled down the sky stretches, scrolled up it is pushed together.
+    /// Pulled down the sky stretches, scrolled up it is pushed together. One that goes on beside the sheet stays.
     func sky(_ scrolled: CGFloat) -> Pose {
+        guard stage.sides.isEmpty else { return Pose() }
         let pinned = (stage.pin + 24) / stage.rim
         return Pose(scaleY: scrolled < 0 ? 1 - scrolled / stage.rim : mix(1, pinned, progress(scrolled)))
     }

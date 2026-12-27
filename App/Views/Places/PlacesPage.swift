@@ -63,7 +63,7 @@ struct PlacesPage: View {
                     openHere: { open(Place.hereID) })
             }
             .frame(width: size.width, height: size.height)
-            .ignoresSafeArea()
+            .ignoresSafeArea(edges: .vertical)
         }
         .background { Color(look.palette.paper).ignoresSafeArea() }
         .foregroundStyle(Color(look.palette.ink))

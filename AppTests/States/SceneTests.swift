@@ -65,11 +65,20 @@ struct ArrivalTests {
     @Test func aPageBeginsAtTheRimAndTheFrogOfTheOneBefore() throws {
         let arrival = try #require(Arrival(in: window(), place: nil, name: nil))
         let stage = Stage(size: CGSize(width: 402, height: 874), safeTop: 62)
-        let begun = arrival.begin(stage)
+        let begun = arrival.begin(stage, isMirrored: false)
         #expect(abs(begun.rim - 568) < 0.001)
         #expect(begun.frogX == 31 && begun.frogSize.width == 340)
         // The words stay where they are.
         #expect(begun.headerTop == stage.headerTop && begun.pin == stage.pin)
+    }
+
+    /// The frog is measured in the window, a page from its own edge.
+    @Test func roomBeforeThePageDoesNotMoveTheFrog() throws {
+        let arrival = try #require(Arrival(in: window(), place: nil, name: nil))
+        let stage = Stage(size: CGSize(width: 402, height: 678), safeTop: 16, sides: PageSides(leading: 20))
+        #expect(arrival.begin(stage, isMirrored: false).frogX == 11)
+        // The other way the page begins on the right.
+        #expect(arrival.begin(stage, isMirrored: true).frogX == 31)
     }
 
     /// Also from a page that stood lower or higher.
@@ -78,7 +87,8 @@ struct ArrivalTests {
         let window = window(rim: rim)
         let layout = SceneLayout(
             .waiting, sign: .asleep, size: CGSize(width: 402, height: 874), safeTop: 62, header: 134)
-        #expect(abs(try #require(Arrival(in: window, place: nil, name: nil)).begin(layout.stage).rim - rim) < 0.001)
+        let arrival = try #require(Arrival(in: window, place: nil, name: nil))
+        #expect(abs(arrival.begin(layout.stage, isMirrored: false).rim - rim) < 0.001)
     }
 
     @Test func withoutAPageBeforeThereIsNoWay() {

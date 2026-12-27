@@ -55,6 +55,25 @@ struct PlaceFlightTests {
         #expect(last.skyUnit == Self.strip.height - PlaceFlight.stripFoot)
     }
 
+    /// With room beside the page the sky ends as wide and as high as the window, and begins as wide as the strip.
+    @Test(arguments: [PageSides(trailing: 84), PageSides(leading: 84)])
+    func theSkyGrowsIntoTheRoomBesideThePage(sides: PageSides) {
+        let window = CGSize(width: 466, height: 678), page = window.width - sides.width
+        let strip = CGRect(x: 0, y: 200, width: page, height: 128)
+        func sky(_ way: PlaceFlight.Way, at time: CGFloat) -> CGRect {
+            let start = way == .opens ? Self.list : Self.today
+            return PlaceFlight(way: way, size: window, sides: sides, start: start, strip: strip)
+                .picture(at: time, end: end(way)).sky
+        }
+        for sky in [sky(.opens, at: 0), sky(.closes, at: 1)] {
+            #expect(sky.minX == sides.leading && sky.width == page && sky.minY == strip.minY)
+        }
+        for sky in [sky(.opens, at: 1), sky(.closes, at: 0)] {
+            // What fades out at its foot lies under the window.
+            #expect(sky == CGRect(x: 0, y: 0, width: window.width, height: window.height + PlaceFlight.fade))
+        }
+    }
+
     /// The pages change only while neither can be seen.
     @Test(arguments: [PlaceFlight.Way.opens, .closes])
     func thePagesChangeUnderCover(way: PlaceFlight.Way) {

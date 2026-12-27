@@ -1,9 +1,21 @@
 import CoreGraphics
 
+/// The room beside a page that the window keeps for the camera and the clock.
+struct PageSides: Sendable, Hashable {
+    var leading: CGFloat = 0
+    var trailing: CGFloat = 0
+
+    var width: CGFloat { leading + trailing }
+    var isEmpty: Bool { width == 0 }
+    /// The two in a language that runs the other way.
+    var mirrored: PageSides { PageSides(leading: trailing, trailing: leading) }
+}
+
 /// The distances of a page, in points from the top of the screen.
 struct Stage: Sendable, Hashable {
     var size: CGSize
     var safeTop: CGFloat
+    var sides = PageSides()
     /// Measured height of the words over the number, and of the place's name alone.
     var header: CGFloat = 82
     var title: CGFloat = 26
@@ -21,6 +33,8 @@ struct Stage: Sendable, Hashable {
 
     static let figureHeight: CGFloat = 188
     static let margin: CGFloat = 20
+    /// The least room over the first line, where the window keeps none.
+    static let leastTop: CGFloat = 16
 
     var headerTop: CGFloat { safeTop + 4 }
 
@@ -39,6 +53,12 @@ struct Stage: Sendable, Hashable {
     /// The radius of the sheet's upper corners, and how high the sky is, to show beside them.
     static let corner: CGFloat = 40
     var skyHeight: CGFloat { rim + 60 }
+    /// With room beside the page the sky goes on there and down beside the sheet.
+    var sky: CGSize {
+        sides.isEmpty
+            ? CGSize(width: size.width, height: skyHeight)
+            : CGSize(width: size.width + sides.width, height: size.height)
+    }
 
     /// How far the edge of a sheet has gone down at `x`, beside its round corners.
     static func edge(at x: CGFloat, width: CGFloat) -> CGFloat {

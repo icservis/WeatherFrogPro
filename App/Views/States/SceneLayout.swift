@@ -25,10 +25,11 @@ struct SceneLayout: Sendable, Hashable {
     ///   - header: the measured height of the words, down from `Stage.headerTop`.
     ///   - rows: the measured height of what is on the sheet.
     init(
-        _ kind: Kind, sign: SceneSign?, size: CGSize, safeTop: CGFloat, header: CGFloat, title: CGFloat = 26,
-        rows: CGFloat = 0, hasLargeText: Bool = false
+        _ kind: Kind, sign: SceneSign?, size: CGSize, safeTop: CGFloat, sides: PageSides = PageSides(), header: CGFloat,
+        title: CGFloat = 26, rows: CGFloat = 0, hasLargeText: Bool = false
     ) {
-        var stage = Stage(size: size, safeTop: safeTop, header: header, title: title, hasLargeText: hasLargeText)
+        var stage = Stage(
+            size: size, safeTop: safeTop, sides: sides, header: header, title: title, hasLargeText: hasLargeText)
         let words = stage.headerTop + header
         /// `share` and `least` are the room above and under the rim, `frog` his width.
         let (share, least, frog): (CGFloat, CGFloat, CGFloat) = switch kind {

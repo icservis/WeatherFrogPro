@@ -69,13 +69,10 @@ struct DepartingSky: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        let motion = Motion(stage: stage)
         let palette = arrival.from.sky
             .palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
         ZStack(alignment: .topLeading) {
-            SkyView(fields: palette.sky, ratio: stage.skyHeight / stage.rim)
-                .frame(width: stage.size.width, height: stage.skyHeight)
-                .follows { motion.sky($0) }
+            StageSky(fields: palette.sky, stage: stage)
             if let words = arrival.words {
                 SceneHeader(words: words, stage: stage, palette: palette)
             }

@@ -69,24 +69,33 @@ private struct RaisedSheet<Page: View>: ViewModifier {
     @State private var pulled: CGFloat = 0
     /// What the keyboard covered before the sheet began to go. The page keeps its height until it is gone.
     @State private var lastKeyboard: CGFloat = 0
+    /// The sheet is as wide as the page.
+    @State private var pageSides = PageSides()
     @State private var room = PullRoom()
     @State private var spoken = SpokenPlace()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var direction
 
     func body(content: Content) -> some View {
         content
             // Not `accessibilityHidden(isThere)`: a `false` out here would show what is hidden further in.
             .accessibilityHidden(true, isEnabled: isThere)
+            .onGeometryChange(for: PageSides.self) { PageSides($0.safeAreaInsets) } action: { pageSides = $0 }
             .overlay {
                 if isThere {
                     GeometryReader { space in
                         let insets = space.safeAreaInsets
+                        // The chart of a phone on its side takes the whole width, and so does a sheet over it.
+                        let sides = window.layout == .chart ? PageSides() : pageSides
+                        let size = CGSize(
+                            width: space.size.width - sides.width,
+                            height: space.size.height + insets.top + insets.bottom)
                         let motion = SheetMotion(
-                            size: CGSize(
-                                width: space.size.width, height: space.size.height + insets.top + insets.bottom),
-                            rim: rim, page: window.pageFrog?.stand)
+                            size: size, rim: rim,
+                            page: window.pageFrog?.stand.onPage(
+                                size.width, beside: sides, isMirrored: direction == .rightToLeft))
                         RaisedLayer(
-                            motion: motion, rise: rise, pulled: pulled,
+                            motion: motion, sides: sides, rise: rise, pulled: pulled,
                             // Not read when it goes: the keyboard may be told to leave before that.
                             keyboard: isPresented ? insets.bottom : lastKeyboard,
                             look: look, sounds: sounds, pull: pull(motion), close: close, page: page)
@@ -168,6 +177,7 @@ extension Animation {
 /// The shade, the sheet and the frog, all placed by how far the sheet has come up.
 private struct RaisedLayer<Page: View>: View {
     let motion: SheetMotion
+    let sides: PageSides
     let rise: CGFloat
     let pulled: CGFloat
     /// How much of the window it covers from below. The page ends over it, the sheet does not move.
@@ -190,6 +200,7 @@ private struct RaisedLayer<Page: View>: View {
                 .contentShape(.rect)
                 .onTapGesture(perform: close)
                 .accessibilityHidden(true)
+                .padding(sides.outward)
             sheet(height)
             if motion.hasFrog {
                 LivingFrog(mood: look.mood, size: Self.frog, sounds: sounds)
@@ -197,6 +208,7 @@ private struct RaisedLayer<Page: View>: View {
             }
         }
         .frame(width: motion.size.width, height: motion.size.height, alignment: .topLeading)
+        .padding(sides.inward)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape, close)

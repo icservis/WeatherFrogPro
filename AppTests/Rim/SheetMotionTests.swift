@@ -41,6 +41,17 @@ struct SheetMotionTests {
         #expect(motion.hasShadow(1))
     }
 
+    /// He is measured from the left side of the window, a page from where it begins: in a language that runs
+    /// the other way from the right, with the room beside it on the left or on the right.
+    @Test(arguments: [
+        (PageSides(), false, 62.0), (PageSides(leading: 84), false, -22), (PageSides(trailing: 84), false, 62),
+        (PageSides(), true, 20), (PageSides(leading: 84), true, 20), (PageSides(trailing: 84), true, 104)
+    ])
+    func aPageCountsHimFromWhereItBegins(sides: PageSides, isMirrored: Bool, x: CGFloat) {
+        let stand = atRest.onPage(402, beside: sides, isMirrored: isMirrored)
+        #expect(stand == FrogStand(x: x, rim: 392, width: 320))
+    }
+
     @Test func withoutAFrogBelowHeComesWithTheSheet() {
         let motion = SheetMotion(size: Self.phone)
         #expect(motion.frog(0.3) == FrogStand(x: 160, rim: motion.top(0.3), width: 230))

@@ -24,7 +24,7 @@ struct ScenePage<Rows: View>: View {
             SceneScreen(
                 page: self, arrival: Arrival(in: window, place: place, name: words.name),
                 size: CGSize(width: space.size.width, height: space.size.height + insets.top + insets.bottom),
-                safeTop: insets.top)
+                safeTop: insets.top, sides: PageSides(insets))
                 .ignoresSafeArea()
         }
         .modifier(SkyToTheTop())
@@ -35,6 +35,7 @@ private struct SceneScreen<Rows: View>: View {
     let page: ScenePage<Rows>
     let size: CGSize
     let safeTop: CGFloat
+    let sides: PageSides
 
     /// Only what was there when the page came.
     @State private var arrival: Arrival?
@@ -45,11 +46,13 @@ private struct SceneScreen<Rows: View>: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var direction
 
-    init(page: ScenePage<Rows>, arrival: Arrival?, size: CGSize, safeTop: CGFloat) {
+    init(page: ScenePage<Rows>, arrival: Arrival?, size: CGSize, safeTop: CGFloat, sides: PageSides) {
         self.page = page
         self.size = size
         self.safeTop = safeTop
+        self.sides = sides
         _arrival = State(initialValue: arrival)
         _header = State(initialValue: 70)
     }
@@ -60,9 +63,11 @@ private struct SceneScreen<Rows: View>: View {
     var body: some View {
         let own = page.sky.palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
         let layout = SceneLayout(
-            page.kind, sign: page.sign, size: size, safeTop: safeTop, header: header,
+            page.kind, sign: page.sign, size: size, safeTop: safeTop, sides: sides, header: header,
             rows: rows, hasLargeText: typeSize.isAccessibilitySize)
-        let stage = arrival.map { isHeld && !reduceMotion ? $0.begin(layout.stage) : layout.stage } ?? layout.stage
+        let stage = arrival.map {
+            isHeld && !reduceMotion ? $0.begin(layout.stage, isMirrored: direction == .rightToLeft) : layout.stage
+        } ?? layout.stage
         ScrollView {
             page.rows
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rows = $0 }
@@ -86,7 +91,9 @@ private struct SceneScreen<Rows: View>: View {
         }
         .scrollIndicators(.hidden)
         .plainScrollEdge()
+        .scrollClipDisabled(!sides.isEmpty)
         .frame(width: size.width, height: size.height)
+        .padding(sides.inward)
         .background(Color(own.paper))
         .clipped()
         .clockScheme(arrival == nil ? own.clock : held.clock)
@@ -102,9 +109,7 @@ private struct SceneScreen<Rows: View>: View {
     private func layers(_ layout: SceneLayout, _ stage: Stage, _ own: Palette) -> some View {
         let motion = Motion(stage: stage)
         return ZStack(alignment: .topLeading) {
-            SkyView(fields: own.sky, ratio: stage.skyHeight / stage.rim)
-                .frame(width: size.width, height: stage.skyHeight)
-                .follows { motion.sky($0) }
+            StageSky(fields: own.sky, stage: stage)
             if let arrival {
                 DepartingSky(arrival: arrival, isHeld: isHeld, stage: stage)
                     .departing(!isHeld)

@@ -5,6 +5,12 @@ struct FrogStand: Sendable, Hashable {
     var x: CGFloat
     var rim: CGFloat
     var width: CGFloat
+
+    /// From the left side of the window to where a page of some width begins, which may be on the right.
+    func onPage(_ page: CGFloat, beside sides: PageSides, isMirrored: Bool) -> FrogStand {
+        let x = isMirrored ? page + sides.trailing - x - width : x - sides.leading
+        return FrogStand(x: x, rim: rim, width: width)
+    }
 }
 
 /// Where a raised sheet, its frog and the shade under it stand while it comes and goes. The frog stays on the

@@ -19,6 +19,7 @@ struct PageTurn<Page: View>: View {
     @State private var cover = 1.0
     @State private var generation = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var direction
 
     init(page: PhonePage, window: WindowState, look: PhoneLook, @ViewBuilder show: @escaping (PhonePage) -> Page) {
         self.page = page
@@ -32,7 +33,9 @@ struct PageTurn<Page: View>: View {
     var body: some View {
         GeometryReader { space in
             let insets = space.safeAreaInsets
-            let size = CGSize(width: space.size.width, height: space.size.height + insets.top + insets.bottom)
+            let sides = PageSides(insets)
+            let size = CGSize(
+                width: space.size.width + sides.width, height: space.size.height + insets.top + insets.bottom)
             ZStack {
                 if page != .places || settled != .places {
                     layer(isNew: page != .places) { show(page == .places ? settled : page) }
@@ -41,22 +44,24 @@ struct PageTurn<Page: View>: View {
                     layer(isNew: page == .places) { show(.places) }
                 }
             }
+            .safeAreaPadding(.top, max(0, Stage.leastTop - insets.top))
             .frame(width: space.size.width, height: space.size.height)
-            .overlay {
+            .overlay(alignment: .top) {
                 if let flight {
                     FlightLayer(time: time, flight: flight, window: window, look: look)
                         // As one picture, or the sky would show through the frog.
                         .compositingGroup()
                         .opacity(cover)
                         .frame(width: size.width, height: size.height)
-                        .ignoresSafeArea()
+                        .padding(sides.outward)
+                        .ignoresSafeArea(edges: .vertical)
                 }
             }
             .onChange(of: page) { old, new in
                 latest = new
                 // Without weather, or with it: a turn under way goes on to the page that has come in the meantime.
                 if (old == .places) != (new == .places) {
-                    turn(to: new, size: size)
+                    turn(to: new, size: size, sides: direction == .rightToLeft ? sides.mirrored : sides)
                 } else if !window.isTurning {
                     settled = new
                 }
@@ -76,7 +81,7 @@ struct PageTurn<Page: View>: View {
             .accessibilityHidden(true, isEnabled: !isNew)
     }
 
-    private func turn(to new: PhonePage, size: CGSize) {
+    private func turn(to new: PhonePage, size: CGSize, sides: PageSides) {
         // Back before it had arrived, or behind a sheet that has the frog.
         guard !window.isTurning, !window.isFrogOnSheet else { return land() }
         generation += 1
@@ -89,8 +94,9 @@ struct PageTurn<Page: View>: View {
             let way: PlaceFlight.Way = new == .places ? .closes : .opens
             let strip = window.strip?.frame
             let start = window.lastFrog?.stand ?? FrogStand(
-                x: size.width - SheetMotion.frogWidth - 12, rim: strip?.minY ?? 0, width: SheetMotion.frogWidth)
-            flight = PlaceFlight(way: way, size: size, start: start, strip: strip)
+                x: size.width - sides.trailing - SheetMotion.frogWidth - 12, rim: strip?.minY ?? 0,
+                width: SheetMotion.frogWidth)
+            flight = PlaceFlight(way: way, size: size, sides: sides, start: start, strip: strip)
             window.isFrogOnSheet = true
         }
         // Not before the new page is laid out, so that the frog knows where he goes.
@@ -184,17 +190,18 @@ private struct FlightLayer: View, Animatable {
                             .frame(height: PlaceFlight.fade)
                     }
                 }
-                .offset(y: picture.sky.minY)
+                .offset(x: picture.sky.minX, y: picture.sky.minY)
                 .opacity(picture.skyOpacity)
             SheetPaper(
-                size: CGSize(width: flight.size.width, height: flight.size.height + 200), palette: look.palette
+                size: CGSize(width: flight.size.width - flight.sides.width, height: flight.size.height + 200),
+                palette: look.palette
             ) {
                 EdgeFrogShadow(isAwake: look.mood != .asleep, size: frogSize(picture.frog), palette: look.palette)
                     .offset(
-                        x: picture.frog.x + 9 * scale(picture.frog),
+                        x: picture.frog.x - flight.sides.leading + 9 * scale(picture.frog),
                         y: 10 * scale(picture.frog) - chin(picture.frog))
             }
-            .offset(y: picture.frog.rim)
+            .offset(x: flight.sides.leading, y: picture.frog.rim)
             .opacity(picture.paperOpacity)
             // Drawn at one size, so that his picture is made only once.
             LivingFrog(mood: look.mood, size: Self.frog)
@@ -212,7 +219,8 @@ private struct FlightLayer: View, Animatable {
     /// The list tells where its strip is only once it is laid out.
     private var way: PlaceFlight {
         guard flight.way == .closes else { return flight }
-        return PlaceFlight(way: .closes, size: flight.size, start: flight.start, strip: window.strip?.frame)
+        return PlaceFlight(
+            way: .closes, size: flight.size, sides: flight.sides, start: flight.start, strip: window.strip?.frame)
     }
 
     /// Of the strip, which the page of the place may not know yet.

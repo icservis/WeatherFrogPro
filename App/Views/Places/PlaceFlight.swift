@@ -8,7 +8,10 @@ struct PlaceFlight: Sendable, Hashable {
     }
 
     let way: Way
+    /// The whole window.
     let size: CGSize
+    /// From left to right.
+    var sides = PageSides()
     /// Where the frog sat as it began.
     let start: FrogStand
     /// The strip on the list, with what lies under the next one, or `nil` when it has none there.
@@ -50,15 +53,15 @@ struct PlaceFlight: Sendable, Hashable {
         let paper = Double(share((time - 0.1) / 0.5))
         guard let strip else {
             return Picture(
-                sky: CGRect(x: 0, y: 0, width: size.width, height: max(frog.rim, end.rim) + Self.lap),
+                sky: CGRect(x: 0, y: 0, width: size.width, height: foot(max(frog.rim, end.rim))),
                 skyUnit: end.rim, skyCorner: 0, skyOpacity: paper, frog: frog, paperOpacity: paper)
         }
         let growth = glide((time - 0.1) / 0.55)
         let top = mix(strip.minY, 0, growth)
         // Never above where it began, or the strip would come out from under it once more.
-        let foot = max(strip.maxY, mix(strip.maxY, max(frog.rim, end.rim) + Self.lap, growth))
+        let foot = max(strip.maxY, mix(strip.maxY, foot(max(frog.rim, end.rim)), growth))
         return Picture(
-            sky: CGRect(x: 0, y: top, width: size.width, height: foot - top),
+            sky: sky(top: top, foot: foot, growth: growth),
             skyUnit: mix(strip.height - Self.stripFoot, end.rim, growth),
             skyCorner: Stage.corner * share(top / Stage.corner), skyOpacity: Double(share(time / 0.12)), frog: frog,
             paperOpacity: paper)
@@ -67,12 +70,25 @@ struct PlaceFlight: Sendable, Hashable {
     private func closing(_ time: CGFloat, frog: FrogStand, ride: CGFloat) -> Picture {
         let arrival = Double(share(time / 0.2))
         let top = strip.map { mix(0, $0.minY, ride) } ?? 0
+        let foot = mix(foot(frog.rim), frog.rim + Self.lap, ride)
         return Picture(
-            sky: CGRect(x: 0, y: top, width: size.width, height: max(0, frog.rim + Self.lap - top)),
+            sky: sky(top: top, foot: max(top, foot), growth: 1 - ride),
             skyUnit: max(1, mix(start.rim, (strip?.height ?? start.rim) - Self.stripFoot, ride)),
             skyCorner: Stage.corner * share(top / Stage.corner),
             skyOpacity: strip == nil ? arrival * Double(1 - share((time - 0.3) / 0.5)) : arrival,
             frog: frog, paperOpacity: arrival)
+    }
+
+    /// How far down the sky of a page goes under a sheet, or beside one.
+    private func foot(_ rim: CGFloat) -> CGFloat {
+        sides.isEmpty ? rim + Self.lap : size.height + Self.fade
+    }
+
+    /// As wide as the strip, that is as the page, and in the end as the window.
+    private func sky(top: CGFloat, foot: CGFloat, growth: CGFloat) -> CGRect {
+        let left = mix(sides.leading, 0, growth)
+        return CGRect(
+            x: left, y: top, width: size.width - left - mix(sides.trailing, 0, growth), height: foot - top)
     }
 
     /// When the page that goes gives way to the one that comes: while neither can be seen, or on the way back
