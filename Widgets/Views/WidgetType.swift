@@ -15,7 +15,7 @@ struct WidgetType: Sendable, Hashable {
     /// Of the size.
     var tracking: CGFloat = -0.01
 
-    /// No text gets smaller than this, except a warning that would have to be cut.
+    /// No text gets smaller than this.
     static let smallest: CGFloat = 11
 
     func scaled(_ scale: CGFloat) -> WidgetType {

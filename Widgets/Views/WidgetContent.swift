@@ -11,9 +11,20 @@ struct WidgetContent: Sendable, Hashable {
         case noPlace
     }
 
-    /// An official warning word for word.
+    /// An official warning word for word, or our own words in its place.
     struct Warning: Sendable, Hashable {
         var title, severity, agency: String
+        /// Not the warning's own words but ours, which only say that there is one.
+        var isOurs = false
+
+        /// From the warning word for word down to what is said when it cannot be read whole.
+        var wordings: [Warning] {
+            [
+                self,
+                Warning(title: WidgetWords.warning, severity: "", agency: agency, isOurs: true),
+                Warning(title: WidgetWords.warning, severity: "", agency: "", isOurs: true),
+            ]
+        }
     }
 
     /// Whose weather it is.
@@ -75,7 +86,7 @@ extension WidgetContent {
                 parts.insert(String(localized: "Low \(low), high \(high)"), at: 3)
             }
             if let warning {
-                parts += [String(localized: "Official warning"), warning.title, warning.severity, warning.agency]
+                parts += [WidgetWords.warning, warning.title, warning.severity, warning.agency]
             }
             parts.append(
                 source == .sample ? String(localized: "Sample, not real weather", comment: "Banner of a test build.")
@@ -96,6 +107,7 @@ enum WidgetWords {
     static var noForecast: String {
         String(localized: "No forecast", comment: "On a Lock Screen widget while the frog sleeps. Very short.")
     }
+    static var warning: String { String(localized: "Official warning") }
     static var now: String {
         String(localized: "Now", comment: "In place of the time, under the running hour. Very short.")
     }

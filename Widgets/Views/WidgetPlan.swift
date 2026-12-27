@@ -143,6 +143,16 @@ struct WidgetPlan: Sendable, Equatable {
         var scales: [CGFloat] {
             Array(stride(from: typeSize.widgetScale, to: 1, by: -0.04)) + [1]
         }
+
+        /// One for each way to word the warning. The first that has room is drawn.
+        var wordings: [Request] {
+            guard let warning = content.warning else { return [self] }
+            return warning.wordings.map { wording in
+                var copy = self
+                copy.content.warning = wording
+                return copy
+            }
+        }
     }
 
     init(size: CGSize) {
@@ -150,12 +160,19 @@ struct WidgetPlan: Sendable, Equatable {
     }
 
     init(for family: WidgetLine.Family, _ request: Request) {
-        self = switch family {
-        case .small: .small(request)
-        case .medium: .medium(request)
-        case .large: .large(request)
-        case .rectangular: .rectangular(request)
+        for request in request.wordings {
+            let plan: WidgetPlan? = switch family {
+            case .small: .small(request)
+            case .medium: .medium(request)
+            case .large: .large(request)
+            case .rectangular: .rectangular(request)
+            }
+            if let plan {
+                self = plan
+                return
+            }
         }
+        self.init(size: request.size)
     }
 
     /// Words in one line that get smaller before their end gives way.

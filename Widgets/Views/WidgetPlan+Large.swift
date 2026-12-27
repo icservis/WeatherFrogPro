@@ -2,11 +2,11 @@ import SwiftUI
 import WeatherFrogKit
 
 extension WidgetPlan {
-    static func large(_ request: Request) -> WidgetPlan {
+    static func large(_ request: Request) -> WidgetPlan? {
         for scale in request.scales {
             if let plan = large(request, scale: scale, isLast: scale == 1) { return plan }
         }
-        return WidgetPlan(size: request.size)
+        return nil
     }
 
     private static let largeFrog: CGFloat = 176

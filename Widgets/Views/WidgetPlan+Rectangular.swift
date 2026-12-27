@@ -3,12 +3,12 @@ import WeatherFrogKit
 
 /// The wide widget of the Lock Screen, in one colour and without a ground.
 extension WidgetPlan {
-    static func rectangular(_ request: Request) -> WidgetPlan {
+    static func rectangular(_ request: Request) -> WidgetPlan? {
         if let warning = request.content.warning { return rectangularWarning(warning, request) }
         for scale in request.scales {
             if let plan = rectangular(request, scale: scale, isLast: scale == 1) { return plan }
         }
-        return WidgetPlan(size: request.size)
+        return nil
     }
 
     /// Under this height the drawing has no room for a number of 20 points. The system asks for 72 points and more
@@ -124,26 +124,23 @@ extension WidgetPlan {
         return true
     }
 
-    /// The warning alone. The mark stands beside the severity or the agency, wherever there is room.
-    private static func rectangularWarning(_ warning: WidgetContent.Warning, _ request: Request) -> WidgetPlan {
+    /// The warning alone, and under our own words the place. The mark stands beside the severity or the agency,
+    /// wherever there is room. `nil` when the letters would get too small.
+    private static func rectangularWarning(_ warning: WidgetContent.Warning, _ request: Request) -> WidgetPlan? {
         // Where the drawing has room, the mark is in its place there, even if another would allow larger letters.
-        if request.size.height >= leastDrawn {
-            let drawn = rectangularWarning(warning, request, isDrawn: true)
-            if drawn.fits { return drawn.plan }
+        if request.size.height >= leastDrawn, let drawn = rectangularWarning(warning, request, isDrawn: true) {
+            return drawn
         }
-        return rectangularWarning(warning, request, isDrawn: false).plan
+        return rectangularWarning(warning, request, isDrawn: false)
     }
 
     private static func rectangularWarning(
         _ warning: WidgetContent.Warning, _ request: Request, isDrawn: Bool
-    ) -> (plan: WidgetPlan, fits: Bool) {
+    ) -> WidgetPlan? {
         let width = request.size.width, height = request.size.height
         let sizes: [(title: CGFloat, details: CGFloat, isTight: Bool)] =
             request.scales.dropLast().map { (14 * $0, 12 * $0, false) }
             + [(14, 12, false), (14, 11, false), (13, 11, false), (12, 11, false), (11, 11, false), (11, 11, true)]
-            // Under the least size only because nothing of a warning may be missing.
-            + stride(from: 10.5, through: 6, by: -0.5).map { ($0, $0, true) }
-        var last = WidgetPlan(size: request.size)
         for size in sizes where !(isDrawn && size.isTight) {
             var plan = WidgetPlan(size: request.size)
             func line(_ size: CGFloat) -> CGFloat { (size * 1.2).rounded() }
@@ -152,11 +149,16 @@ extension WidgetPlan {
             let details = WidgetType(
                 size: size.details,
                 line: size.isTight ? tight(size.details) : size.details == 12 ? 15 : line(size.details))
-            let foot = plan.add(
+            var foot = plan.add(
                 warning, x: 1, y: size.title > 11 ? 1 : 0, width: width - 2,
                 title: WidgetType(
                     size: size.title, line: size.isTight ? tight(size.title) : line(size.title), weight: .bold),
                 details: details, gap: size.isTight ? 1 : 3)
+            if warning.isOurs {
+                // In the ink of the warning, or it would count as the word "Sample".
+                plan.addPlace(request.content.place, x: 1, y: foot, type: details, room: width - 2, ink: .onWarning)
+                foot += details.line
+            }
             var end = foot
             let words = plan
             let beside = plan.lines.filter { $0.type == details }
@@ -175,12 +177,11 @@ extension WidgetPlan {
             }
             let fits = end <= height && (isDrawn || plan.isMarkClear(of: words.lines.map(\.letters)))
             if !fits, !isDrawn, foot <= height, let other = words.withMarkInAGap(request.content) {
-                return (other, true)
+                return other
             }
-            last = plan
-            if fits { return (last, true) }
+            if fits { return plan }
         }
-        return (last, false)
+        return nil
     }
 
     /// The mark at the end of any line that is short enough, also of the title, before the letters get smaller.

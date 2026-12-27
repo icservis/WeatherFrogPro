@@ -73,6 +73,12 @@ private func words(_ plan: WidgetPlan) -> String {
 /// Without any space, because a long word may have been broken as well.
 private func letters(_ text: String) -> String { text.filter { !$0.isWhitespace } }
 
+/// Whether title, severity and agency all stand there as they came.
+private func isQuoted(_ warning: WidgetContent.Warning, in plan: WidgetPlan) -> Bool {
+    letters(plan.lines.filter { $0.ink == .onWarning }.map(\.text).joined())
+        .contains(letters(warning.title + warning.severity + warning.agency))
+}
+
 struct WidgetPlanTests {
     @Test(arguments: WidgetLine.Family.allCases, SampleMood.allCases)
     func nothingLeavesTheWidgetAndNoWordsTouch(_ family: WidgetLine.Family, mood: SampleMood) throws {
@@ -103,9 +109,7 @@ struct WidgetPlanTests {
         var problems: [String] = []
         for (index, line) in lines.enumerated() {
             if !whole.contains(line.frame) { problems.append("\(line.text) leaves the widget: \(line.frame)") }
-            // How small a warning may get in a low Lock Screen has a test of its own.
-            let isLowWarning = family == .rectangular && plan.titleType != nil && request.size.height < 72
-            if line.type.size < WidgetType.smallest, !isLowWarning { problems.append("\(line.text) is too small") }
+            if line.type.size < WidgetType.smallest { problems.append("\(line.text) is too small") }
             for other in lines[(index + 1)...] {
                 // Lines have air of their own above and below the letters.
                 let touch = line.frame.insetBy(dx: 0.5, dy: 2).intersects(other.frame.insetBy(dx: 0.5, dy: 2))
@@ -205,27 +209,34 @@ struct WidgetPlanTests {
         return contents
     }
 
-    /// The least type at any size, with the mark alone and with the word "Sample" beside it. Where nothing has room
-    /// beside the mark at 11 points, the letters give way before the mark or a word does.
+    /// The widths at which a warning has no room at 11 points, so that it is not quoted, with the mark alone and with
+    /// the word "Sample" beside it. At all others it stands as it came.
     @Test(arguments: [
-        ("Silný vítr", "Severity: severe", "Český hydrometeorologický ústav", 10 as CGFloat, 10 as CGFloat),
-        ("Severe Thunderstorm Warning", "Severity: severe", "National Weather Service", 11, 11),
-        ("Sample warning: strong wind", "Severity: moderate", "Sample Weather Service", 11, 9.5),
-        ("Sample warning: violent thunderstorms", "Severity: extreme", "Sample Weather Service", 8.5, 8.5),
-    ])
+        ("Silný vítr", "Severity: severe", "Český hydrometeorologický ústav", [137, 144, 141], [137, 144, 141]),
+        ("Severe Thunderstorm Warning", "Severity: severe", "National Weather Service", [], []),
+        ("Sample warning: strong wind", "Severity: moderate", "Sample Weather Service", [], [137, 144, 141]),
+        ("Sample warning: violent thunderstorms", "Severity: extreme", "Sample Weather Service",
+         [148, 156, 137, 144, 141, 146], [148, 156, 137, 144, 141, 146]),
+    ] as [(String, String, String, [CGFloat], [CGFloat])])
     func aWarningStaysLegibleOnTheLockScreen(
-        title: String, severity: String, agency: String, least: CGFloat, leastInSample: CGFloat
+        title: String, severity: String, agency: String, tooLow: [CGFloat], tooLowInSample: [CGFloat]
     ) throws {
-        for (source, least) in [(WidgetContent.Source.service, least), (.sample, leastInSample)] {
+        for (source, tooLow) in [(WidgetContent.Source.service, tooLow), (.sample, tooLowInSample)] {
             var content = try content(.rain, source: source)
-            content.warning = WidgetContent.Warning(title: title, severity: severity, agency: agency)
-            for size in Sizes.rectangular {
-                let plan = WidgetPlan(for: .rectangular, .init(content: content, size: size, isFlat: true))
-                #expect(plan.lines.allSatisfy { $0.type.size >= least }, "\(source) \(size)")
+            let warning = WidgetContent.Warning(title: title, severity: severity, agency: agency)
+            content.warning = warning
+            let plans = Sizes.rectangular.map {
+                WidgetPlan(for: .rectangular, .init(content: content, size: $0, isFlat: true))
+            }
+            #expect(plans.filter { !isQuoted(warning, in: $0) }.map(\.size.width) == tooLow, "\(source)")
+            for plan in plans {
+                #expect(plan.lines.allSatisfy { $0.type.size >= WidgetType.smallest }, "\(source) \(plan.size)")
                 let mark = try #require(plan.mark)
                 let frame = CGRect(x: mark.x, y: mark.y, width: mark.width, height: mark.height)
-                #expect(CGRect(origin: .zero, size: size).contains(frame))
-                #expect(!plan.lines.contains { $0.frame.insetBy(dx: 0, dy: 2).intersects(frame) }, "\(source) \(size)")
+                #expect(CGRect(origin: .zero, size: plan.size).contains(frame))
+                #expect(
+                    !plan.lines.contains { $0.frame.insetBy(dx: 0, dy: 2).intersects(frame) },
+                    "\(source) \(plan.size)")
             }
         }
     }
@@ -361,47 +372,86 @@ struct WidgetPlanTests {
 
     // MARK: Warnings
 
-    @Test(arguments: WidgetLine.Family.allCases, longTitles)
-    func aWarningIsNeverCutOrReplaced(_ family: WidgetLine.Family, title: String) throws {
-        #expect(title.count == 100)
+    /// Every word of it, or none of its title. Then the widget says in its own words that there is one, whose it is if
+    /// that fits whole, and where. The last title is longer than any real one, too long for the large widgets too.
+    @Test(arguments: WidgetLine.Family.allCases, longTitles + [longTitles.joined(separator: " ") + longTitles[0]])
+    func aWarningStandsWholeOrInOurWords(_ family: WidgetLine.Family, title: String) throws {
         let content = try long(title)
         let warning = try #require(content.warning)
         for (size, typeSize) in Sizes.of(family).flatMap({ size in typeSizes.map { (size, $0) } }) {
             let plan = WidgetPlan(for: family, .init(
                 content: content, size: size, isFlat: family == .rectangular, typeSize: typeSize))
-            let said = letters(plan.lines.filter { $0.ink == .onWarning }.map(\.text).joined())
-            #expect(said.contains(letters(warning.title + warning.severity + warning.agency)), "\(size) \(said)")
+            if !isQuoted(warning, in: plan) {
+                let said = letters(plan.lines.filter { $0.ink == .onWarning }.map(\.text).joined())
+                let place = family == .rectangular ? content.place : ""
+                #expect(
+                    [warning.agency, ""].map { letters(WidgetWords.warning + $0 + place) }.contains(said),
+                    "\(size) \(said)")
+                #expect(plan.lines.contains { $0.text == content.place }, "\(size)")
+            }
             let whole = CGRect(origin: .zero, size: size).insetBy(dx: -0.75, dy: -1.5)
             #expect(plan.lines.allSatisfy { whole.contains($0.frame) }, "\(family) \(size) \(typeSize)")
+            #expect(plan.lines.allSatisfy { $0.type.size >= WidgetType.smallest }, "\(family) \(size) \(typeSize)")
             #expect(plan.mark.map { $0.y + $0.height <= size.height + 0.01 } == true)
             #expect(plan.lines.allSatisfy { $0.room != nil || $0.type.width(of: $0.text) <= $0.frame.width + 0.01 })
         }
+        #expect(content.spoken.contains("Official warning. \(title). \(warning.severity). \(warning.agency)."))
     }
 
-    /// The type a title of 100 letters ends up with, with the mark alone and with the word "Sample" beside it. The
-    /// smaller home screen widgets and the Lock Screen cannot hold one at 11 points together with severity, agency
-    /// and mark. There the letters get smaller rather than fewer.
+    /// The type a title of 100 letters ends up with, `nil` where one of them is too long to be quoted.
     @Test(arguments: [
-        (WidgetLine.Family.small, WidgetContent.Source.service, [12, 11, 10.5, 10.5, 10.5, 9.5, 9.5, 9.5] as [CGFloat]),
-        (.small, .sample, [12, 11, 10.5, 10.5, 10.5, 9.5, 9.5, 9.5]),
-        (.medium, .service, Array(repeating: 13, count: 13)), (.medium, .sample, Array(repeating: 13, count: 13)),
-        (.large, .service, [15, 13, 13, 15, 13, 13, 13, 13, 13, 13]),
-        (.large, .sample, [15, 13, 13, 15, 13, 13, 13, 13, 13, 13]),
-        (.rectangular, .service, [9.5, 8.5, 9, 8.5, 9, 8, 8.5, 6.5, 7.5, 7, 7.5]),
-        (.rectangular, .sample, [9.5, 8.5, 9, 8.5, 9, 7, 8, 6, 6.5, 6.5, 6.5]),
-    ])
+        (WidgetLine.Family.small, [12, 11, nil, nil, nil, nil, nil, nil] as [CGFloat?]),
+        (.medium, Array(repeating: 13, count: 13)),
+        (.large, [15, 13, 13, 15, 13, 15, 15, 15, 15, 15]),
+        (.rectangular, Array(repeating: nil, count: 11)),
+    ], [WidgetContent.Source.service, .sample])
     func howSmallALongTitleGets(
-        _ family: WidgetLine.Family, source: WidgetContent.Source, least: [CGFloat]
+        _ expected: (family: WidgetLine.Family, least: [CGFloat?]), source: WidgetContent.Source
     ) throws {
-        let sizes = try Sizes.of(family).map { size -> CGFloat in
-            try longTitles.map { title in
+        let sizes = try Sizes.of(expected.family).map { size -> CGFloat? in
+            let types = try longTitles.map { title -> CGFloat? in
                 let content = try long(title, source: source)
                 let plan = WidgetPlan(
-                    for: family, .init(content: content, size: size, isFlat: family == .rectangular))
-                return try #require(plan.titleType).size
-            }.min() ?? 0
+                    for: expected.family,
+                    .init(content: content, size: size, isFlat: expected.family == .rectangular))
+                return isQuoted(try #require(content.warning), in: plan) ? plan.titleType?.size : nil
+            }
+            return types.contains(nil) ? nil : types.compactMap(\.self).min()
         }
-        #expect(sizes.count == least.count && zip(sizes, least).allSatisfy { $0 >= $1 }, "\(sizes)")
+        #expect(sizes == expected.least, "\(sizes)")
+    }
+
+    /// Our own words leave room for the agency, the place and the temperature, and for the frog down to an iPad mini.
+    /// The Czech ones are longer and take a second line on the smallest.
+    @Test(arguments: Sizes.small, ["Official warning", "Oficiální výstraha"])
+    func ourWordsLeaveRoomForTheRest(size: CGSize, title: String) throws {
+        var content = try long(longTitles.joined())
+        content.warning?.title = title
+        content.warning?.severity = ""
+        content.warning?.isOurs = true
+        let plan = WidgetPlan(for: .small, .init(content: content, size: size))
+        #expect(words(plan).contains("\(title) Ukázková meteorologická služba"), "\(words(plan))")
+        #expect(plan.lines.contains { $0.text == title } == (title == WidgetWords.warning || size.width >= 146))
+        #expect(plan.lines.contains { $0.text == content.place } && (plan.number != nil || words(plan).contains("9°")))
+        #expect((plan.frog != nil) == (size.width >= 146))
+    }
+
+    /// The name of the place loses its end before the agency goes, and no letter lies on the mark. Only the word
+    /// "Sample" of a test build takes the agency's room on the lowest.
+    @Test(arguments: Sizes.rectangular, [WidgetContent.Source.service, .sample])
+    func ourWordsAndALongNameOnTheLockScreen(size: CGSize, source: WidgetContent.Source) throws {
+        var content = try long(longTitles[0], source: source)
+        content.place = "Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch"
+        let plan = WidgetPlan(for: .rectangular, .init(content: content, size: size, isFlat: true))
+        let whole = CGRect(origin: .zero, size: size)
+        #expect(plan.lines.allSatisfy { whole.insetBy(dx: -0.75, dy: -1.5).contains($0.frame) })
+        #expect(plan.lines.contains { $0.text == content.place } && plan.lines[0].text == WidgetWords.warning)
+        let hasAgency = words(plan).contains("\(WidgetWords.warning) Ukázková meteorologická služba")
+        #expect(hasAgency == (source == .service || size.height >= 60), "\(words(plan))")
+        let mark = try #require(plan.mark)
+        let frame = CGRect(x: mark.x, y: mark.y, width: mark.width, height: mark.height)
+        #expect(whole.contains(frame))
+        #expect(!plan.lines.contains { $0.frame.insetBy(dx: 0, dy: 2).intersects(frame) })
     }
 
     /// Titles and agencies as they are really called, and as long as their words get.
@@ -415,12 +465,13 @@ struct WidgetPlanTests {
         var content = try content(.rain)
         let warning = WidgetContent.Warning(title: words.title, severity: "Severity: severe", agency: words.agency)
         content.warning = warning
-        let known = Set((warning.title + " " + warning.severity + " " + warning.agency).split(separator: " "))
         for (size, typeSize) in Sizes.of(family).flatMap({ size in typeSizes.map { (size, $0) } }) {
             let plan = WidgetPlan(for: family, .init(
                 content: content, size: size, isFlat: family == .rectangular, typeSize: typeSize))
             let said = plan.lines.filter { $0.ink == .onWarning }.flatMap { $0.text.split(separator: " ") }
-            let torn = known.subtracting(said)
+            // What is not quoted says less, but whole words as well.
+            let known = warning.wordings.map { Set("\($0.title) \($0.severity) \($0.agency)".split(separator: " ")) }
+            let torn = known.map { $0.subtracting(said) }.min { $0.count < $1.count } ?? []
             #expect(torn.isEmpty, "\(family) \(size) \(typeSize) \(torn)")
         }
     }

@@ -2,12 +2,12 @@ import SwiftUI
 import WeatherFrogKit
 
 extension WidgetPlan {
-    static func small(_ request: Request) -> WidgetPlan {
+    static func small(_ request: Request) -> WidgetPlan? {
         if let warning = request.content.warning { return smallWarning(warning, request) }
         for scale in request.scales {
             if let plan = small(request, scale: scale, isLast: scale == 1) { return plan }
         }
-        return WidgetPlan(size: request.size)
+        return nil
     }
 
     /// `nil` when the number would have no room beside words of this size.
@@ -76,12 +76,18 @@ extension WidgetPlan {
 
     // MARK: A warning
 
-    /// The title is never cut and never replaced. For a long one the temperature moves beside the place, then the
-    /// frog goes, then the temperature and with it the sky, and last the letters get smaller.
-    private static func smallWarning(_ warning: WidgetContent.Warning, _ request: Request) -> WidgetPlan {
+    /// The title is never cut. For a long one the temperature moves beside the place, then the frog goes, then the
+    /// temperature and with it the sky, and last the letters get smaller. `nil` when they would get too small.
+    private static func smallWarning(_ warning: WidgetContent.Warning, _ request: Request) -> WidgetPlan? {
         let width = request.size.width, height = request.size.height
         let foot = height - 28
-        let title = WidgetType(size: 13, line: 15, weight: .bold), details = WidgetType(size: 11, line: 13)
+        var title = WidgetType(size: 13, line: 15, weight: .bold)
+        let details = WidgetType(size: 11, line: 13)
+        // On one line beside the sign, or on two low ones, so that the agency has room too.
+        if warning.isOurs {
+            title = shrunk(title, warning.title, to: width - 50)
+            title.line = (title.size * 1.18).rounded()
+        }
 
         func plan(rim: CGFloat, above: CGFloat, scale: CGFloat, frog: CGFloat?) -> WidgetPlan? {
             var plan = WidgetPlan(size: request.size)
@@ -130,14 +136,13 @@ extension WidgetPlan {
         lines.append(Line(text: temperature, type: bold, ink: .sky, x: end + 6, y: y))
     }
 
-    /// The warning has the whole widget. Its place stays for as long as there is room for it.
-    static func whole(_ warning: WidgetContent.Warning, _ request: Request) -> WidgetPlan {
+    /// The warning has the whole widget. Its place stays for as long as there is room for it. `nil` when there is
+    /// not enough for the warning alone, and for our own words, which always leave room for the place.
+    static func whole(_ warning: WidgetContent.Warning, _ request: Request) -> WidgetPlan? {
+        if warning.isOurs { return nil }
         let width = request.size.width, height = request.size.height
         let choices: [(size: CGFloat, hasPlace: Bool)] =
             [(13, true), (13, false), (12, true), (12, false), (11, true), (11, false)]
-            // Under the least size only because nothing of a warning may be missing.
-            + stride(from: 10.5, through: 6, by: -0.5).map { ($0, false) }
-        var last = WidgetPlan(size: request.size)
         for choice in choices {
             var plan = WidgetPlan(size: request.size)
             plan.horizon = height
@@ -156,9 +161,8 @@ extension WidgetPlan {
                 title: WidgetType(size: choice.size, line: (choice.size * 1.18).rounded(), weight: .bold),
                 details: WidgetType(size: min(11, choice.size), line: min(13, (choice.size * 1.18).rounded())))
             plan.addMark(request.content, x: 16, y: height - 24, height: 11, ink: .onWarning, sample: .after)
-            last = plan
-            if end <= height - 27 { break }
+            if end <= height - 27 { return plan }
         }
-        return last
+        return nil
     }
 }

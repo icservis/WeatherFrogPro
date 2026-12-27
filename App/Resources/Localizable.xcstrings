@@ -1620,7 +1620,7 @@
       }
     },
     "Official warning" : {
-      "comment" : "Spoken name of the warning sign beside an official weather warning.",
+      "comment" : "Spoken name of the warning sign beside an official weather warning. Also drawn on a widget in place of a warning that is too long for it, so keep it short.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
