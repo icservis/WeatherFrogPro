@@ -5,14 +5,11 @@ import WeatherFrogKit
 /// on a light background.
 struct WeatherSymbol: View {
     let name: String
-    /// The colours of the page it stands on, else the app's own.
-    var palette: Palette?
+    /// The colours of the page it stands on.
+    let palette: Palette
     /// In one colour, as tinted widgets are: the parts are told apart by how opaque they are, and only what falls
     /// has the second colour, given here.
     var flatAccent: Color?
-
-    /// Raised on the selected row of a list, where one light colour is all that stays readable.
-    @Environment(\.backgroundProminence) private var backgroundProminence
 
     var body: some View {
         let layers = Self.layers[name] ?? [.cloud]
@@ -22,24 +19,13 @@ struct WeatherSymbol: View {
             .foregroundStyle(style(layers, 0), style(layers, 1), style(layers, 2))
     }
 
-    private func style(_ layers: [Layer], _ index: Int) -> AnyShapeStyle {
-        if backgroundProminence == .increased { return AnyShapeStyle(.primary) }
+    private func style(_ layers: [Layer], _ index: Int) -> Color {
         let layer = layers[min(index, layers.count - 1)]
-        if let flatAccent { return AnyShapeStyle(layer.flat(flatAccent)) }
-        return AnyShapeStyle(palette.map { Color(layer.color(in: $0)) } ?? Color(layer.color))
+        return flatAccent.map(layer.flat) ?? Color(layer.color(in: palette))
     }
 
     private enum Layer {
         case cloud, sun, moon, star, rain
-
-        var color: ColorResource {
-            switch self {
-            case .cloud: .cloud
-            case .sun: .sun
-            case .moon, .star: .moon
-            case .rain: .rain
-            }
-        }
 
         func flat(_ accent: Color) -> Color {
             switch self {
@@ -103,6 +89,5 @@ struct WeatherSymbol: View {
         "thermometer.low": [.cloud],
         "sunrise": [.cloud, .sun],
         "sunset": [.cloud, .sun],
-        "sun.horizon": [.cloud, .sun],
     ]
 }

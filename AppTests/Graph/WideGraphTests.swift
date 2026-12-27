@@ -57,8 +57,7 @@ struct WideGraphTests {
         let hours = try #require(forecast.hours).value
         let days = forecast.days?.value ?? []
         let meteogram = try #require(Meteogram(
-            hours: hours, days: days, timeZone: zone, now: mood.moment, unit: format.temperatureUnit,
-            rainUnit: format.rainUnit))
+            hours: hours, days: days, timeZone: zone, now: mood.moment))
         let first = try #require(hours.first)
         let backdrop = Backdrop(
             condition: first.condition, temperature: first.temperature, isDaylight: first.isDaylight)

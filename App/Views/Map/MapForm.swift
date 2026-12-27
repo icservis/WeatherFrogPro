@@ -30,26 +30,28 @@ struct MapForm: View {
             .scrollBounceBehavior(.basedOnSize)
             .plainScrollEdge()
             .onChange(of: stand.lift) {
-                if isTyping, typeSize.isAccessibilitySize || wide != nil {
+                if isTyping, !hasFieldAlone, typeSize.isAccessibilitySize || wide != nil {
                     withAnimation(wide != nil && reduceMotion ? nil : .default) {
                         scroll.scrollTo(FieldID(), anchor: .center)
                     }
                 }
             }
         }
-        .frame(height: stand.height)
+        .frame(width: wide.flatMap { $0.isBeside ? $0.formWidth + $0.stage.bar : nil }, height: stand.height)
         .clipShape(.rect(topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular))
         .background(alignment: .top) { FormPaper(palette: palette) }
     }
 
     private var rows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            words
-                .frame(minHeight: line, alignment: .leading)
-                // Beside the credit, which can stretch, the stack would give it a line too little.
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 12)
-            if wide != nil {
+            if !hasFieldAlone {
+                words
+                    .frame(minHeight: line, alignment: .leading)
+                    // Beside the credit, which can stretch, the stack would give it a line too little.
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 12)
+            }
+            if let wide, !wide.isBeside {
                 Button(action: markMiddle) { Label("Use the middle of the map", systemImage: "scope") }
                     .buttonStyle(WideButtonStyle(palette: palette))
                     .padding(.bottom, 10)
@@ -66,9 +68,12 @@ struct MapForm: View {
         }
         .padding(.horizontal, wide?.stage.margin ?? Stage.margin)
         .padding(.trailing, wide?.stage.bar ?? 0)
-        .padding(.top, 22)
+        .padding(.top, hasFieldAlone && typeSize.isAccessibilitySize ? 8 : 22)
         .padding(.bottom, foot)
     }
+
+    /// Beside the map of a phone on its side there is no room for more over the keyboard.
+    private var hasFieldAlone: Bool { wide?.isBeside == true && stand.lift > 0 }
 
     private var foot: CGFloat {
         #if SAMPLE_WEATHER
@@ -117,7 +122,8 @@ struct MapForm: View {
                 VStack(spacing: 10) {
                     Group {
                         showWeather { ShowWeatherLabel() }
-                        pin { pinLabel }
+                        // One word, which would break anywhere beside the map.
+                        pin { pinLabel.lineLimit(wide?.isBeside == true ? 1 : nil).minimumScaleFactor(0.5) }
                     }
                     // Each as high as its lines, like the words above.
                     .fixedSize(horizontal: false, vertical: true)

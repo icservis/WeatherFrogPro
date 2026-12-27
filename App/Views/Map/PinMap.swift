@@ -6,6 +6,7 @@ import WeatherFrogKit
 /// In a wide window it lies on the page's own sheet, see `WideMap`.
 struct PinMap: View {
     let services: AppServices
+    let window: WindowState
     let palette: Palette
     /// Somebody can see the window. Otherwise nothing is asked for the places.
     let isSeen: Bool
@@ -14,7 +15,11 @@ struct PinMap: View {
     @Binding var isOverTitle: Bool
     private let wide: WideMapStage?
     /// Without a place to start from, Europe.
-    private let start: CLLocationCoordinate2D
+    @State private var start: CLLocationCoordinate2D
+    /// Of a map that goes on after the phone was turned.
+    @State private var scale: Double?
+    /// What it showed at first, in this width.
+    @State private var opened: (sight: MapSight, width: CGFloat)?
 
     @State private var model: PinModel
     @State private var form = MapFormStand.usualHeight
@@ -44,33 +49,42 @@ struct PinMap: View {
     private var air: CGSize { CGSize(width: 9, height: head) }
     /// The title of a wide window is on the sky.
     private var head: CGFloat { wide == nil ? titleHead : MapFormStand.air }
-    /// Covered at the end by the system's own bar.
-    private var bar: CGFloat { wide?.stage.bar ?? 0 }
+    /// Covered at the end by the system's own bar and by a form that stands there.
+    private var bar: CGFloat { wide.map { $0.formWidth + $0.stage.bar } ?? 0 }
+    private var lead: CGFloat { wide?.stage.lead ?? 0 }
     /// From the left, as points are counted.
-    private var left: CGFloat { air.width + (direction == .rightToLeft ? bar : 0) }
+    private var left: CGFloat { air.width + (direction == .rightToLeft ? bar : lead) }
 
     init(
-        services: AppServices, start: Coordinate?, palette: Palette, isSeen: Bool,
+        services: AppServices, window: WindowState, start: Coordinate?, palette: Palette, isSeen: Bool,
         isOverTitle: Binding<Bool> = .constant(false), wide: WideMapStage? = nil, choose: @escaping (Place) -> Void
     ) {
         self.services = services
+        self.window = window
         self.palette = palette
         self.isSeen = isSeen
         self.choose = choose
         _isOverTitle = isOverTitle
         self.wide = wide
-        let start = start.map { CLLocationCoordinate2D($0) } ?? CLLocationCoordinate2D(latitude: 50, longitude: 12)
-        self.start = start
+        // A phone that was turned goes on with its pin, or else with what the map showed.
+        let start = (window.pin?.marked ?? window.mapSight?.middle ?? start).map { CLLocationCoordinate2D($0) }
+            ?? CLLocationCoordinate2D(latitude: 50, longitude: 12)
+        _start = State(initialValue: start)
+        let scale = window.mapSight?.pointsPerDegree
+        _scale = State(initialValue: scale)
         _position = State(initialValue: wide.map { map in
+            if let scale { return .region(Self.region(around: start, width: map.mapWidth, scale: scale)) }
             // So few of latitude that the width alone decides on the scale.
-            .region(MKCoordinateRegion(center: start, span: MKCoordinateSpan(
-                latitudeDelta: 1, longitudeDelta: (map.stage.page - 18) / WideMapStage.pointsPerDegree)))
+            return .region(MKCoordinateRegion(center: start, span: MKCoordinateSpan(
+                latitudeDelta: 1, longitudeDelta: (map.mapWidth - 18) / WideMapStage.pointsPerDegree)))
         } ?? .automatic)
-        let model = PinModel(places: services.places, towns: services.towns)
+        let model = window.pin ?? PinModel(places: services.places, towns: services.towns)
         #if DEBUG
         // `-pinAt 48.21,16.37` for pictures, where the map cannot be tapped.
         let numbers = UserDefaults.standard.string(forKey: "pinAt")?.split(separator: ",").compactMap { Double($0) }
-        if let numbers, numbers.count == 2 { model.mark(latitude: numbers[0], longitude: numbers[1]) }
+        if model.marked == nil, let numbers, numbers.count == 2 {
+            model.mark(latitude: numbers[0], longitude: numbers[1])
+        }
         #endif
         _model = State(initialValue: model)
     }
@@ -82,7 +96,8 @@ struct PinMap: View {
             let stand = wide.map { MapFormStand(content: form, map: $0, keyboard: keyboard) } ?? MapFormStand(
                 content: form, sheet: size.height, keyboard: keyboard, head: head,
                 hasLargeText: typeSize.isAccessibilitySize)
-            let middle = stand.middle(width: size.width, bar: bar, isRightToLeft: direction == .rightToLeft)
+            let middle = stand.middle(
+                width: size.width, lead: lead, bar: bar, isRightToLeft: direction == .rightToLeft)
             MapReader { proxy in
                 map(proxy, stand: stand, middle: middle, width: size.width)
                     .frame(width: size.width, height: size.height)
@@ -96,19 +111,19 @@ struct PinMap: View {
                         }
                     }
                     .overlay(alignment: .bottomTrailing) {
-                        if wide == nil {
+                        if wide?.isBeside ?? true {
                             RoundButton(
                                 title: Text("Use the middle of the map"), symbol: "scope", symbolSize: 15,
                                 palette: palette
                             ) {
                                 mark(middle, proxy)
                             }
-                            .padding(.trailing, 16)
+                            .padding(.trailing, bar + 16)
                             .padding(.bottom, stand.covered + 12)
-                            .accessibilityHidden(stand.lift > 0)
+                            .accessibilityHidden(wide == nil && stand.lift > 0)
                         }
                     }
-                    .overlay(alignment: .bottom) {
+                    .overlay(alignment: .bottomTrailing) {
                         MapForm(
                             model: model, credit: services.credit.credit, stand: stand, palette: palette,
                             choose: choose, wide: wide, markMiddle: { mark(middle, proxy) }, content: $form)
@@ -123,6 +138,7 @@ struct PinMap: View {
             }
         }
         .background { measures }
+        .onAppear { window.pin = model }
         .task(id: model.marked) {
             await model.describe()
             if case .set(let place) = model.step {
@@ -142,7 +158,7 @@ struct PinMap: View {
         Group {
             if wide == nil {
                 // Only read once: told again, the map would set itself anew and jump.
-                let region = MKCoordinateRegion(
+                let region = scale.map { Self.region(around: start, width: width, scale: $0) } ?? MKCoordinateRegion(
                     center: start,
                     span: MKCoordinateSpan(latitudeDelta: 10, longitudeDelta: width / Self.pointsPerDegree))
                 Map(initialPosition: .region(region)) { marks(proxy, middle) }
@@ -155,6 +171,7 @@ struct PinMap: View {
         .safeAreaPadding(.top, air.height)
         .safeAreaPadding(.bottom, stand.covered + MapFormStand.air)
         .safeAreaPadding(.horizontal, air.width)
+        .safeAreaPadding(.leading, lead)
         .safeAreaPadding(.trailing, bar)
         .onTapGesture { point in
             #if os(macOS)
@@ -168,6 +185,7 @@ struct PinMap: View {
         .onMapCameraChange(frequency: .onEnd) { context in
             if wide != nil { camera = context.camera }
             arrange(proxy, stand: stand, width: width)
+            keepSight(proxy, middle: middle, width: width)
         }
         #if os(macOS)
         .pointerStyle(wide == nil ? nil : .rectSelection)
@@ -250,6 +268,37 @@ struct PinMap: View {
         proxy.convert(CLLocationCoordinate2D(coordinate), to: .local).map(outer)
     }
 
+    // MARK: What the map shows
+
+    /// Only the width decides on the scale.
+    private static func region(
+        around middle: CLLocationCoordinate2D, width: CGFloat, scale: Double
+    ) -> MKCoordinateRegion {
+        let long = min(360, (width - 18) / scale)
+        return MKCoordinateRegion(
+            center: middle, span: MKCoordinateSpan(latitudeDelta: long / 100, longitudeDelta: long))
+    }
+
+    /// For the map that takes its place when the phone is turned. One that nobody has moved begins anew there.
+    private func keepSight(_ proxy: MapProxy, middle: CGPoint, width: CGFloat) {
+        guard let sight = sight(proxy, middle: middle) else { return }
+        guard let opened, opened.width == width else { return opened = (sight, width) }
+        if !sight.isLike(opened.sight) { window.mapSight = sight }
+    }
+
+    /// The scale is measured along a line, for the map may have been turned.
+    private func sight(_ proxy: MapProxy, middle: CGPoint) -> MapSight? {
+        guard let spot = spot(at: middle, proxy),
+              let start = self.spot(at: CGPoint(x: middle.x - 50, y: middle.y), proxy).map(MKMapPoint.init),
+              let end = self.spot(at: CGPoint(x: middle.x + 50, y: middle.y), proxy).map(MKMapPoint.init),
+              let place = Coordinate(
+                latitude: spot.latitude, longitude: spot.longitude.remainder(dividingBy: 360))
+        else { return nil }
+        let world = MKMapSize.world.width
+        let length = hypot((end.x - start.x).remainder(dividingBy: world), end.y - start.y)
+        return length > 0 ? MapSight(middle: place, pointsPerDegree: 100 / (length / world * 360)) : nil
+    }
+
     // MARK: Moving the map
 
     /// Brings what lies at a point to the middle, in the scale the map has.
@@ -281,7 +330,7 @@ struct PinMap: View {
     }
 
     private func applesMark(_ stand: MapFormStand, _ width: CGFloat) -> CGRect {
-        stand.applesMark(width: width, isRightToLeft: direction == .rightToLeft)
+        stand.applesMark(width: width, lead: lead, isRightToLeft: direction == .rightToLeft)
     }
 
     // MARK: Labels
@@ -344,7 +393,8 @@ struct PinMap: View {
     private func ground(_ stand: MapFormStand, width: CGFloat) -> MapGround? {
         Coordinate(latitude: start.latitude, longitude: start.longitude).map {
             MapGround(
-                start: $0, middle: stand.middle(width: width, bar: bar, isRightToLeft: direction == .rightToLeft),
+                start: $0, middle: stand.middle(
+                    width: width, lead: lead, bar: bar, isRightToLeft: direction == .rightToLeft),
                 pointsPerDegree: wide == nil ? Self.pointsPerDegree : WideMapStage.pointsPerDegree)
         }
     }

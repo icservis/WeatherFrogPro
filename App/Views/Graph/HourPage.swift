@@ -448,7 +448,7 @@ private struct HourFoot: View {
 
     var body: some View {
         let stage = sheet.stage
-        let width = stage.window.width - 2 * stage.foot
+        let width = (page.sight ?? stage.window.width - stage.foot) - stage.foot
         let credit = CGRect(x: stage.foot, y: stage.graph.credit, width: width, height: 44)
         if stage.isUpright {
             #if SAMPLE_WEATHER

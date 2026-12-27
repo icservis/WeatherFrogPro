@@ -217,6 +217,50 @@ struct PlacesColumnTests {
         #expect(PlacesColumn.opacity(of: 480...525, sight: 500) == 0)
     }
 
+    /// Large words that cannot be whole stay until others have the room.
+    @Test func wordsHigherThanTheListAreNotGone() {
+        #expect(PlacesColumn.opacity(of: 17...160, top: 17, sight: 128) == 1)
+        // Just as high as the list, but not under their edge.
+        #expect(PlacesColumn.opacity(of: 17...137, top: 17, sight: 128) == 1)
+        #expect(PlacesColumn.opacity(of: -40...103, top: 17, sight: 128) == 1)
+        #expect(PlacesColumn.opacity(of: -120...23, top: 17, sight: 128) == 0)
+        #expect(PlacesColumn.opacity(of: 110...253, top: 17, sight: 128) == 0)
+        #expect(PlacesColumn.opacity(of: 17...160, top: 17, sight: -20) == 0)
+    }
+
+    @Test func aStripHigherThanTheListBeginsAtItsOwnEdge() {
+        let column = lying(low: 218)
+        #expect(column.sight == PlacesColumn.leastStrip)
+        #expect(column.offset(toShow: 0...103, tops: [0, 103, 206]) == 0)
+        #expect(column.offset(toShow: 103...206, tops: [0, 103, 206]) == 103)
+    }
+
+    // MARK: On a phone on its side
+
+    /// The lowest one, with the low sheet as it was measured.
+    private func lying(low: CGFloat, scale: CGFloat = 1) -> PlacesColumn {
+        PlacesColumn(size: CGSize(width: 288, height: 375), strips: 7, scale: scale, stripsHeight: 721, lowHeight: low)
+    }
+
+    @Test(arguments: [168, 218, 320], [1, 1.35])
+    func aPhoneOnItsSideKeepsAStripInSight(low: CGFloat, scale: CGFloat) {
+        let column = lying(low: low, scale: scale)
+        #expect(column.sight >= column.stripHeight)
+        #expect(column.floor <= column.size.height - 100)
+    }
+
+    @Test func aNewNameHasTheRoomOverTheKeyboardOfAPhoneOnItsSideAlone() {
+        var column = lying(low: 155)
+        column.isRenaming = true
+        #expect(!column.hasFormAlone && column.floor > column.first)
+        column.keyboard = 206
+        #expect(column.hasFormAlone && column.floor == 14)
+        column.lowHeight = 240
+        #expect(column.floor == 0)
+        column.size.height = 834
+        #expect(!column.hasFormAlone)
+    }
+
     // MARK: Colours and keys
 
     @Test(arguments: Backdrop.allCases.map(PageSky.weather) + [.off])

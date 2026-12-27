@@ -1,6 +1,6 @@
 import Foundation
 
-/// One day that has something to show on its own page.
+/// One day that has something to show.
 public struct ForecastDay: Sendable, Hashable, Identifiable {
     /// Local midnight at the start of the day.
     public let date: Date

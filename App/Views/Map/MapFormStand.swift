@@ -49,6 +49,11 @@ struct MapFormStand: Hashable {
     /// stays: if it came with the pin, the map would shrink under the finger.
     init(content: CGFloat, map: WideMapStage, keyboard: CGFloat) {
         (sheet, head) = (map.sheet, Self.air)
+        guard !map.isBeside else {
+            covered = WideMapStage.foot
+            (height, lift) = (max(0, sheet - keyboard), keyboard)
+            return
+        }
         covered = map.hasRows
             ? map.panelHeight
             : min(content, map.stage.height / 2, max(sheet / 3, sheet - Self.air - Self.leastMap))
@@ -60,14 +65,16 @@ struct MapFormStand: Hashable {
     var isOverTitle: Bool { lift > 0 && sheet - lift - height < head }
 
     /// Of what the title and the form leave free, which is where the map was opened.
-    /// - Parameter bar: what the system's bar at the end of an iPhone Duo's window covers.
-    func middle(width: CGFloat, bar: CGFloat = 0, isRightToLeft: Bool = false) -> CGPoint {
-        CGPoint(x: (width + (isRightToLeft ? bar : -bar)) / 2, y: (head + sheet - covered - Self.air) / 2)
+    /// - Parameters:
+    ///   - lead: what a phone on its side keeps free at the beginning.
+    ///   - bar: what the system's bar at the end of an iPhone Duo's window covers, or a form beside the map.
+    func middle(width: CGFloat, lead: CGFloat = 0, bar: CGFloat = 0, isRightToLeft: Bool = false) -> CGPoint {
+        CGPoint(x: (width + (isRightToLeft ? bar - lead : lead - bar)) / 2, y: (head + sheet - covered - Self.air) / 2)
     }
 
     /// With its legal text, which is longest in Czech.
-    func applesMark(width: CGFloat, isRightToLeft: Bool) -> CGRect {
-        CGRect(x: isRightToLeft ? width - 118 : 16, y: sheet - covered - 34, width: 102, height: 20)
+    func applesMark(width: CGFloat, lead: CGFloat = 0, isRightToLeft: Bool) -> CGRect {
+        CGRect(x: isRightToLeft ? width - lead - 118 : lead + 16, y: sheet - covered - 34, width: 102, height: 20)
     }
 
     func roundButton(width: CGFloat, isRightToLeft: Bool) -> CGRect {

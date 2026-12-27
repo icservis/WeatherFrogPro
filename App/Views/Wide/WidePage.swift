@@ -41,7 +41,7 @@ struct WidePage: View {
         let palette = sky.palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
         let stage = hold.stage(stage(moment), in: scene)
         let cover = window.wideCover(hasWeather: moment != nil)
-        let words = lines.map { $0.offsetBy(dx: stage.margin, dy: stage.wordsTop) }
+        let words = lines.map { $0.offsetBy(dx: stage.start, dy: stage.wordsTop) }
         let range = moment?.range
         let number = hold.number(cache.number(
             moment?.headline.map { format.temperature($0.temperature) }, on: stage, ranges: range == nil ? nil : ranges,
@@ -101,7 +101,7 @@ struct WidePage: View {
                 // The rim does not go up for the moment in which there is only the name.
                 height: scene?.isQuiet == true ? .constant(wordsHeight) : $wordsHeight)
                 .foregroundStyle(Color(palette.words))
-                .offset(x: stage.margin, y: stage.wordsTop)
+                .offset(x: stage.start, y: stage.wordsTop)
                 .accessibilitySortPriority(9)
             if let moment {
                 WideFigure(figure: number.figure, palette: palette)
@@ -158,16 +158,18 @@ struct WidePage: View {
             switch cover {
             case .chart:
                 if let moment {
-                    WideChart(moment: moment, stage: stage, format: format) { window.close(.chart) }
+                    WideChart(moment: moment, window: window, stage: stage, format: format) { window.close(.chart) }
                 }
             case .map:
                 WideMap(
-                    services: services, start: weather.place?.coordinate, stage: stage, palette: palette, mood: mood,
-                    falling: moment?.scenery?.falling ?? .none, isCovered: isCovered,
+                    services: services, window: window, start: weather.place?.coordinate, stage: stage,
+                    palette: palette, mood: mood, falling: moment?.scenery?.falling ?? .none, isCovered: isCovered,
                     isSeen: window.attention != .hidden, choose: choose)
             }
-            WideTools(
-                window: window, cover: cover, hasPlaces: true, hasChart: false, stage: stage, palette: palette)
+            if window.canClose(cover) {
+                WideTools(
+                    window: window, cover: cover, hasPlaces: true, hasChart: false, stage: stage, palette: palette)
+            }
         }
         .frame(width: stage.sheetWidth, height: stage.height, alignment: .topLeading)
         .transition(.opacity)
@@ -179,6 +181,7 @@ struct WidePage: View {
     private func stage(_ moment: Moment?) -> WideStage {
         var stage = frame
         stage.wordsFoot = stage.wordsTop + wordsHeight
+        stage.wordsEnd = stage.start + (lines.last?.maxX ?? 0)
         stage.hasSnow = moment?.scenery?.falling == .snow
         // Until its height is known, that of a warning with two lines.
         stage.warnings = moment?.hasWarnings == true ? warningsHeight ?? 67 : nil
@@ -209,7 +212,7 @@ struct WidePage: View {
         let tools = stage.capsuleWidth(stage.hasPlacesOpen || cover != nil ? 1 : 3)
         // The chart and the map have one line there, the chart of a far place a second one.
         let height: CGFloat = cover == .chart && moment?.localTimeNote != nil ? 58 : 36
-        var places = cover == nil ? words : [CGRect(x: stage.margin, y: stage.wordsTop, width: 320, height: height)]
+        var places = cover == nil ? words : [CGRect(x: stage.start, y: stage.wordsTop, width: 320, height: height)]
         places.append(CGRect(
             x: stage.page - stage.capsuleMargin - tools, y: stage.capsuleTop, width: tools,
             height: stage.capsuleHeight))
@@ -230,7 +233,8 @@ struct WidePage: View {
 
     /// Escape closes what stands in the place of the page, then the day, then the list.
     private func escape(_ stage: WideStage, _ cover: WideCover?) -> some View {
-        Button {
+        let cover = cover.flatMap { window.canClose($0) ? $0 : nil }
+        return Button {
             if let cover {
                 window.close(cover)
             } else if openDay != nil {

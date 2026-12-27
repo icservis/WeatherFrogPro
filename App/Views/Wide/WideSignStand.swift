@@ -58,7 +58,7 @@ struct WideSignStand: Sendable, Equatable {
     /// more often than those about the weather.
     private static func rooms(on stage: WideStage) -> [CGRect] {
         let number = WideNumber.room(on: stage)
-        let first = max(number.minX, stage.margin + stage.wordsWidth + 22)
+        let first = max(number.minX, stage.start + stage.wordsWidth + 22)
         let top = max(number.minY, stage.capsuleTop + stage.capsuleHeight + 10)
         return [
             CGRect(x: first, y: number.minY, width: number.maxX - first, height: number.maxY - number.minY),

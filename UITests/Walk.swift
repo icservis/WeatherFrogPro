@@ -107,6 +107,15 @@ struct Walk {
         try arrive(days(.expanded).firstMatch)
     }
 
+    /// And waits until the window has the other shape.
+    func turn(_ orientation: UIDeviceOrientation) throws {
+        XCUIDevice.shared.orientation = orientation
+        let end = Date.now.addingTimeInterval(15)
+        while (app.frame.width > app.frame.height) != orientation.isLandscape {
+            guard Date.now < end else { throw Lost(what: "the window did not turn") }
+        }
+    }
+
     // MARK: Waiting
 
     /// Waits until the element is there and stands still. Nothing here waits for a set time.

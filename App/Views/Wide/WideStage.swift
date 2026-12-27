@@ -12,6 +12,9 @@ struct WideStage: Sendable, Hashable {
     var isMac: Bool
     /// What the system's bar at the side of an iPhone Duo takes. The sheet goes on under it.
     var bar: CGFloat = 0
+    /// What the sensor housing or the round corners of a phone on its side take at the window's beginning. At its end
+    /// that is the `bar`.
+    var lead: CGFloat = 0
     /// What the system writes at the top.
     var safeTop: CGFloat = 0
     /// How much of the warnings can be seen: from the rim to the paper of the forecast, which lies over their
@@ -19,6 +22,8 @@ struct WideStage: Sendable, Hashable {
     var warnings: CGFloat?
     /// Where the words on the sky end, measured.
     var wordsFoot: CGFloat = 0
+    /// How far on the page those reach that stand beside the frog's eyes.
+    var wordsEnd: CGFloat = 0
     /// Snow lies on the rim.
     var hasSnow = false
     /// An accessibility text size.
@@ -30,6 +35,9 @@ struct WideStage: Sendable, Hashable {
     /// What the keyboard covers of the window. The page keeps its measures, only the row with the mark comes up.
     var keyboard: CGFloat = 0
 
+    /// A phone on its side, where the page tells what there is instead of the chart.
+    var isLow: Bool { size.height < 480 }
+
     // MARK: The places
 
     static let placesGap: CGFloat = 14
@@ -38,7 +46,7 @@ struct WideStage: Sendable, Hashable {
     /// Half open the list takes one half and the page the other. With the largest texts it takes the window.
     var placesWidth: CGFloat {
         if hasLargeText { return size.width }
-        guard let fold, isPushed else { return Self.usualPlaces }
+        guard let fold, isPushed else { return Self.usualPlaces + lead }
         return (fold - Self.placesGap / 2).rounded(.down)
     }
 
@@ -55,6 +63,9 @@ struct WideStage: Sendable, Hashable {
 
     var isNarrow: Bool { page < 828 }
     var margin: CGFloat { isNarrow ? 28 : 32 }
+    /// Where the words begin: clear of the window's own beginning, unless the list has that.
+    var start: CGFloat { inset + margin }
+    private var inset: CGFloat { hasPlacesOpen || isPushed ? 0 : lead }
 
     /// The page ends here for the eye when the list has moved a part of it out of the window.
     var sight: CGFloat { isPushed ? size.width - push - bar - 16 : page }
@@ -68,11 +79,11 @@ struct WideStage: Sendable, Hashable {
     // MARK: The sky
 
     /// Under the buttons of a Mac's window, unless those stand over the places.
-    var wordsTop: CGFloat { isMac ? (hasPlacesOpen ? 36 : 58) : max(36, safeTop + 4) }
+    var wordsTop: CGFloat { isMac ? (hasPlacesOpen ? 36 : 58) : max(isLow ? 20 : 36, safeTop + 4) }
     /// The words' column, and how far from it the number begins.
     var wordsWidth: CGFloat {
         let usual: CGFloat = isNarrow ? 240 : 268
-        return hasLargeText ? max(usual, min(420, page * 0.44)) : usual
+        return hasLargeText ? max(usual, min(420, page * (isLow ? 0.6 : 0.44))) : usual
     }
     var wordsGap: CGFloat {
         if !isNarrow || hasLargeText { 36 } else if warnings != nil { 22 } else { 0 }
@@ -88,15 +99,22 @@ struct WideStage: Sendable, Hashable {
             share = 0.396
             need = 504
         }
-        return max(200, wordsFoot + (hasSnow ? 22 : 14), min(height * share, height - need)).rounded()
+        // On the lowest phones the three ways to a place need the room.
+        let least = isLow ? min(170, height - 220) : 200
+        return max(least, wordsFoot + (hasSnow ? 22 : 14), min(height * share, height - need)).rounded()
     }
 
     // MARK: The frog
 
     var frogWidth: CGFloat {
         let most: CGFloat = if !isNarrow { 380 } else if warnings == nil { 350 } else { 320 }
-        return min((rim * 1.3).rounded(), most)
+        let usual = min((rim * 1.3).rounded(), most)
+        guard isLow, isPushed else { return usual }
+        // Beside the list of the lowest phones he is smaller rather than cut by the window's end.
+        return min(usual, max(96, (sight + 8 - wordsEnd - 10) / (1 - Self.eyes)).rounded())
     }
+    /// How far from his picture's side his face begins, and how high it is over the rim.
+    private static let eyes: CGFloat = 0.22
     var frogSize: CGSize {
         CGSize(width: frogWidth, height: frogWidth * Stage.frogPicture.height / Stage.frogPicture.width)
     }
@@ -108,10 +126,10 @@ struct WideStage: Sendable, Hashable {
     /// Where he stands when his face would like to begin at `x`. Moved aside with the page he comes along the rim
     /// until he can be seen whole, but not over the words.
     func frog(at x: CGFloat, beside words: [CGRect]) -> CGFloat {
-        let first = max(frogEdge, foldBand?.upperBound ?? 0)
+        let first = max(inset + frogEdge, foldBand?.upperBound ?? 0)
         let place = max(first, min(x, page - frogEdge - frogWidth))
         guard isPushed else { return place }
-        let eyes = 0.22 * frogWidth
+        let eyes = Self.eyes * frogWidth
         let beside = words.filter { $0.maxY > rim - eyes }.map(\.maxX).max() ?? 0
         return min(place, max(size.width - push - bar - 20 - frogWidth, beside + 10 - eyes))
     }
@@ -127,6 +145,9 @@ struct WideStage: Sendable, Hashable {
     var inside: CGFloat { max(0, height - markHeight - rim) }
     /// What of it is over the keyboard.
     var clear: CGFloat { max(0, markTop - rim) }
+
+    /// Where the rows of a page without weather begin under the rim: clear of the frog's hands, or beside them.
+    var rowsTop: CGFloat { isLow ? 34 : SceneLayout.rowsTop }
 
     /// The least height of what lies under the warnings: hours, ten days and the values.
     var rest: CGFloat { max(0, inside - (warnings ?? 0)) }

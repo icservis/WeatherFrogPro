@@ -13,6 +13,4 @@ struct RainText {
         // What would read as zero is left out.
         self.amount = format.showsRain(amount) ? format.rainAmount(amount) : nil
     }
-
-    var isDry: Bool { chance == nil && amount == nil }
 }

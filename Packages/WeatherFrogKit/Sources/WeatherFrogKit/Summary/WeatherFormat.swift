@@ -33,11 +33,9 @@ public struct WeatherFormat: Sendable, Hashable {
         return units
     }
 
-    /// For the chart's scale.
     public var temperatureUnit: TemperatureUnit { units.temperature == .fahrenheit ? .fahrenheit : .celsius }
 
-    /// For the chart's scale.
-    public var rainUnit: RainUnit { units.rain == .inches ? .inches : .millimeters }
+    var rainUnit: RainUnit { units.rain == .inches ? .inches : .millimeters }
 
     // MARK: Temperature
 

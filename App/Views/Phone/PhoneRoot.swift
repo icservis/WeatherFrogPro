@@ -108,7 +108,7 @@ private struct PhonePages: View {
                 isPresented: window.isShowingMap, look: look, window: window, sounds: services.sounds, close: closeMap
             ) {
                 MapPage(
-                    services: services, start: weather.place?.coordinate, palette: look.palette,
+                    services: services, window: window, start: weather.place?.coordinate, palette: look.palette,
                     isSeen: window.attention != .hidden, choose: choose, close: closeMap)
             }
         }

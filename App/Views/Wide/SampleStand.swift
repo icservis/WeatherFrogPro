@@ -12,7 +12,7 @@ struct SampleStand: Sendable, Equatable {
     /// - Returns: `nil` where no weather can be seen.
     init?(on stage: WideStage, label: CGFloat, mark: CGFloat?, hasPlaces: Bool) {
         guard mark != nil || hasPlaces && (stage.hasPlacesOpen || stage.isPushed) else { return nil }
-        let start = stage.margin - 4
+        let start = stage.start - 4
         guard stage.isPushed else {
             (x, y) = (start, stage.rim - 6)
             return

@@ -83,11 +83,11 @@ struct WideSheetFrame: View {
                 content
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
                 // It goes on behind the row with the mark: days that fit reach down beside the mark, and are pressed there.
-                Color.clear.frame(height: stage.markHeight).accessibilityHidden(true)
+                Color.clear.frame(height: stage.clear + stage.markHeight - sight).accessibilityHidden(true)
             }
             .mask(alignment: .top) { SoftTop(height: stage.clear + stage.markHeight) }
             .mask(alignment: .top) {
-                SoftFoot(height: stage.clear, content: runsOut ? length : nil, row: stage.markHeight)
+                SoftFoot(height: sight, content: runsOut ? length : nil, row: stage.markHeight)
             }
         }
         .scrollPosition($position)
@@ -101,7 +101,7 @@ struct WideSheetFrame: View {
         .frame(width: stage.sheetWidth, height: stage.clear + stage.markHeight)
         .mask(alignment: .topLeading) {
             SoftSide(end: stage.isPushed ? stage.sight : nil)
-                .frame(height: runsOut ? stage.clear : nil)
+                .frame(height: runsOut ? sight : nil)
         }
     }
 
@@ -114,12 +114,20 @@ struct WideSheetFrame: View {
                 .id(weather.place?.id)
                 .transition(.numbers)
         } else if let scene {
-            NoWeatherRows(scene: scene, weather: weather, window: window, search: search, palette: palette)
-                .frame(width: min(420, stage.page - 2 * stage.margin))
-                .padding(.leading, stage.margin)
+            NoWeatherRows(
+                scene: scene, weather: weather, window: window, search: search, palette: palette, top: stage.rowsTop,
+                foot: stage.isLow ? 16 : 34)
+                .frame(width: rowsWidth)
+                .padding(.leading, stage.start)
                 .frame(width: stage.sheetWidth, alignment: .leading)
                 .transition(.opacity)
         }
+    }
+
+    /// Of a page without weather. Beside the list of a phone on its side it ends before the page runs out.
+    private var rowsWidth: CGFloat {
+        guard stage.isLow else { return min(420, stage.page - stage.start - stage.margin) }
+        return min(360, (stage.isPushed ? stage.sight - SoftSide.width : stage.page - stage.margin) - stage.start)
     }
 
     /// How far the sheet moves down while the weather is asked for again.
@@ -128,8 +136,11 @@ struct WideSheetFrame: View {
     /// All that scrolls.
     private var length: CGFloat { contentHeight + (window.isRefreshing ? Self.spinnerRoom : 0) }
 
-    /// It is longer than the room over the row with the mark.
-    private var runsOut: Bool { length > stage.clear + 1 }
+    /// The room over the row with the mark. A low page without weather needs that of the row, too, which is empty then.
+    private var sight: CGFloat { stage.clear + (stage.isLow && moment == nil ? stage.markHeight : 0) }
+
+    /// It is longer than that.
+    private var runsOut: Bool { length > sight + 1 }
 
     #if SAMPLE_WEATHER
     @ViewBuilder private var label: some View {
@@ -198,13 +209,15 @@ private enum SoftEnd {
 
 /// The page runs out before the window's end when the list has moved it aside.
 private struct SoftSide: View {
+    static let width: CGFloat = 40
     let end: CGFloat?
 
     var body: some View {
         if let end {
             HStack(spacing: 0) {
-                Color.black.frame(width: max(0, end - 40))
-                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 40)
+                Color.black.frame(width: max(0, end - Self.width))
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: Self.width)
             }
         } else {
             Color.black

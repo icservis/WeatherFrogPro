@@ -25,7 +25,9 @@ struct Picture {
 
     @MainActor
     init(_ screenshot: XCUIScreenshot) throws {
-        let image = screenshot.image
+        var image = screenshot.image
+        // On its side only a mark on the picture says how it is held.
+        if image.imageOrientation != .up { image = image.upright() }
         let drawn = try XCTUnwrap(image.cgImage)
         let (width, height) = (drawn.width, drawn.height)
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -66,5 +68,13 @@ struct Picture {
         let few = all.count / 200
         let (darkest, ground, lightest) = (all[few], all[all.count / 2], all[all.count - 1 - few])
         return max((lightest + 0.05) / (ground + 0.05), (ground + 0.05) / (darkest + 0.05))
+    }
+}
+
+extension UIImage {
+    fileprivate func upright() -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in draw(at: .zero) }
     }
 }

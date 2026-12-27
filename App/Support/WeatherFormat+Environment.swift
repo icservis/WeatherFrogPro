@@ -25,12 +25,3 @@ private struct WeatherFormatFromSettings: ViewModifier {
             locale: locale))
     }
 }
-
-extension WeatherFormat {
-    var rainSymbol: String {
-        // "in" for inches would read as the word.
-        rainUnit == .inches
-            ? String(localized: "inches", comment: "Unit of rain, as in Rain in inches.")
-            : UnitLength.millimeters.symbol
-    }
-}

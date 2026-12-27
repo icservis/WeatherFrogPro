@@ -6,8 +6,7 @@ import AppKit
 /// prints it as base64 and quits. While it runs the window counts as in front, or a locked
 /// screen would make it hidden and nothing would be asked for.
 ///
-/// Not in such a picture: the sidebar's material and often its list (printed on its own line),
-/// the look of a selected row, toolbar glass, menus, and anything in another window.
+/// Not in such a picture: glass, menus, and anything in another window.
 @MainActor
 enum WindowSnapshot {
     static var isOn: Bool { UserDefaults.standard.bool(forKey: "snapshot") }
@@ -29,25 +28,18 @@ enum WindowSnapshot {
             try? await Task.sleep(for: .seconds(wait > 0 ? wait : 4))
             // The content view's parent, which has the title bar too.
             if let content = window.contentView, let frame = content.superview {
-                write(frame, as: "SNAPSHOT")
-                if let list = firstTable(in: content) {
-                    write(list, as: "LIST")
-                }
+                write(frame)
             }
             fflush(stdout)
             NSApp.terminate(nil)
         }
     }
 
-    private static func write(_ view: NSView, as label: String) {
+    private static func write(_ view: NSView) {
         guard let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
         view.cacheDisplay(in: view.bounds, to: image)
         guard let png = image.representation(using: .png, properties: [:]) else { return }
-        print("\(label) \(png.base64EncodedString())")
-    }
-
-    private static func firstTable(in view: NSView) -> NSTableView? {
-        view as? NSTableView ?? view.subviews.lazy.compactMap(firstTable).first
+        print("SNAPSHOT \(png.base64EncodedString())")
     }
 }
 #endif

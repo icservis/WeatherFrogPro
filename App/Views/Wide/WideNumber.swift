@@ -30,8 +30,8 @@ struct WideNumber: Sendable, Equatable {
         let isTight = !stage.hasPlacesOpen && stage.height < 800
         let right = stage.page - (stage.hasPlacesOpen ? 92 : isWide || isTight ? 200 : 28)
         let foot = stage.rim - (stage.frogWidth * 46 / 320).rounded()
-        let top: CGFloat = stage.hasPlacesOpen || isWide || isTight ? 45 : 98
-        let first = max(stage.foldBand?.upperBound ?? 0, stage.margin + stage.wordsWidth + stage.wordsGap)
+        let top: CGFloat = stage.isLow ? stage.wordsTop : stage.hasPlacesOpen || isWide || isTight ? 45 : 98
+        let first = max(stage.foldBand?.upperBound ?? 0, stage.start + stage.wordsWidth + stage.wordsGap)
         return CGRect(x: first, y: top, width: right - first, height: foot - top)
     }
 

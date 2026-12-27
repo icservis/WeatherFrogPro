@@ -77,8 +77,7 @@ struct GraphLayoutTests {
         let hours = change(try #require(forecast.hours).value)
         let days = forecast.days?.value ?? []
         let meteogram = try #require(Meteogram(
-            hours: hours, days: days, timeZone: zone, now: now, unit: format.temperatureUnit,
-            rainUnit: format.rainUnit))
+            hours: hours, days: days, timeZone: zone, now: now))
         let first = try #require(hours.first)
         return GraphLayout(
             meteogram: meteogram, place: forecast.place, days: days,

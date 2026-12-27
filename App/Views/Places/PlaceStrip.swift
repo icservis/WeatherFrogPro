@@ -86,6 +86,7 @@ struct PlaceStrip: View {
             }
         }
         .padding(.horizontal, Stage.margin)
+        .padding(.leading, stand?.column.lead ?? 0)
         .modifier(stripHeight)
         .modifier(WholeStripWords(stand: stand))
     }
@@ -155,7 +156,7 @@ struct PlaceStrip: View {
                 }
             }
         }
-        .padding(.leading, 10)
+        .padding(.leading, 10 + (stand?.column.lead ?? 0))
         .padding(.trailing, 8)
         .modifier(stripHeight)
         .modifier(WholeStripWords(stand: stand))

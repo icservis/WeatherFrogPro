@@ -49,6 +49,8 @@ struct PlacesPage: View {
             let insets = space.safeAreaInsets
             // The keyboard is among the insets.
             let size = CGSize(width: space.size.width, height: space.size.height + insets.top + insets.bottom)
+            // On its side a phone would show a single word of the largest texts, and nothing over the keyboard.
+            let isLow = size.height < 480
             ZStack {
                 PlacesList(
                     plan: plan, look: look, size: size, safeTop: insets.top,
@@ -56,11 +58,13 @@ struct PlacesPage: View {
                     credit: services.credit.credit, sounds: services.sounds, window: window, desk: desk,
                     hasSettings: hasSettings, close: close, isEditing: $window.isEditingPlaces, open: open, act: act,
                     move: move)
+                    .dynamicTypeSize(...(isLow ? DynamicTypeSize.accessibility2 : .accessibility5))
                 PlacesFoot(
                     services: services, window: window, look: look, size: size, safeTop: insets.top,
                     headHeight: headHeight, inset: insets.bottom, hasHere: services.places.book.here != nil,
                     hasFrog: plan.isFrogBelow, restHeight: $footHeight, find: find,
                     openHere: { open(Place.hereID) })
+                    .dynamicTypeSize(...(isLow ? DynamicTypeSize.xxxLarge : .accessibility5))
             }
             .frame(width: size.width, height: size.height)
             .ignoresSafeArea(edges: .vertical)

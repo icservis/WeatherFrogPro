@@ -4,10 +4,10 @@ import WeatherFrogKit
 /// The credit that stands wherever weather is shown.
 struct WeatherCreditView: View {
     let credit: CreditModel.Credit
-    /// Side by side, for the foot of a list.
+    /// Smaller, where it has little room.
     var isCompact = false
-    /// On a page in the colours of its weather: from edge to edge at its foot, smaller when compact.
-    var palette: Palette?
+    /// Of the page. The credit runs from edge to edge at its foot.
+    let palette: Palette
     /// Where the page sets its own.
     var font: Font?
 
@@ -52,26 +52,22 @@ private struct SourcesLink: View {
 
 private struct CreditLines<Mark: View, LegalLink: View>: View {
     let isCompact: Bool
-    let palette: Palette?
+    let palette: Palette
     let font: Font?
     @ViewBuilder let mark: Mark
     @ViewBuilder let link: LegalLink
 
     var body: some View {
-        if let palette {
-            // Under each other where both do not fit on one line.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { paletteLines(palette) }
-                VStack(alignment: .leading, spacing: 4) { paletteLines(palette) }
-            }
-            .font(font ?? (isCompact ? .footnote : .subheadline))
-            .foregroundStyle(Color(palette.ink))
-        } else {
-            lines
+        // Under each other where both do not fit on one line.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { lines }
+            VStack(alignment: .leading, spacing: 4) { lines }
         }
+        .font(font ?? (isCompact ? .footnote : .subheadline))
+        .foregroundStyle(Color(palette.ink))
     }
 
-    @ViewBuilder private func paletteLines(_ palette: Palette) -> some View {
+    @ViewBuilder private var lines: some View {
         mark
         Spacer(minLength: 0)
         link
@@ -79,17 +75,6 @@ private struct CreditLines<Mark: View, LegalLink: View>: View {
             .foregroundStyle(Color(palette.ink2))
             .frame(minHeight: 44)
             .contentShape(.rect)
-    }
-
-    private var lines: some View {
-        let layout = isCompact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 4))
-        return layout {
-            mark
-            link
-                .foregroundStyle(Color(.leafText))
-        }
-        .font(.footnote)
-        .padding(isCompact ? 8 : 0)
     }
 }
 

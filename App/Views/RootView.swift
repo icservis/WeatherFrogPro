@@ -33,16 +33,9 @@ struct RootView: View {
         @Bindable var window = window
         content
             .tint(Color(.leaf))
-            // Every other window has the search among its places. A phone that lies on its side has no room for both.
-            .sheet(isPresented: only(window.layout == .chart, $window.isFinding)) {
-                FindTownView(
-                    places: services.places, towns: services.towns, start: weather.place?.coordinate, window: window
-                ) { choose($0) }
-                    .modifier(OwnAppearance(isPresented: true))
-            }
             #if os(iOS)
             // A phone-sized window has a page of its own for them.
-            .sheet(isPresented: only(isWide, $window.isShowingSettings)) {
+            .sheet(isPresented: onlyWide($window.isShowingSettings)) {
                 SettingsSheet(services: services, weather: weather, window: window)
                     .modifier(OwnAppearance(isPresented: true))
             }
@@ -81,7 +74,7 @@ struct RootView: View {
             .task(id: services.places.isLoaded) {
                 // Not before the first place, which shows its weather.
                 guard services.places.isLoaded, (try? await Task.sleep(for: .seconds(0.3))) != nil else { return }
-                window.openAsked(isPhone: !isWide)
+                window.openAsked(isPhone: !isWide || window.layout == .chart)
             }
             #endif
             .onAppear { window.hidesPlaces = hidesPlaces }
@@ -124,18 +117,22 @@ struct RootView: View {
         if services.places.isLoaded {
             GeometryReader { space in
                 let layout = pageLayout(in: space)
+                let hasPhonePage = isPhone(layout)
                 ZStack {
-                    if isPhone(layout) {
+                    if hasPhonePage {
                         PhoneRoot(
                             services: services, weather: weather, window: window,
                             isSearchingHere: isSearchingHere, isOnSide: layout == .chart,
                             selection: $selection, choose: choose)
-                    } else if layout == .chart {
-                        lying
+                            .zIndex(1)
+                            .transition(.opacity)
                     } else {
-                        wideContent
+                        Group { if layout == .chart { wideRoot } else { wideContent } }
+                            .transition(Beneath())
                     }
                 }
+                // Between the chart of a phone on its side and what stands there without one, not while it is turned.
+                .animation(layout == .chart && window.layout == .chart ? .coverFades : nil, value: hasPhonePage)
                 .onChange(of: layout == .phone, initial: true) { old, isPhone in
                     isWide = !isPhone
                     // The rest goes on in the other kind of window. The warnings have a page only on a phone.
@@ -154,10 +151,11 @@ struct RootView: View {
         }
     }
 
-    /// A phone's page. On its side a phone keeps it and shows the chart alone, as long as there is one to show.
+    /// A phone's page. On its side a phone keeps it and shows the chart alone, as long as there is one to show and
+    /// nothing is open beside it or over it. All the rest is a wide window's.
     private func isPhone(_ layout: PageLayout) -> Bool {
         guard layout == .chart, case .forecast = weather.state else { return layout == .phone }
-        return !isSearchingHere && window.page != .places
+        return !isSearchingHere && window.page != .places && !window.isFinding && !window.isShowingMap
     }
 
     /// With the bars, whose coming and going must not change the layout.
@@ -168,9 +166,11 @@ struct RootView: View {
             hasLargeText: typeSize.isAccessibilitySize)
     }
 
-    /// For a sheet of one kind of window: one that closes because the window became another says nothing.
-    private func only(_ isHere: Bool, _ isShown: Binding<Bool>) -> Binding<Bool> {
-        Binding { isHere && isShown.wrappedValue } set: { if isHere { isShown.wrappedValue = $0 } }
+    /// For a sheet of a wide window: one that closes because the window became a phone's says nothing. By then the
+    /// window is no longer what it was when the sheet was made, so that is asked anew.
+    private func onlyWide(_ isShown: Binding<Bool>) -> Binding<Bool> {
+        let isHere = isWide
+        return Binding { isHere && isShown.wrappedValue } set: { if isWide { isShown.wrappedValue = $0 } }
     }
 
     @ViewBuilder private var wideContent: some View {
@@ -191,26 +191,9 @@ struct RootView: View {
             isSearchingHere: isSearchingHere || services.places.all.isEmpty, selection: $selection, choose: choose)
     }
 
-    /// A phone on its side with nothing to draw a chart from, or with the list open.
-    @ViewBuilder private var lying: some View {
-        if services.places.all.isEmpty {
-            WelcomeView(window: window, location: services.location)
-        } else if window.page == .places {
-            LyingPlaces(services: services, window: window, selection: $selection)
-        } else {
-            NavigationStack {
-                if isSearchingHere {
-                    MyLocationDetail(location: services.location, window: window)
-                } else {
-                    WeatherDetail(weather: weather, credit: services.credit)
-                }
-            }
-        }
-    }
-
     /// Only where the list takes the place of the page.
     private var isListGone: Bool {
-        window.page == .places && (window.layout == .phone || window.layout == .chart)
+        window.page == .places && window.layout == .phone
             && services.places.isLoaded && services.places.all.isEmpty
     }
 
@@ -287,27 +270,10 @@ struct RootView: View {
     }
 }
 
-/// The list alone, with a way back to the weather.
-private struct LyingPlaces: View {
-    let services: AppServices
-    let window: WindowState
-    @Binding var selection: Place.ID?
-
-    /// Not the window's: the page that comes begins to watch before this one ends.
-    @State private var id = UUID()
-
-    var body: some View {
-        NavigationStack {
-            PlacesSidebar(
-                places: services.places, listWeather: services.listWeather, credit: services.credit,
-                window: window, windowID: id, selection: $selection)
-                .environment(\.isPlaceListAlone, true)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { window.page = .today }
-                    }
-                }
-        }
+/// Stays whole for as long as the page over it fades, or the ground of the window would shine through both.
+private struct Beneath: Transition {
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content.opacity(phase.isIdentity ? 1 : 0.999)
     }
 }
 

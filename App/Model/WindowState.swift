@@ -31,6 +31,20 @@ final class RowsRest {
     init(place: Place.ID) { self.place = place }
 }
 
+/// What a map showed after somebody moved it.
+struct MapSight: Hashable, Sendable {
+    var middle: Coordinate
+    var pointsPerDegree: Double
+
+    /// The same map, as far as anybody can see.
+    func isLike(_ other: MapSight) -> Bool {
+        let way = max(
+            abs(middle.latitude - other.middle.latitude),
+            abs((middle.longitude - other.middle.longitude).remainder(dividingBy: 360)))
+        return way * pointsPerDegree < 4 && abs(pointsPerDegree / other.pointsPerDegree - 1) < 0.02
+    }
+}
+
 /// The pages of the settings on a phone, which change in place on one sheet.
 enum SettingsStep: String, CaseIterable, Sendable {
     case settings, about, licence, credits
@@ -100,11 +114,16 @@ final class WindowState {
     var settingsStep = SettingsStep.settings
     var isShowingMap = false {
         didSet {
+            if !isShowingMap { (pin, mapSight) = (nil, nil) }
             guard isShowingMap, isWide else { return }
             page = .today
             isFinding = false
         }
     }
+    /// That of the map while it is open. A phone that is turned makes the map anew. Not observed: the map has it.
+    @ObservationIgnored var pin: PinModel?
+    /// `nil` until somebody moves the map.
+    @ObservationIgnored var mapSight: MapSight?
     /// Only on a phone.
     var isShowingWarnings = false
     var attention = Attention.hidden
@@ -165,12 +184,19 @@ final class WindowState {
 
     /// The list stands beside the page and takes nothing from it. Closed, it comes only for a search.
     var hasPlacesOpen: Bool { layout == .places && (!hidesPlaces || isFinding) }
-    var showsPlaces: Bool { hasPlacesOpen || page == .places }
+    /// On its side a phone keeps its own order: a search brings the list from any page, and a map lies over it.
+    var showsPlaces: Bool {
+        guard layout == .chart else { return hasPlacesOpen || page == .places }
+        return !isShowingMap && (page == .places || isFinding)
+    }
 
     func togglePlaces() {
         if layout == .places {
             hidesPlaces = hasPlacesOpen
             isFinding = false
+        } else if layout == .chart {
+            page = showsPlaces ? .today : .places
+            (isFinding, isShowingMap) = (false, false)
         } else {
             page = page == .places ? .today : .places
         }

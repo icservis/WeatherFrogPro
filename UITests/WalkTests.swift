@@ -7,6 +7,10 @@ final class WalkTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     func testChart() throws {
         let walk = Walk(.light)
         try isOnToday(walk)
@@ -149,6 +153,124 @@ final class WalkTests: XCTestCase {
         }
     }
 
+    // MARK: Turned on its side
+
+    func testTurnedWithTheList() throws {
+        let walk = Walk(.light)
+        try walk.openPlaces()
+        try walk.turn(.landscapeLeft)
+        // The chart stands beside it.
+        try walk.reach(walk.button(.hidePlaces))
+        try hasOneFrog(walk, "list on its side")
+        try walk.turn(.portrait)
+        try isOnPlaces(walk)
+        try walk.turn(.landscapeLeft)
+        try walk.tap(walk.button(from: "Oslo"))
+        try walk.leave(walk.button(.hidePlaces))
+        try walk.arrive(walk.app.staticTexts["Oslo"].firstMatch)
+        try hasOneFrog(walk, "chart on its side")
+        try walk.turn(.portrait)
+        try isOnToday(walk)
+    }
+
+    func testTurnedDuringASearch() throws {
+        let walk = Walk(.light)
+        try walk.search("Vsetin")
+        try walk.turn(.landscapeLeft)
+        try walk.arrive(walk.app.keyboards.firstMatch)
+        XCTAssertEqual(walk.app.textFields.firstMatch.value as? String, "Vsetin")
+        try walk.reach(walk.button(from: "Vsetín"))
+        try walk.turn(.portrait)
+        XCTAssertEqual(walk.app.textFields.firstMatch.value as? String, "Vsetin")
+        try walk.tap(walk.button(from: "Vsetín"))
+        try isOnToday(walk)
+    }
+
+    func testTurnedWithANewName() throws {
+        // Among twenty there is a pin.
+        let walk = Walk(.light, ["-samplePlaces", "twenty"])
+        try walk.openPlaces()
+        try walk.hold(walk.button(from: "Cottage"), for: 1.2)
+        try walk.tap(walk.button(.rename))
+        try walk.arrive(walk.app.keyboards.firstMatch)
+        let field = walk.app.textFields.firstMatch
+        field.typeText("Xy")
+        try walk.turn(.landscapeLeft)
+        try walk.reach(walk.button(.rename))
+        XCTAssertEqual(field.value as? String, "CottageXy")
+        // Nothing of the list lies over it.
+        try walk.arrive(walk.app.keyboards.firstMatch)
+        XCTAssertFalse(walk.button(.find).exists && walk.button(.find).isHittable)
+        XCTAssertLessThan(walk.button(.rename).frame.maxY, walk.app.keyboards.firstMatch.frame.minY)
+        field.typeText("Qq")
+        try walk.turn(.portrait)
+        try walk.reach(walk.button(.rename))
+        XCTAssertEqual(field.value as? String, "CottageXyQq")
+        try walk.tap(walk.button(.rename))
+        try walk.reach(walk.button(from: "CottageXyQq"))
+    }
+
+    func testTurnedWithTheMap() throws {
+        let walk = Walk(.light)
+        try walk.openMap()
+        try walk.tap(walk.button(.middleOfMap))
+        try walk.turn(.landscapeLeft)
+        // It still has its pin.
+        try walk.reach(walk.button(.showWeather))
+        XCTAssertTrue(walk.button(.showWeather).isEnabled)
+        try walk.arrive(walk.app.links[Word.mapLegal.text(walk.look)].firstMatch)
+        try hasOneFrog(walk, "map on its side")
+        // A finger that moves the map from the window's edge does not pull the list in.
+        let window = walk.app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.6))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6)))
+        XCTAssertFalse(walk.button(.hidePlaces).waitForExistence(timeout: 1))
+        try walk.turn(.portrait)
+        try walk.reach(walk.button(.showWeather))
+        XCTAssertTrue(walk.button(.showWeather).isEnabled)
+        try walk.tap(walk.button(.close))
+        try isOnPlaces(walk)
+    }
+
+    func testTurnedWithoutAPlace() throws {
+        let walk = Walk(.light, ["-samplePlaces", "none"])
+        try walk.arrive(walk.words(.welcome))
+        try walk.turn(.landscapeLeft)
+        try walk.arrive(walk.words(.welcome))
+        for way in [Word.find, .useLocation, .map] { try walk.reach(walk.button(way)) }
+        try hasOneFrog(walk, "first start on its side")
+        // The settings are in the list there.
+        try walk.tap(walk.button(.places))
+        try walk.tap(walk.button(.settings))
+        try walk.arrive(walk.words(.settings))
+        try walk.turn(.portrait)
+        try walk.arrive(walk.words(.settings))
+        try walk.tap(walk.button(.close))
+        try walk.arrive(walk.words(.welcome))
+        try walk.turn(.landscapeLeft)
+        try walk.search("Praha")
+        try walk.tap(walk.button(from: "Praha"))
+        try walk.leave(walk.words(.welcome))
+        try walk.arrive(walk.app.staticTexts["Praha"].firstMatch)
+        try hasOneFrog(walk, "chart of the first place")
+    }
+
+    func testTurnedOffline() throws {
+        let walk = Walk(.light, ["-place", "prague", "-sampleFailure", "offline"])
+        try walk.arrive(walk.words(.offline))
+        try walk.turn(.landscapeLeft)
+        try walk.arrive(walk.words(.offline))
+        try walk.reach(walk.button(.retry))
+        try hasOneFrog(walk, "offline on its side")
+        try walk.tap(walk.button(.places))
+        try walk.reach(walk.button(from: "Oslo"))
+        try hasOneFrog(walk, "list offline on its side")
+        try walk.tap(walk.button(.hidePlaces))
+        try walk.turn(.portrait)
+        try walk.arrive(walk.words(.offline))
+        try hasOneFrog(walk, "offline")
+    }
+
     // MARK: Where the walk is
 
     private func isOnToday(_ walk: Walk) throws {
@@ -166,11 +288,12 @@ final class WalkTests: XCTestCase {
 
     /// Looks again for a while, because he may still be on his way.
     private func hasOneFrog(_ walk: Walk, _ page: String) throws {
-        var picture = walk.app.screenshot()
+        // That of the app is turned the wrong way while the phone lies on its side.
+        var picture = XCUIScreen.main.screenshot()
         let end = Date.now.addingTimeInterval(5)
         var count = try Frogs.count(in: Picture(picture))
         while count != 1, Date.now < end {
-            picture = walk.app.screenshot()
+            picture = XCUIScreen.main.screenshot()
             count = try Frogs.count(in: Picture(picture))
         }
         guard count != 1 else { return }

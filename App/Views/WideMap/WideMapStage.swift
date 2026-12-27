@@ -18,26 +18,39 @@ struct WideMapStage: Hashable, Sendable {
 
     /// The title stands where the page names its place.
     var titleWidth: CGFloat {
-        let free = stage.page - stage.margin - stage.capsuleMargin - stage.capsuleWidth(1) - 16
+        let free = stage.page - stage.start - stage.capsuleMargin - stage.capsuleWidth(1) - 16
         return stage.hasLargeText ? free : min(460, stage.page - 330)
     }
     /// The upper edge of the sheet that the map lies on.
-    var rim: CGFloat { stage.wordsTop + max(92, titleHeight + (stage.hasSnow ? 22 : 14)) }
+    var rim: CGFloat { stage.wordsTop + max(isBeside ? 62 : 92, titleHeight + (stage.hasSnow ? 22 : 14)) }
     var sheet: CGFloat { stage.height - rim }
 
     /// His picture, with the chin on the rim. The largest text needs his room.
     var frog: CGRect? {
         guard !stage.hasLargeText else { return nil }
-        let scale = Self.frogWidth / Stage.frogPicture.width
+        let width = isBeside ? 155 : Self.frogWidth
+        let scale = width / Stage.frogPicture.width
         return CGRect(
-            x: stage.page - Self.frogWidth - (stage.isNarrow ? 84 : 92), y: rim - Stage.frogChin * scale,
-            width: Self.frogWidth, height: Stage.frogPicture.height * scale)
+            x: stage.page - width - (stage.isNarrow ? 84 : 92), y: rim - Stage.frogChin * scale,
+            width: width, height: Stage.frogPicture.height * scale)
     }
+
+    // MARK: The form beside the map
+
+    /// On a phone on its side the panel would leave nothing of the map. There the form of an upright phone stands at
+    /// the map's end, as high as the sheet.
+    var isBeside: Bool { stage.isLow }
+    /// Between the map and the system's bar.
+    var formWidth: CGFloat { isBeside ? min(320, stage.page * 0.45).rounded() : 0 }
+    /// What nothing lies on.
+    var mapWidth: CGFloat { stage.page - stage.lead - formWidth }
+    /// Apple's mark is clear of the system's bar at the foot.
+    static let foot: CGFloat = 12
 
     // MARK: The panel over the map's foot
 
     /// Its rows lie beside each other. With the largest text they stand in one column, as on a phone.
-    var hasRows: Bool { !stage.hasLargeText }
+    var hasRows: Bool { !stage.hasLargeText && !isBeside }
     /// The same with and without a pin. On an iPad the row with the mark is clear of the system's bar.
     var panelHeight: CGFloat { stage.isMac ? 178 : 192 }
     /// Between the margins.
@@ -64,7 +77,9 @@ struct WideMapStage: Hashable, Sendable {
             // It is always there. In a language from the right the legal text stands under it.
             rects.append(CGRect(x: stage.page - 59, y: sheet - covered - 59, width: 44, height: 44))
         }
-        if stage.bar > 0 { rects.append(CGRect(x: stage.page, y: 0, width: stage.bar, height: sheet)) }
+        let end = formWidth + stage.bar
+        if end > 0 { rects.append(CGRect(x: stage.sheetWidth - end, y: 0, width: end, height: sheet)) }
+        if stage.lead > 0 { rects.append(CGRect(x: 0, y: 0, width: stage.lead, height: sheet)) }
         guard isRightToLeft else { return rects }
         return rects.map { CGRect(x: stage.sheetWidth - $0.maxX, y: $0.minY, width: $0.width, height: $0.height) }
     }

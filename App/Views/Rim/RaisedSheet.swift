@@ -115,7 +115,11 @@ private struct RaisedSheet<Page: View>: ViewModifier {
                     .onAppear { withAnimation(.rises) { rise = 1 } }
                 }
             }
-            .onChange(of: isPresented, initial: true) { isPresented ? open() : leave() }
+            .onChange(of: isPresented, initial: true) { old, new in
+                // A phone that was turned has its sheet back where it was.
+                if new, old == new { rise = 1 }
+                isPresented ? open() : leave()
+            }
             // The page goes with the sheet still on it when the window gets wide.
             .onDisappear { if isThere { window.isFrogOnSheet = false } }
     }

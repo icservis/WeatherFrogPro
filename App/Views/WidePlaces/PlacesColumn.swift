@@ -8,6 +8,8 @@ struct PlacesColumn: Sendable, Hashable {
     /// The list's width and the window's height.
     var size: CGSize
     var isMac = false
+    /// What the sensor housing of a phone on its side takes at the beginning. The strips go on under it.
+    var lead: CGFloat = 0
     /// What the system writes at the top.
     var safeTop: CGFloat = 0
     /// What the keyboard covers of the window.
@@ -22,23 +24,28 @@ struct PlacesColumn: Sendable, Hashable {
     /// As they are drawn: all strips with the titles between them, and the low sheet. Longer words make them higher.
     var stripsHeight: CGFloat?
     var lowHeight: CGFloat?
+    /// A pin gets a new name on the low sheet.
+    var isRenaming = false
+
+    /// A phone on its side.
+    var isLow: Bool { size.height < 480 }
 
     // MARK: The head
 
     static let margin: CGFloat = 20
     private static let end: CGFloat = 14
 
-    private var top: CGFloat { max(36, safeTop + 4) }
+    private var top: CGFloat { max(isLow ? 20 : 36, safeTop + 4) }
 
     /// The button that closes the list. On the Mac it stands in the title row and is pressed further than it is drawn.
     var toggle: CGRect {
         isMac
             ? CGRect(x: size.width - 60, y: 8, width: 44, height: 36)
-            : CGRect(x: 16, y: top, width: 44, height: 44)
+            : CGRect(x: lead + 16, y: top, width: 44, height: 44)
     }
 
     var field: CGRect {
-        let x: CGFloat = isMac ? 16 : 70
+        let x: CGFloat = isMac ? 16 : lead + 70
         return CGRect(x: x, y: isMac ? 54 : top, width: size.width - x - Self.end, height: isMac ? 36 : 44)
     }
 
@@ -82,10 +89,16 @@ struct PlacesColumn: Sendable, Hashable {
 
     private var plannedLow: CGFloat { Self.lowTop + Self.lowFoot + CGFloat(ways) * Self.wayHeight }
 
-    /// Its edge: at the foot of the window, or right under the last strip.
+    /// Over the keyboard of a phone on its side there is room for the new name alone, without the head and the list.
+    var hasFormAlone: Bool { isLow && isRenaming && keyboard > 0 }
+
+    /// Its edge: at the foot of the window, or right under the last strip. A phone on its side keeps one strip in
+    /// sight, and the low sheet scrolls.
     var floor: CGFloat {
         let content = stripsHeight ?? stripHeight * CGFloat(strips) + bandHeight * CGFloat(bands)
-        return min(size.height - keyboard - (lowHeight ?? plannedLow), first + content)
+        let edge = size.height - keyboard - (lowHeight ?? plannedLow)
+        if hasFormAlone { return max(safeTop, edge) }
+        return min(isLow ? max(edge, first + stripHeight) : edge, first + content)
     }
 
     // MARK: Scrolling
@@ -96,8 +109,8 @@ struct PlacesColumn: Sendable, Hashable {
     /// What can be seen of the list.
     var sight: CGFloat { floor - first }
 
-    /// Where the list is scrolled to so that a strip can be seen whole: an edge stands at its top, except at its very
-    /// end.
+    /// Where the list is scrolled to so that a strip can be seen whole, or from its own edge if it is higher than what
+    /// can be seen: an edge stands at its top, except at its very end.
     /// - Parameters:
     ///   - strip: from its edge down to the next one.
     ///   - tops: the edges of all strips.
@@ -107,15 +120,20 @@ struct PlacesColumn: Sendable, Hashable {
         let missing = strip.upperBound - sight
         guard missing > scrolled + 0.5 else { return scrolled }
         let end = max(missing, (stripsHeight ?? .infinity) - sight)
-        return min(end, tops.filter { $0 >= missing }.min() ?? missing)
+        return min(strip.lowerBound, end, tops.filter { $0 >= missing }.min() ?? missing)
     }
 
-    /// Words are whole or gone: they fade before the head or the low sheet can cut them.
+    /// Words are whole or gone: they fade before the head or the low sheet can cut them. Those that are too high for
+    /// that stay for as long as they have a third of what can be seen.
     /// - Parameters:
     ///   - words: where they are now, from the list's upper end.
+    ///   - top: from the edge of their sheet down to them.
     ///   - sight: what can be seen of the list.
-    static func opacity(of words: ClosedRange<CGFloat>, sight: CGFloat) -> Double {
-        min(1, max(0, 1 + min(words.lowerBound, sight - words.upperBound) / 4))
+    static func opacity(of words: ClosedRange<CGFloat>, top: CGFloat = 0, sight: CGFloat) -> Double {
+        let isWhole = top + words.upperBound - words.lowerBound <= sight
+        let seen = min(words.upperBound, sight) - max(words.lowerBound, 0)
+        let share = isWhole ? 1 + min(words.lowerBound, sight - words.upperBound) / 4 : (seen - sight / 3) / 4
+        return min(1, max(0, share))
     }
 
     // MARK: On the sky
@@ -125,14 +143,14 @@ struct PlacesColumn: Sendable, Hashable {
     ///   through it.
     func words(open: CGRect?, hasTitle: Bool) -> [CGRect] {
         var words = [toggle, field]
-        let line = size.width - 2 * Self.margin
-        if hasTitle { words.append(CGRect(x: Self.margin, y: title, width: line, height: 20)) }
+        let line = size.width - lead - 2 * Self.margin
+        if hasTitle { words.append(CGRect(x: lead + Self.margin, y: title, width: line, height: 20)) }
         if let open {
             let top = open.minY + wordsTop
             let end = max(top, open.maxY - PlacesPlan.lap - (stripHeight - wordsFoot))
             // They are gone where they would be cut.
-            if Self.opacity(of: top - first...end - first, sight: sight) > 0 {
-                words.append(CGRect(x: Self.margin, y: top, width: line, height: end - top))
+            if Self.opacity(of: top - first...end - first, top: wordsTop, sight: sight) > 0 {
+                words.append(CGRect(x: lead + Self.margin, y: top, width: line, height: end - top))
             }
         }
         return words
@@ -141,6 +159,9 @@ struct PlacesColumn: Sendable, Hashable {
     // MARK: The answers of the search
 
     var answersTop: CGFloat { isMac ? 104 : top + 60 }
+    /// Large words over the keyboard of a phone on its side: more than one town only without air,
+    /// and each on two lines.
+    var hasTightAnswers: Bool { isLow && keyboard > 0 && scale > 1 }
     /// The paper ends under the keyboard's round corners.
     var answersHeight: CGFloat { max(0, size.height - max(0, keyboard - 40) - answersTop) }
     /// So that the last answer can be scrolled over the keyboard.

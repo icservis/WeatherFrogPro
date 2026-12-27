@@ -5,6 +5,7 @@ import WeatherFrogKit
 /// holds. The page brings the button that closes it.
 struct WideMap: View {
     let services: AppServices
+    let window: WindowState
     /// The middle of the map at first.
     let start: Coordinate?
     /// The page's, with the window's size.
@@ -31,7 +32,7 @@ struct WideMap: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($isTitleSpoken)
                 .frame(width: map.titleWidth, alignment: .leading)
-                .offset(x: stage.margin, y: stage.wordsTop)
+                .offset(x: stage.start, y: stage.wordsTop)
                 .accessibilitySortPriority(2)
             if falling == .rain {
                 Splashes(isCovered: isCovered, count: Int(stage.sheetWidth / 24))
@@ -56,7 +57,9 @@ struct WideMap: View {
     }
 
     private func sheet(_ map: WideMapStage) -> some View {
-        PinMap(services: services, start: start, palette: palette, isSeen: isSeen, wide: map, choose: choose)
+        PinMap(
+            services: services, window: window, start: start, palette: palette, isSeen: isSeen, wide: map,
+            choose: choose)
             .overlay(alignment: .topLeading) {
                 if let frog = map.frog {
                     let scale = frog.width / 320

@@ -32,6 +32,8 @@ struct PlacesList: View {
     @State private var position = ScrollPosition(edge: .top)
     /// Nobody has scrolled or changed the list yet.
     @State private var isFresh = true
+    /// In a wide window: one is higher than what can be seen of the list.
+    @State private var hasHighStrip = false
     @State private var autoScroll: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -43,7 +45,7 @@ struct PlacesList: View {
                         plan: plan, palette: look.palette, window: window, hasSettings: hasSettings, close: close,
                         isEditing: $isEditing)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headHeight = $0 }
-                        .padding(.top, safeTop)
+                        .padding(.top, max(safeTop, 14))
                 }
                 sheets
             }
@@ -79,7 +81,10 @@ struct PlacesList: View {
             desk.closePush(animation: slide)
         }
         .onChange(of: window.isFinding) { desk.closePush(animation: slide) }
-        .onChange(of: column?.sight) { showOpenStrip() }
+        .onChange(of: column?.sight) {
+            measureStrips()
+            showOpenStrip()
+        }
         .onChange(of: openID) { if column != nil, let openID { bringIntoSight(openID) } }
         .onChange(of: marked) {
             guard let marked else { return }
@@ -87,7 +92,7 @@ struct PlacesList: View {
             bringIntoSight(marked)
         }
         .overlay(alignment: .top) { if column == nil { veil } }
-        .modifier(ColumnScroll(isColumn: column != nil))
+        .modifier(ColumnScroll(isColumn: column != nil, hasHighStrip: hasHighStrip))
     }
 
     /// The list goes away under the clock, not through it.
@@ -173,6 +178,7 @@ struct PlacesList: View {
                 $0.frame(in: .named(ListSpace()))
             } action: { frame in
                 desk.frames[strip.id] = frame
+                measureStrips()
                 if strip.isOpen {
                     showOpenStrip()
                     reportOpenStrip()
@@ -259,6 +265,12 @@ struct PlacesList: View {
         window.isFinding = false
     }
 
+    private func measureStrips() {
+        guard let column else { return }
+        let isHigh = desk.frames.values.contains { $0.height - PlacesPlan.lap > column.sight }
+        if isHigh != hasHighStrip { hasHighStrip = isHigh }
+    }
+
     /// Measured, because strips are as high as their words. Again when they grow with the weather that comes.
     private func showOpenStrip() {
         guard isFresh, !window.isFinding, let strip = plan.strips.first(where: \.isOpen),
@@ -266,7 +278,7 @@ struct PlacesList: View {
         let height = frame.height - PlacesPlan.lap
         let offset = column?.offset(
             toShow: frame.minY...frame.minY + max(0, height), tops: desk.frames.values.map(\.minY)
-        ) ?? PlacesPlan.firstOffset(of: (frame.minY, height), page: size.height, foot: foot)
+        ) ?? (size.height < 480 ? 0 : PlacesPlan.firstOffset(of: (frame.minY, height), page: size.height, foot: foot))
         if abs(offset - desk.scrolled) > 1 { position.scrollTo(y: offset) }
     }
 

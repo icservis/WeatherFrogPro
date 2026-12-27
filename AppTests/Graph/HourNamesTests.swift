@@ -27,8 +27,7 @@ struct HourNamesTests {
             let days = forecast.days?.value ?? []
             let all = try #require(forecast.hours).value
             let meteogram = try #require(Meteogram(
-                hours: all, days: days, timeZone: zone, now: now,
-                unit: format.temperatureUnit, rainUnit: format.rainUnit))
+                hours: all, days: days, timeZone: zone, now: now))
             stage = window.stage(last: GraphLayout.lastSlot(meteogram))
             layout = try GraphLayoutTests.chart(
                 forecast, town: town.name, zone: zone, now: now, language: language, stage: stage.graph,

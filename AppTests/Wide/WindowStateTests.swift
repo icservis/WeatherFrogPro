@@ -197,6 +197,46 @@ import WeatherFrogKit
         #expect(!window.isShowingSettings && !window.isShowingMap && !window.isShowingWarnings)
     }
 
+    /// Turned back it is where it was, so on its side it keeps the order it has upright.
+    @Test func aPhoneOnItsSideShowsOverTheListWhatIsOverItUpright() {
+        let window = WindowState()
+        window.page = .places
+        window.isFinding = true
+        window.findWords = "Brati"
+        window.arrange(.chart)
+        #expect(window.showsPlaces && !window.hasPlacesOpen && window.wideCover(hasWeather: true) == .chart)
+        window.isShowingMap = true
+        #expect(!window.showsPlaces && window.wideCover(hasWeather: true) == .map)
+        window.isShowingMap = false
+        #expect(window.showsPlaces && window.isFinding && window.findWords == "Brati")
+        window.isFinding = false
+        #expect(window.showsPlaces)
+        window.closePlaces()
+        window.closePlaces()
+        #expect(!window.showsPlaces && window.page == .today)
+    }
+
+    @Test func aSearchBringsTheListOnItsSideAndTakesItAlong() {
+        let window = WindowState()
+        window.arrange(.chart)
+        window.isFinding = true
+        #expect(window.showsPlaces && window.page == .today)
+        window.isFinding = false
+        #expect(!window.showsPlaces)
+        window.isFinding = true
+        window.togglePlaces()
+        #expect(!window.showsPlaces && !window.isFinding && window.page == .today)
+    }
+
+    @Test func onItsSideTheChartIsClosedOnlyWhereItWasOpened() {
+        let window = WindowState()
+        window.arrange(.chart)
+        #expect(window.wideCover(hasWeather: false) == nil)
+        #expect(!window.canClose(.chart) && window.canClose(.map))
+        window.page = .chart
+        #expect(window.canClose(.chart))
+    }
+
     @Test func aMapOverASearchLeavesItOn() {
         let window = WindowState()
         window.isFinding = true
@@ -252,6 +292,27 @@ import WeatherFrogKit
         window.isShowingMap = false
         window.isShowingSettings = true
         #expect(!window.isListAtRest)
+    }
+
+    @Test func whatTheMapShowedIsForgottenWithIt() throws {
+        let window = WindowState()
+        window.isShowingMap = true
+        window.mapSight = MapSight(
+            middle: try #require(Coordinate(latitude: 48, longitude: 45)), pointsPerDegree: 6)
+        window.arrange(.chart)
+        #expect(window.mapSight != nil)
+        window.isShowingMap = false
+        #expect(window.mapSight == nil)
+    }
+
+    @Test func aMapCountsAsMovedOnceThatCanBeSeen() throws {
+        func sight(_ longitude: Double, _ scale: Double) throws -> MapSight {
+            MapSight(middle: try #require(Coordinate(latitude: 0, longitude: longitude)), pointsPerDegree: scale)
+        }
+        let first = try sight(179.9, 6)
+        #expect(try sight(-179.9, 6.05).isLike(first))
+        #expect(try !sight(178, 6).isLike(first))
+        #expect(try !sight(179.9, 7).isLike(first))
     }
 
     private func pin() throws -> Place {

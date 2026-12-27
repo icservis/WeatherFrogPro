@@ -24,9 +24,9 @@ enum Look {
 
 /// The words of the app that the walk looks for, as they stand in Localizable.xcstrings.
 enum Word {
-    case places, chart, find, settings, edit, done, map, close, back, about, licence, credits, frog, now
+    case places, hidePlaces, chart, find, settings, edit, done, map, close, back, about, licence, credits, frog, now
     case expanded, collapsed, sources, warningDetails, warning, middleOfMap, showWeather, pin, ownName, mapLegal
-    case retry, loading, offline, welcome, useLocation, pinned, sampleNote, mark, localTime
+    case rename, retry, loading, offline, welcome, useLocation, pinned, sampleNote, mark, localTime
     case feelsLike, pressure, humidity, uvIndex, visibility, dewPoint
 
     func text(_ look: Look) -> String { look.isCzech ? both.czech : both.english }
@@ -34,6 +34,7 @@ enum Word {
     private var both: (english: String, czech: String) {
         switch self {
         case .places: ("Places", "Místa")
+        case .hidePlaces: ("Hide Places", "Skrýt místa")
         case .chart: ("Chart", "Graf")
         case .find: ("Find a town", "Najít město")
         case .settings: ("Settings", "Nastavení")
@@ -63,6 +64,7 @@ enum Word {
             "Pick a town, and the frog will tell you its weather.",
             "Vyberte město a žába vám řekne, jaké tam je počasí.")
         case .useLocation: ("Use my location", "Použít moji polohu")
+        case .rename: ("Rename", "Přejmenovat")
         case .pinned: ("Pinned", "Připnuté")
         case .sampleNote: ("Sample, not real weather", "Ukázka, ne skutečné počasí")
         // Stands in builds without a licence file in the place of Apple's mark.

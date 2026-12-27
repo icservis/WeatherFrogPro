@@ -8,6 +8,8 @@ struct NoWeatherRows: View {
     let window: WindowState
     let search: LocationModel?
     let palette: Palette
+    /// How far they keep from the rim and from the foot of the window.
+    let top, foot: CGFloat
 
     var body: some View {
         // Around what comes and goes, or nothing would be there to fade it.
@@ -26,7 +28,7 @@ struct NoWeatherRows: View {
         }
         .foregroundStyle(Color(palette.ink))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, SceneLayout.rowsTop)
-        .padding(.bottom, 34)
+        .padding(.top, top)
+        .padding(.bottom, foot)
     }
 }

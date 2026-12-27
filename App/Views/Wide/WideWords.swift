@@ -20,13 +20,14 @@ struct WideWords: View {
 
     @State private var frames: [Line: CGRect] = [:]
 
-    private enum Line: Hashable { case name, saying, note, condition, sentence(Int), trouble }
+    /// What is said has a frame for each sentence, for while one gives way to the next.
+    private enum Line: Hashable { case name, saying(String), note, condition, sentence(Int), trouble }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             heading
             if let saying {
-                measured(.saying, EvenLines {
+                measured(.saying(saying), EvenLines {
                     Text(verbatim: saying).wideText(name == nil ? .title : .title2, weight: .semibold)
                 })
                 .accessibilityAddTraits(name == nil ? .isHeader : [])
@@ -104,7 +105,7 @@ struct WideWords: View {
         frames.filter { line, _ in
             switch line {
             case .name: name != nil
-            case .saying: saying != nil
+            case .saying(let sentence): sentence == saying
             case .note: words?.note != nil
             case .condition: words != nil
             case .sentence(let index): index < sentences.count

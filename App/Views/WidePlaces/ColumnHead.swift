@@ -30,7 +30,7 @@ struct ColumnHead: View {
                     if isEditing { done }
                 }
                 .foregroundStyle(Color(palette.words))
-                .padding(.leading, PlacesColumn.margin)
+                .padding(.leading, column.lead + PlacesColumn.margin)
                 .padding(.trailing, 14)
                 .frame(width: column.size.width, height: 20)
                 .offset(y: column.title)

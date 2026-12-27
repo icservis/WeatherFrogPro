@@ -55,8 +55,8 @@ private struct WidePlacesColumn: View {
     /// Not the window's: another list may begin to watch before this one ends.
     @State private var id = UUID()
     @State private var isOnScreen = false
-    @State private var isEditing = false
-    @State private var renaming: Place?
+    @State private var ownEditing = false
+    @State private var ownRenaming: Place?
     @State private var desk = PlaceDesk()
     /// The strip that the arrow keys have reached.
     @State private var marked: Place.ID?
@@ -111,7 +111,9 @@ private struct WidePlacesColumn: View {
                 strips(plan, column).transition(.opacity).accessibilitySortPriority(2)
                 ColumnFoot(
                     services: services, column: column, palette: look.palette, ways: ways(hasSettings: !stage.isMac),
-                    renaming: $renaming, measure: { lowHeight = $0 })
+                    renaming: Binding { renaming } set: { renaming = $0 }, typed: stage.isLow ? window.newName : nil,
+                    isCovered: window.isShowingSettings, remember: { if stage.isLow { window.newName = $0 } },
+                    measure: { lowHeight = $0 })
                     .offset(y: column.floor)
                     .transition(.opacity)
                     .accessibilitySortPriority(1)
@@ -119,9 +121,12 @@ private struct WidePlacesColumn: View {
             ColumnHead(
                 window: window, column: column, palette: look.palette, ink: glassInk,
                 heading: plan.topHeading, isActive: window.isFinding, text: $search.text,
-                isEditing: $isEditing, focus: $focus, open: { window.isFinding = true }, close: stopFinding,
+                isEditing: editing, focus: $focus, open: { window.isFinding = true }, close: stopFinding,
                 submit: pressReturn, step: stepThroughHits)
                 .accessibilitySortPriority(3)
+                .opacity(column.hasFormAlone ? 0 : 1)
+                .allowsHitTesting(!column.hasFormAlone)
+                .accessibilityHidden(column.hasFormAlone)
         }
         .animation(.easeOut(duration: 0.2), value: window.isFinding)
         .animation(reduceMotion ? nil : .placesSlide, value: renaming)
@@ -145,12 +150,15 @@ private struct WidePlacesColumn: View {
         .accessibilityAction(.escape, leave)
         .onAppear {
             isOnScreen = true
-            isHereToFind = window.isFinding
+            // A phone on its side knows by itself what was open before the search.
+            isHereToFind = window.isFinding && window.layout != .chart
             // A row that is still highlighted could not be chosen, and choosing it brings the page back.
             if !window.hasPlacesOpen { selection = nil }
+            // It may have been removed while the phone was upright.
+            if let pin = renaming, services.places.book.place(withID: pin.id) == nil { renaming = nil }
             #if DEBUG
-            isEditing = UserDefaults.standard.bool(forKey: "editPlaces")
-            if UserDefaults.standard.bool(forKey: "renamePlace") {
+            if UserDefaults.standard.bool(forKey: "editPlaces") { isEditing = true }
+            if renaming == nil, UserDefaults.standard.bool(forKey: "renamePlace") {
                 renaming = services.places.all.first { if case .pin = $0.kind { true } else { false } }
             }
             #endif
@@ -176,10 +184,11 @@ private struct WidePlacesColumn: View {
         .onChange(of: renaming) { if renaming != nil { isAskingHere = false } }
         .onChange(of: window.followed) { (renaming, isEditing, isAskingHere) = (nil, false, false) }
         .onChange(of: search.text) {
+            if window.isFinding { window.findWords = search.text }
             townReturn.type(search.text)
             if !search.text.isEmpty { isAskingHere = false }
         }
-        .onChange(of: window.isFinding, initial: true) { find(window.isFinding) }
+        .onChange(of: window.isFinding, initial: true) { was, isFinding in find(isFinding, isNew: was != isFinding) }
         .onChange(of: search.outcome) {
             answer = .after(answer, of: search)
             markedHit = hits.first?.id
@@ -190,7 +199,7 @@ private struct WidePlacesColumn: View {
             if knownSearch != window.searches {
                 // The list was on its way out when the next search began, and lost the field there.
                 search.text = ""
-                find(true)
+                find(true, isNew: true)
             } else if search.text.isEmpty {
                 // The keyboard was put away before anything was typed.
                 stopFinding()
@@ -209,7 +218,7 @@ private struct WidePlacesColumn: View {
         PlacesList(
             plan: plan, look: look, size: CGSize(width: column.size.width, height: column.listHeight), safeTop: 0,
             foot: PlacesPlan.lap, headHeight: .constant(0), credit: .none, sounds: services.sounds, window: window,
-            desk: desk, column: column, marked: focus == .list ? marked : nil, isEditing: $isEditing, open: open,
+            desk: desk, column: column, marked: focus == .list ? marked : nil, isEditing: editing, open: open,
             act: act, move: { id, change in
                 services.places.movePinned(fromOffsets: [change.from], toOffset: change.to)
             }, measure: { stripsHeight = $0 })
@@ -248,9 +257,24 @@ private struct WidePlacesColumn: View {
         let strips = plan.strips.count
         return PlacesColumn(
             size: CGSize(width: stage.placesWidth, height: stage.size.height), isMac: stage.isMac,
-            safeTop: stage.safeTop, keyboard: stage.keyboard, strips: strips, bands: plan.items.count - strips,
-            ways: (way.button == nil ? 1 : 2) + (stage.isMac ? 0 : 1), scale: scale,
-            stripsHeight: plan.items.isEmpty ? 0 : stripsHeight, lowHeight: lowHeight)
+            lead: stage.lead, safeTop: stage.safeTop, keyboard: stage.keyboard, strips: strips,
+            bands: plan.items.count - strips, ways: (way.button == nil ? 1 : 2) + (stage.isMac ? 0 : 1), scale: scale,
+            stripsHeight: plan.items.isEmpty ? 0 : stripsHeight, lowHeight: lowHeight, isRenaming: renaming != nil)
+    }
+
+    /// On its side a phone goes on with what was under way in its list when it was upright.
+    private var isEditing: Bool {
+        get { stage.isLow ? window.isEditingPlaces : ownEditing }
+        nonmutating set { if stage.isLow { window.isEditingPlaces = newValue } else { ownEditing = newValue } }
+    }
+    private var editing: Binding<Bool> { Binding { isEditing } set: { isEditing = $0 } }
+    private var renaming: Place? {
+        get { stage.isLow ? window.renaming : ownRenaming }
+        nonmutating set {
+            guard stage.isLow else { return ownRenaming = newValue }
+            // Set again it would forget what was typed.
+            if window.renaming != newValue { window.renaming = newValue }
+        }
     }
 
     /// The strips can be seen. A search needs no weather.
@@ -304,14 +328,16 @@ private struct WidePlacesColumn: View {
 
     private var hits: [TownHit] { if case .found(let hits) = answer { hits } else { [] } }
 
-    private func find(_ isFinding: Bool) {
+    /// - Parameter isNew: not one that was on when the list came.
+    private func find(_ isFinding: Bool, isNew: Bool) {
         if isFinding {
-            renaming = nil
-            isEditing = false
+            if isNew { (renaming, isEditing) = (nil, false) }
             isAskingHere = false
             knownSearch = window.searches
             // The strips go, and with them the finger's hold on one.
             desk.endDrag(animation: nil) {}
+            // The list of a phone that was turned.
+            search.text = window.findWords
             focus = .field
             #if DEBUG
             if let town = WindowState.askedTown { search.text = town }

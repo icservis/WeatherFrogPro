@@ -22,23 +22,6 @@
         }
       }
     },
-    "%@ %@, %@" : {
-      "comment" : "Chart readout: rain, snow or sleet, its amount in the hour, then its chance.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@, %3$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@, %3$@"
-          }
-        }
-      }
-    },
     "%@, %@, %@, amount %@, wind %@ from %@" : {
       "comment" : "Spoken for one time of the chart: time, condition, temperature, rain amount, wind speed and the direction it comes from.",
       "localizations" : {
@@ -254,17 +237,6 @@
         }
       }
     },
-    "Bottom" : {
-      "comment" : "Name of a value in the chart, never shown.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spodek"
-          }
-        }
-      }
-    },
     "Cancel" : {
       "comment" : "Button that closes without changes.",
       "localizations" : {
@@ -382,17 +354,6 @@
         }
       }
     },
-    "Clear in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: jasno"
-          }
-        }
-      }
-    },
     "Close" : {
       "comment" : "Spoken for the cross that closes a page.",
       "localizations" : {
@@ -415,17 +376,6 @@
         }
       }
     },
-    "Cloudy in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: zataženo"
-          }
-        }
-      }
-    },
     "Cold" : {
       "comment" : "Weather condition, shown on its own.",
       "localizations" : {
@@ -433,17 +383,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mráz"
-          }
-        }
-      }
-    },
-    "Cold in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: mráz"
           }
         }
       }
@@ -617,28 +556,6 @@
         }
       }
     },
-    "Current expires: %@" : {
-      "comment" : "Developer data. The variable is a date and time.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktuální počasí platí do: %@"
-          }
-        }
-      }
-    },
-    "Data check" : {
-      "comment" : "Title of a section for developers.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kontrola dat"
-          }
-        }
-      }
-    },
     "Day" : {
       "comment" : "The part of the day between morning and evening.",
       "localizations" : {
@@ -668,28 +585,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Den trvá %@"
-          }
-        }
-      }
-    },
-    "Days expire: %@" : {
-      "comment" : "Developer data. The variable is a date and time.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dny platí do: %@"
-          }
-        }
-      }
-    },
-    "Days received: %lld" : {
-      "comment" : "Developer data. The variable is a count.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přijato dní: %lld"
           }
         }
       }
@@ -737,17 +632,6 @@
         }
       }
     },
-    "Drizzle in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: mrholení"
-          }
-        }
-      }
-    },
     "dry" : {
       "comment" : "In place of a chance and an amount when neither rain nor snow is expected.",
       "localizations" : {
@@ -766,17 +650,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Upravit"
-          }
-        }
-      }
-    },
-    "End" : {
-      "comment" : "Name of a value in the chart, never shown.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konec"
           }
         }
       }
@@ -814,34 +687,6 @@
         }
       }
     },
-    "Feels like %@, wind %@" : {
-      "comment" : "A temperature and a wind speed with its unit.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pocitově %1$@, vítr %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Feels like %1$@, wind %2$@"
-          }
-        }
-      }
-    },
-    "Fetched: %@" : {
-      "comment" : "Developer data. The variable is a date and time.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Staženo: %@"
-          }
-        }
-      }
-    },
     "Find a town" : {
       "comment" : "Button and title of the town search.",
       "localizations" : {
@@ -864,17 +709,6 @@
         }
       }
     },
-    "First hour: %@" : {
-      "comment" : "Developer data. The variable is a date and time.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "První hodina: %@"
-          }
-        }
-      }
-    },
     "Fog" : {
       "comment" : "Weather condition, shown on its own.",
       "localizations" : {
@@ -882,17 +716,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mlha"
-          }
-        }
-      }
-    },
-    "Fog in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: mlha"
           }
         }
       }
@@ -941,17 +764,6 @@
         }
       }
     },
-    "Freezing rain in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: mrznoucí déšť"
-          }
-        }
-      }
-    },
     "Frog" : {
       "comment" : "VoiceOver: the frog on the weather screen, who can be tapped.",
       "localizations" : {
@@ -959,28 +771,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Žába"
-          }
-        }
-      }
-    },
-    "Frog on a branch, asleep" : {
-      "comment" : "Description of a picture.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spící žába na větvi"
-          }
-        }
-      }
-    },
-    "Frog on a branch, eyes open" : {
-      "comment" : "Description of a picture.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Žába na větvi s otevřenýma očima"
           }
         }
       }
@@ -1029,17 +819,6 @@
         }
       }
     },
-    "Hail in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: kroupy"
-          }
-        }
-      }
-    },
     "Haze" : {
       "comment" : "Weather condition, shown on its own.",
       "localizations" : {
@@ -1047,17 +826,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zákal"
-          }
-        }
-      }
-    },
-    "Haze in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: zákal"
           }
         }
       }
@@ -1073,17 +841,6 @@
         }
       }
     },
-    "Heavy rain in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: silný déšť"
-          }
-        }
-      }
-    },
     "Heavy snow" : {
       "comment" : "Weather condition, shown on its own.",
       "localizations" : {
@@ -1095,17 +852,6 @@
         }
       }
     },
-    "Heavy snow in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: silné sněžení"
-          }
-        }
-      }
-    },
     "Hot" : {
       "comment" : "Weather condition, shown on its own.",
       "localizations" : {
@@ -1113,17 +859,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Horko"
-          }
-        }
-      }
-    },
-    "Hot in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: horko"
           }
         }
       }
@@ -1157,28 +892,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Po hodinách"
-          }
-        }
-      }
-    },
-    "Hours expire: %@" : {
-      "comment" : "Developer data. The variable is a date and time.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hodiny platí do: %@"
-          }
-        }
-      }
-    },
-    "Hours received: %lld" : {
-      "comment" : "Developer data. The variable is a count.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přijato hodin: %lld"
           }
         }
       }
@@ -1244,17 +957,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Slabé sněžení"
-          }
-        }
-      }
-    },
-    "Light snow in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: slabé sněžení"
           }
         }
       }
@@ -1348,17 +1050,6 @@
         }
       }
     },
-    "Mostly clear in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: skoro jasno"
-          }
-        }
-      }
-    },
     "Mostly cloudy" : {
       "comment" : "Weather condition, shown on its own.",
       "localizations" : {
@@ -1366,17 +1057,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oblačno"
-          }
-        }
-      }
-    },
-    "Mostly cloudy in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: oblačno"
           }
         }
       }
@@ -1410,17 +1090,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moje poloha"
-          }
-        }
-      }
-    },
-    "Name of a town" : {
-      "comment" : "Placeholder of the search field.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Název města"
           }
         }
       }
@@ -1874,17 +1543,6 @@
         }
       }
     },
-    "Next day" : {
-      "comment" : "Button that shows the next day.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Následující den"
-          }
-        }
-      }
-    },
     "No forecast for this day" : {
       "localizations" : {
         "cs" : {
@@ -1946,16 +1604,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Žádné město nenalezeno. Nejmenší vesnice v seznamu nejsou."
-          }
-        }
-      }
-    },
-    "none" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "žádné"
           }
         }
       }
@@ -2059,17 +1707,6 @@
         }
       }
     },
-    "Partly cloudy in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: polojasno"
-          }
-        }
-      }
-    },
     "Pick a town, and the frog will tell you its weather." : {
       "comment" : "Greeting on the first start.",
       "localizations" : {
@@ -2153,23 +1790,6 @@
         }
       }
     },
-    "precipitation.snow" : {
-      "comment" : "Snow as a kind of precipitation, a noun.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sníh"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Snow"
-          }
-        }
-      }
-    },
     "Pressure" : {
       "comment" : "Setting: the unit of air pressure.",
       "localizations" : {
@@ -2177,28 +1797,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tlak"
-          }
-        }
-      }
-    },
-    "Pressure %@" : {
-      "comment" : "Air pressure with its unit.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tlak %@"
-          }
-        }
-      }
-    },
-    "Previous day" : {
-      "comment" : "Button that shows the day before.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Předchozí den"
           }
         }
       }
@@ -2221,28 +1819,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déšť a sníh"
-          }
-        }
-      }
-    },
-    "Rain in %@" : {
-      "comment" : "Chart caption. The unit of the rain scale and bars.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Srážky v %@"
-          }
-        }
-      }
-    },
-    "Rain in inches" : {
-      "comment" : "Chart caption. The rain scale and bars are in inches.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Srážky v palcích"
           }
         }
       }
@@ -2313,17 +1889,6 @@
         }
       }
     },
-    "Segment" : {
-      "comment" : "Name of a value in the chart, never shown.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Úsek"
-          }
-        }
-      }
-    },
     "Settings" : {
       "comment" : "Button and title of the settings of the app.",
       "localizations" : {
@@ -2359,17 +1924,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Silná bouřka"
-          }
-        }
-      }
-    },
-    "Severe storm in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: silná bouřka"
           }
         }
       }
@@ -2473,17 +2027,6 @@
         }
       }
     },
-    "Shows the list of days" : {
-      "comment" : "Spoken hint of the date button.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobrazí seznam dnů"
-          }
-        }
-      }
-    },
     "Shows the weather of one of your places." : {
       "comment" : "Description of the widget's settings.",
       "localizations" : {
@@ -2506,17 +2049,6 @@
         }
       }
     },
-    "Sleet in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: déšť se sněhem"
-          }
-        }
-      }
-    },
     "Snow" : {
       "comment" : "Weather condition, shown on its own.",
       "localizations" : {
@@ -2524,50 +2056,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sněžení"
-          }
-        }
-      }
-    },
-    "Snow in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: sněžení"
-          }
-        }
-      }
-    },
-    "Start" : {
-      "comment" : "Name of a value in the chart, never shown.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Začátek"
-          }
-        }
-      }
-    },
-    "Sun stays down" : {
-      "comment" : "Polar night.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slunce nevychází"
-          }
-        }
-      }
-    },
-    "Sun stays up" : {
-      "comment" : "Midnight sun.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slunce nezapadá"
           }
         }
       }
@@ -2589,23 +2077,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Východ slunce %@"
-          }
-        }
-      }
-    },
-    "Sunrise %@, sunset %@" : {
-      "comment" : "The times of sunrise and sunset, in that order.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Východ slunce %1$@, západ %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunrise %1$@, sunset %2$@"
           }
         }
       }
@@ -2782,17 +2253,6 @@
         }
       }
     },
-    "Thunderstorm in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: bouřka"
-          }
-        }
-      }
-    },
     "Time" : {
       "comment" : "Axis of the audio graph.",
       "localizations" : {
@@ -2826,17 +2286,6 @@
         }
       }
     },
-    "Top" : {
-      "comment" : "Name of a value in the chart, never shown.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vršek"
-          }
-        }
-      }
-    },
     "Town list from GeoNames, CC BY 4.0, changed" : {
       "comment" : "Credit of the town list. GeoNames is a name.",
       "localizations" : {
@@ -2844,23 +2293,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seznam měst z GeoNames, licence CC BY 4.0, upraveno"
-          }
-        }
-      }
-    },
-    "town.rain" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: déšť"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rain in %@"
           }
         }
       }
@@ -2894,17 +2326,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neznámé počasí"
-          }
-        }
-      }
-    },
-    "Unknown conditions in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: neznámé počasí"
           }
         }
       }
@@ -2991,28 +2412,6 @@
         }
       }
     },
-    "Warning coverage: %@" : {
-      "comment" : "Developer data. The variable is a technical term.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dostupnost výstrah: %@"
-          }
-        }
-      }
-    },
-    "Warnings expire: %@" : {
-      "comment" : "Developer data. The variable is a date and time.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Výstrahy platí do: %@"
-          }
-        }
-      }
-    },
     "Weather" : {
       "comment" : "Title of the credit of the weather data.",
       "localizations" : {
@@ -3064,17 +2463,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WeatherKit tuto aplikaci odmítl. Možná pro ni není zapnutý."
-          }
-        }
-      }
-    },
-    "Whole day" : {
-      "comment" : "In place of the parts of a day when no hours are left.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Celý den"
           }
         }
       }
@@ -3151,17 +2539,6 @@
         }
       }
     },
-    "Wind in %@" : {
-      "comment" : "Chart caption. The unit of the wind speeds.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vítr v %@"
-          }
-        }
-      }
-    },
     "Windy" : {
       "comment" : "Weather condition, shown on its own.",
       "localizations" : {
@@ -3169,17 +2546,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Větrno"
-          }
-        }
-      }
-    },
-    "Windy in %@" : {
-      "comment" : "One sentence: a weather condition in a town. The variable is the name of the town, which must not need another grammatical case.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: větrno"
           }
         }
       }

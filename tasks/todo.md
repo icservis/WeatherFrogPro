@@ -218,7 +218,7 @@ The drawing does not show these. None is dropped: several warnings at once, "no 
 
 ### Steps
 
-Each step leaves an app that runs, with passing tests, builds without warnings for Mac and iPhone, and a look at the running app beside the drawing. Old views stay until step 10, because the wide layout uses them until step 9.
+Each step leaves an app that runs, with passing tests, builds without warnings for Mac and iPhone, and a look at the running app beside the drawing. The old views stayed until step 10 and are gone since 2026-12-27.
 
 - [x] **1. Pictures.** The frog without its log (open, asleep) cut from the original into the app, with the script that cuts it, in `design/rim`. Done 2026-12-25: 163 package tests pass, Mac and iPhone builds without warnings
 - [x] **2. Sample weather for every mood.** Sun, heat, clear night, rain, cloud, frost by day, a severe warning, midnight sun. Without them no sky can be checked. Done 2026-12-25: twelve moods, `-sampleMood sun` to `missingHours`, and `-samplePlaces moods` for a different one in each place
@@ -246,7 +246,7 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [x] The endless animation that the test tool reports after the phone was turned costs nothing: app and drawing process use as much at rest as after a fresh start (simulator, 2026-12-27)
   - [ ] Not measured: a finger instead of the trial build, the phone on its side, and the graphics chip
   - [ ] Not proven: a real iPhone (smoothness at 120 Hz, the tick under the finger), iOS 18, VoiceOver by ear. Colour of the clock over a changing sky waits 0.4 s, found by trying on iOS 27.2 only
-  - [ ] A phone on its side still shows the old loading page for a moment when a forecast has run out
+  - [x] A phone on its side shows the new page when a forecast has run out, 2026-12-27; by the code, not played through
   - [ ] Not looked at yet: VoiceOver's order by ear, the Mac, how smoothly it scrolls. Names of days are small in the largest texts
 - [x] **8. First start, loading, errors, settings, about**
   - [x] Settings and about, 2026-12-26: every unit is a tile with a number of its own, so the choice shows what it does. Switches for the alerts and for the sounds. About, licence and credits on the same sheet, and in windows of their own on the Mac. All four pages together: 409 package tests and 2496 app tests pass, builds for Mac and iPhone without warnings, tried on an iPhone 18 Pro simulator
@@ -275,7 +275,7 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [ ] Rare: on a day whose rain is written as zero, with neither a current value nor any hour known, the sky still shows drizzle while the row of the day does not
   - [ ] A town opened from the search after a scrolled page was not filmed, and the largest text does not keep the day listed under the hours when the phone is turned
   - [x] Real weather on the iPhone (Prague, 2026-12-26) read oddly beside itself: the head said "Dry until Monday" while the rows of today (0.01 mm for the whole day) and Sunday (0.2 mm, 13 %) showed Apple's drizzle. Decided and repaired 2026-12-27: a day whose rain is written as zero looks like most of its hours still to come, and the sentence knows rain that only its day tells. With an official warning every sign stays as Apple sent it, because a warning does not say which days it means
-- [ ] **10. Clean up.** Old views, colours and texts go. Czech complete. The accessibility audits are rewritten (done 2026-12-27)
+- [x] **10. Clean up**, 2026-12-27. Old views, colours and texts are gone: 60 files, 3,250 lines and 55 texts fewer. Every text has Czech. The accessibility audits are rewritten. A second pair of eyes looked for anything still needed among what went and found nothing
   - [x] The test `theTextOfWeatherFormatIsUnderstood` failed once in about fifteen runs: the same digits came out 0.14 pt wider. The cause, found 2026-12-27: now and then the system does not deliver the rounded font when several threads make and free it at once. It is made once now and kept
 - [ ] **11. Check everything.** All sizes, light and dark, English and Czech, real weather, no network, performance, and the open points of phase 2 that this touches
 
@@ -284,10 +284,14 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
 ## What "finished" means (2026-12-27)
 
 The owner: "keep going until the whole app is finished". Done without asking:
-- [ ] A phone on its side without a chart in the new look, and the closed iPhone Duo
+- [x] A phone on its side without a chart in the new look, and the closed iPhone Duo
+  - [x] First start, no location, no internet, loading, the list beside the chart, search, map and settings on a phone on its side, 2026-12-27: they use the pages of the large window. Reviewed from two sides, 16 of 17 findings repaired: a new name, an order being changed, a search, a moved map and its pin all survive turning. The 17th, how far a long list was scrolled, is left on purpose
+  - [ ] Seen on a simulator only at 874 x 402 points; the smaller phones as pictures the Mac app draws, the largest by tests alone
   - [x] The closed iPhone Duo on 2026-12-27: sky, rain and snow run on under the column of the camera, pages, sheets and buttons keep to the page, the turns land without a jump, also right to left. Reviewed by a second pair of eyes; the other phones draw the same pixels as before
   - [ ] The upright chart on the closed Duo does not know the column yet
-- [ ] The old screens, colours and texts deleted
+- [x] The old screens, colours and texts deleted, 2026-12-27
+  - [ ] What went with the old design, for the owner to know: single hours after the first 72 (later days have morning, day and evening), the wind of every hour at a glance (the chart tells it for the chosen hour), and small chances of rain without an amount (VoiceOver still says them)
+  - [ ] The reason of a weather error is shown nowhere any more: write it into the log of the system
 - [x] A tap on a widget or an alert opens its place; app and widgets share places, units and the newest forecast, behind one switch, proven in the simulator (2026-12-27, each part reviewed by a second pair of eyes and repaired)
   - [ ] Not tried: iPad with several windows, a tap on an alert on a signed Mac, taps on a small, large or sleeping widget
   - [x] The switches `SHARED_GROUP` and `WIDGETS_EMBEDDED` in `project.yml` are on for every build for iPhone and iPad. The owner said yes on 2026-12-27; the app group and the App ID of the widgets are registered, and app and widgets are signed with the group and with WeatherKit

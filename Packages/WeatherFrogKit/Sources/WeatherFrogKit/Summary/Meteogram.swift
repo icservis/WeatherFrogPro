@@ -1,62 +1,32 @@
 import Foundation
 
-/// Everything a chart of the coming hours needs, as plain numbers.
-///
-/// A chart has only one vertical scale here, so every height is a position from 0 (bottom) to 1 (top):
-/// rain grows from the bottom of `rainBand`, temperature moves inside `temperatureBand`.
+/// The coming hours as a chart and VoiceOver need them.
 public struct Meteogram: Sendable, Hashable {
-    public static let rainBand: ClosedRange<Double> = 0...0.26
-    public static let temperatureBand: ClosedRange<Double> = 0.36...1
-
     /// One point of the temperature line, at the start of its hour.
     public struct Point: Sendable, Hashable, Identifiable {
         public let date: Date
         public let hour: HourForecast
-        public let position: Double
-        /// Grows after every missing hour. Draw one line per segment, for example as the series of a
-        /// Swift Charts `LineMark`, so that no line is drawn across a gap.
+        /// Grows after every missing hour. Draw one line per segment, so that none is drawn across a gap.
         public let segment: Int
 
         public var id: Date { date }
     }
 
-    public struct Bar: Sendable, Hashable, Identifiable {
+    /// The rain or snow of one hour.
+    public struct Bar: Sendable, Hashable {
         public let start: Date
-        public let end: Date
         /// Water equivalent in mm.
         public let amount: Double
-        public let chance: Double
         public let kind: PrecipitationKind
-        /// Position of the top of the bar.
-        public let height: Double
-
-        public var id: Date { start }
     }
 
-    /// The weather symbols and wind under the chart, every six hours of the local clock.
+    /// The weather and wind every six hours of the local clock.
     public struct Mark: Sendable, Hashable, Identifiable {
         public let date: Date
-        public let symbolName: String
         public let condition: WeatherCondition
         public let wind: Wind
 
         public var id: Date { date }
-    }
-
-    public struct TemperatureTick: Sendable, Hashable, Identifiable {
-        /// In the chosen `TemperatureUnit`.
-        public let value: Int
-        public let position: Double
-
-        public var id: Int { value }
-    }
-
-    public struct RainTick: Sendable, Hashable, Identifiable {
-        /// In the chosen `RainUnit`.
-        public let value: Double
-        public let position: Double
-
-        public var id: Double { value }
     }
 
     /// The start of the first hour shown, normally the running one.
@@ -69,21 +39,17 @@ public struct Meteogram: Sendable, Hashable {
     public let marks: [Mark]
     /// Local midnights inside the chart, for day lines and day names.
     public let midnights: [Date]
-    public let temperatureTicks: [TemperatureTick]
-    public let rainTicks: [RainTick]
 
-    /// The smallest amount that always reaches the top of the rain band, in mm.
-    private static let minimumRainTop = 10.0
+    /// Counted in hours of time, so missing hours do not stretch the chart.
+    private static let length = 72.0
 
-    /// `length` is counted in hours of time, so missing hours do not stretch the chart.
     /// `nil` with fewer than two usable hours.
     public init?(
-        hours: [HourForecast], days: [DayForecast], timeZone: TimeZone, now: Date,
-        unit: TemperatureUnit, rainUnit: RainUnit, length: Int = 72
+        hours: [HourForecast], days: [DayForecast], timeZone: TimeZone, now: Date
     ) {
         let upcoming = LocalHours.upcoming(hours, at: now).filter(\.temperature.isFinite)
         guard let first = upcoming.first, let last = upcoming.last else { return nil }
-        let limit = first.date.addingTimeInterval(Double(length) * LocalHours.length)
+        let limit = first.date.addingTimeInterval(Self.length * LocalHours.length)
         let shown = upcoming.filter { $0.date < limit }
         guard shown.count >= 2 else { return nil }
 
@@ -92,35 +58,21 @@ public struct Meteogram: Sendable, Hashable {
         start = window.start
         end = window.end
 
-        let scale = Self.temperatureScale(shown.map { unit.value(celsius: $0.temperature) }, unit: unit)
-        temperatureTicks = scale.values.map {
-            TemperatureTick(value: Int($0.rounded()), position: scale.position($0))
-        }
         var segment = 0
         var previous: Date?
         points = shown.map { hour in
             if let previous, hour.date.timeIntervalSince(previous) > LocalHours.length { segment += 1 }
             previous = hour.date
-            return Point(
-                date: hour.date, hour: hour,
-                position: scale.position(unit.value(celsius: hour.temperature)), segment: segment)
+            return Point(date: hour.date, hour: hour, segment: segment)
         }
 
-        let wet = shown.filter { $0.precipitationAmount > 0 && $0.precipitationAmount.isFinite }
-        let top = max(Self.minimumRainTop, wet.map(\.precipitationAmount).max() ?? 0)
-        bars = wet.map { hour in
-            Bar(
-                start: hour.date, end: min(LocalHours.end(of: hour), window.end),
-                amount: hour.precipitationAmount, chance: hour.precipitationChance, kind: hour.precipitation,
-                height: Self.rainPosition(hour.precipitationAmount, top: top))
-        }
-        rainTicks = Self.rainTickValues(rainUnit, top: top).map {
-            RainTick(value: $0, position: Self.rainPosition($0 * rainUnit.millimetersPerUnit, top: top))
-        }
+        bars = shown
+            .filter { $0.precipitationAmount > 0 && $0.precipitationAmount.isFinite }
+            .map { Bar(start: $0.date, amount: $0.precipitationAmount, kind: $0.precipitation) }
 
         marks = shown
             .filter { calendar.component(.hour, from: $0.date).isMultiple(of: 6) }
-            .map { Mark(date: $0.date, symbolName: $0.symbolName, condition: $0.condition, wind: $0.wind) }
+            .map { Mark(date: $0.date, condition: $0.condition, wind: $0.wind) }
 
         let localDays = Self.localDays(touching: window, in: calendar)
         midnights = localDays.map(\.start).filter { $0 >= window.start && $0 < window.end }
@@ -134,56 +86,6 @@ public struct Meteogram: Sendable, Hashable {
         if date < start { return points.first }
         if date >= end { return points.last }
         return points.last { $0.date <= date && date < $0.date.addingTimeInterval(LocalHours.length) }
-    }
-
-    // MARK: Temperature
-
-    private struct Scale {
-        /// The tick values, at least two, ascending. Their range is the temperature band.
-        let values: [Double]
-
-        func position(_ value: Double) -> Double {
-            let low = values.first ?? 0
-            let high = values.last ?? 1
-            let band = Meteogram.temperatureBand
-            let position = band.lowerBound + (value - low) / (high - low) * (band.upperBound - band.lowerBound)
-            return min(max(position, band.lowerBound), band.upperBound)
-        }
-    }
-
-    /// Round ticks that cover all temperatures with the smallest step giving at most six of them.
-    private static func temperatureScale(_ temperatures: [Double], unit: TemperatureUnit) -> Scale {
-        var low = temperatures.min() ?? 0
-        var high = temperatures.max() ?? 0
-        if high - low < unit.minimumSpan {
-            let middle = (low + high) / 2
-            low = middle - unit.minimumSpan / 2
-            high = middle + unit.minimumSpan / 2
-        }
-        // Keeps a value such as 50.000000000000007 °F from asking for one more step.
-        let slack = 1e-9
-        func ticks(_ step: Double) -> (first: Double, last: Double) {
-            (((low + slack) / step).rounded(.down), ((high - slack) / step).rounded(.up))
-        }
-        let step = [1.0, 2, 5, 10, 20, 50, 100, 200, 500].first { ticks($0).last - ticks($0).first <= 5 } ?? 1000
-        let (first, last) = ticks(step)
-        return Scale(values: stride(from: first, through: last, by: 1).map { $0 * step })
-    }
-
-    // MARK: Rain
-
-    /// Logarithmic, so that drizzle stays visible next to a downpour.
-    private static func rainPosition(_ millimeters: Double, top: Double) -> Double {
-        let soft = 0.2
-        return rainBand.upperBound * log(1 + millimeters / soft) / log(1 + top / soft)
-    }
-
-    private static func rainTickValues(_ unit: RainUnit, top: Double) -> [Double] {
-        let values: [Double] = switch unit {
-        case .millimeters: top > minimumRainTop ? [1, 5, 20, 50, 100] : [1, 5]
-        case .inches: [0.05, 0.2, 0.5, 1, 2, 5]
-        }
-        return values.filter { $0 * unit.millimetersPerUnit <= top }
     }
 
     // MARK: Days and nights

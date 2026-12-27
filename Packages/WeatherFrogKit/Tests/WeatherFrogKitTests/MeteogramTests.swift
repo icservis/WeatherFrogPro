@@ -3,23 +3,10 @@ import Testing
 @testable import WeatherFrogKit
 
 @Suite struct MeteogramTests {
-    private func close(_ a: Double, _ b: Double, _ tolerance: Double = 1e-9) -> Bool { abs(a - b) < tolerance }
-
     private func chart(
-        _ hours: [HourForecast], days: [DayForecast] = [], zone: TestZone, now: Date,
-        unit: TemperatureUnit = .celsius, rain: RainUnit = .millimeters
+        _ hours: [HourForecast], days: [DayForecast] = [], zone: TestZone, now: Date
     ) throws -> Meteogram {
-        try #require(Meteogram(
-            hours: hours, days: days, timeZone: zone.timeZone, now: now, unit: unit, rainUnit: rain))
-    }
-
-    private func chart(temperatures: [Double], unit: TemperatureUnit = .celsius) throws -> Meteogram {
-        let zone = try TestZone("Europe/Prague")
-        let start = try zone.at(6, 10, 9)
-        let hours = madeHours(from: start, count: temperatures.count) {
-            madeHour($1, temperature: temperatures[$0])
-        }
-        return try chart(hours, zone: zone, now: start, unit: unit)
+        try #require(Meteogram(hours: hours, days: days, timeZone: zone.timeZone, now: now))
     }
 
     // MARK: Window
@@ -35,7 +22,6 @@ import Testing
         #expect(meteogram.points.first?.hour.symbolName == "h2")
         #expect(meteogram.marks.count == 12)
         #expect(meteogram.marks.first?.date == (try zone.at(6, 10, 12)))
-        #expect(meteogram.marks.first?.symbolName == "h5")
         #expect(meteogram.marks.last?.date == (try zone.at(6, 13, 6)))
         #expect(meteogram.midnights == [try zone.at(6, 11), try zone.at(6, 12), try zone.at(6, 13)])
     }
@@ -98,85 +84,19 @@ import Testing
         let now = try zone.at(6, 10, 9)
         // Two hours that are over do not count.
         let hours = madeHours(from: try zone.at(6, 10, 7), count: 2) + madeHours(from: now, count: count)
-        #expect(Meteogram(
-            hours: hours, days: [], timeZone: zone.timeZone, now: now,
-            unit: .celsius, rainUnit: .millimeters) == nil)
+        #expect(Meteogram(hours: hours, days: [], timeZone: zone.timeZone, now: now) == nil)
     }
 
-    // MARK: Temperature
-
-    @Test(arguments: [
-        (TemperatureUnit.celsius, [10.0, 10, 10], [8, 9, 10, 11, 12]),
-        (.celsius, [10.1, 10.4], [8, 9, 10, 11, 12, 13]),
-        (.celsius, [-7.0, 3], [-10, -5, 0, 5]),
-        (.celsius, [-0.3, 0.2], [-3, -2, -1, 0, 1, 2]),
-        (.celsius, [-20.0, 35], [-20, 0, 20, 40]),
-        (.fahrenheit, [10.0, 20], [50, 55, 60, 65, 70]),
-        (.fahrenheit, [0.0, 0], [28, 30, 32, 34, 36]),
-    ])
-    func ticksAreRoundAndCoverEverything(unit: TemperatureUnit, temperatures: [Double], values: [Int]) throws {
-        let meteogram = try chart(temperatures: temperatures, unit: unit)
-        let ticks = meteogram.temperatureTicks
-        #expect(ticks.map(\.value) == values)
-        #expect((3...6).contains(ticks.count))
-        #expect(close(ticks.first?.position ?? 0, 0.36))
-        #expect(close(ticks.last?.position ?? 0, 1))
-        #expect(meteogram.points.allSatisfy { Meteogram.temperatureBand.contains($0.position) })
-        // Every point lies where the tick scale puts its value.
-        let low = Double(try #require(ticks.first).value)
-        let high = Double(try #require(ticks.last).value)
-        for point in meteogram.points {
-            let value = unit.value(celsius: point.hour.temperature)
-            #expect(value >= low && value <= high)
-            #expect(close(point.position, 0.36 + 0.64 * (value - low) / (high - low)))
-        }
-    }
-
-    // MARK: Rain
-
-    private func rainy(_ amounts: [Double], rain: RainUnit = .millimeters) throws -> Meteogram {
+    @Test func onlyWetHoursHaveBars() throws {
         let zone = try TestZone("Europe/Prague")
         let start = try zone.at(6, 10, 9)
-        let hours = madeHours(from: start, count: amounts.count) {
-            madeHour($1, kind: amounts[$0] > 0 ? .rain : .none, chance: 0.6, amount: amounts[$0])
+        let hours = madeHours(from: start, count: 3) {
+            madeHour($1, kind: $0 > 0 ? .rain : .none, chance: 0.6, amount: [0, 0.1, 10][$0])
         }
-        return try chart(hours, zone: zone, now: start, rain: rain)
-    }
-
-    @Test func drizzleStaysVisible() throws {
-        let meteogram = try rainy([0, 0.1, 10])
+        let meteogram = try chart(hours, zone: zone, now: start)
         #expect(meteogram.bars.map(\.amount) == [0.1, 10])
-        let drizzle = try #require(meteogram.bars.first)
-        #expect(drizzle.height >= 0.02)
-        #expect(close(drizzle.height, 0.26 * log(1.5) / log(51)))
-        #expect(close(meteogram.bars.last?.height ?? 0, 0.26))
-        #expect(drizzle.start == meteogram.points[1].date)
-        #expect(drizzle.end == meteogram.points[2].date)
-        #expect(drizzle.chance == 0.6)
-        #expect(drizzle.kind == .rain)
-    }
-
-    @Test func aDownpourRaisesTheTop() throws {
-        let meteogram = try rainy([60, 10])
-        #expect(close(meteogram.bars[0].height, 0.26))
-        #expect(close(meteogram.bars[1].height, 0.26 * log(51) / log(301)))
-        #expect(meteogram.rainTicks.map(\.value) == [1, 5, 20, 50])
-    }
-
-    @Test(arguments: [
-        (RainUnit.millimeters, 2.0, [1.0, 5]),
-        (.millimeters, 120, [1, 5, 20, 50, 100]),
-        (.inches, 2, [0.05, 0.2]),
-        (.inches, 60, [0.05, 0.2, 0.5, 1, 2]),
-    ])
-    func rainTicksFitTheBand(unit: RainUnit, amount: Double, values: [Double]) throws {
-        let meteogram = try rainy([amount, 0], rain: unit)
-        #expect(meteogram.rainTicks.map(\.value) == values)
-        let top = max(10, amount)
-        let perUnit = unit == .inches ? 25.4 : 1
-        for tick in meteogram.rainTicks {
-            #expect(close(tick.position, 0.26 * log(1 + tick.value * perUnit / 0.2) / log(1 + top / 0.2)))
-        }
+        #expect(meteogram.bars.map(\.start) == meteogram.points.dropFirst().map(\.date))
+        #expect(meteogram.bars.allSatisfy { $0.kind == .rain })
     }
 
     // MARK: Nights

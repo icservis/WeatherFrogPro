@@ -109,6 +109,9 @@ struct PlacesFoot: View {
     private var isBusy: Bool { isFinding || window.renaming != nil }
     private var move: Animation? { reduceMotion ? nil : .timingCurve(0.25, 0.85, 0.3, 1, duration: 0.38) }
     private var hasKeyboard: Bool { inset > 100 }
+    /// Over the keyboard of a phone on its side the towns need the air around them.
+    private var isTight: Bool { hasKeyboard && size.height < 480 }
+    private var top: CGFloat { isTight ? 8 : 20 }
 
     private var sheet: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -131,7 +134,7 @@ struct PlacesFoot: View {
                 finder
             }
         }
-        .padding(.top, 20)
+        .padding(.top, top)
         .padding(.horizontal, Stage.margin)
         .padding(.bottom, end)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -170,19 +173,19 @@ struct PlacesFoot: View {
 
     // MARK: How high it may get
 
-    private var end: CGFloat { hasKeyboard ? inset + 16 : max(16, inset - 6) }
+    private var end: CGFloat { hasKeyboard ? inset + (isTight ? 8 : 16) : max(16, inset - 6) }
 
     /// What it needs without anything on it.
     private var own: CGFloat {
         #if SAMPLE_WEATHER
-        20 + 32 + end
+        top + 32 + end
         #else
-        20 + end
+        top + end
         #endif
     }
 
     /// Under the clock, with the frog if he sits on it.
-    private var limit: CGFloat { safeTop + (hasFrog ? PlacesPlan.frogRise : 8) }
+    private var limit: CGFloat { safeTop + (hasFrog ? PlacesPlan.frogRise : isTight ? 0 : 8) }
 
     /// Up to the hands of the frog on the first strip, so that he and the buttons stay in sight.
     private var roomForTowns: FootRoom {
@@ -330,6 +333,8 @@ struct RenameForm: View {
     let places: PlacesModel
     let palette: Palette
     let titleFont: Font
+    /// Not where the room is only enough for the field and the buttons.
+    let hasTitle: Bool
     /// A sheet lies over it.
     let isCovered: Bool
     let remember: (String) -> Void
@@ -340,13 +345,15 @@ struct RenameForm: View {
     @FocusState private var isTyping: Bool
 
     init(
-        pin: Place, places: PlacesModel, palette: Palette, titleFont: Font = .headline, typed: String? = nil,
-        isCovered: Bool = false, remember: @escaping (String) -> Void = { _ in }, close: @escaping () -> Void
+        pin: Place, places: PlacesModel, palette: Palette, titleFont: Font = .headline, hasTitle: Bool = true,
+        typed: String? = nil, isCovered: Bool = false, remember: @escaping (String) -> Void = { _ in },
+        close: @escaping () -> Void
     ) {
         self.pin = pin
         self.places = places
         self.palette = palette
         self.titleFont = titleFont
+        self.hasTitle = hasTitle
         self.isCovered = isCovered
         self.remember = remember
         self.close = close
@@ -356,10 +363,12 @@ struct RenameForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Name of the place")
-                .font(titleFont)
-                .foregroundStyle(Color(palette.ink2))
-                .accessibilityAddTraits(.isHeader)
+            if hasTitle {
+                Text("Name of the place")
+                    .font(titleFont)
+                    .foregroundStyle(Color(palette.ink2))
+                    .accessibilityAddTraits(.isHeader)
+            }
             SheetField(prompt: Text(verbatim: pin.unnamedPinName()), text: $name, palette: palette)
                 .focused($isTyping)
                 .submitLabel(.done)
@@ -469,6 +478,8 @@ struct TownHitRow: View {
     let palette: Palette
     /// In the narrow column of a wide window, where Return opens the marked one.
     var isColumn = false
+    /// The region is cut rather than taking a second line.
+    var isTight = false
     var isMarked = false
     let choose: (Place) -> Void
     let pin: (Place) -> Void
@@ -482,6 +493,7 @@ struct TownHitRow: View {
                     if isColumn {
                         Text(verbatim: hit.name).wideText(.body, weight: .semibold)
                         Text(verbatim: hit.area).wideText(.subheadline).foregroundStyle(Color(palette.ink2))
+                            .lineLimit(isTight ? 1 : nil)
                     } else {
                         Text(verbatim: hit.name).font(.system(size: nameSize, weight: .medium))
                         Text(verbatim: hit.area).font(.subheadline).foregroundStyle(Color(palette.ink2))

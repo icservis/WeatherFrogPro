@@ -28,7 +28,8 @@ struct WideRoot: View {
             .accessibilityHidden(true, isEnabled: stage.isPushed && stage.hasLargeText)
             .overlay { if stage.isPushed { back(stage) } }
             #if os(iOS)
-            .overlay(alignment: .leading) { if !window.showsPlaces { edge } }
+            // On its side a phone's map reaches that edge, and a finger there moves the map.
+            .overlay(alignment: .leading) { if !window.showsPlaces, !(stage.isLow && window.isShowingMap) { edge } }
             #endif
             // More than the system's bar at the foot. The page stays, what lies on the map goes up with it.
             .environment(\.keyboardOnSheet, space.safeAreaInsets.bottom > 40 ? space.safeAreaInsets.bottom : 0)
@@ -38,7 +39,8 @@ struct WideRoot: View {
                     WidePlaces(
                         services: services, weather: weather, window: window, isSearchingHere: isSearchingHere,
                         stage: stage, selection: $selection, choose: choose)
-                        .frame(width: stage.placesWidth)
+                        // On a phone on its side with the largest texts, between what the system keeps free.
+                        .frame(width: stage.isLow && stage.hasLargeText ? nil : stage.placesWidth)
                         .transition(reduceMotion ? .opacity : .move(edge: .leading))
                 }
             }
@@ -71,7 +73,7 @@ struct WideRoot: View {
                 width: space.size.width + insets.leading + insets.trailing,
                 height: space.size.height + insets.top + insets.bottom),
             hasPlacesOpen: window.hasPlacesOpen, isMac: isMac, bar: insets.trailing,
-            safeTop: Self.isPadSample ? 24 : insets.top,
+            lead: insets.leading, safeTop: Self.isPadSample ? 24 : insets.top,
             hasLargeText: typeSize.isAccessibilitySize, fold: space.uprightFold,
             isPushed: window.showsPlaces && !window.hasPlacesOpen, keyboard: keyboard(insets))
     }

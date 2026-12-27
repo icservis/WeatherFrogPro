@@ -10,7 +10,6 @@ struct WeatherFrogApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(services: services)
-                .chartGalleryHook()
                 .rimGalleryHook()
                 .frogGalleryHook()
                 .graphGalleryHook()

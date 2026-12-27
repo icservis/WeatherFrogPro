@@ -21,6 +21,8 @@ struct GraphPage: View {
     /// The page of a wide window whose place this one takes. The window has decided then how it is arranged: beside
     /// open places the room alone would say something else.
     let wide: WideStage?
+    /// How much of the page can be seen beside a list. The mark and the link stand in it.
+    let sight: CGFloat?
     /// Where the page finds its hour again after it was gone for lack of weather.
     private let rest: HourRest?
     let close: () -> Void
@@ -35,7 +37,8 @@ struct GraphPage: View {
     init(
         placeName: String, forecast: Forecast, timeZone: TimeZone, now: Date, format: WeatherFormat,
         credit: CreditModel.Credit, localTimeNote: LocalizedStringResource? = nil, pinned: Int? = nil,
-        hasClose: Bool = true, wide: WideStage? = nil, rest: HourRest? = nil, close: @escaping () -> Void
+        hasClose: Bool = true, wide: WideStage? = nil, sight: CGFloat? = nil, rest: HourRest? = nil,
+        close: @escaping () -> Void
     ) {
         self.placeName = placeName
         self.forecast = forecast
@@ -47,6 +50,7 @@ struct GraphPage: View {
         self.pinned = pinned
         self.hasClose = hasClose
         self.wide = wide
+        self.sight = sight
         self.rest = rest
         self.close = close
         _walk = State(initialValue: rest?.walk ?? HourWalk())
@@ -101,8 +105,9 @@ struct GraphPage: View {
     private func subject(size: CGSize, safe: HourStage.Safe) -> GraphSubject {
         GraphSubject(
             placeName: placeName, forecast: forecast, timeZone: timeZone, now: now, format: format, credit: credit,
-            localTimeNote: localTimeNote, pinned: pinned, hasClose: hasClose, wide: wide, size: size, safe: safe,
-            typeSize: typeSize, isMirrored: direction == .rightToLeft, isDark: colorScheme == .dark,
+            localTimeNote: localTimeNote, pinned: pinned, hasClose: hasClose, wide: wide, sight: sight,
+            size: size, safe: safe, typeSize: typeSize, isMirrored: direction == .rightToLeft,
+            isDark: colorScheme == .dark,
             hasIncreasedContrast: contrast == .increased)
     }
 }
@@ -135,7 +140,7 @@ extension GraphSubject {
     func meteogram(_ forecast: Forecast) -> Meteogram? {
         Meteogram(
             hours: forecast.measuredHours(at: now), days: forecast.days?.value ?? [], timeZone: timeZone,
-            now: now, unit: format.temperatureUnit, rainUnit: format.rainUnit)
+            now: now)
     }
 
     func layout(

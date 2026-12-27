@@ -8,8 +8,11 @@ enum WideCover: Sendable, Hashable {
 extension WindowState {
     /// - Parameter hasWeather: without any there is no chart, and the page says why.
     func wideCover(hasWeather: Bool) -> WideCover? {
-        if isShowingMap { .map } else if page == .chart, hasWeather { .chart } else { nil }
+        if isShowingMap { .map } else if page == .chart || layout == .chart, hasWeather { .chart } else { nil }
     }
+
+    /// On its side a phone has no page under the chart that it could go back to.
+    func canClose(_ cover: WideCover) -> Bool { cover == .map || page == .chart }
 
     func close(_ cover: WideCover) {
         switch cover {

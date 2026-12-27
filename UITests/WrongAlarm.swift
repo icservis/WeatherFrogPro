@@ -143,7 +143,7 @@ struct WrongAlarm: Sendable {
             because: "The rows of an open day take more lines when the text grows.", unnamed: 1),
         WrongAlarm(
             kind: .textClipped, pages: [.settingsFoot],
-            because: "The units stand in rows and no more in columns when the text grows.", unnamed: 1),
+            because: "The units stand in rows and no more in columns when the text grows.", unnamed: 2),
         WrongAlarm(
             kind: .textClipped, pages: AuditedPage.overPlaces.union([.places, .edit, .search]),
             because: "The two ways stand under each other when they do not fit side by side.",

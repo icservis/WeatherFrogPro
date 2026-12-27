@@ -17,6 +17,7 @@ struct GraphSubject: Sendable, Equatable {
     let pinned: Int?
     let hasClose: Bool
     let wide: WideStage?
+    let sight: CGFloat?
 
     /// The room, and what the system keeps of it for itself.
     let size: CGSize
@@ -29,8 +30,8 @@ struct GraphSubject: Sendable, Equatable {
     init(
         placeName: String, forecast: Forecast, timeZone: TimeZone, now: Date, format: WeatherFormat,
         credit: CreditModel.Credit, localTimeNote: LocalizedStringResource?, pinned: Int?, hasClose: Bool,
-        wide: WideStage?, size: CGSize, safe: HourStage.Safe, typeSize: DynamicTypeSize, isMirrored: Bool,
-        isDark: Bool, hasIncreasedContrast: Bool
+        wide: WideStage?, sight: CGFloat? = nil, size: CGSize, safe: HourStage.Safe, typeSize: DynamicTypeSize,
+        isMirrored: Bool, isDark: Bool, hasIncreasedContrast: Bool
     ) {
         self.placeName = placeName
         self.forecast = forecast.unexpired(at: now)
@@ -43,6 +44,7 @@ struct GraphSubject: Sendable, Equatable {
         self.pinned = pinned
         self.hasClose = hasClose
         self.wide = wide
+        self.sight = sight
         self.size = size
         self.safe = safe
         self.typeSize = typeSize

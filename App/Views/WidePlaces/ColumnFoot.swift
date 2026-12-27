@@ -37,14 +37,41 @@ struct ColumnFoot: View {
     let palette: Palette
     let ways: ColumnWays
     @Binding var renaming: Place?
+    /// What was typed for it before a phone was turned.
+    let typed: String?
+    /// A sheet lies over the window.
+    let isCovered: Bool
+    let remember: (String) -> Void
     let measure: (CGFloat) -> Void
 
     var body: some View {
+        Group {
+            if column.isLow {
+                ScrollView { rows.frame(maxWidth: .infinity, alignment: .topLeading) }
+                    .contentMargins(.bottom, column.keyboard, for: .scrollContent)
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .plainScrollEdge()
+                    .clipShape(.rect(
+                        topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular))
+            } else {
+                rows
+            }
+        }
+        .frame(
+            width: column.size.width, height: max(0, column.size.height - column.floor), alignment: .topLeading)
+        .contentShape(.rect)
+        .background { PaperSheet(palette: palette).padding(.bottom, -80) }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var rows: some View {
         ZStack(alignment: .topLeading) {
             if let renaming {
                 RenameForm(
                     pin: renaming, places: services.places, palette: palette,
-                    titleFont: .wide(.subheadline).weight(.semibold)
+                    titleFont: .wide(.subheadline).weight(.semibold), hasTitle: !column.hasFormAlone, typed: typed,
+                    isCovered: isCovered, remember: remember
                 ) { self.renaming = nil }
                     .padding(.horizontal, PlacesColumn.margin)
                     .padding(.top, 20)
@@ -56,13 +83,9 @@ struct ColumnFoot: View {
                     .padding(.bottom, PlacesColumn.lowFoot)
             }
         }
+        .padding(.leading, column.lead)
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measure($0) }
-        .frame(
-            width: column.size.width, height: max(0, column.size.height - column.floor), alignment: .topLeading)
-        .contentShape(.rect)
-        .background { PaperSheet(palette: palette).padding(.bottom, -80) }
-        .accessibilityElement(children: .contain)
     }
 }
 
@@ -81,7 +104,8 @@ struct ColumnAnswers: View {
         ScrollViewReader { reader in
             ScrollView {
                 content
-                    .padding(.top, 22)
+                    .padding(.leading, column.lead)
+                    .padding(.top, column.hasTightAnswers ? 8 : 22)
                     .padding(.bottom, column.answersFoot)
             }
             .scrollIndicators(.hidden)
@@ -105,7 +129,7 @@ struct ColumnAnswers: View {
                 ForEach(hits) { hit in
                     TownHitRow(
                         hit: hit, isPinned: pinned.contains(hit.id), palette: palette, isColumn: true,
-                        isMarked: hit.id == marked, choose: choose, pin: pin)
+                        isTight: column.hasTightAnswers, isMarked: hit.id == marked, choose: choose, pin: pin)
                 }
             }
             .padding(.horizontal, 6)

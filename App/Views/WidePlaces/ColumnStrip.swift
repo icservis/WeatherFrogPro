@@ -45,6 +45,7 @@ struct ColumnBand: View {
             .foregroundStyle(Color(palette.ink2))
             .padding(.top, PlacesColumn.bandTop)
             .padding(.horizontal, PlacesColumn.margin)
+            .padding(.leading, column.lead)
             .frame(
                 maxWidth: .infinity, minHeight: column.bandHeight + PlacesPlan.lap, maxHeight: nil,
                 alignment: .topLeading)
@@ -78,7 +79,7 @@ struct WholeWords: ViewModifier {
             guard let sight else { return layer.opacity(1) }
             let edge = proxy.frame(in: .scrollView(axis: .vertical)).minY
             let end = max(top, proxy.size.height - PlacesPlan.lap - foot)
-            return layer.opacity(PlacesColumn.opacity(of: edge + top...edge + end, sight: sight))
+            return layer.opacity(PlacesColumn.opacity(of: edge + top...edge + end, top: top, sight: sight))
         }
     }
 }
@@ -178,16 +179,23 @@ struct KeyMark: View {
     }
 }
 
+private struct FreeScroll: ScrollTargetBehavior {
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {}
+}
+
 /// The narrow list comes to rest with an edge at its top, and runs out there once it is scrolled.
 struct ColumnScroll: ViewModifier {
     let isColumn: Bool
+    /// The end of a strip that is higher than what can be seen would never come to rest there.
+    let hasHighStrip: Bool
 
     @State private var isMoved = false
 
     func body(content: Content) -> some View {
         if isColumn {
             content
-                .scrollTargetBehavior(.viewAligned)
+                .scrollTargetBehavior(
+                    hasHighStrip ? AnyScrollTargetBehavior(FreeScroll()) : AnyScrollTargetBehavior(.viewAligned))
                 .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 4 } action: { isMoved = $1 }
                 .mask {
                     VStack(spacing: 0) {

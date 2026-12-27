@@ -23,6 +23,7 @@ private struct FrogGallery: View {
     let strips: Int
 
     @State private var sounds = FrogSounds()
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ScrollView {
@@ -40,7 +41,7 @@ private struct FrogGallery: View {
             .padding()
             .frame(maxWidth: .infinity)
         }
-        .background(Color(.page))
+        .background(Color(Palette(.sun, isDark: colorScheme == .dark).paper))
         #if os(macOS)
         // Takes the picture when started with `-snapshot YES`.
         .modifier(AttentionObserver { _, _ in })
@@ -53,15 +54,18 @@ private struct FrogOnEdge: View {
     let mood: FrogMood
     let sounds: FrogSounds
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
+        let palette = Palette(mood == .sleepy ? .night : .sun, isDark: colorScheme == .dark)
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: mood.rawValue)
                 .font(.headline)
             ZStack(alignment: .top) {
                 VStack(spacing: 0) {
-                    Color(mood == .sleepy ? .skyNightTop : .skyDayTop)
+                    SkyView(fields: palette.sky, ratio: 1)
                         .frame(height: 10 + FrogPicture.chin)
-                    Color(.card)
+                    Color(palette.paper)
                 }
                 LivingFrog(mood: mood, sounds: sounds)
                     .padding(.top, 10)

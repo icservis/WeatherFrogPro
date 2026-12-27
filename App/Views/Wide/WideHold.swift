@@ -56,6 +56,7 @@ final class WideHold {
         var stage = stage
         stage.warnings = rest.stage.warnings
         stage.wordsFoot = rest.stage.wordsFoot
+        stage.wordsEnd = rest.stage.wordsEnd
         stage.hasSnow = rest.stage.hasSnow
         return stage
     }
