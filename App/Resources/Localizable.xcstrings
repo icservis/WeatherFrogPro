@@ -1128,6 +1128,17 @@
         }
       }
     },
+    "Hide Chart" : {
+      "comment" : "Menu command that closes the chart of the next 72 hours.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt graf"
+          }
+        }
+      }
+    },
     "Hide Places" : {
       "comment" : "Menu command and button that close the list of places beside the weather.",
       "localizations" : {
@@ -2414,6 +2425,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Závažnost: neznámá"
+          }
+        }
+      }
+    },
+    "Show Chart" : {
+      "comment" : "Menu command that opens the chart of the next 72 hours.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit graf"
           }
         }
       }

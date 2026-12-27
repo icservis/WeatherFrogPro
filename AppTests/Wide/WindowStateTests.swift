@@ -144,6 +144,20 @@ import WeatherFrogKit
         }
     }
 
+    /// Its menu command works over everything, too, and closes what it has opened.
+    @Test(arguments: [PageLayout.phone, .column, .places])
+    func theChartComesOutFromUnderEverything(_ layout: PageLayout) {
+        let window = WindowState()
+        window.arrange(layout)
+        window.isFinding = true
+        (window.isShowingSettings, window.isShowingMap, window.isShowingWarnings) = (true, true, true)
+        window.toggleChart()
+        #expect(window.page == .chart && !window.isFinding)
+        #expect(!window.isShowingSettings && !window.isShowingMap && !window.isShowingWarnings)
+        window.toggleChart()
+        #expect(window.page == .today)
+    }
+
     @Test func aSearchBringsAClosedListOnlyForItself() {
         let window = WindowState()
         window.arrange(.places)

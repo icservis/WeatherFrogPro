@@ -292,7 +292,7 @@ The owner: "keep going until the whole app is finished". Done without asking:
 - [ ] A place that was removed by mistake comes back; the chart no longer opens by itself; stars in a clear night sky; what the last review finds
 - [x] An icon, my pick
 - [x] The Mac window tried by hand on 2026-12-27, in the background and with sample weather: list, search, Escape, chart with the arrow keys, settings, menus, live map with a pin and its name. A covered window asks for no weather, and the system stops drawing its map; both come back when it is seen
-- [ ] From that try: "WeatherFrog Help" leads to the system's "Help isn't available" (put licence and credits there instead); the View menu has no "Show Chart"
+- [x] From that try: "WeatherFrog Help" leads to the system's "Help isn't available" (put licence and credits there instead); the View menu has no "Show Chart"
 - [ ] Not tried on the Mac: a click on an hour of the chart (a click from the background did nothing), scrolling with a real trackpad, waking from sleep
 - [ ] One review of everything together, all tests, a new version on the owner's iPhone
 

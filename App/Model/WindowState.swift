@@ -176,6 +176,13 @@ final class WindowState {
         }
     }
 
+    /// With a menu command, so it may be asked for over anything.
+    func toggleChart() {
+        guard page != .chart else { return page = .today }
+        (isFinding, isShowingSettings, isShowingMap, isShowingWarnings) = (false, false, false, false)
+        page = .chart
+    }
+
     /// The list of a phone stands there with nothing under way in it and nothing over it.
     var isListAtRest: Bool {
         page == .places && !isFinding && renaming == nil && !isShowingMap && !isShowingSettings
