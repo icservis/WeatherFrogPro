@@ -10,10 +10,11 @@ private struct Harness {
     let store: ForecastStore
     let provider: ForecastProvider
 
-    init() {
+    /// - Parameter store: in place of the one an app has.
+    init(store: ForecastStore? = nil) {
         source = FakeSource(clock: clock)
-        store = ForecastStore(directory: directory)
-        provider = ForecastProvider(source: source, store: store, now: { [clock] in clock.now })
+        self.store = store ?? ForecastStore(directory: directory)
+        provider = ForecastProvider(source: source, store: self.store, now: { [clock] in clock.now })
     }
 
     func remove() {
@@ -335,6 +336,94 @@ private struct Harness {
         harness.clock.advance(by: 1)
         _ = try await harness.provider.forecast(at: place)
         #expect(await harness.source.calls == 3)
+    }
+
+    /// A page is open, and the list beside it asks for everything it holds.
+    @Test func aLongListLeavesTheOpenPlaceItsWeather() async throws {
+        let harness = Harness()
+        defer { harness.remove() }
+        let open = try Places.prague()
+        let shown = try await harness.provider.forecast(at: open)
+        // With the open one these are as many as the store keeps.
+        for index in 0..<63 {
+            harness.clock.advance(by: 0.5)
+            let listed = try #require(Coordinate(latitude: Double(index), longitude: 20))
+            _ = try await harness.provider.forecast(at: listed, needing: .hours)
+        }
+
+        #expect(try await harness.provider.answer(at: open) == ForecastAnswer(forecast: shown))
+        harness.clock.advance(by: 60)
+        #expect(try await harness.provider.answer(at: open) == ForecastAnswer(forecast: shown))
+        #expect(await harness.source.calls == 64)
+    }
+
+    /// Whatever became of the file, as on a full disk.
+    @Test func anAnswerThatCouldNotBeStoredHoldsForAMinute() async throws {
+        let harness = Harness(store: ForecastStore(directory: URL(filePath: "/dev/null/nowhere")))
+        let place = try Places.prague()
+        let first = try await harness.provider.forecast(at: place)
+
+        harness.clock.advance(by: 59)
+        #expect(try await harness.provider.answer(at: place) == ForecastAnswer(forecast: first))
+        #expect(await harness.provider.storedForecast(at: place) == first)
+        #expect(try await harness.provider.forecast(at: place, askingNow: true) == first)
+        #expect(await harness.source.calls == 1)
+
+        harness.clock.advance(by: 1)
+        #expect(await harness.provider.storedForecast(at: place) == nil)
+        #expect(try await harness.provider.forecast(at: place) != first)
+        #expect(await harness.source.calls == 2)
+    }
+
+    @Test func anOldFileDoesNotStandInForAnAnswerThatCouldNotBeStored() async throws {
+        let harness = Harness()
+        let files = FileManager.default
+        defer {
+            try? files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: harness.directory.path)
+            harness.remove()
+        }
+        let place = try Places.prague()
+        let old = forecast(at: place, date: harness.clock.now, current: 60, hours: 60)
+        await harness.store.save(old, at: harness.clock.now)
+        harness.clock.advance(by: 60)
+        try files.setAttributes([.posixPermissions: 0o555], ofItemAtPath: harness.directory.path)
+        let first = try await harness.provider.forecast(at: place)
+
+        harness.clock.advance(by: 1)
+        #expect(await harness.store.forecast(for: place, at: harness.clock.now)?.fetchedAt == old.fetchedAt)
+        #expect(await harness.provider.storedForecast(at: place) == first)
+        #expect(try await harness.provider.answer(at: place) == ForecastAnswer(forecast: first))
+        #expect(try await harness.provider.forecast(at: place, needing: .hours) == first)
+        #expect(await harness.source.calls == 1)
+    }
+
+    @Test func aClockSetBackDoesNotStretchTheMinute() async throws {
+        let harness = Harness()
+        defer { harness.remove() }
+        let place = try Places.prague()
+        // Expired by the new time too.
+        await harness.source.setLifetime(-48 * 3600)
+        await #expect(throws: ForecastError.self) { try await harness.provider.forecast(at: place) }
+
+        harness.clock.advance(by: -24 * 3600)
+        await #expect(throws: ForecastError.self) { try await harness.provider.forecast(at: place) }
+        #expect(await harness.source.calls == 2)
+        // The minute holds by the new time too.
+        await #expect(throws: ForecastError.self) { try await harness.provider.forecast(at: place) }
+        #expect(await harness.source.calls == 2)
+    }
+
+    @Test func aClockSetBackDoesNotStretchThePause() async throws {
+        let harness = Harness()
+        defer { harness.remove() }
+        await harness.source.fail(with: broken)
+        await #expect(throws: broken) { try await harness.provider.forecast(at: try Places.prague()) }
+
+        harness.clock.advance(by: -24 * 3600)
+        await #expect(throws: broken) { try await harness.provider.forecast(at: try Places.oslo()) }
+        #expect(await harness.source.calls == 2)
+        await #expect(throws: broken) { try await harness.provider.forecast(at: try Places.oslo()) }
+        #expect(await harness.source.calls == 2)
     }
 
     @Test func anAnswerAlreadyExpiredIsAnErrorAndNotAskedForAgainAtOnce() async throws {

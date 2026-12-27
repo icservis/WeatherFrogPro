@@ -53,12 +53,13 @@ public actor ForecastProvider {
     private let onNew: (@Sendable (Coordinate) -> Void)?
 
     private var loads: [Coordinate: (task: Load, callers: Int)] = [:]
-    private var lastSuccess: [Coordinate: Date] = [:]
+    /// What was still valid of an answer within the last minute, as the store may have lost it since.
+    private var answers: [Coordinate: (rest: Forecast?, date: Date)] = [:]
     /// What went wrong the last time a place was asked for, until it answers again.
     private var troubles: [Coordinate: ForecastError] = [:]
     /// A refusal or fault is rarely about one place, so the pause covers all of them.
     private var failures = 0
-    private var pause: (until: Date, error: ForecastError)?
+    private var pause: (dates: Range<Date>, error: ForecastError)?
 
     /// The outer optional is "not asked yet", the inner one "there is no credit".
     private var knownCredit: WeatherCredit??
@@ -104,7 +105,7 @@ public actor ForecastProvider {
             loads[place]?.callers += 1
             task = running.task
         } else if !askingNow, let reason = reasonToWait(for: place) {
-            guard let stored = await store.forecast(for: place, at: now()) else { throw reason }
+            guard let stored = await storedForecast(at: place) else { throw reason }
             return ForecastAnswer(forecast: stored, trouble: trouble(of: stored, waitingFor: reason))
         } else {
             // Its own task, so a cancelled caller does not cancel it for the others.
@@ -118,15 +119,21 @@ public actor ForecastProvider {
         return try await task.value.get()
     }
 
-    /// The unexpired parts already stored for a place. Never asks the service.
+    /// The unexpired parts already stored for a place, or of what came for it a moment ago. Never asks the service.
     public func storedForecast(at place: Coordinate) async -> Forecast? {
-        await store.forecast(for: place, at: now())
+        let stored = await store.forecast(for: place, at: now())
+        answers = answers.filter { hasJustAnswered(at: $0.key) }
+        guard let held = answers[place]?.rest?.unexpired(at: now()) else { return stored }
+        // An older file is still there when the disk has refused the new one.
+        if let stored, stored.fetchedAt >= held.fetchedAt { return stored }
+        return held
     }
 
     /// Whether the service answered for this place a moment ago. Tells a new forecast, however short its life,
     /// from the rest that is given back when asking has failed.
     public func hasJustAnswered(at place: Coordinate) -> Bool {
-        lastSuccess[place].map { now().timeIntervalSince($0) < Self.minimumInterval } ?? false
+        // A clock that was set back must not stretch the minute.
+        answers[place].map { (0..<Self.minimumInterval).contains(now().timeIntervalSince($0.date)) } ?? false
     }
 
     /// The credit to show with the weather, or `nil` for made-up weather.
@@ -164,7 +171,7 @@ public actor ForecastProvider {
 
     /// Why the source should be left alone for now, as the error to give when nothing is stored.
     private func reasonToWait(for place: Coordinate) -> ForecastError? {
-        if let pause, now() < pause.until { return pause.error }
+        if let pause, pause.dates.contains(now()) { return pause.error }
         if hasJustAnswered(at: place) {
             return .unavailable(detail: String(
                 localized: "Nothing unexpired is stored and this place was asked under a minute ago", bundle: #bundle,
@@ -182,7 +189,7 @@ public actor ForecastProvider {
     private func load(_ place: Coordinate, needing: ForecastNeed) async -> Result<ForecastAnswer, ForecastError> {
         // What is complete now may still run out too soon for this caller.
         let hasToLast = if case .hoursValid = needing { true } else { false }
-        if let stored = await store.forecast(for: place, at: now()), stored.isComplete(at: now()),
+        if let stored = await storedForecast(at: place), stored.isComplete(at: now()),
            !hasToLast || needing.isMet(by: stored) {
             return .success(ForecastAnswer(forecast: stored))
         }
@@ -191,11 +198,12 @@ public actor ForecastProvider {
         do throws(ForecastError) {
             let fresh = try await source.forecast(at: place)
             let date = now()
-            lastSuccess[place] = date
+            let rest = fresh.unexpired(at: date)
+            answers[place] = (rest, date)
             troubles[place] = nil
             failures = 0
             pause = nil
-            guard let rest = fresh.unexpired(at: date) else {
+            guard let rest else {
                 return await leftovers(of: place, or: .unavailable(detail: String(
                     localized: "The forecast had already expired when it arrived", bundle: #bundle,
                     comment: "Technical detail under an error message.")))
@@ -208,7 +216,8 @@ public actor ForecastProvider {
             if error != .offline, error != .cancelled, failures == failuresBefore {
                 failures += 1
                 let doubled = Self.firstPause * Double(1 << min(failures - 1, 10))
-                pause = (now().addingTimeInterval(min(doubled, Self.longestPause)), error)
+                let start = now()
+                pause = (start..<start.addingTimeInterval(min(doubled, Self.longestPause)), error)
             }
             return await leftovers(of: place, or: error)
         }
@@ -219,7 +228,7 @@ public actor ForecastProvider {
         of place: Coordinate, or error: ForecastError
     ) async -> Result<ForecastAnswer, ForecastError> {
         if error != .cancelled { troubles[place] = error }
-        if let stored = await store.forecast(for: place, at: now()) {
+        if let stored = await storedForecast(at: place) {
             // That a caller went away says nothing about the service.
             return .success(ForecastAnswer(forecast: stored, trouble: error == .cancelled ? nil : error))
         }

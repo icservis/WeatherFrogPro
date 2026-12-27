@@ -112,19 +112,24 @@ import Testing
         #expect(await store.forecast(for: saved.place, at: clock.now) == nil)
     }
 
-    @Test func trimsTheOldestFetchFirst() async throws {
+    @Test func whatNobodyAskedForLongestGoesFirst() async throws {
         let directory = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = ForecastStore(directory: directory, maxEntries: 2)
-        let oldest = try Places.prague(), middle = try Places.oslo(), newest = try Places.sydney()
-        // Saved out of order, so the file times cannot stand in for the fetch times.
-        await store.save(forecast(at: middle, date: clock.now.addingTimeInterval(-100)), at: clock.now)
-        await store.save(forecast(at: oldest, date: clock.now.addingTimeInterval(-200)), at: clock.now)
-        await store.save(forecast(at: newest, date: clock.now), at: clock.now)
+        let open = try Places.prague(), left = try Places.oslo(), new = try Places.sydney()
+        await store.save(forecast(at: open, date: clock.now), at: clock.now)
+        clock.advance(by: 100)
+        // Runs out in part, and wiping that is not asking for it.
+        await store.save(forecast(at: left, date: clock.now, current: 150), at: clock.now)
+        clock.advance(by: 100)
+        // Another process, such as that of the widgets, looks into the same folder.
+        #expect(await ForecastStore(directory: directory).forecast(for: open, at: clock.now) != nil)
+        clock.advance(by: 100)
+        await store.save(forecast(at: new, date: clock.now), at: clock.now)
 
-        #expect(await store.forecast(for: oldest, at: clock.now) == nil)
-        #expect(await store.forecast(for: middle, at: clock.now) != nil)
-        #expect(await store.forecast(for: newest, at: clock.now) != nil)
+        #expect(await store.forecast(for: open, at: clock.now) != nil)
+        #expect(await store.forecast(for: left, at: clock.now) == nil)
+        #expect(await store.forecast(for: new, at: clock.now) != nil)
     }
 
     @Test func unwritableDirectoryIsIgnored() async throws {
