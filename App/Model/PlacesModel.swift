@@ -9,6 +9,9 @@ final class PlacesModel {
     /// Before this an empty book means nothing, so the first-start screen must not show.
     private(set) var isLoaded = false
 
+    /// Told of the book as it is in the file, after reading it and after every write.
+    @ObservationIgnored var onStored: ((PlaceBook) -> Void)?
+
     @ObservationIgnored private let store: PlaceStore
     @ObservationIgnored private var isDirty = false
     @ObservationIgnored private var saver: Task<Void, Never>?
@@ -22,10 +25,13 @@ final class PlacesModel {
             save()
         } else {
             Task {
-                var found = await store.load()
+                let stored = await store.load()
+                let isRead = await !store.hasUnreadFile
+                var found = stored
                 found.forgetOld(at: .now)
                 book = found
                 isLoaded = true
+                if isRead { onStored?(stored) }
             }
         }
     }
@@ -122,6 +128,8 @@ final class PlacesModel {
             }
         }
         // When it cannot be written the book stays in memory, and the next change tries again.
-        try? await store.save(book)
+        let written = book
+        guard (try? await store.save(written)) != nil else { return }
+        onStored?(written)
     }
 }

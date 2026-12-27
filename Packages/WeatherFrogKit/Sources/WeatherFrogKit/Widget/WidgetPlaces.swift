@@ -46,10 +46,9 @@ public struct PlaceLink: Sendable, Hashable {
     /// `nil` for anything that is not exactly such a link.
     public init?(_ url: URL) {
         let parts = url.pathComponents
-        guard url.scheme == Self.scheme, let page = url.host().flatMap(Page.init), parts.count == 2, parts[0] == "/",
-              url.query == nil, url.fragment == nil
-        else { return nil }
+        guard let page = url.host().flatMap(Page.init), parts.count == 2 else { return nil }
         self.init(place: parts[1], page: page)
+        guard self.url?.absoluteString == url.absoluteString else { return nil }
     }
 
     /// Such as `weatherfrog://today/town-3067696`.

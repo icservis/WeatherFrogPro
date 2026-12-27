@@ -273,6 +273,8 @@ struct GraphFrog: View {
     /// The hours have taken him away.
     var isResting = false
 
+    @Environment(\.isChartFrogAway) private var isAway
+
     var body: some View {
         let stage = layout.stage
         let scale = stage.frogWidth / Stage.frogPicture.width
@@ -293,7 +295,14 @@ struct GraphFrog: View {
             LivingFrog(mood: FrogMood(layout.sky.backdrop), isResting: isResting, size: stage.frogSize)
                 .offset(x: frog.minX, y: frog.minY)
         }
+        .opacity(isAway ? 0 : 1)
+        .animation(.easeOut(duration: 0.2), value: isAway)
     }
+}
+
+extension EnvironmentValues {
+    /// A sheet over the chart has the frog.
+    @Entry var isChartFrogAway = false
 }
 
 /// The words, and the line that reads one hour. Labels it would cross step aside; the readout has them.

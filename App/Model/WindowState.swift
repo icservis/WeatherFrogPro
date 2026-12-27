@@ -183,6 +183,21 @@ final class WindowState {
         page = .chart
     }
 
+    /// Counts the links that were followed, for what a page has open or under way of its own.
+    private(set) var followed = 0
+
+    /// Leaves Today alone on the page. The list beside it stays.
+    func closeAll(keepsWarnings: Bool) {
+        followed += 1
+        // The place that comes was not tapped in the list.
+        strip = nil
+        isFinding = false
+        beginPlaces()
+        (isShowingSettings, isShowingMap) = (false, false)
+        if !keepsWarnings { isShowingWarnings = false }
+        page = .today
+    }
+
     /// The list of a phone stands there with nothing under way in it and nothing over it.
     var isListAtRest: Bool {
         page == .places && !isFinding && renaming == nil && !isShowingMap && !isShowingSettings

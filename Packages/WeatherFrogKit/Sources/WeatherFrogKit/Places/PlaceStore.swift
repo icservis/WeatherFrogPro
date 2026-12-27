@@ -81,9 +81,14 @@ public actor PlaceStore {
         return nil
     }
 
-    private func setAside() throws {
-        let aside = file.deletingLastPathComponent()
+    /// Where a file goes that is damaged, or from a newer app.
+    static func aside(_ file: URL) -> URL {
+        file.deletingLastPathComponent()
             .appending(path: file.lastPathComponent + ".damaged", directoryHint: .notDirectory)
+    }
+
+    private func setAside() throws {
+        let aside = Self.aside(file)
         try? FileManager.default.removeItem(at: aside)
         try FileManager.default.moveItem(at: file, to: aside)
     }

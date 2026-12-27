@@ -27,5 +27,7 @@
 	</dict>
 	<key>NSWidgetWantsLocation</key>
 	<true/>
+	<key>SharedGroup</key>
+	<string>$(SHARED_GROUP)</string>
 </dict>
 </plist>

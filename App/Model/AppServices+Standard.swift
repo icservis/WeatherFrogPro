@@ -6,6 +6,7 @@ extension AppServices {
     static func standard() -> AppServices {
         let support = URL.applicationSupportDirectory.appending(
             path: Bundle.main.bundleIdentifier ?? "WeatherFrog", directoryHint: .isDirectory)
+        let shared = SharedGroup.folder
         #if SAMPLE_WEATHER
         // Launch arguments for testing, such as `-sampleFailure offline -place oslo`.
         // -place prague|oslo|longyearbyen|sydney|seville|brno|reykjavik|tokyo|here: the opened place.
@@ -42,21 +43,40 @@ extension AppServices {
             currentLifetime: arguments.double(forKey: "sampleCurrentLifetime"))
         // Folders and files of their own, so that a WeatherKit build never reads made-up things as real.
         // Emptied at launch, so that the arguments above always take effect.
-        let directory = URL.cachesDirectory.appending(path: "SampleForecasts", directoryHint: .isDirectory)
+        let directory = shared?.forecasts("SampleForecasts")
+            ?? URL.cachesDirectory.appending(path: "SampleForecasts", directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: directory)
+        let store = ForecastStore(directory: directory)
         let credit = CreditModel.Credit.sample
         #else
         let source = WeatherKitSource()
-        let directory = URL.cachesDirectory.appending(path: "Forecasts", directoryHint: .isDirectory)
+        let own = URL.cachesDirectory.appending(path: "Forecasts", directoryHint: .isDirectory)
+        let store = shared?.forecasts("Forecasts").map { ForecastStore(directory: $0, former: own) }
+            ?? ForecastStore(directory: own)
         let credit = CreditModel.Credit.unavailable
         #endif
         let book = sampleBook()
-        let file = support.appending(
+        let ownFile = support.appending(
             path: book == nil ? "Places.json" : "SamplePlaces.json", directoryHint: .notDirectory)
-        if book != nil { try? FileManager.default.removeItem(at: file) }
-        let provider = ForecastProvider(source: source, store: ForecastStore(directory: directory))
+        let file: URL
+        if book == nil {
+            file = shared?.takeOver(ownFile) ?? ownFile
+        } else {
+            file = shared?.file("SamplePlaces.json") ?? ownFile
+            // The shared one is written over instead: without a file a widget would say that there is no place.
+            if shared == nil { try? FileManager.default.removeItem(at: file) }
+        }
+        // Asked for in any case, as it brings the units along. While the book could not be copied the widgets do not
+        // see what the app has, and what they were told now would be no news to the launch that copies it.
+        let teller = WidgetTeller.standard()
+        let widgets = file == ownFile ? nil : teller
+        let provider = ForecastProvider(source: source, store: store, onNew: { place in
+            // Widgets that ask for themselves have no use for the app's forecasts.
+            guard SharedFolder.sharesForecasts, let widgets else { return }
+            Task { @MainActor in widgets.hearForecast(at: place) }
+        })
         let places = PlacesModel(store: PlaceStore(file: file), sample: book)
-        let services = AppServices(provider: provider, places: places, credit: credit)
+        let services = AppServices(provider: provider, places: places, credit: credit, widgets: widgets)
         #if DEBUG
         if hasPlaceArguments { services.launchPlaceID = places.fallback?.id }
         if UserDefaults.standard.string(forKey: "place") == "here" { services.launchPlaceID = Place.hereID }

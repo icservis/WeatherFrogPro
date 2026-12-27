@@ -1,5 +1,6 @@
 import SwiftUI
 import UserNotifications
+import WeatherFrogKit
 
 /// The real notifications. Made at launch and kept, because the system reports a tap to it.
 @MainActor
@@ -8,8 +9,10 @@ final class SystemAlertCenter: NSObject, AlertCenter, UNUserNotificationCenterDe
     private static let sound = UNNotificationSoundName("croak.caf")
 
     private let center = UNUserNotificationCenter.current()
+    private let links: LinkPost
 
-    override init() {
+    init(links: LinkPost) {
+        self.links = links
         super.init()
         center.delegate = self
     }
@@ -60,15 +63,29 @@ final class SystemAlertCenter: NSObject, AlertCenter, UNUserNotificationCenterDe
     ) {
         let link = response.notification.request.content.userInfo[Self.linkKey] as? String
         if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-           let url = link.flatMap(URL.init(string:)), url.scheme == "https" {
-            Task { @MainActor in
-                #if os(macOS)
-                NSWorkspace.shared.open(url)
-                #else
-                await UIApplication.shared.open(url)
-                #endif
-            }
+           let url = link.flatMap(URL.init(string:)), let target = AlertLink(url) {
+            Task { @MainActor in await self.open(target) }
         }
         completionHandler()
+    }
+
+    private func open(_ target: AlertLink) async {
+        switch target {
+        case .agency(let page):
+            #if os(macOS)
+            NSWorkspace.shared.open(page)
+            #else
+            await UIApplication.shared.open(page)
+            #endif
+        case .place(let link):
+            #if os(macOS)
+            // As an address to this very app, for which the system opens a window if there is none.
+            guard let url = link.url else { return }
+            _ = try? await NSWorkspace.shared.open(
+                [url], withApplicationAt: Bundle.main.bundleURL, configuration: NSWorkspace.OpenConfiguration())
+            #else
+            links.receive(link)
+            #endif
+        }
     }
 }

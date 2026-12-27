@@ -4,15 +4,9 @@
 <dict>
 	<key>com.apple.developer.weatherkit</key>
 	<true/>
-	<key>com.apple.security.app-sandbox</key>
-	<true/>
-	<key>com.apple.security.network.client</key>
-	<true/>
-	<key>com.apple.security.personal-information.location</key>
-	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.ic-servis.WeatherFrogPro</string>
+		<string>$(SHARED_GROUP)</string>
 	</array>
 </dict>
 </plist>

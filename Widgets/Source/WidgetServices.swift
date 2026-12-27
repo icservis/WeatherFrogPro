@@ -10,11 +10,14 @@ enum WidgetServices {
     static let source = WidgetContent.Source.service
     #endif
 
-    // The extension's own folders. App and extension do not share one yet.
+    // The extension's own folders. In a build without an app group nothing is shared, and the book stays empty.
     private static let support = URL.applicationSupportDirectory.appending(
         path: Bundle.main.bundleIdentifier ?? "WeatherFrogWidgets", directoryHint: .isDirectory)
-    private static let forecasts = URL.cachesDirectory.appending(
-        path: source == .sample ? "SampleForecasts" : "Forecasts", directoryHint: .isDirectory)
+    private static let forecasts = {
+        let name = source == .sample ? "SampleForecasts" : "Forecasts"
+        return SharedGroup.folder?.forecasts(name)
+            ?? URL.cachesDirectory.appending(path: name, directoryHint: .isDirectory)
+    }()
     static let failures = support.appending(
         path: source == .sample ? "SampleFailures.json" : "Failures.json", directoryHint: .notDirectory)
 
@@ -29,13 +32,19 @@ enum WidgetServices {
     /// `nil` when there is a book that cannot be read.
     static func book() -> PlaceBook? {
         #if SAMPLE_WEATHER
-        SamplePlaces.book(nil, first: nil)
+        SharedGroup.folder.map { PlaceStore.peek(at: $0.file("SamplePlaces.json")) }
+            ?? SamplePlaces.book(nil, first: nil)
         #else
-        PlaceStore.peek(at: support.appending(path: "Places.json", directoryHint: .notDirectory))
+        PlaceStore.peek(
+            at: SharedGroup.folder?.file("Places.json")
+                ?? support.appending(path: "Places.json", directoryHint: .notDirectory))
         #endif
     }
 
-    static var format: WeatherFormat { WeatherFormat() }
+    /// In the units chosen in the app.
+    static var format: WeatherFormat {
+        WeatherFormat(choices: SharedGroup.defaults.map(UnitChoices.init(storedIn:)) ?? UnitChoices())
+    }
 
     /// Where the person is now, for this widget only, when the app has not looked for long. The place as it is in
     /// the book when the system does not let widgets know, and the system's question is never put.

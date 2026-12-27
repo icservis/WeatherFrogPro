@@ -31,12 +31,24 @@ settings:
     # THE SWITCH FOR THE WIDGETS: whether the extension is signed and put into the app. On a real iPhone or iPad
     # automatic signing would register its App ID in the developer account, so for now it is on only for the iOS
     # simulator and the Mac's Debug build, both signed ad hoc. To ship the widgets, set the first line to YES and
-    # leave out the two of Debug. The entitlements they need then are in Config/Entitlements/Widgets-*.
+    # leave out the two of Debug.
     WIDGETS_EMBEDDED: NO
+    # THE SWITCH FOR THE SHARED FOLDER: the app group of app and widgets. Empty means none. Both then keep to their
+    # own folders, and nothing in the signature asks for a group. Signing for a real device registers a group in the
+    # developer account, and a Mac asks the person about one that no profile allows, so for now it is set only for
+    # Debug on the iOS simulator. It is of use only where the widgets are embedded.
+    # To share in the shipped app, set the first line and leave out the simulator's of Debug. The Mac's stays: that
+    # build is signed ad hoc and without a group, and a Mac hands out a folder for a name it has no right to.
+    SHARED_GROUP: ""
+    # Picks the entitlements with the group, the files ending in "-Group", when it is set.
+    GROUP_FILES: $(GROUP_FILES_$(SHARED_GROUP:c99extidentifier))
+    GROUP_FILES_group_com_ic_servis_WeatherFrogPro: -Group
   configs:
     Debug:
       "WIDGETS_EMBEDDED[sdk=iphonesimulator*]": YES
       "WIDGETS_EMBEDDED[sdk=macosx*]": YES
+      "SHARED_GROUP[sdk=iphonesimulator*]": group.com.ic-servis.WeatherFrogPro
+      "SHARED_GROUP[sdk=macosx*]": ""
 
 packages:
   WeatherFrogKit:
@@ -61,6 +73,7 @@ targets:
         CFBundleDisplayName: WeatherFrog
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        SharedGroup: $(SHARED_GROUP)
         NSHumanReadableCopyright: "© 2013–2026 IC Servis, s.r.o. All rights reserved."
         LSApplicationCategoryType: public.app-category.weather
         # The middle colour of a sky without weather, or the app would open with a white flash. On an iPad that of
@@ -70,6 +83,11 @@ targets:
         NSLocationWhenInUseUsageDescription: "To show the weather where you are."
         NSLocationUsageDescription: "To show the weather where you are."
         NSLocationDefaultAccuracyReduced: true
+        # What a widget and an alert open, see PlaceLink.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.ic-servis.WeatherFrogPro
+            CFBundleTypeRole: Viewer
+            CFBundleURLSchemes: [weatherfrog]
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [com.ic-servis.WeatherFrogPro.refresh]
         UISupportedInterfaceOrientations:
@@ -100,14 +118,15 @@ targets:
           "CODE_SIGN_STYLE[sdk=macosx*]": Manual
           "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/Sample-macOS.entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Config/Entitlements/Sample-iOS$(GROUP_FILES).entitlements
         Live:
           EXCLUDED_SOURCE_FILE_NAMES: $(WIDGETS_LEFT_OUT_$(WIDGETS_EMBEDDED)) $(WIDGETS_PAGE)
-          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS.entitlements
-          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS.entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS$(GROUP_FILES).entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS$(GROUP_FILES).entitlements
         Release:
           EXCLUDED_SOURCE_FILE_NAMES: $(WIDGETS_LEFT_OUT_$(WIDGETS_EMBEDDED)) $(WIDGETS_PAGE)
-          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS.entitlements
-          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS.entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS$(GROUP_FILES).entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS$(GROUP_FILES).entitlements
 
   # The widgets. See WIDGETS_EMBEDDED above for the builds that carry them.
   WeatherFrogWidgets:
@@ -132,7 +151,12 @@ targets:
           - Follows.swift
           - Motion.swift
       - path: App/Support
-        includes: [PlaceText.swift, WeatherCondition+Name.swift, WarningSeverity+Name.swift]
+        includes:
+          - PlaceText.swift
+          - WeatherCondition+Name.swift
+          - WarningSeverity+Name.swift
+          - SharedGroup.swift
+          - StoredUnits.swift
       - path: App/Model
         includes: [DeviceLocation.swift, SamplePlaces.swift]
     dependencies:
@@ -143,6 +167,7 @@ targets:
         CFBundleDisplayName: WeatherFrog
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        SharedGroup: $(SHARED_GROUP)
         # Lets "My location" be asked for when the person has allowed it to widgets.
         NSWidgetWantsLocation: true
         NSExtension:
@@ -168,12 +193,13 @@ targets:
           "CODE_SIGN_STYLE[sdk=macosx*]": Manual
           "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/Widgets-Sample-macOS.entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Config/Entitlements/Sample-iOS$(GROUP_FILES).entitlements
         Live:
-          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/Widgets-WeatherKit-macOS.entitlements
-          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/Widgets-WeatherKit-iOS.entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS$(GROUP_FILES).entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS$(GROUP_FILES).entitlements
         Release:
-          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/Widgets-WeatherKit-macOS.entitlements
-          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/Widgets-WeatherKit-iOS.entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS$(GROUP_FILES).entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS$(GROUP_FILES).entitlements
 
   # The models and the geometry without the app around them, so that no window opens.
   WeatherFrogTests:
@@ -191,15 +217,18 @@ targets:
           - TownSearch.swift
           - DeviceLocation.swift
           - WindowOrder.swift
+          - LinkPost.swift
+          - WidgetTeller.swift
       - path: App/Support
         includes:
           - AppClock.swift
+          - StoredUnits.swift
           - FormatStyle+Zone.swift
           - PlaceText.swift
           - WeatherCondition+Name.swift
           - WarningSeverity+Name.swift
       - path: App/Alerts
-        includes: [AlertScheduler.swift, AlertsModel.swift, BackgroundRefresh.swift]
+        includes: [AlertLink.swift, AlertScheduler.swift, AlertsModel.swift, BackgroundRefresh.swift]
       - path: App/Views/Frog
         includes: [FrogTiming.swift, FrogSchedule.swift, FrogBody.swift]
       - path: App/Views/Rim

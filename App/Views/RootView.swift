@@ -18,6 +18,9 @@ struct RootView: View {
     @State private var selection: Place.ID?
     /// Not a phone's page. False until the size of the window is known.
     @State private var isWide = false
+    /// The place of the last link. It wins over what the window remembers, which may arrive after the window has
+    /// appeared, until another one is shown.
+    @State private var linkedID: Place.ID?
     /// What the app last highlighted, to tell it from a person's tap.
     @State private var highlighted: Place.ID?
 
@@ -48,6 +51,8 @@ struct RootView: View {
             .onChange(of: isActive, initial: true) { services.windows.show(weather, isActive: isActive) }
             .onDisappear { services.windows.close(weather) }
             #endif
+            .modifier(FollowsLinks(
+                services: services, weather: weather, window: window, linkedID: $linkedID, open: openLinked))
             .focusedSceneValue(weather)
             .focusedSceneValue(window)
             .modifier(AttentionObserver { attention, isWake in
@@ -59,6 +64,7 @@ struct RootView: View {
             .onChange(of: selection) {
                 if let selection {
                     if selection != services.launchPlaceID { services.launchPlaceID = nil }
+                    if selection != linkedID { linkedID = nil }
                     // First, or the page that comes would be built for the place before.
                     if let place = services.places.book.place(withID: selection) { weather.show(place) }
                     // Beside the page the list also marks the place that is already there, which chooses nothing.
@@ -99,7 +105,9 @@ struct RootView: View {
             }
     }
 
-    private var wanted: Place.ID? { services.launchPlaceID ?? placeID }
+    private var wanted: Place.ID? {
+        linkedID.flatMap(services.places.book.place(withID:))?.id ?? services.launchPlaceID ?? placeID
+    }
 
     private var wantsHere: Bool { services.places.isLoaded && wanted == Place.hereID }
 
@@ -229,6 +237,7 @@ struct RootView: View {
     private func show(_ place: Place?, was old: Place?) {
         guard services.places.isLoaded else { return }
         weather.show(place)
+        if place?.id != linkedID { linkedID = nil }
         if place?.id != old?.id { window.isShowingWarnings = false }
         guard let place else {
             if !wantsHere { selection = nil }
@@ -245,6 +254,7 @@ struct RootView: View {
 
     /// A town picked in the search.
     private func choose(_ place: Place) {
+        linkedID = nil
         services.launchPlaceID = nil
         services.places.use(place)
         placeID = place.id
@@ -253,6 +263,12 @@ struct RootView: View {
         window.isFinding = false
         window.isShowingMap = false
         showWeather()
+    }
+
+    /// Any app may send a link, so it must not bring up the system's question about the location.
+    private func openLinked(_ place: Place) {
+        if selection != place.id { highlighted = place.id }
+        choose(place)
     }
 
     private func attend(_ attention: Attention, isWake: Bool) {

@@ -3,7 +3,7 @@ import WeatherFrogKit
 
 extension AlertsModel {
     /// The alerts of this build. Call at launch: a tap on a notification is reported right after it.
-    static func standard(provider: ForecastProvider, places: PlacesModel) -> AlertsModel {
+    static func standard(provider: ForecastProvider, places: PlacesModel, links: LinkPost) -> AlertsModel {
         let refresh = SystemRefresh()
         #if SAMPLE_WEATHER
         let prefix = "sample."
@@ -11,12 +11,13 @@ extension AlertsModel {
         let prefix = ""
         #endif
         let model = AlertsModel(
-            center: SystemAlertCenter(), refresh: refresh,
+            center: SystemAlertCenter(links: links), refresh: refresh,
             surroundings: Surroundings(
                 ready: {
                     while !places.isLoaded, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
                 },
-                place: { places.alertPlace }, name: PlaceText.name, format: { .stored() },
+                place: { places.alertPlace }, name: PlaceText.name,
+                format: { WeatherFormat(choices: UnitChoices(storedIn: SharedGroup.defaults ?? .standard)) },
                 forecast: { try await provider.forecast(at: $0) }, now: { AppClock.now }),
             prefix: prefix)
         // One switch in the settings is for these and for the frog. He is silent on a Mac at first, and so are they.
@@ -43,17 +44,5 @@ extension PlacesModel {
     fileprivate var alertPlace: Place? {
         let here = DeviceLocation.isAllowedOrUnasked ? book.here?.place : nil
         return here ?? book.pinned.first ?? book.recent.first?.place
-    }
-}
-
-extension WeatherFormat {
-    /// The units chosen in the settings, for where there is no view to ask.
-    fileprivate static func stored(in defaults: UserDefaults = .standard) -> WeatherFormat {
-        func choice<Choice: RawRepresentable<String>>(_ key: String, _ standard: Choice) -> Choice {
-            defaults.string(forKey: key).flatMap(Choice.init(rawValue:)) ?? standard
-        }
-        return WeatherFormat(choices: UnitChoices(
-            temperature: choice(UnitKey.temperature, .automatic), wind: choice(UnitKey.wind, .automatic),
-            rain: choice(UnitKey.rain, .automatic), pressure: choice(UnitKey.pressure, .automatic)))
     }
 }

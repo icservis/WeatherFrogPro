@@ -50,6 +50,7 @@ public actor ForecastProvider {
     private let source: any WeatherSource
     private let store: ForecastStore
     private let now: @Sendable () -> Date
+    private let onNew: (@Sendable (Coordinate) -> Void)?
 
     private var loads: [Coordinate: (task: Load, callers: Int)] = [:]
     private var lastSuccess: [Coordinate: Date] = [:]
@@ -63,14 +64,17 @@ public actor ForecastProvider {
     private var knownCredit: WeatherCredit??
     private var creditLoad: (task: CreditLoad, callers: Int)?
 
+    /// - Parameter onNew: told of a place whose new forecast has just come from the source and been stored.
     public init(
         source: any WeatherSource,
         store: ForecastStore,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        onNew: (@Sendable (Coordinate) -> Void)? = nil
     ) {
         self.source = source
         self.store = store
         self.now = now
+        self.onNew = onNew
     }
 
     /// The unexpired forecast for a place, from the store or freshly fetched.
@@ -197,6 +201,7 @@ public actor ForecastProvider {
                     comment: "Technical detail under an error message.")))
             }
             await store.save(rest, at: date)
+            onNew?(place)
             return .success(ForecastAnswer(forecast: rest))
         } catch {
             // Requests that fail side by side count once, not once each.

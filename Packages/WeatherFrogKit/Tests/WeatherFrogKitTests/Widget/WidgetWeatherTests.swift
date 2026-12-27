@@ -293,6 +293,9 @@ struct WidgetPlacesTests {
     @Test(arguments: [
         "https://today/town-1", "weatherfrog://today", "weatherfrog://today/", "weatherfrog://settings/town-1",
         "weatherfrog:today/town-1", "weatherfrog://today/town-1/more", "weatherfrog://today/town-1?x=1", "weatherfrog://",
+        "weatherfrog://today/town-1/", "weatherfrog://today/town-1#x", "weatherfrog://me@today/town-1",
+        "weatherfrog://today:80/town-1", "weatherfrog://today/town%2D1", "weatherfrog://today/town-1%2F..",
+        "Weatherfrog://today/town-1", "weatherfrog://today//town-1",
     ])
     func anythingElseIsNoLink(_ text: String) throws {
         #expect(PlaceLink(try #require(URL(string: text))) == nil)

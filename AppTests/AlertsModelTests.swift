@@ -311,10 +311,16 @@ struct AlertsModelTests {
     @Test func officialWarningsCarryTheirLink() async throws {
         weather.place = place("Longyearbyen", id: 3, latitude: 78.22)
         await model().turnOn()
-        let message = try #require(center.added.first { $0.link != nil })
+        let message = try #require(center.added.first { $0.link?.scheme == "https" })
         #expect(message.body == "Sample warning: strong wind\nSample region\nSample Weather Service")
         #expect(message.link?.absoluteString == "https://example.com/sample-warning")
         #expect(message.delay == 0)
+    }
+
+    @Test func everyOtherAlertLeadsToItsPlace() async throws {
+        await model().turnOn()
+        let link = try #require(center.added.first?.link)
+        #expect(PlaceLink(link) == PlaceLink(place: try #require(weather.place).id))
     }
 
     @Test func theSampleComesAfterFiveSeconds() async throws {

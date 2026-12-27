@@ -204,7 +204,7 @@ final class AlertsModel {
         let plan = AlertPlan(
             forecast: forecast, place: place.id, now: now, record: record, manner: manner.joined(separator: "|"))
         let refused = await scheduler.apply(
-            plan, title: title, format: format, timeZone: timeZone, hasSound: hasSound, now: now)
+            plan, place: place.id, title: title, format: format, timeZone: timeZone, hasSound: hasSound, now: now)
         guard generation == self.generation else {
             center.removeWaiting(plan.schedule.map(\.id))
             return
@@ -231,8 +231,8 @@ final class AlertsModel {
         let timeZone = place.timeZone(startOfDay: forecast.days?.value.first?.date)
         try? await center.add(AlertMessage(
             id: "sample", title: surroundings.name(place),
-            body: alert.text(surroundings.format(), timeZone: timeZone), link: alert.link, hasSound: hasSound,
-            delay: delay))
+            body: alert.text(surroundings.format(), timeZone: timeZone), link: alert.tapLink(at: place.id),
+            hasSound: hasSound, delay: delay))
     }
     #endif
 }

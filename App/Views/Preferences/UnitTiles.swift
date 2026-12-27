@@ -10,10 +10,10 @@ struct UnitTiles: View {
     /// On the Mac's window a quantity is one row, on a sheet its tiles stand under its name.
     var isPanel = false
 
-    @AppStorage(UnitKey.temperature) private var temperature = TemperatureChoice.automatic
-    @AppStorage(UnitKey.wind) private var wind = WindChoice.automatic
-    @AppStorage(UnitKey.rain) private var rain = RainChoice.automatic
-    @AppStorage(UnitKey.pressure) private var pressure = PressureChoice.automatic
+    @AppStorage(UnitKey.temperature, store: SharedGroup.defaults) private var temperature = TemperatureChoice.automatic
+    @AppStorage(UnitKey.wind, store: SharedGroup.defaults) private var wind = WindChoice.automatic
+    @AppStorage(UnitKey.rain, store: SharedGroup.defaults) private var rain = RainChoice.automatic
+    @AppStorage(UnitKey.pressure, store: SharedGroup.defaults) private var pressure = PressureChoice.automatic
     /// How wide the words of the automatic tiles are, in the order of the quantities.
     @State private var words = [CGFloat](repeating: 0, count: 4)
     @Environment(\.locale) private var locale

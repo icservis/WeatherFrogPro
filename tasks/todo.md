@@ -288,7 +288,10 @@ The owner: "keep going until the whole app is finished". Done without asking:
   - [x] The closed iPhone Duo on 2026-12-27: sky, rain and snow run on under the column of the camera, pages, sheets and buttons keep to the page, the turns land without a jump, also right to left. Reviewed by a second pair of eyes; the other phones draw the same pixels as before
   - [ ] The upright chart on the closed Duo does not know the column yet
 - [ ] The old screens, colours and texts deleted
-- [ ] A tap on a widget or an alert opens its place; app and widgets share places, units and the newest forecast, behind one switch, proven in the simulator
+- [x] A tap on a widget or an alert opens its place; app and widgets share places, units and the newest forecast, behind one switch, proven in the simulator (2026-12-27, each part reviewed by a second pair of eyes and repaired)
+  - [ ] Not tried: iPad with several windows, a tap on an alert on a signed Mac, taps on a small, large or sleeping widget
+  - [ ] The switch `SHARED_GROUP` in `project.yml` is on only for the iOS simulator. On a real device it registers an app group in the developer account: needs the owner's yes
+  - [ ] With more than 16 places the forecast of the open one can be thrown away and the page says there is no weather
 - [ ] A place that was removed by mistake comes back; the chart no longer opens by itself; stars in a clear night sky; what the last review finds
 - [x] An icon, my pick
 - [x] The Mac window tried by hand on 2026-12-27, in the background and with sample weather: list, search, Escape, chart with the arrow keys, settings, menus, live map with a pin and its name. A covered window asks for no weather, and the system stops drawing its map; both come back when it is seen
@@ -365,11 +368,11 @@ Limits checked on 2026-12-24:
 - [x] On the Lock Screen of the simulator, 2026-12-26: the system keeps a margin of 7 points at every side whatever the widget says, which had left the temperature 5 points high. Under a height of 71 points there is now a second arrangement with a number of 20 points or more. Tests cover the sizes with the margin taken off
 - [ ] Official warnings on the Lock Screen: long ones go under 11 points (8 for a title of 100 letters), because nothing of a warning may be left out. Decide whether the agency or the end of a long title should give way instead
 - [ ] In StandBy, on the Mac's desktop, and on a real iPhone. `WIDGETS_EMBEDDED` in `project.yml` keeps the extension out of builds for a real iPhone, because signing would register its App ID in the developer account: needs the owner's yes
-- [ ] A tap opens the place, or its warnings. The links exist (`PlaceLink`), the app does not follow them yet
-- [ ] Reload the widgets when the app has a new forecast or another place
-- [ ] The link to the other data sources: a widget has no room for it, so a tap has to lead to a page that has it. Check against Apple's rules before the release
+- [x] A tap opens the place, or its warnings (2026-12-27). From a cold start, from the background, while the weather loads, offline and with any page open. An address from another app can only choose among the places of the list
+- [x] Reload the widgets when the app has a new forecast, another place or other units (2026-12-27), and never without news
+- [ ] The link to the other data sources: a widget has no room for it, so a tap leads to a page that has it (built 2026-12-27). Check against Apple's rules before the release
 - [x] In sample builds only: a long agency's name came close to the word "Sample" on the Lock Screen. The letters are measured now, 2026-12-26
-- [ ] App and widgets share one unexpired forecast through an app group. A widget asks WeatherKit itself when that copy has expired or is about to: Apple's data lasts up to an hour, and without asking a little early the frog would sleep at the end of every hour. One switch, because clause 1.6 names pre-fetched data
+- [x] App and widgets share one unexpired forecast through an app group (2026-12-27, one switch `sharesForecasts` in `SharedFolder`). A widget asks WeatherKit itself when that copy has expired or is about to: Apple's data lasts up to an hour, and without asking a little early the frog would sleep at the end of every hour. One switch, because clause 1.6 names pre-fetched data
 - [ ] Apple Weather credit inside widgets. Found 2026-12-25: no text of Apple's names widgets or exempts them, and the general rule covers any display of the weather, so every widget carries the mark. The round and the one-line Lock Screen widgets have no room for it: left out for now
 - [x] Sleeping frog when the forecast has expired
 - [x] Frog as still poses: Apple caps widget animation at 2 seconds and ties it to content changes, so no continuous blinking

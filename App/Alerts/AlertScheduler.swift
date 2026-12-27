@@ -10,7 +10,7 @@ struct AlertMessage: Sendable, Equatable {
     let id: String
     let title: String
     let body: String
-    /// Opened by a tap: the page of an official warning.
+    /// Opened by a tap, see `AlertLink`.
     let link: URL?
     let hasSound: Bool
     /// Seconds from now. Zero is at once.
@@ -36,7 +36,8 @@ struct AlertScheduler {
 
     /// - Returns: the notices that the system did not take. What waited under their names still waits.
     func apply(
-        _ plan: AlertPlan, title: String, format: WeatherFormat, timeZone: TimeZone, hasSound: Bool, now: Date
+        _ plan: AlertPlan, place: Place.ID, title: String, format: WeatherFormat, timeZone: TimeZone, hasSound: Bool,
+        now: Date
     ) async -> Set<String> {
         if !plan.withdraw.isEmpty { center.removeWaiting(plan.withdraw) }
         if !plan.finished.isEmpty { center.removeShown(plan.finished) }
@@ -47,7 +48,7 @@ struct AlertScheduler {
             do {
                 try await center.add(AlertMessage(
                     id: notice.id, title: title, body: notice.alert.text(format, timeZone: timeZone),
-                    link: notice.alert.link, hasSound: hasSound && !croaked.contains(notice.fireAt),
+                    link: notice.alert.tapLink(at: place), hasSound: hasSound && !croaked.contains(notice.fireAt),
                     delay: max(0, notice.fireAt.timeIntervalSince(now))))
                 croaked.insert(notice.fireAt)
             } catch {

@@ -33,9 +33,13 @@ struct WeatherFrogApp: App {
             if scenePhase == .background {
                 services.location.cancel()
                 services.alerts.keepWatching()
+                services.widgets?.tellNow()
             }
         }
-        .backgroundTask(.appRefresh(BackgroundCheck.identifier)) { await services.alerts.runInBackground() }
+        .backgroundTask(.appRefresh(BackgroundCheck.identifier)) {
+            await services.alerts.runInBackground()
+            await services.widgets?.tellNow()
+        }
         #endif
 
         #if os(macOS)

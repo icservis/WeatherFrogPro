@@ -1,29 +1,57 @@
 import Foundation
 
 /// Keeps the last forecast of each place on disk, only until its parts expire.
+///
+/// App and widgets may use one folder at the same time. Atomic writes are enough for that: a reader finds the old
+/// file or the new one, never half of one. Wiping looks again right before it writes or deletes, so that it hardly ever
+/// undoes what the other has just saved. Should it, the older forecast is used while it is valid, or one more is asked
+/// for.
 public actor ForecastStore {
     /// Only files with this ending are ever read or deleted.
     private static let suffix = ".forecast.json"
 
     private let directory: URL
     private let maxEntries: Int
+    /// Until it has been looked through.
+    private var former: URL?
 
-    public init(directory: URL, maxEntries: Int = 16) {
+    /// - Parameter former: the folder used before this one. What is still valid there is copied at the first use.
+    public init(directory: URL, former: URL? = nil, maxEntries: Int = 16) {
         self.directory = directory
+        self.former = former
         self.maxEntries = max(1, maxEntries)
     }
 
     /// The unexpired parts for a place. A missing or damaged file is a miss.
     func forecast(for place: Coordinate, at date: Date) -> Forecast? {
-        prune(file(for: place), at: date)
+        takeOver(at: date)
+        return prune(file(for: place), at: date)
     }
 
     /// Failing to write is ignored: the store only saves calls, the app works without it.
     func save(_ forecast: Forecast, at date: Date) {
+        takeOver(at: date)
         if let rest = forecast.unexpired(at: date) {
             write(rest, to: file(for: forecast.place))
         }
         tidy(at: date)
+    }
+
+    /// Copies what is newer in the former folder. What has expired is wiped there too, as nobody else would do it.
+    private func takeOver(at date: Date) {
+        guard let old = former else { return }
+        former = nil
+        for url in files(in: old) {
+            guard let rest = prune(url, at: date) else { continue }
+            let target = file(for: rest.place)
+            if let held = prune(target, at: date), held.fetchedAt >= rest.fetchedAt { continue }
+            write(rest, to: target)
+        }
+    }
+
+    private func files(in folder: URL) -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.lastPathComponent.hasSuffix(Self.suffix) }
     }
 
     /// Whole hundredths of a degree, so the name never depends on the locale's decimal mark.
@@ -39,21 +67,19 @@ public actor ForecastStore {
         // A file that cannot be opened now, as on a locked device, is left alone.
         guard let data = try? Data(contentsOf: url) else { return nil }
         let stored = try? JSONDecoder().decode(Forecast.self, from: data)
-        guard let rest = stored?.unexpired(at: date) else {
-            remove(url)
-            return nil
-        }
-        if rest != stored { write(rest, to: url) }
+        let rest = stored?.unexpired(at: date)
+        if let rest, rest == stored { return rest }
+        let wiped = rest.flatMap { try? JSONEncoder().encode($0) }
+        // All that took a while, and the other process may have saved a newer one since.
+        guard (try? Data(contentsOf: url)) == data else { return prune(url, at: date) }
+        if let wiped { write(wiped, to: url) } else { remove(url) }
         return rest
     }
 
     /// Prunes every file, then deletes the oldest ones over the limit.
     private func tidy(at date: Date) {
-        guard let contents = try? FileManager.default.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: nil)
-        else { return }
         var alive: [(url: URL, fetchedAt: Date)] = []
-        for url in contents where url.lastPathComponent.hasSuffix(Self.suffix) {
+        for url in files(in: directory) {
             if let rest = prune(url, at: date) {
                 alive.append((url, rest.fetchedAt))
             }
@@ -66,6 +92,10 @@ public actor ForecastStore {
 
     private func write(_ forecast: Forecast, to url: URL) {
         guard let data = try? JSONEncoder().encode(forecast) else { return }
+        write(data, to: url)
+    }
+
+    private func write(_ data: Data, to url: URL) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
     }

@@ -82,6 +82,7 @@ struct WidePage: View {
             scene: scene, rest: WideHold.Rest(stage: stage, frogX: number.frogX, sky: sky), hold: hold,
             weather: weather, window: window, moment: moment, format: format))
         .onChange(of: weather.place?.id) { openDay = nil }
+        .onChange(of: window.followed) { openDay = nil }
         .onChange(of: stage.isPushed) { if stage.isPushed { openDay = nil } }
         // For the list, which has no sky of its own.
         .onChange(of: sky, initial: true) { window.pageSky = sky }

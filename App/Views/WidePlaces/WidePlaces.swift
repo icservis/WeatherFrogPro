@@ -174,6 +174,7 @@ private struct WidePlacesColumn: View {
             if PlacesColumn.isChosen(new, after: old, among: services.places.all.map(\.id)) { isAskingHere = false }
         }
         .onChange(of: renaming) { if renaming != nil { isAskingHere = false } }
+        .onChange(of: window.followed) { (renaming, isEditing, isAskingHere) = (nil, false, false) }
         .onChange(of: search.text) {
             townReturn.type(search.text)
             if !search.text.isEmpty { isAskingHere = false }

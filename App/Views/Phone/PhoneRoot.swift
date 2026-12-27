@@ -123,6 +123,7 @@ private struct PhonePages: View {
             hasClose: window.page == .chart, rest: window.hourRest(for: moment.place.id)
         ) { window.page = .today }
             .modifier(SkyToTheTop())
+            .environment(\.isChartFrogAway, window.isFrogOnSheet)
             .accessibilityElement(children: .contain)
             // A phone that was only turned has no page to go back to.
             .accessibilityAction(.escape) { if window.page == .chart { window.page = .today } }
