@@ -300,6 +300,7 @@ The owner's notes of 2026-12-27, first in line:
 - [ ] Hour chart: day and night run up to the upper edge of the screen
 - [ ] Hour chart, last hour: no end of the drawing to be seen, also when it is pulled
 - [ ] Hour chart: a better line than a flat stripe of one colour, without kinks, and a better line of the reading
+- [ ] The bar at the foot in real Liquid Glass (added later the same day). It is glass already, but tinted white and over an opaque fade of paper, so it looks like a flat pill: the page has to go on under it
 
 Only the owner can do these, and none of them holds up the list above:
 - The App ID and the App Group of the widgets in the developer account, before they run on a real iPhone
