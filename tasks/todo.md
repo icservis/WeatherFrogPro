@@ -297,6 +297,7 @@ The owner: "keep going until the whole app is finished". Done without asking:
 The owner's notes of 2026-12-27, first in line:
 - [ ] Sun graph on the page of Today: a sun of our own in place of the system's symbol, and a richer drawing
   - [ ] The first sun of ours, a disc with painted rays, was turned down on 2026-12-27. Three new ones without any rays: pure light, golden glass, and a glowing globe in the spirit of 2014
+  - [x] The owner chose the globe on 2026-12-27. It stands in the new graph and was looked at in the app at sunrise, noon and evening, on a cloudy and a winter day and in dark mode, also enlarged. It lands together with the graph
 - [ ] Hour chart, first hour: no bare paper under the frog
 - [ ] Hour chart: day and night run up to the upper edge of the screen
 - [ ] Hour chart, last hour: no end of the drawing to be seen, also when it is pulled
