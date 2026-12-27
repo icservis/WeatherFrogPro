@@ -28,26 +28,25 @@ settings:
     DEAD_CODE_STRIPPING: YES
     # Only the widgets have App Intents. Without this every other build warns that there is no metadata to extract.
     LM_SKIP_METADATA_EXTRACTION: YES
-    # THE SWITCH FOR THE WIDGETS: whether the extension is signed and put into the app. On a real iPhone or iPad
-    # automatic signing would register its App ID in the developer account, so for now it is on only for the iOS
-    # simulator and the Mac's Debug build, both signed ad hoc. To ship the widgets, set the first line to YES and
-    # leave out the two of Debug.
+    # THE SWITCH FOR THE WIDGETS: whether the extension is signed and put into the app. On for iPhone and iPad, whose
+    # App ID is in the developer account since 2026-12-27, and for the Mac's Debug build, signed ad hoc. The signed
+    # Mac app needs a profile of its own first: automatic signing would make one. Then the first line becomes YES and
+    # the others go.
     WIDGETS_EMBEDDED: NO
+    "WIDGETS_EMBEDDED[sdk=iphone*]": YES
     # THE SWITCH FOR THE SHARED FOLDER: the app group of app and widgets. Empty means none. Both then keep to their
-    # own folders, and nothing in the signature asks for a group. Signing for a real device registers a group in the
-    # developer account, and a Mac asks the person about one that no profile allows, so for now it is set only for
-    # Debug on the iOS simulator. It is of use only where the widgets are embedded.
-    # To share in the shipped app, set the first line and leave out the simulator's of Debug. The Mac's stays: that
-    # build is signed ad hoc and without a group, and a Mac hands out a folder for a name it has no right to.
+    # own folders, and nothing in the signature asks for a group. It is of use only where the widgets are embedded. A
+    # Mac asks the person about a group that no profile allows, so the signed Mac app gets it together with its
+    # profile, in the first line. Debug on the Mac stays without: it is signed ad hoc and without a group, and a Mac
+    # hands out a folder for a name it has no right to.
     SHARED_GROUP: ""
+    "SHARED_GROUP[sdk=iphone*]": group.com.ic-servis.WeatherFrogPro
     # Picks the entitlements with the group, the files ending in "-Group", when it is set.
     GROUP_FILES: $(GROUP_FILES_$(SHARED_GROUP:c99extidentifier))
     GROUP_FILES_group_com_ic_servis_WeatherFrogPro: -Group
   configs:
     Debug:
-      "WIDGETS_EMBEDDED[sdk=iphonesimulator*]": YES
       "WIDGETS_EMBEDDED[sdk=macosx*]": YES
-      "SHARED_GROUP[sdk=iphonesimulator*]": group.com.ic-servis.WeatherFrogPro
       "SHARED_GROUP[sdk=macosx*]": ""
 
 packages:
@@ -118,7 +117,7 @@ targets:
           "CODE_SIGN_STYLE[sdk=macosx*]": Manual
           "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/Sample-macOS.entitlements
-          "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Config/Entitlements/Sample-iOS$(GROUP_FILES).entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/Sample-iOS$(GROUP_FILES).entitlements
         Live:
           EXCLUDED_SOURCE_FILE_NAMES: $(WIDGETS_LEFT_OUT_$(WIDGETS_EMBEDDED)) $(WIDGETS_PAGE)
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS$(GROUP_FILES).entitlements
@@ -193,7 +192,7 @@ targets:
           "CODE_SIGN_STYLE[sdk=macosx*]": Manual
           "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/Widgets-Sample-macOS.entitlements
-          "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Config/Entitlements/Sample-iOS$(GROUP_FILES).entitlements
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/Sample-iOS$(GROUP_FILES).entitlements
         Live:
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS$(GROUP_FILES).entitlements
           "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS$(GROUP_FILES).entitlements

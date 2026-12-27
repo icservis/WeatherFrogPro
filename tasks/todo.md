@@ -290,7 +290,8 @@ The owner: "keep going until the whole app is finished". Done without asking:
 - [ ] The old screens, colours and texts deleted
 - [x] A tap on a widget or an alert opens its place; app and widgets share places, units and the newest forecast, behind one switch, proven in the simulator (2026-12-27, each part reviewed by a second pair of eyes and repaired)
   - [ ] Not tried: iPad with several windows, a tap on an alert on a signed Mac, taps on a small, large or sleeping widget
-  - [ ] The switch `SHARED_GROUP` in `project.yml` is on only for the iOS simulator. On a real device it registers an app group in the developer account: needs the owner's yes
+  - [x] The switches `SHARED_GROUP` and `WIDGETS_EMBEDDED` in `project.yml` are on for every build for iPhone and iPad. The owner said yes on 2026-12-27; the app group and the App ID of the widgets are registered, and app and widgets are signed with the group and with WeatherKit
+  - [ ] The signed Mac app carries no widgets yet: it needs a profile of its own, for which the owner has not been asked
   - [ ] With more than 16 places the forecast of the open one can be thrown away and the page says there is no weather
 - [ ] A place that was removed by mistake comes back; the chart no longer opens by itself; stars in a clear night sky; what the last review finds
 - [x] An icon, my pick
@@ -318,7 +319,8 @@ The owner's notes of 2026-12-27, first in line:
   - [ ] The chosen one everywhere: phone, wide window, page turns, list, widgets, in step with the chart's own sky
 
 Only the owner can do these, and none of them holds up the list above:
-- The App ID and the App Group of the widgets in the developer account, before they run on a real iPhone
+- [x] The App ID and the App Group of the widgets in the developer account (2026-12-27)
+- Add a widget on the real iPhone and look at it there. If its weather stays away once the app's own forecast has expired, WeatherKit has to be ticked for its App ID under "App Services", as it was for the app
 - Whether the hourly check and a shared forecast fit WeatherKit's terms (attachment 8, 1.6)
 - Alerts on an iPhone that is left alone for some days
 - Somebody whose first language is Czech reads the app; the owner reads the user licence
@@ -372,7 +374,7 @@ Limits checked on 2026-12-24:
 - [x] On the Home Screen of the iPhone simulator, 2026-12-26: placed from the app's icon, medium and large, another town chosen in its settings, in the system's own default, dark, clear and tinted styles. The next reload is asked for ten minutes before the hours expire
 - [x] On the Lock Screen of the simulator, 2026-12-26: the system keeps a margin of 7 points at every side whatever the widget says, which had left the temperature 5 points high. Under a height of 71 points there is now a second arrangement with a number of 20 points or more. Tests cover the sizes with the margin taken off
 - [ ] Official warnings on the Lock Screen: long ones go under 11 points (8 for a title of 100 letters), because nothing of a warning may be left out. Decide whether the agency or the end of a long title should give way instead
-- [ ] In StandBy, on the Mac's desktop, and on a real iPhone. `WIDGETS_EMBEDDED` in `project.yml` keeps the extension out of builds for a real iPhone, because signing would register its App ID in the developer account: needs the owner's yes
+- [ ] In StandBy, on the Mac's desktop, and on a real iPhone. Since 2026-12-27 builds for a real iPhone carry the widgets
 - [x] A tap opens the place, or its warnings (2026-12-27). From a cold start, from the background, while the weather loads, offline and with any page open. An address from another app can only choose among the places of the list
 - [x] Reload the widgets when the app has a new forecast, another place or other units (2026-12-27), and never without news
 - [ ] The link to the other data sources: a widget has no room for it, so a tap leads to a page that has it (built 2026-12-27). Check against Apple's rules before the release
