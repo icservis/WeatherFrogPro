@@ -281,6 +281,26 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
 
 3 and 4 do not depend on each other. 6, 7 and 8 need 5's pieces but not each other.
 
+## What "finished" means (2026-12-27)
+
+The owner: "keep going until the whole app is finished". Done without asking:
+- [ ] A phone on its side without a chart in the new look, and the closed iPhone Duo
+- [ ] The old screens, colours and texts deleted
+- [ ] A tap on a widget or an alert opens its place; app and widgets share places, units and the newest forecast, behind one switch, proven in the simulator
+- [ ] A place that was removed by mistake comes back; the chart no longer opens by itself; stars in a clear night sky; what the last review finds
+- [x] An icon, my pick
+- [ ] The Mac window tried by hand: glass, scrolling, keyboard, map
+- [ ] One review of everything together, all tests, a new version on the owner's iPhone
+
+Only the owner can do these, and none of them holds up the list above:
+- The App ID and the App Group of the widgets in the developer account, before they run on a real iPhone
+- Whether the hourly check and a shared forecast fit WeatherKit's terms (attachment 8, 1.6)
+- Alerts on an iPhone that is left alone for some days
+- Somebody whose first language is Czech reads the app; the owner reads the user licence
+- The sounds by ear, VoiceOver by ear
+
+Set aside, because the look the owner chose has the frog on the edge everywhere: the ladder, the frogs with the stopwatch, in the deck chair, on the branch and lying down.
+
 ## Phase 3: background weather alerts
 
 How 2014 did it (`AppDelegate.m`, `WeatherSymbol.m` at `d3ee6e0^`): background fetch at most hourly plus significant location changes, forecast for the current location, only the next forecast step checked, one of five levels, no repeat until the symbol changes, local notification with time and weather name.
@@ -306,19 +326,19 @@ Limits checked on 2026-12-24:
 
 - [x] Start from `design/frog-animation-prototype` (layers, timing, sounds)
 - [x] The white highlight on the branch frog's hand: that frog is no longer shown anywhere in the new look. The frog on the edge had a pale rest of his old white background beside both cheeks, seen on a dark sky; taken out of all nine pictures, nothing else in them changed (2026-12-27)
-- [ ] Use the original separate layers in `design/originals` for the branch frog (three heads, one log) in place of my cut-outs
+- Set aside: Use the original separate layers in `design/originals` for the branch frog (three heads, one log) in place of my cut-outs
 - [x] Waiting frog drums its fingers and blinks (asked for by the user, 2026-12-24): in the app on the first start and while loading
-- [ ] The same for the lying waiting frog, for wide windows
-- [ ] Cut out the deck-chair frog for hot, dry days (my suggestion, not decided)
-- [ ] Layers cut from the original images: branch frog (lids, gaze, breathing), crouching frog (lids, throat), stopwatch frog (both hands, foot)
+- Set aside: The same for the lying waiting frog, for wide windows
+- Set aside: Cut out the deck-chair frog for hot, dry days (my suggestion, not decided)
+- Set aside: Layers cut from the original images: branch frog (lids, gaze, breathing), crouching frog (lids, throat), stopwatch frog (both hands, foot)
 - [x] The frog on the edge blinks, breathes and lifts a finger, in five moods: awake, rain, heat, night and frost, asleep. Still when Reduce Motion is on
 - [x] Put him on the Today page and into the chart in place of the still `EdgeFrog`, with the mood that follows from the weather. Done 2026-12-26: he goes on blinking while the page is scrolled, and a tap makes him blink and croak. Pulling the page down to refresh plays the drip
 - [x] Paused when off screen or in the background
 - [x] Larger artwork: not needed. The frog is at most 320 pt wide, his picture has 848 pixels, so on the sharpest screens he is enlarged by 13 % and everywhere else made smaller (checked 2026-12-27)
 - [x] Tiny sounds, with their switch in the settings (phase 2b, step 8, 2026-12-26). Not heard on a real device yet. Only after a tap, quiet, in step with the animation. Ambient audio session, so the silent switch mutes them and music keeps playing. Never from widgets
-- [ ] Ladder score with a visible explanation of why the frog sits where it does
+- Set aside: Ladder score with a visible explanation of why the frog sits where it does
 - [x] Layered app icon in Icon Composer, light, dark, tinted and clear: the frog's face before the sun, from the original painting (2026-12-27). It is my pick out of three. The owner has not chosen yet; the other two are kept, and a change is one folder
-- [ ] Stopwatch frog for loading, sleeping frog for old data
+- Set aside: Stopwatch frog for loading, sleeping frog for old data
 - [ ] Verify: every mood beside the original art, sounds listened to on a real iPhone and Mac
 
 ## Phase 5: widgets
