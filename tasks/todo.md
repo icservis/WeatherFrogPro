@@ -311,6 +311,7 @@ The owner's notes of 2026-12-27, first in line:
 - [ ] Hour chart: a better line than a flat stripe of one colour, without kinks, and a better line of the reading
   - Three lines were built and shown: a lit cord, light behind the hill, a ribbon that shows time. My pick is the light behind the hill, with more body by day; it is being finished
 - [ ] The bar at the foot in real Liquid Glass (added later the same day). It is glass already, but tinted white and over an opaque fade of paper, so it looks like a flat pill: the page has to go on under it
+  - Three bars were built and shown: Places and Chart with words and the search on its own, one clear drop, three drops. The owner chose the first on 2026-12-27 ("this one i love it"). It is being finished for every page and size
 
 Only the owner can do these, and none of them holds up the list above:
 - The App ID and the App Group of the widgets in the developer account, before they run on a real iPhone
