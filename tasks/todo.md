@@ -318,11 +318,15 @@ The owner's notes of 2026-12-27, first in line:
 - [ ] Hour chart, last hour: no end of the drawing to be seen, also when it is pulled
 - [ ] Hour chart: a better line than a flat stripe of one colour, without kinks, and a better line of the reading
   - Three lines were built and shown: a lit cord, light behind the hill, a ribbon that shows time. My pick is the light behind the hill, with more body by day; it is being finished
-- [ ] The bar at the foot in real Liquid Glass (added later the same day). It is glass already, but tinted white and over an opaque fade of paper, so it looks like a flat pill: the page has to go on under it
-  - Three bars were built and shown: Places and Chart with words and the search on its own, one clear drop, three drops. The owner chose the first on 2026-12-27 ("this one i love it"). It is being finished for every page and size
+- [x] The bar at the foot in real Liquid Glass (added later the same day, finished 2026-12-27). It was glass already, but tinted white and over an opaque fade of paper, so it looked like a flat pill: now the page goes on under it
+  - Three bars were built and shown: Places and Chart with words and the search on its own, one clear drop, three drops. The owner chose the first on 2026-12-27 ("this one i love it"), and called the finished one good
+  - [x] Looked at on 375 to 440 pt and on the iPhone Duo closed and open, light and dark, Czech, right to left, largest text, more contrast. Lowest contrast on real glass 5.0 for signs and 8.1 for words. It costs what the old one cost
+  - [ ] Not looked at: real glass, hover and the keyboard's focus in a narrow Mac or iPad window
 - [ ] The sky itself (added in the evening): "i just basic radiant and the snow rain etc could look better". A cloudy night looks like a clear one, partly cloudy has no cloud, drizzle and thunderstorm are the same lines
   - [ ] The sky is told more: how much is covered, what falls and how strongly, fog, lightning, the height of the sun
-  - [ ] Three looks in the real app to choose from: a real sky, one formed like the frog, one of pure light
+  - [x] Three looks in the real app to choose from: a real sky, one formed like the frog, one of pure light. The owner chose the real sky on 2026-12-27 ("A is my clear winner")
+  - [ ] "polish it this scene could look a bit better", said of partly cloudy: a cloud that holds up close, a sun that belongs to the scene, depth, never an empty moment, a day and not a night in dark mode
+  - [ ] The other weathers of it finished as well: drizzle and rain told apart, drops that read as water, readable at every moment, cost measured
   - [ ] The chosen one everywhere: phone, wide window, page turns, list, widgets, in step with the chart's own sky
 
 Only the owner can do these, and none of them holds up the list above:

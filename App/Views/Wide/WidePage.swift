@@ -289,7 +289,7 @@ private struct WideTools: View {
     var body: some View {
         let items = items
         if !items.isEmpty {
-            FloatingCapsule(items: items, palette: palette, size: size(items.count), isOnSky: true)
+            FloatingCapsule(items: items, palette: palette, size: size(items.count))
                 // Or VoiceOver would keep the frame of a single button, as wide as the capsule, once there are three.
                 .id(items.count)
                 .frame(width: stage.capsuleWidth(items.count), height: stage.capsuleHeight)

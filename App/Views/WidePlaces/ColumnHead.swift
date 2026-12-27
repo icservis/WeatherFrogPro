@@ -52,7 +52,7 @@ struct ColumnHead: View {
             size: FloatingCapsule.Size(
                 button: CGSize(width: 44, height: 44), sides: (column.toggle.height - 44) / 2, ends: 0,
                 symbol: column.isMac ? 15.5 : 17),
-            isOnSky: true, ink: accent)
+            ink: accent)
     }
 
     private var done: some View {

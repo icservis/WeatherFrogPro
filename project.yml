@@ -244,7 +244,7 @@ targets:
           - RimStop.swift
           - SheetMotion.swift
       - path: App/Views/Phone
-        includes: [PhonePage.swift]
+        includes: [PhonePage.swift, FootStand.swift]
       - path: App/Views/Places
         includes: [PlacesPlan.swift, PlaceFlight.swift, PlaceSearch.swift, PlaceDesk.swift, TouchPan.swift]
       - path: App/Views/Map

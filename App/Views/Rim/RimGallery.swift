@@ -141,8 +141,8 @@ private struct RimGalleryPage: View {
         .ignoresSafeArea()
         .frame(width: size.width, height: size.height)
         .overlay(alignment: .bottom) {
-            FloatingCapsule(items: Self.items, palette: palette)
-                .padding(.bottom, 27)
+            FootBar(places: Self.places, chart: Self.chart, find: Self.find, palette: palette)
+                .padding(.bottom, FootStand.margin)
         }
         .background(Color(palette.paper))
         .clipped()
@@ -154,11 +154,10 @@ private struct RimGalleryPage: View {
         }
     }
 
-    private static let items = [
-        FloatingCapsule.Item(title: Text(verbatim: "Places"), symbol: "list.bullet") {},
-        FloatingCapsule.Item(title: Text(verbatim: "72 hours"), symbol: "chart.xyaxis.line") {},
-        FloatingCapsule.Item(title: Text(verbatim: "Find a town"), symbol: "magnifyingglass") {},
-    ]
+    private static let places = FloatingCapsule.Item(title: Text(verbatim: "Places"), symbol: "list.bullet") {}
+    private static let chart = FloatingCapsule.Item(title: Text(verbatim: "Chart"), symbol: "chart.xyaxis.line") {}
+    private static let find = FloatingCapsule.Item(
+        title: Text(verbatim: "Find a town"), symbol: "magnifyingglass") {}
 
     private func sky(_ stage: Stage, _ palette: Palette) -> some View {
         let motion = Motion(stage: stage)
