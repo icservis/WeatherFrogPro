@@ -129,7 +129,7 @@ struct WideHours: Sendable, Hashable {
         labels = Self.labels(
             stops: stops, suns: sunLabels, startsNow: dryRun.startsNow, column: grid.column, type: type,
             timeZone: timeZone, locale: format.locale, bundle: bundle)
-        nights = Self.nights(suns.map { ($0.kind == .sunrise, $0.x) }, width: width)
+        nights = Self.nights(suns.map { ($0.kind == .sunrise, $0.x) }, lead: lead, width: width)
 
         let shown = stops.map { format.temperature($0.hour.temperature) }
         let widest = shown.map { type.figure.width($0) }.max() ?? 0
@@ -197,7 +197,12 @@ struct WideHours: Sendable, Hashable {
     }
 
     /// From every sunset to the next sunrise. Where the sun only stays up or down there is none.
-    private static func nights(_ suns: [(isRise: Bool, x: CGFloat)], width: CGFloat) -> [ClosedRange<CGFloat>] {
+    ///
+    /// Before the first hour there is no time, only the margin: a night that goes on in that hour fills it, one that
+    /// is over by then has nothing in it.
+    private static func nights(
+        _ suns: [(isRise: Bool, x: CGFloat)], lead: CGFloat, width: CGFloat
+    ) -> [ClosedRange<CGFloat>] {
         guard let first = suns.first, let last = suns.last else { return [] }
         var nights: [(CGFloat, CGFloat)] = first.isRise ? [(0, first.x)] : []
         for (sun, next) in zip(suns, suns.dropFirst()) where !sun.isRise && next.isRise {
@@ -205,8 +210,8 @@ struct WideHours: Sendable, Hashable {
         }
         if !last.isRise { nights.append((last.x, width)) }
         return nights.compactMap { start, end in
-            let (start, end) = (max(0, start), min(width, end))
-            return end - start > 2 ? start...end : nil
+            let (start, end) = (start > lead ? start : 0, min(width, end))
+            return end > lead && end - start > 2 ? start...end : nil
         }
     }
 

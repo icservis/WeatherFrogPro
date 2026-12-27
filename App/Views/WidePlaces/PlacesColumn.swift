@@ -146,28 +146,6 @@ struct PlacesColumn: Sendable, Hashable {
     /// So that the last answer can be scrolled over the keyboard.
     var answersFoot: CGFloat { keyboard > 0 ? 46 : 24 }
 
-    /// The button is blue while the list is open, except on a sky that is too dark for it under light glass, or too
-    /// light under dark glass.
-    static func isToggleBlue(under sky: PageSky, isDark: Bool) -> Bool {
-        if isDark { return sky != .weather(.heat) }
-        guard case .weather(let backdrop) = sky else { return false }
-        return switch backdrop {
-        case .sun, .heat, .cloud: true
-        case .rain, .night, .frost: false
-        }
-    }
-
-    /// Words on the glass over the sky. The darkest sky under light glass and the lightest under dark glass leave it so
-    /// grey that only black can be read.
-    /// - Parameter isClear: the sky shows through. Plain paper and older materials are as dark as the page.
-    static func glassInk(_ palette: Palette, under sky: PageSky, isClear: Bool) -> LinearColor {
-        switch sky {
-        case .weather(.night) where !palette.isDark, .weather(.heat) where palette.isDark && isClear:
-            LinearColor(hex: 0)
-        case .weather, .off: palette.ink
-        }
-    }
-
     /// Somebody opened another place. It was not only the next one that came for a place that was removed.
     static func isChosen(_ new: Place.ID?, after old: Place.ID?, among ids: [Place.ID]) -> Bool {
         guard let new, let old, new != old, new != Place.hereID else { return false }

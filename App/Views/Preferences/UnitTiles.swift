@@ -298,14 +298,27 @@ private struct TileNumber<Choice: UnitChoice>: View {
             let size = isPanel ? 22 : isTight ? tightSize : size
             // There a temperature has only its ring. The tiles beside it say which is which.
             let isRinged = isPanel && words.sign.hasPrefix("°")
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(verbatim: isRinged ? words.number + "°" : words.number)
-                    .font(.system(size: size, weight: .medium, design: .rounded))
-                    .tracking(-0.03 * size)
-                if tile.isAutomatic && !isRinged || shape == .lines {
-                    Text(verbatim: words.sign)
-                        // Leaves room for the check mark beside a long number.
-                        .sheetText(isTight ? .smallest : .small, .medium)
+            let number = Text(verbatim: isRinged ? words.number + "°" : words.number)
+                .font(.system(size: size, weight: .medium, design: .rounded))
+                .tracking(-0.03 * size)
+            // Leaves room for the check mark beside a long number.
+            let sign = Text(verbatim: words.sign).sheetText(isTight ? .smallest : .small, .medium)
+            let line = HStack(alignment: .firstTextBaseline, spacing: 3) {
+                number
+                if tile.isAutomatic && !isRinged || shape == .lines { sign }
+            }
+            Group {
+                if shape == .lines {
+                    // The largest text on a narrow phone has no room for both beside each other.
+                    ViewThatFits(in: .horizontal) {
+                        line
+                        VStack(alignment: .leading, spacing: 0) {
+                            number
+                            sign
+                        }
+                    }
+                } else {
+                    line
                 }
             }
             .lineLimit(1)

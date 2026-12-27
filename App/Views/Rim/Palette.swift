@@ -71,6 +71,13 @@ extension Palette {
     var clock: ColorScheme {
         0.2126 * words.red + 0.7152 * words.green + 0.0722 * words.blue > 0.5 ? .dark : .light
     }
+
+    /// Words and signs on the glass that lies on the sky.
+    /// - Parameter isClear: the sky shows through. Otherwise the glass is paper.
+    func inkOnSky(isClear: Bool) -> LinearColor { isClear ? words : ink }
+
+    /// The blue is made for the paper. On that glass it can be read where the sky is as light or as dark as the paper.
+    var isBlueOnSky: Bool { isDark == (clock == .dark) }
 }
 
 /// The colours that differ from one backdrop to the next, as sRGB.

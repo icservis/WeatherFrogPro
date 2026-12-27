@@ -29,6 +29,8 @@ struct StartPage: View {
                 RoundButton(
                     title: Text("Settings"), symbol: "gearshape.fill", symbolSize: 17, palette: look.palette
                 ) { window.isShowingSettings = true }
+                    // Or VoiceOver gives it the frame of the whole page once the sheet has gone.
+                    .accessibilityElement(children: .contain)
                     .padding(.trailing, 16)
             }
         }

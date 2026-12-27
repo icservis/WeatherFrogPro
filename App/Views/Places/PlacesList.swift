@@ -51,7 +51,12 @@ struct PlacesList: View {
             .frame(minHeight: column == nil ? size.height : nil, alignment: .top)
             .coordinateSpace(.named(ListSpace()))
             .background {
-                Color.clear.contentShape(.rect).onTapGesture(perform: tapBeside).accessibilityHidden(true)
+                Color.clear.contentShape(.rect).onTapGesture(perform: tapBeside)
+                    .accessibilityElement()
+                    .accessibilityLabel(Text("Close", comment: "Spoken for the cross that closes a page."))
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction(.default, tapBeside)
+                    .accessibilityHidden(true, isEnabled: !isUnderSearch)
             }
         }
         .scrollPosition($position)
@@ -96,6 +101,9 @@ struct PlacesList: View {
             .accessibilityHidden(true)
     }
 
+    /// The sheet of the search lies over the strips of a phone. None of them opens its place then.
+    private var isUnderSearch: Bool { column == nil && window.isFinding }
+
     private var slide: Animation? { reduceMotion ? nil : .timingCurve(0.25, 0.85, 0.3, 1, duration: 0.28) }
 
     private var sheets: some View {
@@ -112,6 +120,7 @@ struct PlacesList: View {
         .scrollTargetLayout(isEnabled: column != nil)
         .onGeometryChange(for: CGFloat.self) { $0.size.height - PlacesPlan.lap } action: { measure(max(0, $0)) }
         .accessibilityElement(children: .contain)
+        .accessibilityHidden(true, isEnabled: isUnderSearch)
         .overlayPreferenceValue(OpenStrip.self) { strip in
             GeometryReader { space in
                 if column == nil, let strip {
@@ -391,9 +400,7 @@ private struct PlacesHead: View {
     }
 
     private var edit: some View {
-        Button {
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { isEditing.toggle() }
-        } label: {
+        Button(action: toggleEditing) {
             label
                 .font(.system(size: 17, weight: .medium))
                 .tracking(-0.25)
@@ -403,6 +410,13 @@ private struct PlacesHead: View {
         }
         .buttonStyle(.plain)
         .modifier(SkyGlass(palette: palette, shape: .capsule))
+        #if os(iOS)
+        .largeSign(label, action: toggleEditing)
+        #endif
+    }
+
+    private func toggleEditing() {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { isEditing.toggle() }
     }
 
     private var label: Text {

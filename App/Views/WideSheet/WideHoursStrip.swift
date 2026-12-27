@@ -204,16 +204,16 @@ private struct WideHourGround: View {
                         colors: [.black.opacity(palette.isDark ? 0.36 : 0.34), .clear], startPoint: .top,
                         endPoint: .bottom)
                 }
-                .mask {
-                    HStack(spacing: 0) {
-                        LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: run.grid.lead + 30)
-                        Color.black
-                    }
-                }
                 .offset(y: run.top)
         }
         .frame(width: hours.width, height: run.labels + 18, alignment: .topLeading)
+        .mask {
+            HStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: run.grid.lead + 30)
+                Color.black
+            }
+        }
         .clipShape(area)
     }
 

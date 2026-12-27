@@ -46,6 +46,8 @@ struct MapForm: View {
         VStack(alignment: .leading, spacing: 0) {
             words
                 .frame(minHeight: line, alignment: .leading)
+                // Beside the credit, which can stretch, the stack would give it a line too little.
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 12)
             if wide != nil {
                 Button(action: markMiddle) { Label("Use the middle of the map", systemImage: "scope") }
@@ -113,8 +115,12 @@ struct MapForm: View {
         Group {
             if typeSize.isAccessibilitySize {
                 VStack(spacing: 10) {
-                    showWeather { ShowWeatherLabel() }
-                    pin { pinLabel }
+                    Group {
+                        showWeather { ShowWeatherLabel() }
+                        pin { pinLabel }
+                    }
+                    // Each as high as its lines, like the words above.
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 // Both words of one size, also where only one of them is too long.

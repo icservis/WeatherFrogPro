@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 import WeatherFrogKit
 
@@ -91,5 +92,17 @@ struct WideHoursTests {
         let polar = try SheetWeather(.midnightSun).hours(SheetWindow.all[0].stage, SheetLanguage(name: "en"))
         #expect(polar.nights.isEmpty)
         #expect(polar.labels.allSatisfy { $0.kind == .now || $0.kind == .hour })
+    }
+
+    /// The sun rose at 4:53. At 4:41 that is still to come, at 5:41 the first hour begins after it, and what is left
+    /// of the night would stand as a grey block at the edge of the sheet.
+    @Test(arguments: [(2, 4), (3, 3)])
+    func aNightThatIsOverLeavesNoShade(hour: Int, nights: Int) throws {
+        let now = try Date("2026-06-12T0\(hour):41:00Z", strategy: .iso8601)
+        let hours = try SheetWeather(.sun, now: now).hours(SheetWindow.all[0].stage, SheetLanguage(name: "en"))
+        #expect(hours.nights.count == nights)
+        #expect(hours.nights.allSatisfy { $0.upperBound > hours.dry.run.grid.lead })
+        // A night that goes on at the first hour begins at the edge, not somewhere in the margin.
+        #expect(hours.nights.allSatisfy { $0.lowerBound == 0 || $0.lowerBound > hours.dry.run.grid.lead })
     }
 }

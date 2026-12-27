@@ -8,7 +8,6 @@ struct ColumnHead: View {
     let palette: Palette
     /// Words on the glass.
     let ink: LinearColor
-    let isToggleBlue: Bool
     let heading: PlacesPlan.Heading?
     /// The search is on.
     let isActive: Bool
@@ -43,19 +42,17 @@ struct ColumnHead: View {
     }
 
     /// Marks what is open.
-    private var accent: LinearColor { isToggleBlue ? palette.blue : ink }
+    private var accent: LinearColor { palette.isBlueOnSky ? palette.blue : ink }
 
     private var toggle: some View {
-        var colors = palette
-        colors.ink = accent
         let title = PlacesToggleTitle(isShown: true).title
         return FloatingCapsule(
             items: [FloatingCapsule.Item(title: title, symbol: "list.bullet") { window.togglePlaces() }],
-            palette: colors,
+            palette: palette,
             size: FloatingCapsule.Size(
                 button: CGSize(width: 44, height: 44), sides: (column.toggle.height - 44) / 2, ends: 0,
                 symbol: column.isMac ? 15.5 : 17),
-            isOnSky: true)
+            isOnSky: true, ink: accent)
     }
 
     private var done: some View {
@@ -111,7 +108,7 @@ struct ColumnHead: View {
         .frame(height: 44)
         // On the Mac it is drawn lower than it can be pressed.
         .padding(.vertical, (column.field.height - 44) / 2)
-        .modifier(SkyGlass(palette: palette, shape: Capsule(style: .circular)))
+        .modifier(SkyGlass(palette: palette, shape: Capsule(style: .circular), isOnSky: true))
         .overlay {
             if isActive {
                 Capsule(style: .circular).strokeBorder(Color(accent), lineWidth: 2).allowsHitTesting(false)

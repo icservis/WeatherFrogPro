@@ -219,23 +219,18 @@ struct PlacesColumnTests {
 
     // MARK: Colours and keys
 
-    @Test func theListButtonIsBlueWhereThatCanBeRead() {
-        for backdrop in Backdrop.allCases {
-            #expect(PlacesColumn.isToggleBlue(under: .weather(backdrop), isDark: true) == (backdrop != .heat))
-        }
-        #expect(PlacesColumn.isToggleBlue(under: .off, isDark: true))
-        #expect(PlacesColumn.isToggleBlue(under: .weather(.sun), isDark: false))
-        #expect(PlacesColumn.isToggleBlue(under: .weather(.cloud), isDark: false))
-        #expect(!PlacesColumn.isToggleBlue(under: .weather(.night), isDark: false))
-        #expect(!PlacesColumn.isToggleBlue(under: .weather(.rain), isDark: false))
-        #expect(!PlacesColumn.isToggleBlue(under: .off, isDark: false))
+    @Test(arguments: Backdrop.allCases.map(PageSky.weather) + [.off])
+    func theListButtonIsBlueWhereThatCanBeRead(_ sky: PageSky) {
+        let hasLightSky = [.weather(.sun), .weather(.heat), .weather(.cloud)].contains(sky)
+        #expect(sky.palette(isDark: false).isBlueOnSky == hasLightSky)
+        #expect(sky.palette(isDark: true).isBlueOnSky == (sky != .weather(.heat)))
     }
 
     @Test(arguments: Backdrop.allCases.map(PageSky.weather) + [.off], [false, true])
     func whatStandsOnTheGlassCanBeRead(_ sky: PageSky, isDark: Bool) {
         let palette = sky.palette(isDark: isDark)
-        let ink = PlacesColumn.glassInk(palette, under: sky, isClear: true)
-        let accent = PlacesColumn.isToggleBlue(under: sky, isDark: isDark) ? palette.blue : ink
+        let ink = palette.inkOnSky(isClear: true)
+        let accent = palette.isBlueOnSky ? palette.blue : ink
         for stage in stages {
             let light = WideLight(stage, isMirrored: false)
             let column = PlacesColumn(
@@ -247,7 +242,7 @@ struct PlacesColumnTests {
                     for y in stride(from: frame.minY, through: frame.maxY, by: 6) {
                         let place = light.place(x: x, y: y)
                         let light = SkyField.light(of: palette.sky, x: place.x, y: place.y)
-                        worst = min(worst, contrast(color, glass(over: light, isDark: isDark)))
+                        worst = min(worst, contrast(color, glass(over: light, isDark: palette.clock == .dark)))
                     }
                 }
                 return worst
@@ -255,6 +250,13 @@ struct PlacesColumnTests {
             let (words, symbol) = (worst(ink, over: column.field), worst(accent, over: column.toggle))
             #expect(words >= 4.5, "\(words)")
             #expect(symbol >= 3, "\(symbol)")
+            // The buttons at the end of the page.
+            let width = stage.capsuleWidth(3)
+            let capsule = CGRect(
+                x: stage.page - stage.capsuleMargin - width, y: stage.capsuleTop, width: width,
+                height: stage.capsuleHeight)
+            let signs = worst(ink, over: capsule)
+            #expect(signs >= 4.5, "\(signs)")
         }
     }
 
@@ -262,7 +264,7 @@ struct PlacesColumnTests {
     @Test(arguments: Backdrop.allCases.map(PageSky.weather) + [.off], [false, true])
     func whatStandsOnPaperInPlaceOfGlassCanBeRead(_ sky: PageSky, isDark: Bool) {
         let palette = sky.palette(isDark: isDark)
-        #expect(contrast(PlacesColumn.glassInk(palette, under: sky, isClear: false), palette.paper) >= 4.5)
+        #expect(contrast(palette.inkOnSky(isClear: false), palette.paper) >= 4.5)
     }
 
     // MARK: What falls from the sky

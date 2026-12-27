@@ -1,121 +1,153 @@
 import XCTest
 
-/// The system's accessibility audit on each main screen, with made-up weather.
+/// The audit of every page of the phone. Runs once for each look below, never by itself.
 @MainActor
-final class AccessibilityAuditTests: XCTestCase {
-    private static let weather = [
-        "-samplePlaces", "few", "-place", "prague", "-sampleNow", "2026-12-25T07:30:00Z",
-    ]
+class PageAudits: XCTestCase {
+    var look: Look { .light }
 
-    override func setUp() {
+    override class var defaultTestSuite: XCTestSuite {
+        self == PageAudits.self ? XCTestSuite(name: "PageAudits") : super.defaultTestSuite
+    }
+
+    override func setUp() async throws {
         continueAfterFailure = true
     }
 
-    private func launch(_ arguments: [String]) -> XCUIApplication {
-        let app = XCUIApplication()
-        // Czech, whose words are the longer ones.
-        app.launchArguments = [
-            "-AppleLanguages", "(cs)", "-AppleLocale", "cs_CZ", "-ApplePersistenceIgnoreState", "YES",
-        ] + arguments
-        app.launch()
-        return app
+    override func tearDown() async throws {
+        XCUIDevice.shared.appearance = .light
     }
 
-    private func audit(_ app: XCUIApplication) throws {
-        try app.performAccessibilityAudit { issue in
-            let reason = self.exclusion(issue, in: app)
-            if reason == nil {
-                print("AUDIT \(self.name): \(issue.compactDescription) | \(issue.element?.debugDescription ?? "no element")")
-            }
-            return reason != nil
-        }
+    private func today(_ mood: String, _ page: AuditedPage) throws {
+        let walk = Walk(look, ["-sampleMood", mood])
+        try walk.arrive(walk.button(.places))
+        try audit(walk, page)
     }
 
-    /// Why a finding is left as it is, or `nil` for one that fails the test.
-    private func exclusion(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> String? {
-        let element = issue.element
-        let label = element?.label ?? ""
-        let frame = element?.frame ?? .zero
-        let isBarButton = element?.elementType == .button && app.navigationBars.buttons[label].exists
-        switch issue.auditType {
-        case .dynamicType:
-            if isBarButton { return "The system's bar buttons do not grow." }
-            if name.contains("testChart") { return "The chart stops at xxxLarge, or no room is left for the curve." }
-            if label == "Ukázka, ne skutečné počasí" { return "The sign of test builds stops at xxxLarge." }
-            // The screenshots show them grow. At large text the pickers change style, which rebuilds the rows.
-            if name.contains("testSettings") { return "Rebuilt rows read as not growing." }
-        case .textClipped:
-            // The audit measures the spoken words against the frame of the short written ones.
-            if element == nil && name.contains("testTenDays") { return "A row of the ten days speaks a sentence." }
-            if label.contains("stupňů Celsia") { return "Written as 8°, spoken in words." }
-        case .contrast:
-            if isBarButton { return "A system bar button on glass." }
-            if frame.maxY > app.windows.firstMatch.frame.maxY - 60 { return "Under the system's fade at the foot of the screen." }
-        case .sufficientElementDescription:
-            let keyboard = app.keyboards.firstMatch
-            if keyboard.exists && frame.minY >= keyboard.frame.minY - 60 { return "The system's keyboard." }
-        default:
-            break
-        }
-        return nil
+    func testTodayInSun() throws { try today("sun", .sun) }
+    func testTodayInHeat() throws { try today("heat", .heat) }
+    func testTodayAtNight() throws { try today("clearNight", .clearNight) }
+    func testTodayInRain() throws { try today("rain", .rain) }
+    func testTodayInFrost() throws { try today("frost", .frost) }
+    func testTodayWithWarning() throws { try today("severe", .severe) }
+
+    func testTodayScrolled() throws {
+        let walk = Walk(look)
+        try walk.arrive(walk.button(.places))
+        walk.app.swipeUp()
+        try walk.arrive(walk.days(.collapsed).element(boundBy: 2))
+        try audit(walk, .days)
+        try walk.scroll(to: walk.app.links[Word.sources.text(look)])
+        try walk.arrive(walk.app.links[Word.sources.text(look)])
+        try audit(walk, .foot)
     }
 
-    func testForecast() throws {
-        try audit(launch(Self.weather))
-    }
-
-    func testPlaces() throws {
-        let app = launch(Self.weather)
-        app.buttons["Místa"].tap()
-        XCTAssert(app.staticTexts["Připnuté"].waitForExistence(timeout: 5))
-        try audit(app)
-    }
-
-    func testFindTown() throws {
-        let app = launch(Self.weather)
-        app.buttons["Najít město"].firstMatch.tap()
-        app.textFields.firstMatch.typeText("Spring")
-        try audit(app)
-    }
-
-    func testTenDays() throws {
-        let app = launch(Self.weather)
-        app.swipeUp()
-        // Tomorrow opens its details in the page.
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'sobota'")).firstMatch.tap()
-        XCTAssert(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'prosince'")).firstMatch
-            .waitForExistence(timeout: 5))
-        try audit(app)
+    func testOpenedDay() throws {
+        let walk = Walk(look)
+        try walk.openDay()
+        try audit(walk, .day)
     }
 
     func testChart() throws {
-        let app = launch(Self.weather)
-        app.buttons["Graf"].tap()
-        XCTAssert(app.buttons["Zavřít"].waitForExistence(timeout: 5))
-        try audit(app)
+        let walk = Walk(look)
+        try walk.openChart()
+        try audit(walk, .chart)
+        walk.app.swipeLeft()
+        try walk.arrive(walk.button(.now))
+        try audit(walk, .chartLater)
     }
 
-    func testWelcome() throws {
-        try audit(launch(["-samplePlaces", "none"]))
+    func testPlaces() throws {
+        let walk = Walk(look, ["-samplePlaces", "moods"])
+        try walk.openPlaces()
+        try audit(walk, .places)
+    }
+
+    func testEditedPlaces() throws {
+        let walk = Walk(look, ["-samplePlaces", "moods"])
+        try walk.edit()
+        try audit(walk, .edit)
+    }
+
+    func testSearch() throws {
+        let walk = Walk(look)
+        // Not any word: on some lists, such as that of "Spring" in Czech, the system's audit never comes to an end.
+        try walk.search("Brno")
+        try walk.arrive(walk.button(from: "Brno"))
+        try audit(walk, .search)
+    }
+
+    func testMap() throws {
+        let walk = Walk(look)
+        try walk.openMap()
+        try audit(walk, .map)
+        try walk.tap(walk.button(.middleOfMap))
+        try walk.arrive(walk.button(.showWeather))
+        try audit(walk, .mapPin)
+    }
+
+    func testWarningsInFull() throws {
+        let walk = Walk(look, ["-sampleMood", "rain", "-sampleWarnings", "3"])
+        try walk.openWarnings()
+        try audit(walk, .warnings)
     }
 
     func testSettings() throws {
-        try audit(launch(Self.weather + ["-showPage", "settings"]))
+        let walk = Walk(look)
+        try walk.openSettings()
+        try audit(walk, .settings)
+        try walk.scroll(to: walk.button(.about))
+        try walk.arrive(walk.button(.about))
+        try audit(walk, .settingsFoot)
     }
 
     func testAbout() throws {
-        try audit(launch(Self.weather + ["-showPage", "about"]))
+        let walk = Walk(look)
+        try walk.openAbout()
+        try audit(walk, .about)
     }
 
     func testLicence() throws {
-        try audit(launch(Self.weather + ["-showPage", "licence"]))
+        let walk = Walk(look)
+        try walk.openLicence()
+        try audit(walk, .licence)
     }
 
     func testCredits() throws {
-        try audit(launch(Self.weather + ["-showPage", "credits"]))
+        let walk = Walk(look)
+        try walk.openCredits()
+        try audit(walk, .credits)
     }
 
-    func testError() throws {
-        try audit(launch(Self.weather + ["-sampleFailure", "offline"]))
+    func testFirstStart() throws {
+        let walk = Walk(look, ["-samplePlaces", "none"])
+        try walk.arrive(walk.words(.welcome))
+        try audit(walk, .start)
     }
+
+    func testLoading() throws {
+        let walk = Walk(look, ["-place", "prague", "-sampleDelay", "600"])
+        try walk.arrive(walk.words(.loading))
+        try audit(walk, .loading)
+    }
+
+    func testNoInternet() throws {
+        let walk = Walk(look, ["-place", "prague", "-sampleFailure", "offline"])
+        try walk.arrive(walk.button(.retry))
+        try audit(walk, .offline)
+    }
+}
+
+/// By day, in Czech.
+final class LightAudits: PageAudits {
+    override var look: Look { .light }
+}
+
+/// At night, in English.
+final class DarkAudits: PageAudits {
+    override var look: Look { .dark }
+}
+
+/// In Czech and the largest text.
+final class LargestTextAudits: PageAudits {
+    override var look: Look { .largestText }
 }

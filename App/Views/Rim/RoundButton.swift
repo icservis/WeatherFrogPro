@@ -27,7 +27,7 @@ struct RoundButton: View {
         .foregroundStyle(Color(palette.ink))
         .modifier(SkyGlass(palette: palette, shape: .circle))
         #if os(iOS)
-        .accessibilityShowsLargeContentViewer { label }
+        .largeSign(label, action: action)
         #else
         .help(title)
         #endif

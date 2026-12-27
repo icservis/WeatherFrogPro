@@ -28,15 +28,9 @@ struct WidePlaces: View {
         } else {
             WidePlacesColumn(
                 services: services, window: window, openID: openID, stage: stage, look: look,
-                glassInk: PlacesColumn.glassInk(look.palette, under: sky, isClear: isGlassClear),
-                isToggleBlue: PlacesColumn.isToggleBlue(under: sky, isDark: colorScheme == .dark),
+                glassInk: look.palette.inkOnSky(isClear: !reduceTransparency && contrast != .increased),
                 selection: $selection, choose: choose)
         }
-    }
-
-    private var isGlassClear: Bool {
-        guard #available(iOS 26, macOS 26, *) else { return false }
-        return !reduceTransparency && contrast != .increased
     }
 
     /// Without weather he sleeps. While it is on its way he looks out for it.
@@ -55,7 +49,6 @@ private struct WidePlacesColumn: View {
     let stage: WideStage
     let look: PhoneLook
     let glassInk: LinearColor
-    let isToggleBlue: Bool
     @Binding var selection: Place.ID?
     let choose: (Place) -> Void
 
@@ -89,7 +82,7 @@ private struct WidePlacesColumn: View {
 
     init(
         services: AppServices, window: WindowState, openID: Place.ID?, stage: WideStage, look: PhoneLook,
-        glassInk: LinearColor, isToggleBlue: Bool, selection: Binding<Place.ID?>, choose: @escaping (Place) -> Void
+        glassInk: LinearColor, selection: Binding<Place.ID?>, choose: @escaping (Place) -> Void
     ) {
         self.services = services
         self.window = window
@@ -97,7 +90,6 @@ private struct WidePlacesColumn: View {
         self.stage = stage
         self.look = look
         self.glassInk = glassInk
-        self.isToggleBlue = isToggleBlue
         _selection = selection
         self.choose = choose
         _search = State(initialValue: TownSearch(towns: services.towns))
@@ -125,7 +117,7 @@ private struct WidePlacesColumn: View {
                     .accessibilitySortPriority(1)
             }
             ColumnHead(
-                window: window, column: column, palette: look.palette, ink: glassInk, isToggleBlue: isToggleBlue,
+                window: window, column: column, palette: look.palette, ink: glassInk,
                 heading: plan.topHeading, isActive: window.isFinding, text: $search.text,
                 isEditing: $isEditing, focus: $focus, open: { window.isFinding = true }, close: stopFinding,
                 submit: pressReturn, step: stepThroughHits)

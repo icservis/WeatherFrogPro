@@ -141,6 +141,8 @@ private struct HourFull: View {
         ZStack(alignment: .topLeading) {
             HourEnds(sheet: sheet, isLate: 2 * hour > sheet.road.last)
             HourChart(parts: parts, sheet: sheet, hour: hour, walk: $walk)
+                // It fills the page, but VoiceOver's finger has to find the name over the hours and the foot too.
+                .contentShape(.accessibility, Path(hoursAlone))
                 .accessibilitySortPriority(2)
             HourTitle(page: page, bar: bar, ink: sheet.names.place[hour], type: stage.graph.type)
                 .modifier(InWindow(frame: bar.words, sheet: sheet))
@@ -162,6 +164,14 @@ private struct HourFull: View {
         .frame(width: stage.window.width, height: stage.window.height, alignment: .topLeading)
         .clipped()
         .accessibilityElement(children: .contain)
+    }
+
+    /// From under the bar to the foot.
+    private var hoursAlone: CGRect {
+        let stage = sheet.stage
+        let top = max(bar.words.maxY, bar.close.maxY, bar.now.maxY)
+        let foot = stage.isUpright ? stage.label : stage.graph.credit
+        return CGRect(x: 0, y: top, width: stage.window.width, height: max(0, foot - top))
     }
 }
 

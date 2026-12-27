@@ -6,13 +6,16 @@ import WeatherFrogKit
 struct SkyGlass<Ground: InsettableShape>: ViewModifier {
     let palette: Palette
     let shape: Ground
+    /// It lies on the sky itself and is as light or as dark as that, for `Palette.inkOnSky`. The sky can be light over
+    /// dark paper, as in the heat, and dark over light paper, as at night.
+    var isOnSky = false
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.roundButtonGround) private var ground
 
     func body(content: Content) -> some View {
         Group {
-            if reduceTransparency || palette.outline != nil {
+            if isPaper {
                 content.background(Color(palette.paper), in: shape)
             } else if let ground {
                 content
@@ -31,8 +34,8 @@ struct SkyGlass<Ground: InsettableShape>: ViewModifier {
             } else {
                 content
                     .background(tint, in: shape)
-                    .background(.ultraThinMaterial, in: shape)
-                    .overlay { shape.strokeBorder(.white.opacity(palette.isDark ? 0.2 : 0.6), lineWidth: 1) }
+                    .background { shape.fill(.ultraThinMaterial).environment(\.colorScheme, isDark ? .dark : .light) }
+                    .overlay { shape.strokeBorder(.white.opacity(isDark ? 0.2 : 0.6), lineWidth: 1) }
             }
         }
         .overlay {
@@ -43,7 +46,12 @@ struct SkyGlass<Ground: InsettableShape>: ViewModifier {
         .shadow(color: .black.opacity(0.14), radius: 14, y: 9)
     }
 
+    /// Nothing shines through.
+    private var isPaper: Bool { reduceTransparency || palette.outline != nil }
+
+    private var isDark: Bool { isOnSky ? palette.clock == .dark : palette.isDark }
+
     private var tint: Color {
-        palette.isDark ? Color(LinearColor(hex: 0x465260)).opacity(0.5) : .white.opacity(0.36)
+        isDark ? Color(LinearColor(hex: 0x465260)).opacity(0.5) : .white.opacity(0.36)
     }
 }

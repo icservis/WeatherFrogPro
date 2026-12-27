@@ -74,6 +74,9 @@ private struct PhonePages: View {
                                         PhoneFoot(
                                             window: window, hasWeather: moment != nil,
                                             hasChart: moment?.hours.isEmpty == false, palette: look.palette)
+                                            // Coming while a sheet still hides the page, they would else lie under
+                                            // its rows for VoiceOver's finger.
+                                            .accessibilityElement(children: .contain)
                                     }
                                     .ignoresSafeArea()
                                     .transition(.opacity)

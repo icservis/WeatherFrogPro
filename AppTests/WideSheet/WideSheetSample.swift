@@ -82,12 +82,12 @@ struct SheetWeather {
     let now: Date
     let days: [ForecastDay]
 
-    init(_ mood: SampleMood) throws {
+    init(_ mood: SampleMood, now moment: Date? = nil) throws {
         let isFar = mood == .frost || mood == .midnightSun
         timeZone = try #require(TimeZone(identifier: isFar ? "Arctic/Longyearbyen" : "Europe/Prague"))
         let place = try #require(isFar
             ? Coordinate(latitude: 78.22, longitude: 15.65) : Coordinate(latitude: 50.09, longitude: 14.42))
-        now = mood.moment
+        now = moment ?? mood.moment
         forecast = Forecast.sample(mood, at: place, date: now, timeZone: timeZone)
         days = Array(
             ForecastDay.unbroken(forecast.days?.value ?? [], timeZone: timeZone, now: now).prefix(10))

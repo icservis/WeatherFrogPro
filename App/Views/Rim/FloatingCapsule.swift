@@ -27,12 +27,21 @@ struct FloatingCapsule: View {
     var size = Size()
     /// It floats over the sky and not over paper.
     var isOnSky = false
+    /// Otherwise that of the words around it.
+    var ink: LinearColor?
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         if isOnSky {
-            buttons.modifier(SkyGlass(palette: palette, shape: .capsule))
+            let isClear = !reduceTransparency && palette.outline == nil
+            buttons
+                .foregroundStyle(Color(ink ?? palette.inkOnSky(isClear: isClear)))
+                .modifier(SkyGlass(palette: palette, shape: .capsule, isOnSky: true))
         } else {
-            buttons.modifier(CapsuleGround(palette: palette))
+            buttons
+                .foregroundStyle(Color(ink ?? palette.ink))
+                .modifier(CapsuleGround(palette: palette))
         }
     }
 
@@ -42,7 +51,6 @@ struct FloatingCapsule: View {
         }
         .padding(.vertical, size.sides)
         .padding(.horizontal, size.ends)
-        .foregroundStyle(Color(palette.ink))
     }
 }
 
@@ -60,10 +68,11 @@ private struct CapsuleButton: View {
                 .contentShape(.rect)
         }
         .buttonStyle(CapsuleButtonStyle())
-        .disabled(!item.isEnabled)
         #if os(iOS)
-        .accessibilityShowsLargeContentViewer { label }
-        #else
+        .largeSign(label, action: item.action)
+        #endif
+        .disabled(!item.isEnabled)
+        #if os(macOS)
         .help(item.title)
         #endif
     }
