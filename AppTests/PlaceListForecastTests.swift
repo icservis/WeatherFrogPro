@@ -61,6 +61,9 @@ struct PlaceListForecastTests {
         // Now is what is measured, as on the page, and so is its sky.
         let row = try #require(list.rows[good.id]), forecast = try #require(row.forecast)
         #expect(row.temperature == forecast.headline(at: row.moment)?.temperature)
+        // Its page begins with the same.
+        #expect(list.forecast(for: good) == forecast)
+        #expect(list.forecast(for: bad) == nil)
         #expect(row.sky(WeatherFormat()) == forecast.skyWeather(
             at: row.moment, timeZone: .gmt, format: WeatherFormat()))
         #expect(list.statuses[bad.id] == .failed(.offline))

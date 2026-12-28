@@ -84,6 +84,9 @@ final class PlaceListWeather {
         }
     }
 
+    /// What the row of a place comes from, for its page.
+    func forecast(for place: Place) -> Forecast? { forecasts[place.coordinate] }
+
     /// Without a network nothing reaches the service, so that is tried again as soon as on the page of a place.
     static func interval(after error: ForecastError?) -> TimeInterval {
         error == .offline ? RefreshPolicy.retryInterval : shortestInterval

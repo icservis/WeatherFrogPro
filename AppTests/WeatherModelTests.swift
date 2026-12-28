@@ -24,6 +24,36 @@ struct WeatherModelTests {
         #expect(model.forecast?.place == oslo.coordinate)
     }
 
+    /// What the list knows is on the page at once, and then the answer. Nothing of another place, and nothing expired.
+    @Test func whatTheListKnowsIsThereAtOnce() async throws {
+        let source = ScriptedSource { _ in Answer(after: 0.3) }
+        let known = try await ScriptedSource { _ in Answer() }.forecast(at: oslo.coordinate)
+        let old = try await ScriptedSource { _ in Answer(lifetime: -1) }.forecast(at: oslo.coordinate)
+        let model = model(source)
+        model.attend(.front)
+        model.show(prague, known: known)
+        #expect(model.state == .loading(isSlow: false))
+        model.show(oslo, known: known)
+        #expect(model.state == .forecast(known))
+        #expect(model.warningsCheckedAt == known.warnings.map { _ in known.fetchedAt })
+        try await until { model.forecast != nil && model.forecast != known }
+        #expect(model.forecast?.place == oslo.coordinate)
+        model.show(nil)
+        model.show(oslo, known: old)
+        #expect(model.state == .loading(isSlow: false))
+    }
+
+    /// Nobody looks, so nothing is asked, and still it goes when its time comes.
+    @Test func whatTheListKnewLeavesAHiddenWindow() async throws {
+        let source = ScriptedSource { _ in Answer() }
+        let known = try await ScriptedSource { _ in Answer(lifetime: 0.5) }.forecast(at: prague.coordinate)
+        let model = model(source)
+        model.show(prague, known: known)
+        #expect(model.forecast == known)
+        try await until { model.state == .loading(isSlow: false) }
+        #expect(await source.asked == 0)
+    }
+
     @Test func aRefreshIsOverWhenTheWindowShowsAnotherPlace() async throws {
         let source = ScriptedSource { [prague] coordinate in
             Answer(after: coordinate == prague.coordinate ? 2 : 0.05)

@@ -46,7 +46,9 @@ final class WeatherModel {
         self.credit = credit
     }
 
-    func show(_ newPlace: Place?) {
+    /// - Parameter known: what a list says of that place. Its page says the same at once, for the provider's answer,
+    ///   even one from the store, comes too late for the first picture of it.
+    func show(_ newPlace: Place?, known: Forecast? = nil) {
         let isSame = newPlace?.id == place?.id && newPlace?.coordinate == place?.coordinate
         if newPlace != place { place = newPlace }
         guard !isSame else { return }
@@ -57,13 +59,19 @@ final class WeatherModel {
         expiryTask?.cancel()
         stopSlowTimer()
         lastAsk = nil
-        warningsCheckedAt = nil
         isRenewingWarnings = false
         trouble = nil
-        state = newPlace == nil ? .noPlace : .loading(isSlow: false)
+        let held = known?.place == newPlace?.coordinate ? known?.unexpired(at: .now) : nil
+        if let held, held.hours != nil {
+            state = .forecast(held)
+            warningsCheckedAt = held.warnings == nil ? nil : held.fetchedAt
+        } else {
+            state = newPlace == nil ? .noPlace : .loading(isSlow: false)
+            warningsCheckedAt = nil
+        }
         stopWaiting()
         // A window that nobody sees asks when it comes into sight.
-        if attention != .hidden { load() }
+        if attention == .hidden { wait() } else { load() }
     }
 
     /// Also called again with the same value after the computer wakes up.

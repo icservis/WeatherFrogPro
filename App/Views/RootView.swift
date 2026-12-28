@@ -62,7 +62,7 @@ struct RootView: View {
                     if selection != services.launchPlaceID { services.launchPlaceID = nil }
                     if selection != linkedID { linkedID = nil }
                     // First, or the page that comes would be built for the place before.
-                    if let place = services.places.book.place(withID: selection) { weather.show(place) }
+                    if let place = services.places.book.place(withID: selection) { open(place) }
                     // Beside the page the list also marks the place that is already there, which chooses nothing.
                     if !window.hasPlacesOpen || selection != placeID { window.showWeather() }
                     placeID = selection
@@ -222,7 +222,7 @@ struct RootView: View {
 
     private func show(_ place: Place?, was old: Place?) {
         guard services.places.isLoaded else { return }
-        weather.show(place)
+        open(place)
         if place?.id != linkedID { linkedID = nil }
         if place?.id != old?.id { window.isShowingWarnings = false }
         guard let place else {
@@ -238,6 +238,13 @@ struct RootView: View {
         }
     }
 
+    /// On a phone the strip in the list grows into the page, so that begins with the weather of the strip. Everywhere
+    /// else the words of the place before go first, or both could be read at once.
+    private func open(_ place: Place?) {
+        let isFromList = window.layout == .phone && window.page == .places && !window.isShowingMap
+        weather.show(place, known: isFromList ? place.flatMap(services.listWeather.forecast) : nil)
+    }
+
     /// A town picked in the search.
     private func choose(_ place: Place) {
         linkedID = nil
@@ -246,7 +253,7 @@ struct RootView: View {
         placeID = place.id
         // The page that waits for its weather must not go on with the sky of the place before.
         if place.id != weather.place?.id { window.lastSky = nil }
-        weather.show(place)
+        open(place)
         selection = place.id
         window.isFinding = false
         window.isShowingMap = false
