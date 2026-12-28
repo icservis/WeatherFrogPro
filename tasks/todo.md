@@ -337,7 +337,10 @@ The owner: "keep going until the whole app is finished". Done without asking:
   - [x] The page of the warnings stays open and Today keeps their room while new ones are asked for; an alert that waits for a removed place is taken back; without a network the list tries again after a minute; two warnings alike in every word are shown once
   - [ ] Left: beside a large page the list shows the forecast of the hour, the page what is measured, so the two can differ by a degree or two. The list does not ask for the measured weather of every place on purpose
   - [x] The audits of accessibility once more with everything together (2026-12-28, in all 88 interface tests)
-- [ ] One review of everything together, all tests, a new version on the owner's iPhone
+- [x] One review of everything together, all tests, a new version on the owner's iPhone (2026-12-28)
+  - [x] 5,695 app tests, 507 of the package and all 88 interface tests. One of the 88, the audit of the settings in the largest text, ran into the time limit of Apple's checker in the full run (no complaint about the page) and passed five times of five on its own
+  - [x] Release builds for iPhone, iPad and Mac without warnings; the version with real weather is on the owner's iPhone, and its widget has fetched a forecast by itself
+  - [ ] Only the owner's iPhone can tell: how the widget looks after a whole night with the app closed, sounds and VoiceOver by ear
 
 The owner's notes of 2026-12-27, first in line:
 - [x] Sun graph on the page of Today: a sun of our own in place of the system's symbol, and a richer drawing (2026-12-27)
