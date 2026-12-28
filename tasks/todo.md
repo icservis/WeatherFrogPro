@@ -36,7 +36,7 @@ Goal: a native app for macOS, iPhone and iPad with widgets, showing Apple Weathe
 - [x] Own forecast types in `Packages/WeatherFrogKit` (current, hours, days, sun, warnings, credit). App, widgets, frog and alerts use only these, so the source stays replaceable. The MET-only types and client moved to `parked/met-norway`, together with the server and its test data
 - [x] One WeatherKit source behind a small protocol, plus a hand-written one for tests and previews
 - [x] Own list of weather conditions, each mapped from WeatherKit's 34, with a safe answer for ones Apple adds later
-- [x] Keep a forecast only until the expiry time Apple sends with it. After that the frog sleeps and no old numbers show (our strict reading of clause 1.6)
+- [x] Keep a forecast only until the expiry time Apple sends with it. After that the frog sleeps and no old numbers show (our strict reading of clause 1.6). Since 2026-12-28 this holds for the app, and the widget has an exception, see phase 5
 - [x] Clear errors: no network, not permitted, unknown. A pause after failures.
 - [x] Apple Weather mark and legal link as one reusable view (`WeatherCreditView`), seen with the real marks in light and dark
 - [x] Smallest signed app with the ID `com.ic-servis.WeatherFrogPro`. Built and runs with sample weather. WeatherKit is on for the app ID; signed with a development profile and running with real weather
@@ -200,7 +200,7 @@ Not proven: iOS 18 and macOS 15 (no simulator here), a real iPhone, scrolling on
 - Apple's mark and the link to the data sources wherever weather shows, also on the places screen, where the drawing forgot them.
 - Official warnings word for word, with agency, severity and link. No colour name of our own: the drawing's "Orange warning" was invented.
 - The label on sample weather stays, in a place that does not push the sky down.
-- The window's size decides, never the device. Expired weather is never shown.
+- The window's size decides, never the device. The app never shows expired weather. A widget may, see phase 5.
 - Text contrast 4.5:1, the giant number 3:1, targets 44 pt, everything readable with Reduce Motion, Reduce Transparency and more contrast.
 - Nothing by Apple goes into this public repository: no exported symbols, no map pictures from the prototype.
 
@@ -359,7 +359,8 @@ The owner's notes of 2026-12-27, first in line:
 
 Only the owner can do these, and none of them holds up the list above:
 - [x] The App ID and the App Group of the widgets in the developer account (2026-12-27)
-- Add a widget on the real iPhone and look at it there. If its weather stays away once the app's own forecast has expired, WeatherKit has to be ticked for its App ID under "App Services", as it was for the app
+- [x] The widget's own weather on the real iPhone (2026-12-28). After a night the widget had none: each request of its own was refused, because WeatherKit was ticked for its App ID only under "Capabilities", which automatic signing does, and not under "App Services". With the owner's yes that is ticked too, and within a minute the widget fetched a forecast by itself, after five refusals in a row
+- [ ] A whole night on the owner's iPhone with the app left closed
 - Whether the hourly check and a shared forecast fit WeatherKit's terms (attachment 8, 1.6)
 - Alerts on an iPhone that is left alone for some days
 - Somebody whose first language is Czech reads the app; the owner reads the user licence
@@ -423,6 +424,8 @@ Limits checked on 2026-12-24:
 - [x] App and widgets share one unexpired forecast through an app group (2026-12-27, one switch `sharesForecasts` in `SharedFolder`). A widget asks WeatherKit itself when that copy has expired or is about to: Apple's data lasts up to an hour, and without asking a little early the frog would sleep at the end of every hour. One switch, because clause 1.6 names pre-fetched data
 - [ ] Apple Weather credit inside widgets. Found 2026-12-25: no text of Apple's names widgets or exempts them, and the general rule covers any display of the weather, so every widget carries the mark. The round and the one-line Lock Screen widgets have no room for it: left out for now
 - [x] Sleeping frog when the forecast has expired
+- [ ] The night (owner's decision, 2026-12-28): iOS hardly reloads a widget while the phone sleeps, so the frog slept every morning. The widget now goes on with the hours and days of its last forecast, for at most 12 hours after they were fetched, says when they were made, and shows the current weather as soon as it comes. Never carried on: measured weather and official warnings. Apple's texts neither allow nor forbid it: clause 1.6 allows storing "on a temporary and limited basis" without a number, and Apple's advice for widgets is to give the later hours of a forecast for a reload that comes late. One constant switches it off. For the release somebody at IC Servis should know of it
+- [x] After failed requests a widget asks again within an hour, not four (2026-12-28)
 - [x] Frog as still poses: Apple caps widget animation at 2 seconds and ties it to content changes, so no continuous blinking
 - [ ] Verify: on device, including tinted and clear styles
 

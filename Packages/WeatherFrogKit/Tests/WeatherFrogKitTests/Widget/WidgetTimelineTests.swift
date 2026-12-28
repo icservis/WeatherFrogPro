@@ -251,7 +251,7 @@ struct WidgetTimelineTests {
         #expect(WidgetTimeline.need(at: now) == .hoursValid(at: now + 15 * Self.minute))
     }
 
-    @Test(arguments: zip(1...6, [30.0, 60, 120, 240, 240, 240]))
+    @Test(arguments: zip(1...4, [30.0, 60, 60, 60]))
     func failuresMakeThePauseLonger(failures: Int, pause: Double) throws {
         let zone = try TestZone("Europe/Prague")
         let now = try zone.at(6, 12, 9)
@@ -357,7 +357,7 @@ struct WidgetReloadTests {
         await source.fail(with: .unavailable(detail: "Broken"))
         let reloads = try await reloads(5, source, clock)
         #expect(reloads.map(\.failures) == [1, 2, 3, 4, 5])
-        #expect(reloads.map(\.minute) == [0, 30, 90, 210, 450])
+        #expect(reloads.map(\.minute) == [0, 30, 90, 150, 210])
     }
 }
 

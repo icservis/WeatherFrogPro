@@ -23,7 +23,9 @@ public struct WidgetTimeline: Sendable, Hashable {
     public static let shortestPause: TimeInterval = 15 * 60
     /// After the first failure. It doubles with each further one.
     public static let failurePause: TimeInterval = 30 * 60
-    public static let longestPause: TimeInterval = 4 * 60 * 60
+    /// Failures gather in a night without a network, and the weather has to be back soon after it. The reloads of a
+    /// day are enough for one an hour.
+    public static let longestPause: TimeInterval = 60 * 60
 
     /// In order, the first at `now`.
     public let entries: [Entry]
