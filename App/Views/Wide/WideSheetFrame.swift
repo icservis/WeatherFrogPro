@@ -94,6 +94,7 @@ struct WideSheetFrame: View {
         .followsSheet($position, place: weather.place?.id, window: stage.size)
         .scrollIndicators(.hidden)
         .plainScrollEdge()
+        .rimWindow()
         .refreshable {
             sounds.play(.drip)
             await weather.refresh()
@@ -161,6 +162,8 @@ struct WideSheetFrame: View {
 private struct SoftTop: View {
     let height: CGFloat
 
+    @Environment(\.rimDrop) private var drop
+
     var body: some View {
         VStack(spacing: 0) {
             LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
@@ -169,8 +172,8 @@ private struct SoftTop: View {
         }
         // Longer, for while it is pulled down.
         .frame(height: height + 400)
-        .visualEffect { layer, proxy in
-            let scrolled = SoftEnd.scrolled(proxy)
+        .visualEffect { [drop] layer, proxy in
+            let scrolled = SoftEnd.scrolled(proxy) - drop
             return layer.offset(y: scrolled - SoftEnd.height * (1 - min(1, max(0, scrolled) / SoftEnd.height)))
         }
     }
@@ -183,6 +186,8 @@ private struct SoftFoot: View {
     let content: CGFloat?
     let row: CGFloat
 
+    @Environment(\.rimDrop) private var drop
+
     var body: some View {
         VStack(spacing: 0) {
             Color.black
@@ -190,8 +195,8 @@ private struct SoftFoot: View {
                 .frame(height: SoftEnd.height)
         }
         .frame(height: height + 400)
-        .visualEffect { [height, content, row] layer, proxy in
-            let scrolled = SoftEnd.scrolled(proxy)
+        .visualEffect { [height, content, row, drop] layer, proxy in
+            let scrolled = SoftEnd.scrolled(proxy) - drop
             guard let content else { return layer.offset(y: scrolled - 400 + SoftEnd.height + row) }
             let under = max(0, content - height - scrolled)
             return layer.offset(y: scrolled - 400 + SoftEnd.height * (1 - min(1, under / SoftEnd.height)))

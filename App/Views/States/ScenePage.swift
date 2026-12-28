@@ -95,6 +95,7 @@ private struct SceneScreen<Rows: View>: View {
         .scrollIndicators(.hidden)
         .plainScrollEdge()
         .scrollClipDisabled(!sides.isEmpty)
+        .rimWindow()
         .frame(width: size.width, height: size.height)
         .padding(sides.inward)
         .background(Color(own.paper))

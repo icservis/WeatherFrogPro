@@ -135,6 +135,7 @@ private struct TodayScreen: View {
         .scrollIndicators(.hidden)
         .plainScrollEdge()
         .scrollClipDisabled(!sides.isEmpty)
+        .rimWindow()
         // Not with every offset: while a window turns, the page is laid out without its insets for a moment.
         .onScrollPhaseChange { _, phase, context in
             // Until it has arrived it stands where another place was left.
