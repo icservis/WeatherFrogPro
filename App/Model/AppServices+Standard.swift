@@ -147,9 +147,10 @@ private actor FailingLater: WeatherSource {
         answers -= 1
         let forecast = try await source.forecast(at: place)
         guard currentLifetime > 0, let current = forecast.current else { return forecast }
+        // With the clock put back it would else have run out on arrival, as above.
+        let expires = max(AppClock.now, .now).addingTimeInterval(currentLifetime)
         return Forecast(
-            place: forecast.place, fetchedAt: forecast.fetchedAt,
-            current: Expiring(current.value, expires: AppClock.now.addingTimeInterval(currentLifetime)),
+            place: forecast.place, fetchedAt: forecast.fetchedAt, current: Expiring(current.value, expires: expires),
             hours: forecast.hours, days: forecast.days, warnings: forecast.warnings)
     }
 
