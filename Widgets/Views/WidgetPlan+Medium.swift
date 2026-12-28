@@ -96,14 +96,15 @@ extension WidgetPlan {
             let texts = title.lines(of: WidgetWords.unavailable, width: width)
             return add(texts, x: x, y: rim + 24, type: title, ink: .ink) <= size.height - 8 && texts.count <= 3
         }
-        let y = add(title.lines(of: WidgetWords.findTown, width: width), x: x, y: rim + 22, type: title, ink: .ink) + 2
+        let request = content.request
+        let y = add(title.lines(of: request.title, width: width), x: x, y: rim + 22, type: title, ink: .ink) + 2
         var words = WidgetType(size: 13, line: 17).scaled(scale)
-        var texts = words.lines(of: WidgetWords.pickTown, width: width)
-        // The lowest widgets have no room for three lines of the drawn size.
+        var texts = words.lines(of: request.sentence, width: width)
+        // The lowest widgets have no room for three lines of the drawn size, nor for air under them.
         while scale == 1, words.size > WidgetType.smallest,
-              y + CGFloat(texts.count) * words.line > size.height - 6 {
+              y + CGFloat(texts.count) * words.line > size.height - 12 {
             words = WidgetType(size: words.size - 1, line: words.line - 1.5)
-            texts = words.lines(of: WidgetWords.pickTown, width: width)
+            texts = words.lines(of: request.sentence, width: width)
         }
         return add(texts, x: x, y: y, type: words, ink: .ink2) <= size.height - 6
     }

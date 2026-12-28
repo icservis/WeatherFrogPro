@@ -195,9 +195,11 @@ struct PlacesList: View {
 
     // MARK: In a wide window
 
-    /// The sky of the page shows through the open strip while nothing moves there.
+    /// The sky of the page shows through the open strip while nothing moves there. A strip that was just chosen keeps
+    /// its own until the page has it, too.
     private var isOpenClear: Bool {
-        column != nil && desk.draggedID == nil && (desk.pushedID == nil || desk.pushedID != openID)
+        column != nil && window.hasSky(of: openID)
+            && desk.draggedID == nil && (desk.pushedID == nil || desk.pushedID != openID)
     }
 
     private var openID: Place.ID? { plan.strips.first(where: \.isOpen)?.id }

@@ -189,9 +189,9 @@ struct WidgetPlanTests {
     }
 
     /// 9, 21 and -14 degrees, in Fahrenheit up to 102, long names, with the mark alone and with the word "Sample",
-    /// and both states without weather.
+    /// and all states without weather.
     private func lockScreenContents() throws -> [WidgetContent] {
-        var contents = [WidgetContent.noPlace]
+        var contents = [WidgetContent.noPlace, .removedPlace]
         for place in ["Praha", "Longyearbyen", "Ústí nad Labem"] {
             for mood in [SampleMood.sun, .rain, .frost, .heat] {
                 for locale in languages {
@@ -372,6 +372,26 @@ struct WidgetPlanTests {
 
     // MARK: Warnings
 
+    /// Also on an iPad mini, where the small one gave up the place and the large one the hours.
+    @Test(arguments: [
+        ("Severe Thunderstorm Warning", "Severity: severe", "National Weather Service"),
+        ("Sample warning: strong wind", "Severity: moderate", "Sample Weather Service"),
+        ("Sample warning: violent thunderstorms", "Severity: extreme", "Sample Weather Service"),
+    ])
+    func aWarningLeavesRoomForThePlaceAndTheHours(title: String, severity: String, agency: String) throws {
+        for source in [WidgetContent.Source.service, .sample] {
+            var content = try content(.frost, source: source)
+            content.warning = WidgetContent.Warning(title: title, severity: severity, agency: agency)
+            for size in Sizes.small {
+                let plan = WidgetPlan(for: .small, .init(content: content, size: size))
+                #expect(words(plan).contains("Praha"), "\(size.width) \(source)")
+            }
+            for size in Sizes.large {
+                #expect(WidgetPlan(for: .large, .init(content: content, size: size)).hours != nil, "\(size.height)")
+            }
+        }
+    }
+
     /// Every word of it, or none of its title. Then the widget says in its own words that there is one, whose it is if
     /// that fits whole, and where. The last title is longer than any real one, too long for the large widgets too.
     @Test(arguments: WidgetLine.Family.allCases, longTitles + [longTitles.joined(separator: " ") + longTitles[0]])
@@ -402,7 +422,7 @@ struct WidgetPlanTests {
     @Test(arguments: [
         (WidgetLine.Family.small, [12, 11, nil, nil, nil, nil, nil, nil] as [CGFloat?]),
         (.medium, Array(repeating: 13, count: 13)),
-        (.large, [15, 13, 13, 15, 13, 15, 15, 15, 15, 15]),
+        (.large, [15, 15, 15, 15, 15, 13, 13, 13, 15, 15]),
         (.rectangular, Array(repeating: nil, count: 11)),
     ], [WidgetContent.Source.service, .sample])
     func howSmallALongTitleGets(
@@ -643,6 +663,8 @@ struct WidgetPlanTests {
             + "Warmest at 16:00. Apple Weather.")
         #expect(try content(.sun, source: .sample).spoken.hasSuffix(" Sample, not real weather."))
         #expect(WidgetContent.noPlace.spoken == "Find a town. Pick a town, and the frog will tell you its weather.")
+        #expect(WidgetContent.removedPlace.spoken
+            == "Choose a place. Its place was removed. Edit the widget to choose another.")
         var asleep = WidgetContent(state: .asleep)
         asleep.place = "Praha"
         #expect(asleep.spoken == "Praha. The weather is unavailable right now.")
@@ -673,7 +695,7 @@ struct WidgetPlanTests {
     func withoutWeatherThereIsNoneToSee(_ family: WidgetLine.Family) throws {
         var asleep = WidgetContent(state: .asleep)
         asleep.place = "Praha"
-        for content in [asleep, .noPlace] {
+        for content in [asleep, .noPlace, .removedPlace] {
             for size in Sizes.of(family) {
                 for typeSize in typeSizes {
                     let plan = WidgetPlan(for: family, .init(content: content, size: size, typeSize: typeSize))

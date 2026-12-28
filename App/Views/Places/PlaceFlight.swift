@@ -36,6 +36,8 @@ struct PlaceFlight: Sendable, Hashable {
         var skyOpacity: Double
         var frog: FrogStand
         var paperOpacity: Double
+        /// Of sky and sheet as one picture. If each came in for itself, one could see the sky through the sheet.
+        var cover = 1.0
     }
 
     /// - Parameters:
@@ -56,7 +58,7 @@ struct PlaceFlight: Sendable, Hashable {
         guard let strip else {
             return Picture(
                 sky: CGRect(x: 0, y: 0, width: size.width, height: foot(max(frog.rim, end.rim))),
-                skyUnit: end.rim, slit: 0, skyCorner: 0, skyOpacity: paper, frog: frog, paperOpacity: paper)
+                skyUnit: end.rim, slit: 0, skyCorner: 0, skyOpacity: 1, frog: frog, paperOpacity: 1, cover: paper)
         }
         let growth = glide((time - 0.1) / 0.55)
         let top = mix(strip.minY, 0, growth)
@@ -70,7 +72,6 @@ struct PlaceFlight: Sendable, Hashable {
     }
 
     private func closing(_ time: CGFloat, frog: FrogStand, ride: CGFloat) -> Picture {
-        let arrival = Double(share(time / 0.2))
         let top = strip.map { mix(0, $0.minY, ride) } ?? 0
         let foot = mix(foot(frog.rim), frog.rim + Self.lap, ride)
         return Picture(
@@ -78,8 +79,8 @@ struct PlaceFlight: Sendable, Hashable {
             skyUnit: max(1, mix(start.rim, (strip?.height ?? start.rim) - Self.stripFoot, ride)),
             slit: strip == nil ? 0 : ride,
             skyCorner: Stage.corner * share(top / Stage.corner),
-            skyOpacity: strip == nil ? arrival * Double(1 - share((time - 0.3) / 0.5)) : arrival,
-            frog: frog, paperOpacity: arrival)
+            skyOpacity: strip == nil ? Double(1 - share((time - 0.3) / 0.5)) : 1,
+            frog: frog, paperOpacity: 1, cover: Double(share(time / 0.2)))
     }
 
     /// How far down the sky of a page goes under a sheet, or beside one.

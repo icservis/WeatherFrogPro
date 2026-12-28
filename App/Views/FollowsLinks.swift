@@ -92,6 +92,10 @@ struct FollowsLinks: ViewModifier {
         case .opens:
             // What was open begins to go only with the next picture, and then this is called off.
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+            // The page of another place may still be on its way to where it stands. The sheet is measured by its edge.
+            while !window.arriving.isEmpty {
+                guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+            }
             wish = nil
             window.isShowingWarnings = true
         case .ends: wish = nil

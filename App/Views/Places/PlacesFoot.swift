@@ -161,7 +161,6 @@ struct PlacesFoot: View {
             prompt: Text("Find a town"), text: $search.text, symbol: "magnifyingglass", palette: look.palette)
             .focused($isTyping)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fieldHeight = $0 }
-            .autocorrectionDisabled()
             .submitLabel(.search)
             .onSubmit { if case .found(let hits) = answer, let best = hits.first { find(best.place) } }
         if !isFinding {

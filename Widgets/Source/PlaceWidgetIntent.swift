@@ -61,7 +61,7 @@ struct PlaceChoiceQuery: EntityQuery {
         return identifiers.map { id in
             switch WidgetPlace(id, in: book) {
             case .found(let place): PlaceChoice(place)
-            case .none: PlaceChoice(deleted: id)
+            case .none, .removed: PlaceChoice(deleted: id)
             case .unread: PlaceChoice(unread: id)
             }
         }

@@ -89,6 +89,7 @@ struct PageTurn<Page: View>: View {
         generation += 1
         let generation = generation
         window.isTurning = true
+        window.opensWithoutWeather = new == .noWeather
         time = 0
         cover = 1
         let flies = !reduceMotion
@@ -136,7 +137,7 @@ struct PageTurn<Page: View>: View {
         settled = latest
         // Where the next turn begins. Until then only the settled page is there.
         time = 0
-        window.isTurning = false
+        (window.isTurning, window.opensWithoutWeather) = (false, false)
     }
 }
 
@@ -183,30 +184,34 @@ private struct FlightLayer: View, Animatable {
     var body: some View {
         let picture = way.picture(at: time, end: end)
         ZStack(alignment: .topLeading) {
-            sky(picture)
-                .frame(width: picture.sky.width, height: picture.sky.height)
-                .clipShape(.rect(
-                    topLeadingRadius: picture.skyCorner, topTrailingRadius: picture.skyCorner, style: .circular))
-                .mask {
-                    VStack(spacing: 0) {
-                        Color.black
-                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                            .frame(height: PlaceFlight.fade)
+            ZStack(alignment: .topLeading) {
+                sky(picture)
+                    .frame(width: picture.sky.width, height: picture.sky.height)
+                    .clipShape(.rect(
+                        topLeadingRadius: picture.skyCorner, topTrailingRadius: picture.skyCorner, style: .circular))
+                    .mask {
+                        VStack(spacing: 0) {
+                            Color.black
+                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                                .frame(height: PlaceFlight.fade)
+                        }
                     }
+                    .offset(x: picture.sky.minX, y: picture.sky.minY)
+                    .opacity(picture.skyOpacity)
+                SheetPaper(
+                    size: CGSize(width: flight.size.width - flight.sides.width, height: flight.size.height + 200),
+                    palette: look.palette
+                ) {
+                    EdgeFrogShadow(isAwake: look.mood != .asleep, size: frogSize(picture.frog), palette: look.palette)
+                        .offset(
+                            x: picture.frog.x - flight.sides.leading + 9 * scale(picture.frog),
+                            y: 10 * scale(picture.frog) - chin(picture.frog))
                 }
-                .offset(x: picture.sky.minX, y: picture.sky.minY)
-                .opacity(picture.skyOpacity)
-            SheetPaper(
-                size: CGSize(width: flight.size.width - flight.sides.width, height: flight.size.height + 200),
-                palette: look.palette
-            ) {
-                EdgeFrogShadow(isAwake: look.mood != .asleep, size: frogSize(picture.frog), palette: look.palette)
-                    .offset(
-                        x: picture.frog.x - flight.sides.leading + 9 * scale(picture.frog),
-                        y: 10 * scale(picture.frog) - chin(picture.frog))
+                .offset(x: flight.sides.leading, y: picture.frog.rim)
+                .opacity(picture.paperOpacity)
             }
-            .offset(x: flight.sides.leading, y: picture.frog.rim)
-            .opacity(picture.paperOpacity)
+            .compositingGroup()
+            .opacity(picture.cover)
             // Drawn at one size, so that his picture is made only once.
             LivingFrog(mood: look.mood, size: Self.frog)
                 .scaleEffect(scale(picture.frog), anchor: .topLeading)
@@ -232,11 +237,13 @@ private struct FlightLayer: View, Animatable {
     @ViewBuilder private func sky(_ picture: PlaceFlight.Picture) -> some View {
         if let stand = leaving ?? (flight.way == .opens ? window.departure?.look.air : nil) {
             let aside = window.strip?.aside ?? .zero
+            let slit = SmallSky.slit(
+                stand.weather, rim: stand.room.rim, height: window.strip?.frame.height ?? 0, aside: aside.dy)
             FlightAir(stand: stand, isDark: colorScheme == .dark, isCalm: contrast == .increased)
                 .equatable()
                 .offset(
                     x: -SmallSky.mostAside - picture.sky.minX - picture.slit * aside.dx,
-                    y: -picture.slit * (SmallSky.slit(stand.weather, rim: stand.room.rim) + aside.dy))
+                    y: -picture.slit * slit)
                 .frame(width: picture.sky.width, height: picture.sky.height, alignment: .topLeading)
         } else {
             SkyView(

@@ -64,7 +64,8 @@ struct GraphPage: View {
                         size: CGSize(width: wide.sheetWidth, height: wide.height),
                         // A page that scrolls begins its name four points further down.
                         safe: HourStage.Safe(
-                            top: wide.wordsTop - 4, bottom: wide.isMac ? 12 : 22, side: wide.margin)),
+                            top: wide.wordsTop - 4, bottom: wide.isMac ? 12 : 22,
+                            sides: PageSides(leading: wide.margin, trailing: wide.margin))),
                     close: close)
                     .equatable()
             } else {
@@ -81,18 +82,23 @@ struct GraphPage: View {
     private var filling: some View {
         GeometryReader { space in
             let insets = space.safeAreaInsets
+            // The page is laid out from the left. In a language that begins at the right its beginning lies there.
+            let sides = direction == .rightToLeft ? PageSides(insets).mirrored : PageSides(insets)
             let size = CGSize(
                 width: space.size.width + insets.leading + insets.trailing,
                 height: space.size.height + insets.top + insets.bottom)
             let subject = subject(
                 size: size,
-                safe: HourStage.Safe(
-                    top: insets.top, bottom: insets.bottom, side: max(insets.leading, insets.trailing)))
+                safe: HourStage.Safe(top: insets.top, bottom: insets.bottom, sides: sides))
             Group {
                 switch PageLayout(
                     width: space.size.width, height: size.height, hasLargeText: typeSize.isAccessibilitySize) {
                 case .phone, .chart:
                     HourSide(page: subject, walk: $walk, close: close).equatable()
+                        // Another page, or the system moves each of its parts by itself while the phone turns: the
+                        // sky away from the line, and the words over both.
+                        .id(size.width > size.height)
+                        .transition(.identity)
                 case .column, .places:
                     GraphSide(page: subject, close: close).equatable()
                 }
@@ -188,7 +194,7 @@ private struct GraphSide: View, Equatable {
                 }
             } else {
                 GraphMissing(
-                    page: page, palette: palette, size: room, margin: max(28, page.safe.side), top: page.safe.top,
+                    page: page, palette: palette, size: room, margin: page.safe.sides.atLeast(28), top: page.safe.top,
                     bottom: page.safe.bottom, close: close)
                     .environment(\.layoutDirection, isMirrored ? .rightToLeft : .leftToRight)
             }
@@ -436,7 +442,7 @@ struct GraphStack<Chart: View, Foot: View>: View {
     let reading: GraphReading?
     let headline: GraphHeadline
     let size: CGSize
-    let margin: CGFloat
+    let margin: PageSides
     let top: CGFloat
     /// The chart says the hour itself to VoiceOver.
     var isReadingSpoken = true
@@ -456,7 +462,7 @@ struct GraphStack<Chart: View, Foot: View>: View {
                         HStack(spacing: 12) { heading }
                         VStack(alignment: .leading, spacing: 8) { heading }
                     }
-                    .padding(.horizontal, margin)
+                    .padding(margin.inward)
                     .padding(.top, max(14 - top, 4))
                     .frame(width: size.width, alignment: .leading)
                     .environment(\.layoutDirection, direction)
@@ -467,7 +473,7 @@ struct GraphStack<Chart: View, Foot: View>: View {
                         foot
                         GraphFoot(page: parts.page, palette: palette)
                     }
-                    .padding(.horizontal, margin)
+                    .padding(margin.inward)
                     .padding(.bottom, 24)
                     .frame(width: size.width, alignment: .leading)
                     .environment(\.layoutDirection, direction)
@@ -475,7 +481,7 @@ struct GraphStack<Chart: View, Foot: View>: View {
                     if let reading {
                         GraphHeadlines(reading: reading, headline: headline, palette: palette)
                             .accessibilityHidden(true, isEnabled: !isReadingSpoken)
-                            .padding(.horizontal, margin)
+                            .padding(margin.inward)
                             .padding(.top, 10)
                             .padding(.bottom, 14)
                             .frame(width: size.width, alignment: .leading)
@@ -527,7 +533,8 @@ private struct HeldStack: View {
             if let wide { name(wide) }
             GraphStack(
                 parts: parts, reading: parts.reading(selected ?? parts.pinned), headline: headline, size: size,
-                margin: margin, top: wide == nil ? top : 0, isReadingSpoken: false
+                margin: PageSides(leading: margin, trailing: margin), top: wide == nil ? top : 0,
+                isReadingSpoken: false
             ) {
                 ZStack(alignment: .topLeading) {
                     GraphChart(layout: parts.layout, palette: parts.palette)
@@ -637,8 +644,10 @@ private struct GraphReader: View {
                 return .handled
             }
             .onAppear { isFocused = true }
-            // New numbers come with new places.
-            .onChange(of: layout) { selected = nil }
+            // In a window of another shape the same hour stands elsewhere. With another place's numbers it is gone.
+            .onChange(of: layout) { _, new in
+                selected = selected.flatMap { old in new.spots.dropFirst().first { $0.hour == old.hour } }
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: parts.summary))
             .accessibilityValue(Text(verbatim: spoken))
@@ -788,7 +797,7 @@ struct GraphMissing: View {
     let page: GraphSubject
     let palette: Palette
     let size: CGSize
-    let margin: CGFloat
+    let margin: PageSides
     let top, bottom: CGFloat
     let close: () -> Void
 
@@ -814,7 +823,7 @@ struct GraphMissing: View {
             Spacer(minLength: 0)
             GraphFoot(page: page, palette: palette)
         }
-        .padding(.horizontal, margin)
+        .padding(margin.inward)
         .padding(.top, max(14 - top, 4))
         .padding(.bottom, max(2, bottom))
         .frame(width: size.width, alignment: .topLeading)

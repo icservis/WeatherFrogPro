@@ -106,13 +106,13 @@ struct PlaceSlot: View {
     }
 
     private func push(_ side: CGFloat) -> TouchPan {
-        TouchPan { way in
-            // The other way only to put it back.
-            TouchPan.isSideways(way) && (way.dx * side < 0 || desk.pushedID == strip.id)
-        } changed: { moved in
+        // The other way as well, though it only puts the strip back: else it would be a tap, and open the place.
+        TouchPan(begins: TouchPan.isSideways) { moved in
+            guard moved.width * side < 0 || desk.pushedID == strip.id else { return }
             desk.push(
                 strip.id, by: moved.width * side, usualWidth: CGFloat(strip.actions.count) * Self.actionWidth)
         } ended: { end in
+            guard desk.pushedID == strip.id else { return }
             desk.endPush(speed: end.map { $0.speed.dx * side }, animation: slide)
         }
     }

@@ -27,8 +27,6 @@ struct HourScroller<Strip: View>: View {
     @State private var stood: HourRoad?
     /// The hour they were put on, until they are there.
     @State private var held: Int?
-    /// Where they roll to after a tap, a key or "Now".
-    @State private var aim: Int?
     /// When a finger was laid on such a roll and stopped it.
     @State private var stopped: ContinuousClock.Instant?
     /// Whoever rests longer has not tapped, for the system either, which waits three quarters of a second.
@@ -83,7 +81,7 @@ struct HourScroller<Strip: View>: View {
             // A wish to stand is met with this. One that stayed would hide the next of its kind.
             if case .stand = walk.wish { _ = walk.takeWish() }
             // Turned while they roll, the hours stand where they were going.
-            stand(at: aim ?? walk.hour)
+            stand(at: walk.aim ?? walk.hour)
         }
         .task(id: road) {
             // Where roads follow each other at once SwiftUI can lose a scroll and takes the hours for standing right.
@@ -93,7 +91,7 @@ struct HourScroller<Strip: View>: View {
         .onChange(of: walk.wish) {
             switch walk.takeWish() {
             case .roll(let hour, let seconds): roll(to: hour, seconds: seconds)
-            case .step(let hours): roll(to: (aim ?? walk.hour) + hours)
+            case .step(let hours): roll(to: (walk.aim ?? walk.hour) + hours)
             case .stand(let hour): stand(at: hour)
             case nil: break
             }
@@ -125,7 +123,7 @@ struct HourScroller<Strip: View>: View {
             if hour == held, isFingerMoving || place.isMoving { self.held = nil }
         case .putBack(let offset):
             // A roll that has not begun yet.
-            if aim == nil { position.scrollTo(x: offset) }
+            if walk.aim == nil { position.scrollTo(x: offset) }
         case nil: break
         }
     }
@@ -141,8 +139,8 @@ struct HourScroller<Strip: View>: View {
     /// A finger can stop a roll of the page between two hours, and nothing more would come of it if it only lies
     /// there.
     private func came(to offset: CGFloat, isRoll: Bool, isAtRest: Bool) {
-        if isRoll, let aim, abs(offset - road.offset(of: aim)) > 1 { stopped = .now }
-        aim = nil
+        if isRoll, let aim = walk.aim, abs(offset - road.offset(of: aim)) > 1 { stopped = .now }
+        walk.aim = nil
         // The last way of the hours may not have been told yet.
         follow(offset, isAtRest: false)
         // At once: a roll under a finger that goes on to move the hours would take them from it.
@@ -152,13 +150,13 @@ struct HourScroller<Strip: View>: View {
     private func roll(to hour: Int, seconds: Double = HourWalk.tapSeconds) {
         guard !reduceMotion else { return stand(at: hour) }
         let hour = road.held(hour)
-        aim = hour
+        walk.aim = hour
         withAnimation(.easeOut(duration: seconds)) { position.scrollTo(x: road.offset(of: hour)) }
     }
 
     private func stand(at hour: Int) {
         let hour = road.held(hour)
-        aim = nil
+        walk.aim = nil
         held = hour
         walk.read(hour)
         position.scrollTo(x: road.offset(of: hour))

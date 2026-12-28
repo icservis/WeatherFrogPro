@@ -15,6 +15,9 @@ struct PageSubject {
         search == nil ? Moment(weather: weather, credit: credit, now: now) : nil
     }
 
+    /// The place as the list knows it.
+    @MainActor var placeID: Place.ID? { search == nil ? weather.place?.id : Place.hereID }
+
     /// The first start is about no place.
     @MainActor var name: String? {
         guard search != nil else { return weather.place.map(PlaceText.name) }

@@ -90,10 +90,8 @@ private struct WindowOfSize: ViewModifier {
     func body(content: Content) -> some View {
         if size.count == 2 {
             let (width, height) = (CGFloat(size[0]), CGFloat(size[1]))
-            // A phone without a home button.
-            let isTall = min(width, height) < 480 && max(width, height) >= 740
             content
-                .safeAreaPadding(isTall ? insets(isSide: width > height) : EdgeInsets())
+                .safeAreaPadding(insets(width, height))
                 .frame(width: width, height: height)
                 .clipped()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -103,8 +101,13 @@ private struct WindowOfSize: ViewModifier {
         }
     }
 
-    private func insets(isSide: Bool) -> EdgeInsets {
-        isSide
+    private func insets(_ width: CGFloat, _ height: CGFloat) -> EdgeInsets {
+        // A closed iPhone Duo has its camera and its clock at one side.
+        if (width, height) == (466, 678) { return EdgeInsets(top: 0, leading: 0, bottom: 21, trailing: 84) }
+        if (width, height) == (678, 466) { return EdgeInsets(top: 0, leading: 84, bottom: 21, trailing: 0) }
+        // A phone without a home button.
+        guard min(width, height) < 480, max(width, height) >= 740 else { return EdgeInsets() }
+        return width > height
             ? EdgeInsets(top: 0, leading: 62, bottom: 21, trailing: 62)
             : EdgeInsets(top: 62, leading: 0, bottom: 34, trailing: 0)
     }

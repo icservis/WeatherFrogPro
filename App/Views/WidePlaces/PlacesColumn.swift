@@ -79,6 +79,8 @@ struct PlacesColumn: Sendable, Hashable {
     /// From the edge of a strip down to its words and to its number.
     var wordsTop: CGFloat { min(17, ((stripHeight - Self.words * scale) / 2).rounded()) }
     var wordsFoot: CGFloat { wordsTop + Self.words * scale }
+    /// The first of these lines.
+    var nameHeight: CGFloat { 24 * scale }
     var figureTop: CGFloat { (stripHeight - Self.figureHeight) / 2 + 2 }
 
     // MARK: The low sheet
@@ -144,6 +146,21 @@ struct PlacesColumn: Sendable, Hashable {
         return min(1, max(0, share))
     }
 
+    /// The words of a strip, of which the first come as soon as they are whole. The others follow, see
+    /// `opacity(ofLine:sight:)`, or a strip that is half covered would be there without a name.
+    /// - Parameter first: how high a name is.
+    static func opacity(
+        of words: ClosedRange<CGFloat>, first: CGFloat, top: CGFloat, sight: CGFloat
+    ) -> Double {
+        let begin = words.lowerBound...min(words.upperBound, words.lowerBound + first)
+        return max(opacity(of: words, top: top, sight: sight), opacity(of: begin, top: top, sight: sight))
+    }
+
+    /// A line among such words, or the number beside them, which is gone before the low sheet can cut it.
+    static func opacity(ofLine foot: CGFloat, sight: CGFloat) -> Double {
+        min(1, max(0, (sight - foot) / 4))
+    }
+
     // MARK: On the sky
 
     /// Where words and buttons stand on the page's sky. What falls there keeps clear of them.
@@ -157,7 +174,9 @@ struct PlacesColumn: Sendable, Hashable {
             let top = open.minY + wordsTop
             let end = max(top, open.maxY - PlacesPlan.lap - (stripHeight - wordsFoot))
             // They are gone where they would be cut.
-            if Self.opacity(of: top - first...end - first, top: wordsTop, sight: sight) > 0 {
+            let shown = Self.opacity(
+                of: top - first...end - first, first: nameHeight, top: wordsTop, sight: sight)
+            if shown > 0 {
                 words.append(CGRect(x: lead + Self.margin, y: top, width: line, height: end - top))
             }
         }

@@ -5,11 +5,15 @@ import WeatherFrogKit
 /// The distances of the chart whose hours are moved: `graph` and `road` in the content that moves, everything
 /// else in the window. The rows are counted from its lower edge, and the line takes what they leave.
 struct HourStage: Sendable, Hashable {
-    /// What the system keeps for itself. `side` is the sensor housing of a phone on its side.
+    /// What the system keeps for itself. At the sides that is the sensor housing of a phone on its side, or the camera
+    /// and the clock of a closed iPhone Duo.
     struct Safe: Sendable, Hashable {
         var top: CGFloat = 0
         var bottom: CGFloat = 0
-        var side: CGFloat = 0
+        var sides = PageSides()
+
+        /// For a chart that is as far from one side as from the other.
+        var side: CGFloat { max(sides.leading, sides.trailing) }
     }
 
     /// The hour that is read, under the hours or, on its side, at the left of them.
@@ -40,7 +44,7 @@ struct HourStage: Sendable, Hashable {
     let window: CGSize
     let readout: Readout
     /// Clear of both sides: the buttons, and the words under the hours.
-    let margin, foot: CGFloat
+    let margin, foot: PageSides
     /// The upper edge of the round buttons.
     let top: CGFloat
     /// The label of a sample build. The row with the mark begins at `graph.credit`.
@@ -49,7 +53,7 @@ struct HourStage: Sendable, Hashable {
     /// Rain begins here, and is full a little further down: nothing falls through words.
     let clear: CGFloat
     /// Keeps words out of the round corners and off the sensor housing.
-    let glass: CGFloat
+    let glass: PageSides
     /// Held upright: the upper edge of the readout's own sheet, and the frog who holds it, in the window.
     let shelf: CGFloat?
     let frog: CGRect
@@ -59,6 +63,9 @@ struct HourStage: Sendable, Hashable {
 
     var isUpright: Bool { graph.kind == .upright }
     var isStacked: Bool { graph.kind == .stacked }
+    /// The hours go on under the camera and the clock of a closed iPhone Duo that is held upright. They are at one
+    /// side; a phone on its side keeps the room of its housing free at both.
+    var isBesideClock: Bool { graph.kind != .side && (glass.leading > 40) != (glass.trailing > 40) }
 
     static let clearing: CGFloat = 34
     static let button: CGFloat = 44
@@ -126,9 +133,9 @@ private struct Plan {
     var first: CGFloat = 0
     var after: CGFloat = 60
     var frogWidth: CGFloat = 0
-    var margin: CGFloat
-    var foot: CGFloat = 20
-    var glass: CGFloat = 5
+    var margin = PageSides()
+    var foot = PageSides()
+    var glass: PageSides
     var buttons: CGFloat = 0
     var names: CGFloat = 0
     var top: CGFloat = 0
@@ -149,14 +156,20 @@ private struct Plan {
         window: CGSize, safe: HourStage.Safe, type: GraphType, hasNote: Bool, hasLabel: Bool, isDry: Bool
     ) {
         height = window.height
-        margin = 0
         hourWidth = 0
+        glass = Self.glass(safe)
         if window.height < 480, window.width > window.height {
             layOnItsSide(window, safe, type)
         } else {
             standUpright(window, safe, type, hasNote: hasNote, hasLabel: hasLabel)
             if isDry { giveUpRain(type) }
         }
+    }
+
+    /// A word may come as near as this to the edge of the window, and a little over that of a housing.
+    private static func glass(_ safe: HourStage.Safe) -> PageSides {
+        func side(_ housing: CGFloat) -> CGFloat { housing > 40 ? housing - 6 : 5 }
+        return PageSides(leading: side(safe.sides.leading), trailing: side(safe.sides.trailing))
     }
 
     /// What larger text needs beyond the drawn sizes.
@@ -181,11 +194,12 @@ private struct Plan {
         let isLow = !isTall && window.height < 620
         func pick(_ tall: CGFloat, _ old: CGFloat, _ low: CGFloat) -> CGFloat { isTall ? tall : isLow ? low : old }
 
-        margin = max(16, safe.side)
-        foot = max(20, safe.side)
+        margin = safe.sides + 16
+        foot = safe.sides + 20
         hourWidth = min(max(window.width / 28.7, 12), 18)
         // The hours fill the window from its edge. The word under the first one begins where the number under it does.
-        first = foot + 12
+        first = foot.leading + 12
+        after = 60 + safe.sides.trailing
 
         buttons = max(safe.top, 24)
         // A note under the name can need more than the row of buttons and the air under it have.
@@ -195,15 +209,15 @@ private struct Plan {
 
         // Mark and link under each other where one line cannot hold them.
         let link = GraphFont(size: type.small, weight: .regular).width(String(localized: "Other data sources"))
-        creditHeight = type.small * 5.9 + 12 + link > window.width - 2 * foot ? 48 + type.smallLine : 44
+        creditHeight = type.small * 5.9 + 12 + link > window.width - foot.width ? 48 + type.smallLine : 44
         credit = window.height - (safe.bottom > 0 ? 28 : 0) - creditHeight
         label = hasLabel ? credit - 33 - more.small : credit
 
         readout.number = pick(74, 60, 44)
         readout.numberRoom = pick(138, 118, 92)
         readout.numberTop = pick(5, 5, 1)
-        readout.words = foot + readout.numberRoom + pick(18, 18, 14)
-        readout.rows = isLow ? foot : readout.words
+        readout.words = foot.leading + readout.numberRoom + pick(18, 18, 14)
+        readout.rows = isLow ? foot.leading : readout.words
         readout.hourSize = isLow ? type.title * 20 / 22 : type.title
         readout.condition = isLow ? (type.titleLine * 24 / 28).rounded() + 1 : type.titleLine
         readout.conditionSize = isTall ? type.name : type.body
@@ -212,7 +226,7 @@ private struct Plan {
         let isLarge = type.body > 15
         readout.wind = isLow && !isLarge ? readout.rain : readout.rain + type.bodyLine + pick(2, 1, 0)
         readout.isWindBeside = isLow && !isLarge
-        (readout.end, readout.rainEnd) = (window.width - foot, window.width - foot)
+        (readout.end, readout.rainEnd) = (window.width - foot.trailing, window.width - foot.trailing)
         readout.y = label - readout.wind - type.bodyLine - pick(18, 13, 8)
         paper = readout.y
 
@@ -221,7 +235,8 @@ private struct Plan {
         shelf = edge
         // His hands lie before the edge.
         frog = CGRect(
-            x: window.width - width - pick(18, 14, 8), y: edge - width * Stage.frogChin / Stage.frogPicture.width,
+            x: window.width - safe.sides.trailing - width - pick(18, 14, 8),
+            y: edge - width * Stage.frogChin / Stage.frogPicture.width,
             width: width, height: width * Stage.frogPicture.height / Stage.frogPicture.width)
         rainRoom = pick(40, 30, 24)
         wind = frog.minY - pick(8, 6, 3) - type.smallLine
@@ -241,13 +256,12 @@ private struct Plan {
         kind = .side
         let more = Growth(type)
         let (width, height) = (window.width, window.height)
-        margin = max(20, safe.side)
+        margin = safe.sides.atLeast(20)
         foot = margin
-        glass = margin > 40 ? margin - 6 : 5
         hourWidth = max(14, width / 48.5)
         frogWidth = 190
-        first = margin + frogWidth + 12
-        after = margin + 13
+        first = margin.leading + frogWidth + 12
+        after = margin.trailing + 13
 
         // Below a title bar.
         let down = max(0, safe.top - 8)
@@ -274,7 +288,7 @@ private struct Plan {
         readout.condition = type.titleLine - 1
         readout.rain = rainLine - readout.y
         readout.wind = windLine - readout.y + 1
-        (readout.words, readout.rows) = (margin, margin)
+        (readout.words, readout.rows) = (margin.leading, margin.leading)
         // The bars of the rain come in at the right of it, see `rowsBegin`.
         (readout.end, readout.rainEnd) = (first - 16, first - 34)
         readout.hourSize = type.title
@@ -284,11 +298,13 @@ private struct Plan {
     /// The largest texts: the readout stands above the chart, and the page scrolls.
     init(stackedIn window: CGSize, safe: HourStage.Safe, typeSize: DynamicTypeSize) {
         kind = .stacked
-        margin = max(20, safe.side)
+        margin = safe.sides.atLeast(20)
         foot = margin
+        glass = Self.glass(safe)
         height = max(GraphStage.stackedHeight(typeSize), min(window.height * 0.6, 420))
         hourWidth = min(max(window.width / 28.7, 12), 18)
-        first = margin + 14
+        first = margin.leading + 14
+        after = 60 + safe.sides.trailing
         let still = GraphStage(
             .stacked, size: CGSize(width: window.width, height: height), margin: safe.side, typeSize: typeSize)
         (names, top, low, hours) = (still.names, still.top, still.low, still.hours)
@@ -302,7 +318,7 @@ extension GraphStage {
         kind = plan.kind
         size = CGSize(width: content, height: plan.height)
         self.type = type
-        margin = plan.margin
+        margin = plan.margin.leading
         first = plan.first
         last = plan.first + CGFloat(Self.hourCount - 1) * plan.hourWidth
         (top, low) = (plan.top, plan.low)

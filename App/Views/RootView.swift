@@ -32,6 +32,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var window = window
         content
+            .modifier(ClearOfWindowButtons())
             .modifier(StandsFirst(window: window))
             .tint(Color(.leaf))
             #if os(iOS)
@@ -135,7 +136,11 @@ struct RootView: View {
                 // Between the chart of a phone on its side and what stands there without one, not while it is turned.
                 .animation(layout == .chart && window.layout == .chart ? .coverFades : nil, value: hasPhonePage)
                 .onChange(of: layout == .phone, initial: true) { old, isPhone in
-                    isWide = !isPhone
+                    // The settings change over from the system's sheet to one of ours or back, and none slides past
+                    // the other.
+                    var transaction = Transaction()
+                    transaction.disablesAnimations = true
+                    withTransaction(transaction) { isWide = !isPhone }
                     // The rest goes on in the other kind of window. The warnings have a page only on a phone.
                     if old != isPhone { window.isShowingWarnings = false }
                 }
@@ -297,3 +302,25 @@ private struct PictureOfPage: View {
     }
 }
 #endif
+
+/// In a window of an iPad the system lays its three buttons over the upper corner, and does not count them among what
+/// it keeps for itself. Here they are, for every page alike: all of it begins under them.
+private struct ClearOfWindowButtons: ViewModifier {
+    @State private var more: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 26, *) {
+            content
+                .safeAreaPadding(.top, more)
+                .onGeometryChange(for: CGFloat.self) { space in
+                    max(0, space.containerCornerInsets.topLeading.height - space.safeAreaInsets.top)
+                } action: { more = $0 }
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}

@@ -90,11 +90,20 @@ struct WidePage: View {
         .modifier(WideScenes(
             scene: scene, rest: WideHold.Rest(stage: stage, frogX: number.frogX, sky: sky, weather: shown),
             hold: hold, weather: weather, window: window, moment: moment, format: format))
-        .onChange(of: weather.place?.id) { openDay = nil }
+        // The day that was open for this place when the window was as narrow as a phone.
+        .onChange(of: weather.place?.id, initial: true) { _, id in
+            openDay = id.flatMap { window.rowsRest(for: $0).day }
+        }
+        .onChange(of: openDay) { _, day in
+            if let id = weather.place?.id { window.rowsRest(for: id).day = day }
+        }
         .onChange(of: window.followed) { openDay = nil }
         .onChange(of: stage.isPushed) { if stage.isPushed { openDay = nil } }
         // For the list, which has no sky of its own.
         .onChange(of: sky, initial: true) { window.pageSky = sky }
+        .onChange(of: scene?.isQuiet == true ? nil : subject.placeID, initial: true) { _, id in
+            if let id { window.skyPlace = id }
+        }
     }
 
     private func page(

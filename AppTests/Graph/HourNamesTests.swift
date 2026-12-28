@@ -35,10 +35,10 @@ struct HourNamesTests {
             let type = stage.graph.type
             let font = GraphFont(size: type.title, weight: .semibold, tracking: -0.02 * type.title)
             place = CGRect(
-                x: stage.margin + 56, y: stage.top + 8, width: font.width(town.name), height: type.titleLine)
+                x: stage.margin.leading + 56, y: stage.top + 8, width: font.width(town.name), height: type.titleLine)
             let view = stage.isUpright
-                ? stage.foot...window.size.width - stage.margin
-                : place.maxX + 24...window.size.width - stage.margin - 100
+                ? stage.foot.leading...window.size.width - stage.margin.trailing
+                : place.maxX + 24...window.size.width - stage.margin.trailing - 100
             names = HourNames(
                 layout: layout, stage: stage, meteogram: meteogram, days: days, place: place, view: view,
                 format: format, timeZone: zone, today: language.hasPrefix("cs") ? "Dnes" : "Today", enough: enough)

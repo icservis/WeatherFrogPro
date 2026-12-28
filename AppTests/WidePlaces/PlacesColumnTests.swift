@@ -217,6 +217,24 @@ struct PlacesColumnTests {
         #expect(PlacesColumn.opacity(of: 480...525, sight: 500) == 0)
     }
 
+    /// Four lines over the low sheet that covers two of them, and there was no name.
+    @Test func aHalfCoveredStripHasItsName() {
+        func strip(at edge: CGFloat) -> Double {
+            PlacesColumn.opacity(of: edge + 17...edge + 113, first: 24, top: 17, sight: 500)
+        }
+        #expect(strip(at: 380) == 1)
+        #expect(strip(at: 459) == 1)
+        #expect(strip(at: 461) == 0.5)
+        #expect(strip(at: 463) == 0)
+        // At the upper end all of it goes with the name.
+        #expect(strip(at: -17) == 1)
+        #expect(strip(at: -21) == 0)
+        #expect(PlacesColumn.opacity(ofLine: 496, sight: 500) == 1)
+        #expect(PlacesColumn.opacity(ofLine: 498, sight: 500) == 0.5)
+        #expect(PlacesColumn.opacity(ofLine: 500, sight: 500) == 0)
+        #expect(PlacesColumn.opacity(ofLine: 520, sight: 500) == 0)
+    }
+
     /// Large words that cannot be whole stay until others have the room.
     @Test func wordsHigherThanTheListAreNotGone() {
         #expect(PlacesColumn.opacity(of: 17...160, top: 17, sight: 128) == 1)

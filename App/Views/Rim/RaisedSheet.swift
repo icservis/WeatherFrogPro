@@ -12,13 +12,17 @@ extension View {
     ///
     /// Not a presentation of the system: that one has its own times, its own shade and no place for a frog who
     /// sits on the edge and comes along from the page below.
-    /// - Parameter rim: the sheet's upper edge, from the top of the window.
+    /// - Parameters:
+    ///   - isElsewhere: for now a sheet of the system shows the same page. This one comes back where it was.
+    ///   - rim: the sheet's upper edge, from the top of the window.
     func raisedSheet(
-        isPresented: Bool, rim: CGFloat = SheetMotion.usualRim, look: PhoneLook, window: WindowState,
-        sounds: FrogSounds, close: @escaping () -> Void, @ViewBuilder page: @escaping () -> some View
+        isPresented: Bool, isElsewhere: Bool = false, rim: CGFloat = SheetMotion.usualRim, look: PhoneLook,
+        window: WindowState, sounds: FrogSounds, close: @escaping () -> Void,
+        @ViewBuilder page: @escaping () -> some View
     ) -> some View {
         modifier(RaisedSheet(
-            isPresented: isPresented, rim: rim, look: look, window: window, sounds: sounds, close: close, page: page))
+            isPresented: isPresented && !isElsewhere, isElsewhere: isElsewhere, rim: rim, look: look, window: window,
+            sounds: sounds, close: close, page: page))
     }
 
     /// For the frog of a phone's page: tells a raised sheet where he is, and is gone while it has him.
@@ -54,7 +58,13 @@ private struct PageFrog: ViewModifier {
 }
 
 private struct RaisedSheet<Page: View>: ViewModifier {
+    /// Whether it is asked for, and what decides how it comes and goes.
+    private struct Wish: Equatable {
+        let isPresented, isElsewhere: Bool
+    }
+
     let isPresented: Bool
+    let isElsewhere: Bool
     let rim: CGFloat
     let look: PhoneLook
     let window: WindowState
@@ -112,12 +122,15 @@ private struct RaisedSheet<Page: View>: ViewModifier {
                     }
                     // The keyboard may push what lies on the sheet, but never the sheet.
                     .ignoresSafeArea(.container)
-                    .onAppear { withAnimation(.rises) { rise = 1 } }
+                    // Not before the page is laid out. The first time that takes a moment, in which its words would run
+                    // ahead of the sheet.
+                    .task(id: isPresented) { if isPresented { withAnimation(.rises) { rise = 1 } } }
                 }
             }
-            .onChange(of: isPresented, initial: true) { old, new in
+            .onChange(of: Wish(isPresented: isPresented, isElsewhere: isElsewhere), initial: true) { old, new in
                 // A phone that was turned has its sheet back where it was.
-                if new, old == new { rise = 1 }
+                if new.isPresented, old == new || old.isElsewhere { rise = 1 }
+                if new.isElsewhere, old.isPresented { return vanish() }
                 isPresented ? open() : leave()
             }
             // The page goes with the sheet still on it when the window gets wide.
@@ -149,6 +162,12 @@ private struct RaisedSheet<Page: View>: ViewModifier {
             window.isFrogOnSheet = false
             spoken.goBack()
         }
+    }
+
+    /// The page is on another sheet by now.
+    private func vanish() {
+        (isThere, rise) = (false, 0)
+        window.isFrogOnSheet = false
     }
 
     private func putKeysAway() {
@@ -253,6 +272,9 @@ private struct RaisedLayer<Page: View>: View {
             .pulls(pull)
             .foregroundStyle(Color(look.palette.ink))
             .tint(Color(look.palette.blue))
+            // It rises in one piece. Without this every word on it goes its own way there, and those that are laid out
+            // later than the rest run ahead of the sheet.
+            .geometryGroup()
             .offset(y: motion.top(height, pulled: pulled))
     }
 }

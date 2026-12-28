@@ -3,16 +3,19 @@ import Foundation
 /// Puts weather numbers into words. They come in metric units; the choices and the locale say how they
 /// are shown.
 public struct WeatherFormat: Sendable, Hashable {
-    public var choices: UnitChoices
-    public var locale: Locale
+    public let choices: UnitChoices
+    public let locale: Locale
+    /// The choices with every `automatic` replaced by what it means in this region. Found once, for the system takes
+    /// its time to answer and a page asks with each of its numbers.
+    public let units: UnitChoices
 
     public init(choices: UnitChoices = UnitChoices(), locale: Locale = .current) {
         self.choices = choices
         self.locale = locale
+        units = Self.units(choices, in: locale)
     }
 
-    /// The choices with every `automatic` replaced by what it means in this region.
-    public var units: UnitChoices {
+    private static func units(_ choices: UnitChoices, in locale: Locale) -> UnitChoices {
         var units = choices
         let system = locale.measurementSystem
         if units.temperature == .automatic {

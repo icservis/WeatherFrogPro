@@ -13,6 +13,8 @@ struct HourWalk: Sendable, Hashable {
     /// Changes once an hour and never in between.
     private(set) var hour: Int
     private(set) var wish: Wish?
+    /// Where the hours roll to after a tap, a key or "Now". A page that takes over meanwhile stands there.
+    var aim: Int?
     /// When the first hour of the chart begins.
     private var start: Date?
 

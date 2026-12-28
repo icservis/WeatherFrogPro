@@ -343,6 +343,17 @@
         }
       }
     },
+    "Choose a place" : {
+      "comment" : "On a widget whose place was removed from the app. Short.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyberte místo"
+          }
+        }
+      }
+    },
     "Choose on a map" : {
       "comment" : "Link and title of the screen for marking a place on a map.",
       "localizations" : {
@@ -935,6 +946,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Není známo, zda platí nějaké oficiální výstrahy."
+          }
+        }
+      }
+    },
+    "Its place was removed. Edit the widget to choose another." : {
+      "comment" : "On a widget whose place was removed from the app. \"Edit Widget\" is the system's own command.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeho místo bylo odebráno. Upravte widget a vyberte jiné."
           }
         }
       }

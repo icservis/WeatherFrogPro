@@ -34,16 +34,22 @@ extension WidgetPlan {
             let rim = (70 + height * 0.42 + 18).rounded()
             ground(rim: rim, horizon: rim * 1.16)
             let title = WidgetType(size: 17, line: 21, weight: .semibold).scaled(scale)
-            let texts = title.lines(of: WidgetWords.pickTown, width: width - 32)
+            let texts = title.lines(
+                of: content.isRemoved ? content.request.title : content.request.sentence, width: width - 32)
             guard plan.add(texts, x: 16, y: 16, type: title, ink: .sky) <= 66 || isLast else { return nil }
             plan.addNumber(content, x: 16, y: 70, height: height * 0.42, room: 160)
+            if content.isRemoved {
+                let words = largeWords.scaled(scale)
+                let texts = words.lines(of: content.request.sentence, width: width - 32)
+                return plan.add(texts, x: 16, y: rim + 32, type: words, ink: .ink) <= height - 10 || isLast ? plan : nil
+            }
             plan.field = CGRect(x: 16, y: rim + 38, width: width - 32, height: 44)
             plan.symbols.append(Symbol(
                 name: "magnifyingglass", size: 17, middle: CGPoint(x: 43, y: rim + 60), ink: .ink2))
             var search = Self.largeWords.scaled(min(scale, 1.4))
             search.weight = .medium
             plan.lines.append(Line(
-                text: WidgetWords.findTown, type: search, ink: .ink, x: 62, y: rim + 60 - search.line / 2))
+                text: content.request.title, type: search, ink: .ink, x: 62, y: rim + 60 - search.line / 2))
             return plan
         case .asleep:
             let numberHeight = height * (request.isFlat ? 0.4 : 0.52)
@@ -137,7 +143,7 @@ extension WidgetPlan {
     // MARK: A warning
 
     /// The orange sheet is as high as its words need. What comes after them, first the days and then the hours,
-    /// goes when there is no room left.
+    /// goes when there is no room left. Before that the hours get lower.
     private func withLargeWarning(
         _ warning: WidgetContent.Warning, _ weather: WidgetWeather, _ request: Request, rim: CGFloat, scale: CGFloat,
         isLast: Bool
@@ -146,24 +152,26 @@ extension WidgetPlan {
             (WidgetType(size: 15, line: 19, weight: .bold).scaled(scale), WidgetType(size: 13, line: 17).scaled(scale)),
             (WidgetType(size: 13, line: 15, weight: .bold), WidgetType(size: 11, line: 13)),
         ]
-        func choice(_ size: (title: WidgetType, details: WidgetType), hasHours: Bool) -> WidgetPlan? {
+        func choice(_ size: (title: WidgetType, details: WidgetType), leastHours: CGFloat?) -> WidgetPlan? {
             var plan = self
             let width = plan.size.width, height = plan.size.height
             let end = plan.add(
                 warning, x: 16, y: rim + 17, width: width - 32, title: size.title, details: size.details)
             plan.sheets = [Sheet(
                 frame: CGRect(x: 0, y: rim, width: width, height: height - rim), corner: 26, fall: 60, isWarning: true)]
-            guard hasHours else { return end <= height - 8 ? plan : nil }
+            guard let leastHours else { return end <= height - 8 ? plan : nil }
             let second = (end + 11).rounded()
-            guard second + 106 * scale + 4 <= height else { return nil }
+            let hours = min(100 * scale, height - second - 10)
+            guard hours >= leastHours else { return nil }
             plan.sheets.append(Sheet(
                 frame: CGRect(x: 0, y: second, width: width, height: height - second), corner: 26, fall: 60))
-            plan.addStrips(weather, request, from: second + 6, hours: 100 * scale, scale: scale, row: 25)
+            plan.addStrips(weather, request, from: second + 6, hours: hours, scale: scale, row: 25)
             return plan
         }
-        if !isLast { return choice(sizes[0], hasHours: true) }
-        return choice(sizes[0], hasHours: true) ?? choice(sizes[1], hasHours: true)
-            ?? choice(sizes[0], hasHours: false) ?? choice(sizes[1], hasHours: false)
+        if !isLast { return choice(sizes[0], leastHours: 100 * scale) }
+        let least = HoursPlan.least(isWet: weather.hours.isWet)
+        return choice(sizes[0], leastHours: least) ?? choice(sizes[1], leastHours: least)
+            ?? choice(sizes[0], leastHours: nil) ?? choice(sizes[1], leastHours: nil)
             ?? Self.whole(warning, request)
     }
 }

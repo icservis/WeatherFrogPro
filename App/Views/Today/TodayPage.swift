@@ -21,6 +21,7 @@ struct TodayPage: View {
                         safeTop: insets.top, sides: PageSides(insets))
                         // Another place starts at the top.
                         .id(moment.place.id)
+                        .transition(.identity)
                 }
             }
             .ignoresSafeArea()
@@ -48,6 +49,8 @@ private struct TodayScreen: View {
     /// The page without weather that stood here before. This one begins where that one's rim was.
     @State private var arrival: Arrival?
     @State private var hasArrived = false
+    /// Among those that arrive.
+    @State private var id = UUID()
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -104,6 +107,8 @@ private struct TodayScreen: View {
             rows(stage, palette)
                 .opacity(isHeld ? 0 : 1)
                 .mask(alignment: .top) { RowFade(stage: stage) }
+                // They rise with the sheet in one piece, not each on its own way through the others.
+                .geometryGroup()
                 .padding(.top, stage.rim)
                 .frame(width: size.width, alignment: .top)
                 .frame(minHeight: stage.pageHeight, alignment: .top)
@@ -172,11 +177,16 @@ private struct TodayScreen: View {
                 sky: sky, words: SceneWords(name: moment.placeName), place: moment.place.id,
                 air: seen.map { SkyStand(weather: $0, room: room) }),
             under: isHeld ? arrival?.from.sky ?? sky : sky)
+        .onAppear { if arrival != nil { window.arriving.insert(id) } }
+        .onDisappear { window.arriving.remove(id) }
         .task {
             guard let arrival else { return }
             if arrival.from.sign != nil { Spoken.announce(moment.spokenArrival(format)) }
             await Arrival.isLaidOut()
-            withAnimation(.arrives) { hasArrived = true } completion: { self.arrival = nil }
+            withAnimation(.arrives) { hasArrived = true } completion: {
+                self.arrival = nil
+                window.arriving.remove(id)
+            }
         }
         .onChange(of: weather.trouble) { _, trouble in
             if let trouble { Spoken.announce(String(localized: trouble.sentence)) }

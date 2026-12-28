@@ -86,7 +86,7 @@ extension WidgetPlan {
     private mutating func addFoot(_ content: WidgetContent, y: CGFloat, type: WidgetType, isLast: Bool) -> Bool {
         let room = size.width - 2
         guard let weather = content.weather else {
-            let text = content.state == .noPlace ? WidgetWords.findTown : WidgetWords.noForecast
+            let text = content.state == .noPlace ? content.request.title : WidgetWords.noForecast
             lines.append(Line(text: text, type: Self.shrunk(type, text, to: room), ink: .sky, x: 1, y: y))
             return true
         }

@@ -12,6 +12,7 @@ struct NoWeatherPage: View {
         WaitingPage(weather: weather, window: window, look: look, sounds: sounds)
             // Another place begins with its own first moment.
             .id(weather.place?.id)
+            .transition(.identity)
     }
 }
 

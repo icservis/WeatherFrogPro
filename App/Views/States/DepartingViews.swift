@@ -1,9 +1,15 @@
 import SwiftUI
 
 extension Arrival {
-    /// The first layout of a page takes longer than a picture, and would swallow the beginning of the way.
+    /// The first layout of a page takes longer than a picture, and would swallow the beginning of the way. For as
+    /// long as a short rest takes much longer than it should it is still going on, and what it puts in its place
+    /// would come along on the way.
+    @MainActor
     static func isLaidOut() async {
-        try? await Task.sleep(for: .milliseconds(50))
+        for _ in 0..<5 {
+            let rest = await ContinuousClock().measure { try? await Task.sleep(for: .milliseconds(50)) }
+            if rest < .milliseconds(80) { return }
+        }
     }
 }
 
@@ -52,7 +58,7 @@ private struct Departs: ViewModifier {
                 window.departure = look.map { (id, $0) }
                 if let sky = look?.sky, sky != .off { window.lastSky = sky }
             }
-            .onChange(of: sky, initial: true) { window.pageSky = sky }
+            .onChange(of: sky, initial: true) { (window.pageSky, window.skyPlace) = (sky, nil) }
             // Not that of the page that came in its place.
             .onDisappear { if window.departure?.page == id { window.departure = nil } }
     }

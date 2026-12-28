@@ -16,14 +16,18 @@ extension PlaceBook {
 /// Whose weather a widget shows.
 public enum WidgetPlace: Sendable, Hashable {
     case found(Place)
-    /// No place at all, or the chosen one was deleted.
+    /// There is no place at all.
     case none
+    /// The chosen one was deleted, and there are others to choose from.
+    case removed
     /// There is a place book, but it could not be read. That says nothing about the places in it.
     case unread
 
     /// - Parameter book: `nil` for one that cannot be read, as from `PlaceStore.peek`.
     public init(_ id: Place.ID?, in book: PlaceBook?) {
-        self = book.map { $0.widgetPlace(id).map(Self.found) ?? .none } ?? .unread
+        self = book.map {
+            $0.widgetPlace(id).map(Self.found) ?? ($0.widgetChoices.isEmpty ? .none : .removed)
+        } ?? .unread
     }
 }
 

@@ -106,6 +106,15 @@ extension SmallSky {
         return max(0, rim - (weather.cloud < 0.3 ? 188 : 208))
     }
 
+    /// The same for a strip of this height. A high one, as with the largest text, looks up farther, for under the
+    /// land there is no more sky.
+    static func slit(_ weather: SkyWeather, rim: CGFloat, height: CGFloat, aside: CGFloat) -> CGFloat {
+        max(0, min(slit(weather, rim: rim) + aside, rim + underLand - height))
+    }
+
+    /// How far the sky of a page goes on behind the land.
+    private static let underLand: CGFloat = 60
+
     /// How far to its side a place looks at most, see `aside(of:)`.
     static let mostAside: CGFloat = 60
 
@@ -133,20 +142,21 @@ extension SmallSky {
         strip weather: SkyWeather, isDark: Bool, size: CGSize, aside: CGVector, words: CGRect, number: CGRect,
         isMirrored: Bool, isCalmest: Bool = false
     ) {
-        let top = Self.slit(weather, rim: Self.pageRim) + aside.dy
         // In steps: the strips grow and shrink by a few points to fill the page, which is no reason to paint anew.
         func step(_ value: CGFloat, _ rule: FloatingPointRoundingRule) -> CGFloat { (value / 8).rounded(rule) * 8 }
+        let size = CGSize(width: size.width, height: step(size.height / 2, .up) * 2)
+        let top = Self.slit(weather, rim: Self.pageRim, height: size.height, aside: aside.dy)
         func place(_ frame: CGRect) -> CGRect {
             guard !frame.isEmpty else { return .zero }
             let left = step(frame.minX, .down), head = step(frame.minY, .down)
             return CGRect(
                 x: left, y: head + top, width: step(frame.maxX, .up) - left, height: step(frame.maxY, .up) - head)
         }
-        let size = CGSize(width: size.width, height: step(size.height / 2, .up) * 2)
         self.init(
             weather: weather, isDark: isDark, size: size,
             room: SkyRoom(
-                size: CGSize(width: size.width, height: Self.pageRim + 60), rim: Self.pageRim,
+                size: CGSize(width: size.width, height: max(Self.pageRim + Self.underLand, size.height)),
+                rim: Self.pageRim,
                 quiet: words.isEmpty ? [] : [place(words)], free: Self.free(size.width, isMirrored: isMirrored),
                 isMirrored: isMirrored),
             top: top, aside: aside.dx, number: place(number), isCalmest: isCalmest)

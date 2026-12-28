@@ -39,13 +39,13 @@ struct HourSide: View, Equatable {
                     bar: bar,
                     headline: stage.isStacked
                         ? GraphHeadline(
-                            layout.spots.compactMap(parts.reading), width: size.width - 2 * stage.margin,
+                            layout.spots.compactMap(parts.reading), width: size.width - stage.margin.width,
                             isLow: size.height < 480, type: stage.graph.type) : nil,
                     safeTop: safe.top, walk: $walk)
                     .onChange(of: meteogram.start, initial: true) { walk.begin(at: meteogram.start) }
             } else {
                 GraphMissing(
-                    page: page, palette: palette, size: size, margin: max(28, safe.side), top: safe.top,
+                    page: page, palette: palette, size: size, margin: safe.sides.atLeast(28), top: safe.top,
                     bottom: safe.bottom, close: close)
                     .environment(\.layoutDirection, isMirrored ? .rightToLeft : .leftToRight)
                     .clockScheme(palette.isDark ? .dark : .light)
@@ -78,11 +78,11 @@ struct HourBar: Hashable {
         let (window, button) = (stage.window, HourStage.button)
         let nowWidth = Self.nowPadding.0 + Self.nowIcon + Self.nowSpace + Self.nowPadding.1
             + GraphFont(size: type.name, weight: .semibold, tracking: -0.015 * type.name).width(first)
-        close = CGRect(x: stage.margin, y: stage.top, width: button, height: button)
+        close = CGRect(x: stage.margin.leading, y: stage.top, width: button, height: button)
         now = CGRect(
-            x: window.width - stage.margin - nowWidth, y: stage.top, width: nowWidth, height: button)
+            x: window.width - stage.margin.trailing - nowWidth, y: stage.top, width: nowWidth, height: button)
 
-        let left = page.hasClose ? close.maxX + 12 : stage.margin
+        let left = page.hasClose ? close.maxX + 12 : stage.margin.leading
         let isSide = stage.graph.kind == .side
         let room = isSide ? min(200 * type.title / 22, window.width * 0.4) : now.minX - 12 - left
         let font = GraphFont(size: type.title, weight: .semibold, tracking: -0.02 * type.title)
@@ -96,8 +96,8 @@ struct HourBar: Hashable {
             note = .null
         }
         words = place.union(note)
-        let end = isSide ? now.minX - 18 : window.width - stage.margin
-        days = min(isSide ? place.maxX + 24 : stage.foot, end)...end
+        let end = isSide ? now.minX - 18 : window.width - stage.margin.trailing
+        days = min(isSide ? place.maxX + 24 : stage.foot.leading, end)...end
     }
 }
 
@@ -394,7 +394,7 @@ private struct HourNumber: View {
             .environment(\.layoutDirection, .leftToRight)
             .modifier(InWindow(
                 frame: CGRect(
-                    x: sheet.stage.foot, y: place.y + place.numberTop + (place.number - figure.height) / 2,
+                    x: sheet.stage.foot.leading, y: place.y + place.numberTop + (place.number - figure.height) / 2,
                     width: figure.width, height: figure.height),
                 sheet: sheet))
     }
@@ -446,14 +446,14 @@ private struct HourFoot: View {
 
     var body: some View {
         let stage = sheet.stage
-        let width = (page.sight ?? stage.window.width - stage.foot) - stage.foot
-        let credit = CGRect(x: stage.foot, y: stage.graph.credit, width: width, height: 44)
+        let width = (page.sight ?? stage.window.width - stage.foot.trailing) - stage.foot.leading
+        let credit = CGRect(x: stage.foot.leading, y: stage.graph.credit, width: width, height: 44)
         if stage.isUpright {
             #if SAMPLE_WEATHER
             SampleLabel()
                 .frame(maxWidth: .infinity)
                 .modifier(InWindow(
-                    frame: CGRect(x: stage.foot, y: stage.label, width: width, height: 27), sheet: sheet))
+                    frame: CGRect(x: stage.foot.leading, y: stage.label, width: width, height: 27), sheet: sheet))
             #endif
             let bottom = stage.window.height - stage.graph.credit
             WeatherCreditView(credit: page.credit, isCompact: true, palette: sheet.palette)

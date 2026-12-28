@@ -20,7 +20,7 @@ struct GraphSubjectTests {
         var hasClose = true
         var wide: WideStage?
         var size = CGSize(width: 874, height: 402)
-        var safe = HourStage.Safe(top: 0, bottom: 21, side: 62)
+        var safe = HourStage.Safe(top: 0, bottom: 21, sides: PageSides(leading: 62, trailing: 62))
         var typeSize = DynamicTypeSize.large
         var (isMirrored, isDark, hasIncreasedContrast) = (false, false, false)
 

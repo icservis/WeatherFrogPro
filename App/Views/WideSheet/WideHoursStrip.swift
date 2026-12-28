@@ -113,14 +113,15 @@ extension KeyEquivalent {
 }
 
 /// A line under what the keys move, drawn while they do.
-private struct FocusMark: View {
+struct FocusMark: View {
     let isOn: Bool
     let palette: Palette
+    var width: CGFloat = 44
 
     var body: some View {
         Capsule()
             .fill(Color(palette.blue))
-            .frame(width: 44, height: 3)
+            .frame(width: width, height: 3)
             .opacity(isOn ? 1 : 0)
             .offset(y: 6)
             .accessibilityHidden(true)

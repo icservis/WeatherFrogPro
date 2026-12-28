@@ -266,7 +266,8 @@ struct WidgetPlacesTests {
     @Test func anUnreadBookIsNotAnEmptyOne() throws {
         #expect(WidgetPlace(nil, in: nil) == .unread && WidgetPlace("town-3", in: nil) == .unread)
         #expect(WidgetPlace(nil, in: PlaceBook()) == .none)
-        #expect(WidgetPlace("town-99", in: try book()) == .none)
+        #expect(WidgetPlace("town-99", in: PlaceBook()) == .none)
+        #expect(WidgetPlace("town-99", in: try book()) == .removed)
         #expect(WidgetPlace("town-3", in: try book()) == .found(try town(3)))
     }
 

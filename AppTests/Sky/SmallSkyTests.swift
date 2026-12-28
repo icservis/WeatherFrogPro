@@ -24,6 +24,16 @@ struct SmallSkyTests {
         }
     }
 
+    /// With the largest text a strip is as high as half a page. At its foot there was no sky.
+    @Test(arguments: SkyRoomTests.Look.all, [252, 436, 700] as [CGFloat])
+    func aHighStripIsFullOfSky(look: SkyRoomTests.Look, height: CGFloat) {
+        let sky = SmallSky(
+            strip: look.weather, isDark: false, size: CGSize(width: 402, height: height),
+            aside: CGVector(dx: 0, dy: 18), words: Self.words, number: Self.number, isMirrored: false)
+        #expect(sky.top >= 0 && sky.size.height >= height)
+        #expect(sky.top + sky.size.height <= sky.room.size.height)
+    }
+
     /// Or it would be painted again and again while the strips are laid out.
     @Test(arguments: SkyRoomTests.Look.all)
     func aHairOfDifferenceIsNoOtherPicture(look: SkyRoomTests.Look) {

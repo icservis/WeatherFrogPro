@@ -288,7 +288,7 @@ The owner: "keep going until the whole app is finished". Done without asking:
   - [x] First start, no location, no internet, loading, the list beside the chart, search, map and settings on a phone on its side, 2026-12-27: they use the pages of the large window. Reviewed from two sides, 16 of 17 findings repaired: a new name, an order being changed, a search, a moved map and its pin all survive turning. The 17th, how far a long list was scrolled, is left on purpose
   - [ ] Seen on a simulator only at 874 x 402 points; the smaller phones as pictures the Mac app draws, the largest by tests alone
   - [x] The closed iPhone Duo on 2026-12-27: sky, rain and snow run on under the column of the camera, pages, sheets and buttons keep to the page, the turns land without a jump, also right to left. Reviewed by a second pair of eyes; the other phones draw the same pixels as before
-  - [ ] The upright chart on the closed Duo does not know the column yet
+  - [x] The upright chart on the closed Duo keeps clear of the column as well, 2026-12-28: words, buttons and frog stand beside it, the hours go on under it, and the signs of the weather vanish as a whole before they reach the clock. Also right to left
 - [x] The old screens, colours and texts deleted, 2026-12-27
   - [ ] What went with the old design, for the owner to know: single hours after the first 72 (later days have morning, day and evening), the wind of every hour at a glance (the chart tells it for the chosen hour), and small chances of rain without an amount (VoiceOver still says them)
   - [x] The reason of a weather error is written into the log of the system (category "weather"), never with a place
@@ -301,7 +301,7 @@ The owner: "keep going until the whole app is finished". Done without asking:
 - [x] The phone stopped the version of 2026-12-26 on 2026-12-27 at 17:59 (0x8BADF00D, scene-update, in the background): the main thread laid out pages for ten seconds without an end, inside a scroll view, with none of our own functions on the stack. Found the same evening: in `HourScroller` two readings of the scroll position work against each other without an end, after turns of the page in the background and also after a drag in the foreground. The chart lies under every page as soon as the page is on its side, so Today hangs too
   - [x] Repaired at its cause, 2026-12-28: one answer to a movement in place of two. Under way the offset says which hour is read, at rest the hour says where the hours belong. In 240 drags and 36 rows of turns on the simulator nothing hung, where the old one hung in 6 of 10 drags; a test keeps it so
   - [x] Attacked from two sides and mended, 2026-12-28: a phone turned with a finger on the hours stood 62 points beside its hour; a wheel on the Mac that went on after a key was put back at every notch; a scroll lost while the window changes size quickly. Afterwards 120 drags, 30 rows of turns and 48 rows with wheel and trackpad gestures without a wrong hour. The gestures were made by the test, not by a hand
-  - [ ] While a phone turns, the page of the chart does not hold together for about 0.3 s
+  - [x] While a phone turned, the page of the chart did not hold together for about 0.3 s: the system moved each of its parts by itself. Repaired 2026-12-28: the chart is another page for each way the phone is held, and keeps its hour, also one it is still rolling to
   - [ ] The repaired version on the owner's iPhone, dragged and turned there
   - [ ] Old and harmless: three arrow keys pressed within half a second end an hour or two short
 - [x] The chart no longer opens by itself: once the page has said that there is no weather, what comes later is shown on Today. A short gap keeps the chart, and so does another place chosen in the list beside it
@@ -313,6 +313,13 @@ The owner: "keep going until the whole app is finished". Done without asking:
 - [ ] Watch: once, on film, the page of a place stood there with the shadow of the frog but without him, until it was left. That was a trial copy with its own flight on a simulator under heavy load. In the code of the app 59 openings, also under load and with stalls put in, always had him
 - [x] Stars in a clear night sky, 2026-12-28 (with the new sky)
 - [ ] What the last review finds
+- [x] A careful check of every page, every movement and every tap, 2026-12-28, as the owner asked: phone, iPad, windows of every width, closed Duo, widgets, light and dark, English and Czech, largest text. About forty finds, each repaired and seen again in the running app
+  - [x] Movements: no dark band and no see-through strip while a page closes, words of a sheet and of a row stay in one piece, settings stand there at once when the phone is turned back, weather that arrives late does not flash, a page or a frog never fades through another one
+  - [x] Taps and keys: a sideways stroke on a place or a day no longer presses it, Escape and Command-comma do what they should on an iPad, what is open or half written stays when the window changes, names of places are not "corrected" by the keyboard
+  - [x] Looks: buttons keep clear of the window buttons of an iPad, a chosen place keeps its own sky until its page has it, a line under the day in place of a ring that cut its words, a place half under another keeps its name
+  - [x] A widget whose place was removed says so and asks for another one; before it went on with a forecast that ran out
+  - [x] A warning opened from an alert stands under its title, also over a page that was scrolled
+  - [ ] Not reached by it: raised contrast and less transparency in the running app, a refresh without a network, a real iPad, glass over every sky
 - [x] An icon, my pick
 - [x] The Mac window tried by hand on 2026-12-27, in the background and with sample weather: list, search, Escape, chart with the arrow keys, settings, menus, live map with a pin and its name. A covered window asks for no weather, and the system stops drawing its map; both come back when it is seen
 - [x] From that try: "WeatherFrog Help" leads to the system's "Help isn't available" (put licence and credits there instead); the View menu has no "Show Chart"

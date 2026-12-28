@@ -19,7 +19,8 @@ final class HourRest {
     init(place: Place.ID) { self.place = place }
 }
 
-/// What is open in the rows of Today for a place. It outlives the page, as when the phone lies on its side.
+/// What is open in the rows of Today for a place. It outlives the page, as when the phone lies on its side or the
+/// window gets another width.
 @MainActor
 final class RowsRest {
     let place: Place.ID
@@ -163,8 +164,13 @@ final class WindowState {
     /// Where he sits on the page that comes. The first one: with its last place gone, the list that goes gets
     /// another one, too.
     var nextFrog: FrogStand? { frogs.first { $0.id != lastFrog?.id }?.stand }
+    /// The pages of Today whose edge is still on its way from where the page before was left. Not observed.
+    @ObservationIgnored var arriving: Set<UUID> = []
     /// One page is on its way to another, see `PageTurn`.
     var isTurning = false
+    /// The page on its way has no weather yet. What comes in the meantime waits until it has arrived, for it would
+    /// change the sky, the paper and the end of the way under it.
+    var opensWithoutWeather = false
 
     /// What stands on the screen, for the page that comes in its place. Not observed: read once by that page.
     @ObservationIgnored var departure: (page: UUID, look: Departure)?
@@ -174,6 +180,13 @@ final class WindowState {
     /// What is over the page now, for the buttons at its foot. Kept until the next page says otherwise, so that
     /// they never go through a colour in between.
     var pageSky: PageSky?
+
+    /// The place that the sky of the wide page is about: the one before while nothing is told yet of a new one.
+    /// `nil` until the page has told something.
+    var skyPlace: Place.ID?
+
+    /// The page's sky can be seen through the strip of that place.
+    func hasSky(of place: Place.ID?) -> Bool { skyPlace == nil || skyPlace == place }
 
     /// Where Today came to rest, so that it stands there again after another page or another width of
     /// the window. Not observed: nothing is drawn anew for it.
@@ -202,6 +215,8 @@ final class WindowState {
     }
 
     func togglePlaces() {
+        // They would lie over what changes.
+        isShowingSettings = false
         if layout == .places {
             hidesPlaces = hasPlacesOpen
             isFinding = false
@@ -265,18 +280,22 @@ final class WindowState {
         if showsPlaces { togglePlaces() }
     }
 
-    /// The window got another width. The list stays where it was, beside the page or in its place.
+    /// The window got another width. The list stays where it was, beside the page or in its place, and one with
+    /// something under way in it comes along to the other.
     func arrange(_ new: PageLayout) {
         guard new != layout else { return }
         layout = new
-        if new == .places, page == .places { page = .today }
+        if new == .places, page == .places {
+            if isListBusy { hidesPlaces = false }
+            page = .today
+        }
         if !showsPlaces { removed = nil }
         guard isWide else { return }
         if isShowingMap {
             page = .today
             isFinding = false
         }
-        if isFinding, new == .column { page = .places }
+        if new == .column, isFinding || isListBusy, !isShowingMap { page = .places }
     }
 
     /// - Parameter places: `nil` when the list goes. Another one may have come by then, whose words stay.

@@ -14,6 +14,15 @@ struct TouchPan {
 }
 
 extension View {
+    /// A finger that goes to the side over buttons in a page that scrolls up and down has pressed none of them.
+    func ignoresSidewaysStrokes() -> some View {
+        #if os(iOS)
+        pans(TouchPan(begins: TouchPan.isSideways, changed: { _ in }, ended: { _ in }))
+        #else
+        self
+        #endif
+    }
+
     func pans(_ pan: TouchPan, isEnabled: Bool = true) -> some View {
         #if os(iOS)
         gesture(PanBeforeScroll(pan: pan, isEnabled: isEnabled))

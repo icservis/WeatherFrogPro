@@ -4,7 +4,7 @@ import WeatherFrogKit
 /// How a strip of the list stands at the side of a wide window.
 struct ColumnStand: Hashable {
     let column: PlacesColumn
-    /// The page's colours, which the open strip has too.
+    /// The page's colours, which the open strip has too while it is clear.
     let page: Palette
     /// It is the open one, and the page's own sky shows through it.
     var isClear = false
@@ -20,6 +20,8 @@ struct ColumnStand: Hashable {
 struct ColumnWords: View {
     let strip: PlaceStripPlan
     let soft: Color
+    /// What can be seen of the list, or `nil` for a strip that is not on it.
+    let sight: CGFloat?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -27,8 +29,25 @@ struct ColumnWords: View {
                 if strip.isHere { Image(systemName: "location.fill").font(.system(size: 14)).drawnInItsColour() }
                 Text(verbatim: strip.name).wideText(.title3, weight: .semibold)
             }
-            if let area = strip.area { Text(verbatim: area).wideText(.subheadline, weight: .medium) }
+            .modifier(WholeLine(sight: sight))
+            if let area = strip.area {
+                Text(verbatim: area).wideText(.subheadline, weight: .medium).modifier(WholeLine(sight: sight))
+            }
             Text(verbatim: strip.line).wideText(.subheadline, weight: .medium).foregroundStyle(soft)
+                .modifier(WholeLine(sight: sight))
+        }
+    }
+}
+
+/// See `PlacesColumn.opacity(ofLine:sight:)`.
+struct WholeLine: ViewModifier {
+    let sight: CGFloat?
+
+    func body(content: Content) -> some View {
+        content.visualEffect { [sight] layer, proxy in
+            layer.opacity(sight.map {
+                PlacesColumn.opacity(ofLine: proxy.frame(in: .scrollView(axis: .vertical)).maxY, sight: $0)
+            } ?? 1)
         }
     }
 }
@@ -73,13 +92,16 @@ struct WholeWords: ViewModifier {
     let foot: CGFloat
     /// What can be seen of the list, or `nil` for a sheet that is not on it.
     let sight: CGFloat?
+    /// How high the first of them are, which need not wait for the rest.
+    var first = CGFloat.infinity
 
     func body(content: Content) -> some View {
-        content.visualEffect { [top, foot, sight] layer, proxy in
+        content.visualEffect { [top, foot, sight, first] layer, proxy in
             guard let sight else { return layer.opacity(1) }
             let edge = proxy.frame(in: .scrollView(axis: .vertical)).minY
             let end = max(top, proxy.size.height - PlacesPlan.lap - foot)
-            return layer.opacity(PlacesColumn.opacity(of: edge + top...edge + end, top: top, sight: sight))
+            return layer.opacity(
+                PlacesColumn.opacity(of: edge + top...edge + end, first: first, top: top, sight: sight))
         }
     }
 }

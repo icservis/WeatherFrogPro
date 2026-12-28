@@ -297,7 +297,8 @@ private struct WidePlacesColumn: View {
 
     /// The page's sky shows through the open strip, as in `PlacesList`.
     private var isOpenClear: Bool {
-        !window.isFinding && desk.draggedID == nil && (desk.pushedID == nil || desk.pushedID != openID)
+        !window.isFinding && window.hasSky(of: openID)
+            && desk.draggedID == nil && (desk.pushedID == nil || desk.pushedID != openID)
     }
 
     // MARK: What is done with a place

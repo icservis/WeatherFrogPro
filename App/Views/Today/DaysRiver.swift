@@ -59,6 +59,7 @@ struct DaysRiver: View {
                 }
             }
             .foregroundStyle(Color(palette.ink))
+            .ignoresSidewaysStrokes()
         }
     }
 

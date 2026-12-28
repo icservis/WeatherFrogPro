@@ -336,21 +336,25 @@ extension LinearColor {
 // MARK: The picture
 
 extension HourSky {
-    /// The sky as a picture, one pixel for a point: it has no edges, and light mixes in linear light
-    /// here, which no gradient of the system does. A little noise keeps it from showing steps. It begins at the edge of
-    /// the content: before that the sky stays as it is.
+    /// So many pixels of the picture for a point. It has no edges, and every one of them is worked out while a page
+    /// waits for it.
+    static let scale: CGFloat = 0.5
+
+    /// The sky as a picture: light mixes in linear light here, which no gradient of the system does. A little noise
+    /// keeps it from showing steps. It begins at the edge of the content: before that the sky stays as it is.
     func picture(_ stage: GraphStage) -> CGImage? {
-        let (width, height) = (Int(stage.whole.maxX.rounded(.up)), Int(stage.skyHeight.rounded(.up)))
+        let point = 1 / Self.scale
+        let width = Int((stage.whole.maxX / point).rounded(.up)), height = Int((stage.skyHeight / point).rounded(.up))
         guard width > 0, height > 0 else { return nil }
         // What a column is made of at every height.
         let rows = (0..<height).map {
-            SkyRow(stage.skyShare(CGFloat($0)), count: skies[0].day.open.count, isDeep: isMoving)
+            SkyRow(stage.skyShare((CGFloat($0) + 0.5) * point - 0.5), count: skies[0].day.open.count, isDeep: isMoving)
         }
         var pixels = [UInt8](repeating: 255, count: width * height * 4)
         var noise = Dice(7)
         pixels.withUnsafeMutableBufferPointer { pixels in
             for x in 0..<width {
-                let column = column(stage.slot(CGFloat(x)))
+                let column = column(stage.slot((CGFloat(x) + 0.5) * point - 0.5))
                 let (deep, open) = (column.deep.simd, column.open.map(\.simd))
                 for y in 0..<height {
                     let row = rows[y], (next, depth) = (Float(row.next), Float(row.depth))

@@ -36,7 +36,8 @@ struct PlaceStrip: View {
         let weather = strip.sky(format)
         let own = Palette(
             weather?.backdrop ?? .cloud, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
-        let palette = strip.isOpen ? stand?.page ?? own : own
+        // On the page's sky its colours, which are still those of the place before when a strip has just been chosen.
+        let palette = stand.flatMap { $0.isClear ? $0.page : nil } ?? own
         let ink = weather == nil && stand?.isClear != true ? palette.ink : palette.words
         // Not a `Group`, which would fade the sky with the words. The old words go at once, or both could be read.
         ZStack(alignment: .topLeading) {
@@ -83,6 +84,7 @@ struct PlaceStrip: View {
                 PlaceFigure(
                     text: format.temperature(row.temperature), palette: palette,
                     height: stand == nil ? PlacesPlan.figureHeight : PlacesColumn.figureHeight)
+                    .modifier(WholeLine(sight: stand?.isOnList == true ? stand?.column.sight : nil))
                     .padding(
                         .top,
                         stand.map { $0.column.figureTop - $0.column.wordsTop } ?? (typeSize.isAccessibilitySize
@@ -106,8 +108,8 @@ struct PlaceStrip: View {
     private func text(_ ink: LinearColor, _ palette: Palette) -> some View {
         let soft = Color(strip.row == nil && stand?.isClear != true ? palette.ink2 : ink)
         return Group {
-            if stand != nil {
-                ColumnWords(strip: strip, soft: soft)
+            if let stand {
+                ColumnWords(strip: strip, soft: soft, sight: stand.isOnList ? stand.column.sight : nil)
             } else {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(alignment: .firstTextBaseline, spacing: 7) {
@@ -145,12 +147,7 @@ struct PlaceStrip: View {
             : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
         return HStack(alignment: .top, spacing: 10) {
             tool(.remove) {
-                Image(systemName: "minus")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(palette.ink))
-                    .frame(width: 28, height: 28)
-                    .background(minusGround(palette), in: .circle)
-                    .overlay { Circle().strokeBorder(.white.opacity(0.4), lineWidth: 0.5) }
+                disc(28, palette) { Image(systemName: "minus").font(.system(size: 14, weight: .semibold)) }
             }
             layout {
                 text(ink, palette)
@@ -160,7 +157,9 @@ struct PlaceStrip: View {
                 HStack(spacing: 0) {
                     // A narrow column has no room for them beside a name. They are in its menu.
                     ForEach(stand == nil ? strip.actions.filter { $0 != .remove } : [], id: \.self) { action in
-                        tool(action) { Image(systemName: action.symbol).font(.system(size: 18)) }
+                        tool(action) {
+                            disc(34, palette) { Image(systemName: action.symbol).font(.system(size: 16)) }
+                        }
                     }
                     if strip.isPinned { handle }
                 }
@@ -173,8 +172,14 @@ struct PlaceStrip: View {
         .contentShape(.rect)
     }
 
-    private func minusGround(_ palette: Palette) -> Color {
-        palette.isDark ? Color(LinearColor(hex: 0x465260)).opacity(0.7) : .white.opacity(0.5)
+    /// A sign on a ground of its own, for a white cloud can stand behind it.
+    private func disc(_ size: CGFloat, _ palette: Palette, @ViewBuilder symbol: () -> some View) -> some View {
+        symbol()
+            .foregroundStyle(Color(palette.ink))
+            .frame(width: size, height: size)
+            .background(
+                palette.isDark ? Color(LinearColor(hex: 0x465260)).opacity(0.7) : .white.opacity(0.5), in: .circle)
+            .overlay { Circle().strokeBorder(.white.opacity(0.4), lineWidth: 0.5) }
     }
 
     private func tool(_ action: PlaceAction, @ViewBuilder symbol: () -> some View) -> some View {
@@ -354,7 +359,8 @@ private struct WholeStripWords: ViewModifier {
         if let stand {
             content.modifier(WholeWords(
                 top: stand.column.wordsTop, foot: stand.column.stripHeight - stand.column.wordsFoot - 7,
-                sight: stand.isOnList ? stand.column.sight : nil))
+                sight: stand.isOnList ? stand.column.sight : nil,
+                first: stand.column.nameHeight))
         } else {
             content
         }

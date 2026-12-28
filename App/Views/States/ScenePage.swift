@@ -79,6 +79,8 @@ private struct SceneScreen<Rows: View>: View {
                 .padding(.top, SceneLayout.rowsTop)
                 .padding(.bottom, page.foot)
                 .mask(alignment: .top) { RowFade(stage: stage) }
+                // In one piece, as on Today.
+                .geometryGroup()
                 .padding(.top, stage.rim)
                 .frame(width: size.width, alignment: .top)
                 .frame(minHeight: size.height, alignment: .top)

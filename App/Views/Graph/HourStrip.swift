@@ -117,7 +117,8 @@ private struct HourCurve: View, Equatable {
         let layout = sheet.layout
         ZStack(alignment: .topLeading) {
             LinePicture(layout: layout, palette: sheet.palette) { $0.line(in: $1) }
-            GraphSymbols(layout: layout, palette: sheet.palette)
+            GraphSymbols(
+                layout: layout, palette: sheet.palette, housed: sheet.stage.isBesideClock ? sheet.stage : nil)
         }
         .frame(width: layout.stage.size.width, height: layout.stage.size.height, alignment: .topLeading)
     }
@@ -169,8 +170,9 @@ private struct HourWords: View {
     var body: some View {
         let (layout, palette) = (sheet.layout, sheet.palette)
         // The readout on its side ends where the first hour begins.
-        let edge = sheet.stage.graph.kind == .side ? sheet.stage.graph.first - 13 : sheet.stage.glass
-        ForEach(layout.figures, id: \.frame.minX) { word($0, from: sheet.stage.glass, palette.ink) }
+        let glass = sheet.stage.glass.leading
+        let edge = sheet.stage.graph.kind == .side ? sheet.stage.graph.first - 13 : glass
+        ForEach(layout.figures, id: \.frame.minX) { word($0, from: glass, palette.ink) }
         ForEach(layout.hours, id: \.frame.minX) { label in
             word(label, from: edge, label == layout.hours.first ? palette.ink : palette.ink2)
         }
@@ -233,7 +235,8 @@ private struct HourWord: ViewModifier {
     func body(content: Content) -> some View {
         let (stage, road) = (sheet.stage, sheet.road)
         let place = sheet.layout.frame(frame)
-        let (leading, trailing) = road.isMirrored ? (stage.glass, edge) : (edge, stage.glass)
+        let end = stage.glass.trailing
+        let (leading, trailing) = road.isMirrored ? (end, edge) : (edge, end)
         if let seen = road.seen(from: place.minX, to: place.maxX, leading: leading, trailing: trailing) {
             content
                 .opacity(isCrossed ? 0 : 1)

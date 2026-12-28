@@ -40,7 +40,7 @@ private struct PhonePages: View {
     var body: some View {
         // The colours go with the hour, as those of Today.
         TimelineView(QuarterHours()) { context in
-            let moment = isSearchingHere ? nil : Moment(
+            let moment = isSearchingHere || window.opensWithoutWeather ? nil : Moment(
                 weather: weather, credit: services.credit.credit, now: context.date + AppClock.offset)
             let hasPlaces = !services.places.all.isEmpty
             let page = PhonePage(
@@ -100,8 +100,8 @@ private struct PhonePages: View {
                 moment: moment, isRenewing: weather.isRenewingWarnings, window: window, look: look,
                 sounds: services.sounds))
             .raisedSheet(
-                isPresented: window.isShowingSettings && !isOnSide, look: look, window: window, sounds: services.sounds,
-                close: closeSettings
+                isPresented: window.isShowingSettings, isElsewhere: isOnSide, look: look, window: window,
+                sounds: services.sounds, close: closeSettings
             ) {
                 SettingsPage(
                     services: services, window: window, moment: moment, palette: look.palette, close: closeSettings)
@@ -132,21 +132,27 @@ private struct PhonePages: View {
             .id(moment.place.id)
     }
 
+    /// One page takes the place of another at once. The way from one to the next is its own, and with a fade on top of
+    /// it one could look through both frogs.
     @ViewBuilder private func show(_ page: PhonePage, _ look: PhoneLook) -> some View {
         switch page {
         case .today:
             TodayPage(weather: weather, credit: services.credit.credit, window: window, sounds: services.sounds)
                 .modifier(SkyToTheTop())
+                .transition(.identity)
         case .noWeather:
             NoWeatherPage(weather: weather, window: window, look: look, sounds: services.sounds)
+                .transition(.identity)
         case .start:
             StartPage(
                 services: services, window: window,
                 isSearchingHere: isSearchingHere && !services.places.all.isEmpty, look: look)
+                .transition(.identity)
         case .places:
             PlacesPage(
                 services: services, window: window, openID: isSearchingHere ? Place.hereID : weather.place?.id,
                 look: look, selection: $selection, choose: choose)
+                .transition(.identity)
         }
     }
 

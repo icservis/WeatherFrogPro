@@ -40,6 +40,8 @@ struct WideWords: View {
                 measured(.condition, Text(verbatim: words.condition).wideText(.title2))
                     .accessibilityLabel(words.spokenCondition)
                     .padding(.top, 2)
+                    // The name changes at once, and nothing of the place before may stand under it.
+                    .transition(.numbers)
             }
             let sentences = sentences
             if !sentences.isEmpty {
@@ -48,14 +50,17 @@ struct WideWords: View {
                         measured(.sentence(index), EvenLines {
                             Text(verbatim: sentences[index]).wideText(.body, weight: .medium)
                         })
+                        .transition(.numbers)
                     }
                 }
                 .accessibilityElement(children: .combine)
                 .padding(.top, 8)
+                .transition(.numbers)
             }
             if let trouble {
                 measured(.trouble, Text(verbatim: trouble).wideText(.subheadline))
                     .padding(.top, 8)
+                    .transition(.numbers)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

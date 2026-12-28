@@ -350,6 +350,30 @@ import WeatherFrogKit
         #expect(window.newName == nil)
     }
 
+    /// Its view would go, and with it a new name that is being typed or the order that is being changed.
+    @Test func aListWithSomethingUnderWayComesAlongWhenAnIPadIsTurned() {
+        let window = WindowState()
+        window.arrange(.places)
+        window.isListBusy = true
+        window.arrange(.column)
+        #expect(window.showsPlaces && window.page == .places)
+        window.hidesPlaces = true
+        window.arrange(.places)
+        #expect(window.showsPlaces && window.page == .today)
+        window.isListBusy = false
+        window.arrange(.column)
+        #expect(!window.showsPlaces)
+    }
+
+    @Test func aMapStaysWhenAnIPadWithABusyListIsTurned() {
+        let window = WindowState()
+        window.arrange(.places)
+        window.isShowingMap = true
+        window.isListBusy = true
+        window.arrange(.column)
+        #expect(window.isShowingMap && window.page == .today)
+    }
+
     @Test(arguments: [false, true])
     func theListComesAsItIsAtRest(forASearch: Bool) throws {
         let window = WindowState()
@@ -406,6 +430,17 @@ import WeatherFrogKit
         Place(
             kind: .pin(id: UUID(), name: "Cottage", near: nil),
             coordinate: try #require(Coordinate(latitude: 49.43, longitude: 14.02)))
+    }
+
+    /// With the menu command, which can be used over them. The list would change behind them, unseen.
+    @Test(arguments: [PageLayout.phone, .chart, .column, .places])
+    func theListComesAndGoesInFrontOfTheSettings(_ layout: PageLayout) {
+        let window = WindowState()
+        window.arrange(layout)
+        let wasShown = window.showsPlaces
+        window.isShowingSettings = true
+        window.togglePlaces()
+        #expect(!window.isShowingSettings && window.showsPlaces != wasShown)
     }
 
     /// A phone on its side has no page of Today, which has to find them again.
@@ -488,5 +523,14 @@ import WeatherFrogKit
         window.openPlaces()
         window.openPlaces()
         #expect(window.showsPlaces)
+    }
+
+    @Test("Only the strip of the place that the page's sky is about is clear")
+    func skyOfThePlace() {
+        let window = WindowState()
+        #expect(window.hasSky(of: "town-1"), "The page has told nothing yet")
+        window.skyPlace = "town-1"
+        #expect(window.hasSky(of: "town-1"))
+        #expect(!window.hasSky(of: "town-2"), "It was just chosen, and the page still has the sky of the one before")
     }
 }

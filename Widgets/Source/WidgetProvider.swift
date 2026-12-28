@@ -17,6 +17,7 @@ struct WidgetProvider: AppIntentTimelineProvider {
         let now = Date.now
         switch await place(for: intent, at: now) {
         case .none: return PlaceEntry(date: now, content: .noPlace)
+        case .removed: return PlaceEntry(date: now, content: .removedPlace)
         case .unread: return PlaceEntry(date: now, content: WidgetContent(state: .asleep))
         case .found(let place):
             // Quickly: whatever is stored is good enough here.
@@ -31,6 +32,7 @@ struct WidgetProvider: AppIntentTimelineProvider {
         switch await self.place(for: intent, at: now) {
         case .found(let found): place = found
         case .none: return Timeline(entries: [PlaceEntry(date: now, content: .noPlace)], policy: .never)
+        case .removed: return Timeline(entries: [PlaceEntry(date: now, content: .removedPlace)], policy: .never)
         case .unread:
             // As on a device that has not been unlocked yet. The place may well be there the next time.
             return Timeline(

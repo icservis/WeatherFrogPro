@@ -225,15 +225,14 @@ private struct DayColumnButton: View {
         .monospacedDigit()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background {
-            ZStack {
-                RoundedRectangle(cornerRadius: 23).fill(palette.chosenDay).opacity(isUnderPointer && !isOpen ? 0.6 : 0)
-                RoundedRectangle(cornerRadius: 23)
-                    .strokeBorder(Color(palette.blue), lineWidth: 2.5)
-                    .opacity(isAtCursor ? 1 : 0)
-            }
-            .padding(.horizontal, 1)
-            .padding(.vertical, -9)
+            RoundedRectangle(cornerRadius: 23)
+                .fill(palette.chosenDay)
+                .opacity((isUnderPointer || isAtCursor) && !isOpen ? 0.6 : 0)
+                .padding(.horizontal, 1)
+                .padding(.vertical, -9)
         }
+        // As under the hours. A ring would cut through the words, which are as wide as the day.
+        .overlay(alignment: .bottom) { FocusMark(isOn: isAtCursor, palette: palette, width: isNarrow ? 28 : 36) }
         .contentShape(.rect)
     }
 }

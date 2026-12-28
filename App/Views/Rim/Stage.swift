@@ -9,6 +9,14 @@ struct PageSides: Sendable, Hashable {
     var isEmpty: Bool { width == 0 }
     /// The two in a language that runs the other way.
     var mirrored: PageSides { PageSides(leading: trailing, trailing: leading) }
+
+    static func + (sides: PageSides, more: CGFloat) -> PageSides {
+        PageSides(leading: sides.leading + more, trailing: sides.trailing + more)
+    }
+
+    func atLeast(_ least: CGFloat) -> PageSides {
+        PageSides(leading: max(leading, least), trailing: max(trailing, least))
+    }
 }
 
 /// The distances of a page, in points from the top of the screen.

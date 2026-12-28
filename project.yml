@@ -48,6 +48,10 @@ settings:
     Debug:
       "WIDGETS_EMBEDDED[sdk=macosx*]": YES
       "SHARED_GROUP[sdk=macosx*]": ""
+    # The version for daily use on a phone of one's own: with the tools of Debug, but as fast as Release.
+    Live:
+      SWIFT_OPTIMIZATION_LEVEL: -O
+      SWIFT_COMPILATION_MODE: wholemodule
 
 packages:
   WeatherFrogKit:

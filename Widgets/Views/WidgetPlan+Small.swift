@@ -58,7 +58,9 @@ extension WidgetPlan {
                 text.keepingShortWords, width: width - 28, most: 2, least: isLast ? WidgetType.smallest : type.size)
         }
         switch content.state {
-        case .noPlace: return lines(WidgetWords.findTown) ?? ([WidgetWords.findTown], type)
+        case .noPlace:
+            let text = content.request.title
+            return lines(text) ?? (isLast ? ([text], type) : nil)
         case .asleep:
             let text = WidgetWords.unavailable
             return lines(text) ?? (isLast ? (type.lines(of: text, width: width - 28), type) : nil)
@@ -136,13 +138,14 @@ extension WidgetPlan {
         lines.append(Line(text: temperature, type: bold, ink: .sky, x: end + 6, y: y))
     }
 
-    /// The warning has the whole widget. Its place stays for as long as there is room for it. `nil` when there is
-    /// not enough for the warning alone, and for our own words, which always leave room for the place.
+    /// The warning has the whole widget. Its place stays for as long as there is room for it, for a warning says
+    /// little without. `nil` when there is not enough for the warning alone, and for our own words, which always leave
+    /// room for the place.
     static func whole(_ warning: WidgetContent.Warning, _ request: Request) -> WidgetPlan? {
         if warning.isOurs { return nil }
         let width = request.size.width, height = request.size.height
         let choices: [(size: CGFloat, hasPlace: Bool)] =
-            [(13, true), (13, false), (12, true), (12, false), (11, true), (11, false)]
+            [(13, true), (12, true), (11, true), (13, false), (12, false), (11, false)]
         for choice in choices {
             var plan = WidgetPlan(size: request.size)
             plan.horizon = height

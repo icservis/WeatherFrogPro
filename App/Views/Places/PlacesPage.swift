@@ -66,6 +66,7 @@ struct PlacesPage: View {
             .frame(width: size.width, height: size.height)
             .ignoresSafeArea(edges: .vertical)
         }
+        .background { escape }
         .background { Color(look.palette.paper).ignoresSafeArea() }
         .foregroundStyle(Color(look.palette.ink))
         .tint(Color(look.palette.blue))
@@ -129,7 +130,23 @@ struct PlacesPage: View {
     }
 
     private func leave() {
-        if window.isFinding { window.isFinding = false } else { window.page = .today }
+        if window.isFinding {
+            window.isFinding = false
+        } else if window.isEditingPlaces {
+            window.isEditingPlaces = false
+        } else {
+            window.page = .today
+        }
+    }
+
+    /// For the keys of a Mac or an iPad whose window is as narrow as a phone. What lies over the list and the form
+    /// for a name have a button of their own for it.
+    private var escape: some View {
+        Button(action: leave) { Text(verbatim: "") }
+            .keyboardShortcut(.cancelAction)
+            .disabled(isLeft || window.isShowingSettings || window.isShowingMap || window.renaming != nil)
+            .opacity(0)
+            .accessibilityHidden(true)
     }
 
     private func act(_ action: PlaceAction, _ place: Place) {

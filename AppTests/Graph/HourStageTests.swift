@@ -21,10 +21,12 @@ struct HourStageTests {
         }
 
         private init(
-            _ width: CGFloat, _ height: CGFloat, top: CGFloat = 0, bottom: CGFloat = 0, side: CGFloat = 0
+            _ width: CGFloat, _ height: CGFloat, top: CGFloat = 0, bottom: CGFloat = 0, side: CGFloat = 0,
+            sides: PageSides? = nil
         ) {
             size = CGSize(width: width, height: height)
-            safe = HourStage.Safe(top: top, bottom: bottom, side: side)
+            safe = HourStage.Safe(
+                top: top, bottom: bottom, sides: sides ?? PageSides(leading: side, trailing: side))
         }
 
         static let upright = Window(402, 874, top: 62, bottom: 34)
@@ -34,7 +36,11 @@ struct HourStageTests {
             side, Window(956, 440, bottom: 21, side: 62), Window(667, 375),
             // The lowest ones: an old phone, and a new one with its display zoomed.
             Window(568, 320), Window(693, 320, bottom: 21, side: 48),
-        ]
+        ] + duo
+        /// A closed iPhone Duo with its camera and clock at one side, also on its side and from right to left.
+        static let duo = [PageSides(trailing: 84), PageSides(leading: 84)].flatMap { sides in
+            [Window(466, 678, bottom: 21, sides: sides), Window(678, 466, bottom: 21, sides: sides)]
+        }
     }
 
     /// The rows of the drawing: the days, the line, the hours, the rain, the wind, the readout and the credit. Upright
@@ -90,7 +96,7 @@ struct HourStageTests {
                     + GraphFont(size: size, weight: .semibold, tracking: -0.01 * size).width(value)
             }
             let need = width("Srážky", "10,1 mm, 100\u{a0}%") + 12 + width("Vítr", "12 m/s SZ")
-            #expect(need * 0.95 <= window.size.width - 2 * stage.foot, "\(need) in \(type)")
+            #expect(need * 0.95 <= window.size.width - stage.foot.width, "\(need) in \(type)")
         }
     }
 
@@ -117,9 +123,29 @@ struct HourStageTests {
         let shelf = try #require(stage.shelf)
         #expect(stage.graph.wind + stage.graph.type.smallLine <= stage.frog.minY)
         #expect(stage.frog.minY < shelf && shelf < stage.readout.y)
-        #expect(stage.frog.minX >= 0 && stage.frog.maxX <= window.size.width)
-        #expect(stage.graph.first < 48 && stage.graph.frogWidth == 0)
+        #expect(stage.frog.minX >= 0 && stage.frog.maxX <= window.size.width - window.safe.sides.trailing)
+        #expect(stage.graph.first < 48 + window.safe.sides.leading && stage.graph.frogWidth == 0)
         #expect(stage.road.step >= HourRoad.leastStep)
+    }
+
+    /// Words, buttons and the frog keep to the page beside the column, the hours go on under it.
+    @Test(arguments: Window.duo, [DynamicTypeSize.large, .xxxLarge, .accessibility3])
+    func theColumnOfAClosedDuoStaysFree(_ window: Window, _ type: DynamicTypeSize) {
+        let (stage, sides, width) = (window.stage(type), window.safe.sides, window.size.width)
+        #expect(stage.margin.leading >= sides.leading && stage.margin.trailing >= sides.trailing)
+        #expect(stage.foot.leading >= sides.leading && stage.foot.trailing >= sides.trailing)
+        // On the side without it they stand as on any other phone.
+        #expect(min(stage.margin.leading, stage.margin.trailing) <= 20)
+        // The last hour comes out from under it.
+        #expect(stage.road.x(of: CGFloat(stage.road.last)) - stage.road.range <= width - sides.trailing - 13)
+        // Upright the signs of the weather pass there. On its side the readout stands in between.
+        #expect(stage.isBesideClock == (stage.graph.kind != .side))
+        #expect(!Window.upright.stage(type).isBesideClock && !Window.side.stage(type).isBesideClock)
+        guard !stage.isStacked else { return }
+        let readout = stage.readout
+        #expect(readout.words >= sides.leading + 20 || readout.words == sides.leading)
+        #expect(readout.end <= width - sides.trailing && readout.rainEnd <= width - sides.trailing)
+        #expect(stage.glass.trailing > sides.trailing - 7 && stage.glass.leading > sides.leading - 7)
     }
 
     /// Where a page tells that its frog is, from his picture's frame, is the edge he holds here.

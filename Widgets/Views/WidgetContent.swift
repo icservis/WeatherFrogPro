@@ -7,7 +7,7 @@ struct WidgetContent: Sendable, Hashable {
         case weather(WidgetWeather)
         /// There is a place but no valid forecast.
         case asleep
-        /// No place at all, or the chosen one was deleted.
+        /// No place at all, or the chosen one was deleted, see `isRemoved`.
         case noPlace
     }
 
@@ -41,6 +41,8 @@ struct WidgetContent: Sendable, Hashable {
     var warning: Warning?
     var source = Source.service
     var placeID: Place.ID?
+    /// The chosen place was deleted. Then it is this widget that needs another one, not the app.
+    var isRemoved = false
 
     var weather: WidgetWeather? {
         if case .weather(let weather) = state { weather } else { nil }
@@ -51,6 +53,16 @@ struct WidgetContent: Sendable, Hashable {
     var warningLink: URL? { warning == nil ? nil : placeID.flatMap { PlaceLink(place: $0, page: .warnings).url } }
 
     static let noPlace = WidgetContent(state: .noPlace)
+    static let removedPlace = {
+        var content = noPlace
+        content.isRemoved = true
+        return content
+    }()
+
+    /// What it asks for while it has no place.
+    var request: (title: String, sentence: String) {
+        isRemoved ? (WidgetWords.choosePlace, WidgetWords.placeRemoved) : (WidgetWords.findTown, WidgetWords.pickTown)
+    }
 
     init(state: State) {
         self.state = state
@@ -78,7 +90,7 @@ extension WidgetContent {
     var spoken: String {
         var parts: [String]
         switch state {
-        case .noPlace: parts = [WidgetWords.findTown, WidgetWords.pickTown]
+        case .noPlace: parts = [request.title, request.sentence]
         case .asleep: parts = [place, WidgetWords.unavailable]
         case .weather(let weather):
             parts = [place, condition, weather.spokenTemperature] + weather.sentences
@@ -103,6 +115,14 @@ extension WidgetContent {
 enum WidgetWords {
     static var findTown: String { String(localized: "Find a town") }
     static var pickTown: String { String(localized: "Pick a town, and the frog will tell you its weather.") }
+    static var choosePlace: String {
+        String(localized: "Choose a place", comment: "On a widget whose place was removed from the app. Short.")
+    }
+    static var placeRemoved: String {
+        String(
+            localized: "Its place was removed. Edit the widget to choose another.",
+            comment: "On a widget whose place was removed from the app. \"Edit Widget\" is the system's own command.")
+    }
     static var unavailable: String { String(localized: "The weather is unavailable right now.") }
     static var noForecast: String {
         String(localized: "No forecast", comment: "On a Lock Screen widget while the frog sleeps. Very short.")

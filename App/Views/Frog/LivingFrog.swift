@@ -71,6 +71,9 @@ struct FrogPicture: View {
         Image(picture)
             .resizable()
             .interpolation(.high)
+            // He may blink while the page is on its way to another. One picture fading into the next, he would be
+            // seen through.
+            .contentTransition(.identity)
             .frame(width: size.width, height: size.height)
             .scaleEffect(
                 x: 1, y: 1 + Self.deepestBreath * pose.breath / (chin * size.height),

@@ -158,7 +158,7 @@ private struct WidgetSample {
     let name: String
     private var mood = SampleMood.sun
 
-    static let all = (SampleMood.allCases.map(\.rawValue) + ["warning", "expired", "noPlace"])
+    static let all = (SampleMood.allCases.map(\.rawValue) + ["warning", "expired", "noPlace", "removed"])
         .compactMap(WidgetSample.init)
 
     init?(_ name: String) {
@@ -168,7 +168,7 @@ private struct WidgetSample {
             return
         }
         switch name {
-        case "expired", "noPlace": mood = .sun
+        case "expired", "noPlace", "removed": mood = .sun
         case "warning": mood = .frost
         case "longWarning", "longName": mood = .rain
         default: return nil
@@ -176,6 +176,7 @@ private struct WidgetSample {
     }
 
     func content(_ format: WeatherFormat) -> WidgetContent {
+        if name == "removed" { return .removedPlace }
         guard name != "noPlace", let place = SamplePlaces.book(nil, first: mood.townKey).pinned.first else {
             return .noPlace
         }

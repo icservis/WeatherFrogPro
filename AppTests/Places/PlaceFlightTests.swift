@@ -87,15 +87,25 @@ struct PlaceFlightTests {
             let picture = flight.picture(at: CGFloat(step) / 100, end: end(way))
             #expect(picture.paperOpacity == 1)
             #expect(picture.skyOpacity == 1)
+            #expect(picture.cover == 1)
             break
+        }
+    }
+
+    /// While they are not whole, sky and sheet are so together. Only a strip that grows is there before the sheet.
+    @Test(arguments: [PlaceFlight.Way.opens, .closes], [true, false])
+    func theSkyIsNeverSeenThroughTheSheet(way: PlaceFlight.Way, hasStrip: Bool) {
+        let flight = flight(way, strip: hasStrip ? Self.strip : nil)
+        for step in 0...100 where way == .closes || !hasStrip {
+            #expect(flight.picture(at: CGFloat(step) / 100, end: end(way)).paperOpacity == 1)
         }
     }
 
     @Test func aTownFromTheSearchHasNoStrip() {
         let first = flight(.opens, strip: nil).picture(at: 0, end: Self.today)
-        #expect(first.skyOpacity == 0)
+        #expect(first.cover == 0)
         let last = flight(.opens, strip: nil).picture(at: 1, end: Self.today)
-        #expect(last.skyOpacity == 1)
+        #expect(last.cover == 1 && last.skyOpacity == 1)
         #expect(last.sky.minY == 0)
     }
 }

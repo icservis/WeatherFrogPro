@@ -45,6 +45,8 @@ private struct GraphCurve: View, Equatable {
 struct GraphSymbols: View {
     let layout: GraphLayout
     let palette: Palette
+    /// Of a chart that is moved, where the system keeps a side of the window for its clock.
+    var housed: HourStage?
 
     var body: some View {
         ForEach(layout.symbols) { symbol in
@@ -56,6 +58,29 @@ struct GraphSymbols: View {
                 .shadow(color: Color(Self.dark).opacity(min(1, shade * 2)), radius: 2)
                 .shadow(color: Color(Self.dark).opacity(shade), radius: 5)
                 .position(x: layout.x(symbol.center.x), y: symbol.center.y)
+                .modifier(BesideClock(middle: layout.x(symbol.center.x), stage: housed))
+        }
+    }
+
+    /// Whole or not there, like the words of the hours, so that none is cut by the clock.
+    private struct BesideClock: ViewModifier {
+        let middle: CGFloat
+        let stage: HourStage?
+
+        func body(content: Content) -> some View {
+            if let stage {
+                let road = stage.road
+                // On the side without it they go out of the window.
+                let (first, last) = (stage.glass.leading, stage.glass.trailing)
+                let (from, to) = (first > 40 ? first : -20, last > 40 ? last : -20)
+                let (leading, trailing) = road.isMirrored ? (to, from) : (from, to)
+                if let seen = road.seen(
+                    from: middle - 13, to: middle + 13, leading: leading, trailing: trailing) {
+                    content.isSeen(seen, on: road)
+                }
+            } else {
+                content
+            }
         }
     }
 
@@ -104,16 +129,33 @@ struct GraphSymbols: View {
     }
 }
 
+/// Keeps the last picture of the sky, which takes longer to paint than all the rest of the chart, and is asked for more
+/// than once.
+@MainActor
+private final class PaintedSky {
+    private var last: (sky: HourSky, stage: GraphStage, picture: CGImage?)?
+
+    func picture(_ sky: HourSky, on stage: GraphStage) -> CGImage? {
+        if let last, last.sky == sky, last.stage == stage { return last.picture }
+        let picture = sky.picture(stage)
+        last = (sky, stage, picture)
+        return picture
+    }
+}
+
 struct GraphSky: View {
     let layout: GraphLayout
     /// The stage of moving hours.
     var hours: HourStage?
 
+    @State private var painted = PaintedSky()
+
     var body: some View {
         let reach = layout.stage.reach
         ZStack(alignment: .topLeading) {
-            if let picture = layout.sky.picture(layout.stage) {
-                LevelPicture(image: picture, scale: 1, before: reach)
+            if let picture = painted.picture(layout.sky, on: layout.stage) {
+                LevelPicture(image: picture, scale: HourSky.scale, before: reach)
+                    .frame(width: layout.stage.whole.width, alignment: .topLeading)
                     .scaleEffect(x: layout.isMirrored ? -1 : 1)
             }
             let marks = SkyMarks(layout, hours: hours)

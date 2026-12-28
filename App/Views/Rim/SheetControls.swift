@@ -1,7 +1,8 @@
 import SwiftUI
 import WeatherFrogKit
 
-/// The one field for words, 54 high, on `well`. In a row of a wide window it is 44 high.
+/// The one field for words, 54 high, on `well`. In a row of a wide window it is 44 high. They are names, which the
+/// system would take for mistakes.
 struct SheetField: View {
     let prompt: Text
     @Binding var text: String
@@ -21,6 +22,7 @@ struct SheetField: View {
             }
             TextField(text: $text, prompt: prompt.foregroundStyle(Color(palette.ink2))) { prompt }
                 .textFieldStyle(.plain)
+                .autocorrectionDisabled()
                 .accessibilityLabel(prompt)
                 .foregroundStyle(Color(palette.ink))
         }

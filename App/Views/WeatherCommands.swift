@@ -19,6 +19,13 @@ struct WeatherCommands: Commands {
             Button("User licence") { openWindow(id: AboutPage.licence.rawValue) }
             Button("Credits") { openWindow(id: AboutPage.credits.rawValue) }
         }
+        #else
+        // The system's own command leaves the app.
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings") { window?.isShowingSettings = true }
+                .keyboardShortcut(",")
+                .disabled(window == nil)
+        }
         #endif
         CommandGroup(replacing: .sidebar) {
             Button { window?.togglePlaces() } label: { PlacesToggleTitle(isShown: window?.showsPlaces == true) }
