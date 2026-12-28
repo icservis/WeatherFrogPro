@@ -50,11 +50,9 @@ struct HourNamesTests {
             var worst = Double.infinity
             for x in stride(from: frame.minX, through: frame.maxX, by: 3) {
                 let slot = graph.slot(x + CGFloat(hour) * stage.road.step)
-                let column = layout.sky.column(min(max(slot, 0), Double(stage.road.last)))
+                let column = layout.sky.column(max(slot, 0))
                 for y in [frame.minY + 3, frame.midY, frame.maxY - 3] {
-                    let fall = HourSky.fall(graph.skyShare(y))
-                    var light = column.upper.mixed(column.lower, fall)
-                    light = light.covered(by: names.heads[hour].light(fall), stage.veil(y))
+                    var light = column.light(down: graph.skyShare(y))
                     if let shade = ink.shade {
                         light = light.covered(by: shade.color, shade.share * GraphLayout.Shade.edge)
                     }
@@ -135,12 +133,67 @@ struct HourNamesTests {
         }
     }
 
-    @Test func whiteClocksStandOnDarkSkies() throws {
+    /// Pulled beyond an end the hours take the days along, on the sky they are written for, and none is cut.
+    @Test(arguments: SampleMood.allCases) func pulledTheDaysGoAlong(_ mood: SampleMood) throws {
+        for window in [Window.upright, Window.side, Window.all[3]] {
+            let chart = try Chart(mood, window)
+            let (road, view) = (chart.stage.road, chart.names.view)
+            for day in chart.names.days {
+                for (end, way) in [(CGFloat(0), CGFloat(-1)), (road.range, 1)] {
+                    let rest = day.stand(at: end, on: road, in: view)
+                    for pull in stride(from: CGFloat(4), through: 200, by: 7) {
+                        let stand = day.stand(at: end + way * pull, on: road, in: view)
+                        if rest.share > 0 { #expect(abs(stand.x - rest.x + way * pull) < 0.01) }
+                        let isCut = stand.x < view.lowerBound - 14 || stand.x + day.width > view.upperBound + 14
+                        #expect(!isCut || stand.share == 0)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Day and night run up to the upper edge, under a clock that is one colour as a whole. So the zenith of every hour
+    /// is deep enough for a white one, and for white signs on the glass of the buttons.
+    @Test(arguments: SampleMood.allCases, [false, true])
+    func theZenithIsDeepEnoughForWhiteAtEveryHour(_ mood: SampleMood, isDark: Bool) throws {
+        let white = LinearColor(red: 1, green: 1, blue: 1)
+        for window in [Window.upright, Window.all[1], Window.all[2], Window.all[3]] {
+            let chart = try Chart(mood, window, isDark: isDark)
+            let (stage, graph) = (chart.stage, chart.stage.graph)
+            let glass = LinearColor(hex: 0x465260)
+            let ink = Palette(chart.layout.sky.backdrop, isDark: true).ink
+            // Every hour, and as far beyond both ends as the hours can be pulled.
+            let pulled = Int(graph.reach / stage.road.step)
+            for hour in -pulled...stage.road.last + pulled {
+                for x in [0.02, 0.15, 0.5, 0.85, 0.98].map({ $0 * window.size.width }) {
+                    let slot = graph.slot(x + CGFloat(hour) * stage.road.step)
+                    func light(_ y: CGFloat) -> LinearColor { chart.layout.sky.light(slot, down: graph.skyShare(y)) }
+                    let clock = stride(from: CGFloat(0), through: stage.top, by: 6).map { white.contrast(light($0)) }
+                    #expect(clock.allSatisfy { $0 >= 3 }, "clock at \(hour), \(x) in \(window)")
+                    let words = stride(from: stage.top, through: graph.names + graph.type.nameLine, by: 6)
+                        .map { white.contrast(light($0)) }
+                    #expect(words.allSatisfy { $0 >= 4.5 }, "\(words.min() ?? 0) at \(hour), \(x) in \(window)")
+                    let signs = [stage.top, stage.top + HourStage.button]
+                        .map { ink.contrast(light($0).covered(by: glass, 0.5)) }
+                    #expect(signs.allSatisfy { $0 >= 3 }, "signs at \(hour), \(x) in \(window)")
+                }
+            }
+            // One ink for all hours, and nothing behind the words.
+            let inks = chart.names.place + chart.names.days.flatMap(\.inks)
+            #expect(inks.allSatisfy { $0 == HourNames.Ink(color: white) })
+        }
+    }
+
+    /// The zenith gives way without a step, and over the hills nothing of it is left.
+    @Test func theZenithOpensSoftly() throws {
         let chart = try Chart(.sun, .upright)
-        let clocks = chart.names.heads.map(\.isClockWhite)
-        #expect(clocks.contains(true) && clocks.contains(false))
-        // It does not flicker while the hours roll by.
-        #expect(zip(clocks, clocks.dropFirst()).count { $0 != $1 } <= 6)
+        let graph = chart.stage.graph
+        let light = stride(from: CGFloat(0), through: graph.horizon, by: 4)
+            .map { chart.layout.sky.light(4, down: graph.skyShare($0)).luminance }
+        #expect(zip(light, light.dropFirst()).allSatisfy { $0 <= $1 && $1 - $0 < 0.03 })
+        #expect(HourSky.depth(-1) == 1 && HourSky.depth(0) == 1 && HourSky.depth(1) == 0)
+        // Day over the hills is as light as ever.
+        #expect(light.last ?? 0 > 0.6)
     }
 
     // MARK: The hour that is read

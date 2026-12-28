@@ -10,6 +10,14 @@ struct HourScroller<Strip: View>: View {
     @Binding var walk: HourWalk
     @ViewBuilder let strip: Strip
 
+    /// What the scroll view says of itself.
+    private struct Reading: Equatable {
+        /// Under way it would change with every frame. There it is the place of the nearest hour.
+        let offset: CGFloat
+        /// So that they are looked at once more when they come to rest.
+        let isAtRest: Bool
+    }
+
     @State private var position = ScrollPosition()
     @State private var place = ScrollPlace()
     @State private var isFingerMoving = false
@@ -40,34 +48,26 @@ struct HourScroller<Strip: View>: View {
                 .gesture(SpatialTapGesture().onEnded { tap(road.hour(under: $0.location.x)) })
         }
         .scrollIndicators(.hidden)
+        .plainScrollEdge()
         .scrollPosition($position)
         .scrollTargetBehavior(HourStops(road: road, hour: walk.hour, place: place))
-        .onScrollGeometryChange(for: Int.self) { space in
-            Int(road.hour(at: space.contentOffset.x).rounded())
-        } action: { _, hour in
-            if let held {
-                if hour == held { self.held = nil }
-            } else if stood == road {
-                walk.read(hour)
-            }
-        }
-        // After the phone was turned the system once more moves the hours that already stand right.
-        .onScrollGeometryChange(for: CGFloat?.self) { space in
-            isAtRest ? space.contentOffset.x : nil
-        } action: { _, offset in
-            guard let offset, aim == nil, stood == road, 0...road.range ~= offset else { return }
-            let place = road.offset(of: walk.hour)
-            if abs(offset - place) > 0.5 { position.scrollTo(x: place) }
+        .onScrollGeometryChange(for: Reading.self) { space in
+            let offset = space.contentOffset.x
+            let hour = Int(road.hour(at: offset).rounded())
+            return Reading(offset: isAtRest ? offset : road.offset(of: hour), isAtRest: isAtRest)
+        } action: { _, reading in
+            // Asked now and not above: a finger has moved the hours a little before the scroll view tells its phase,
+            // and that phase is over when the page scrolls under the finger.
+            follow(reading.offset, isAtRest: isAtRest && !place.isMoving)
         }
         .onScrollPhaseChange { old, phase, context in
             isFingerMoving = phase == .interacting
             isAtRest = phase == .idle
-            if phase != .idle { held = nil }
             if phase == .interacting || phase == .decelerating { stopped = nil }
-            if phase != .animating {
+            if old != .idle, phase != .animating {
                 came(to: context.geometry.contentOffset.x, isRoll: old == .animating, isAtRest: phase == .idle)
-                aim = nil
             }
+            held = nil
         }
         .onChange(of: road, initial: true) {
             stood = road
@@ -101,6 +101,21 @@ struct HourScroller<Strip: View>: View {
         }
     }
 
+    /// The only answer to a movement: two, one that read the hour and one that put the hours back, answered each other.
+    private func follow(_ offset: CGFloat, isAtRest: Bool) {
+        guard stood == road else { return }
+        switch HourAnswer(road, hour: walk.hour, offset: offset, isAtRest: isAtRest) {
+        case .read(let hour):
+            guard let held else { return walk.read(hour) }
+            // Under a finger they are there. A roll that goes on may only pass by.
+            if hour == held, isFingerMoving { self.held = nil }
+        case .putBack(let offset):
+            // A roll that has not begun yet.
+            if aim == nil { position.scrollTo(x: offset) }
+        case nil: break
+        }
+    }
+
     /// A touch that stops rolling hours is no tap. After a flick the scroll view sees to that itself, but not
     /// where the page made the hours roll.
     private func tap(_ hour: Int) {
@@ -113,11 +128,11 @@ struct HourScroller<Strip: View>: View {
     /// there.
     private func came(to offset: CGFloat, isRoll: Bool, isAtRest: Bool) {
         if isRoll, let aim, abs(offset - road.offset(of: aim)) > 1 { stopped = .now }
-        let whole = road.offset(of: Int(road.hour(at: offset).rounded()))
-        // Beyond both ends the scroll view comes back by itself.
-        guard isAtRest, 0...road.range ~= offset, abs(offset - whole) > 1 else { return }
+        aim = nil
+        // The last way of the hours may not have been told yet.
+        follow(offset, isAtRest: false)
         // At once: a roll under a finger that goes on to move the hours would take them from it.
-        position.scrollTo(x: whole)
+        if isAtRest { follow(offset, isAtRest: true) }
     }
 
     private func roll(to hour: Int, seconds: Double = HourWalk.tapSeconds) {

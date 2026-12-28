@@ -10,6 +10,11 @@ struct HourSheet: Hashable {
 
     var road: HourRoad { stage.road }
 
+    /// Of the buttons on the sky: it is deep at every hour, so they are those of the dark appearance.
+    var overSky: Palette {
+        Palette(layout.sky.backdrop, isDark: true, hasIncreasedContrast: palette.outline != nil)
+    }
+
     func spot(_ hour: Int) -> GraphLayout.Spot? { layout.spots.first { $0.slot == hour } }
 
     /// Whether the line of the reading goes through a word.
@@ -32,18 +37,20 @@ struct HourStrip: View {
     var body: some View {
         let hand = sheet.stage.graph.first
         HourPicture(sheet: sheet).equatable()
+        HourHalo(sheet: sheet, hour: hour)
+        HourCurve(sheet: sheet).equatable()
         if sheet.stage.graph.frogWidth > 0 {
             GraphFrog(
                 layout: sheet.layout, palette: sheet.palette, isResting: CGFloat(hour) * sheet.road.step > hand)
         }
         HourWords(sheet: sheet, hour: hour)
         HourLine(sheet: sheet, hour: hour)
-        if sheet.stage.melt != nil { HourHead(sheet: sheet, hour: hour) }
         ForEach(sheet.names.days) { HourDayName(day: $0, sheet: sheet, hour: hour) }
     }
 }
 
-/// The sky, the sheet and the line. It does not take the hour, so it is drawn once.
+/// Everything under the line. It does not change with the hour, so it is drawn once. It goes on beyond the hours at
+/// both ends, for a finger can pull them.
 private struct HourPicture: View, Equatable {
     let sheet: HourSheet
 
@@ -54,54 +61,93 @@ private struct HourPicture: View, Equatable {
         let size = layout.stage.size
         ZStack(alignment: .topLeading) {
             GraphSky(layout: layout, hours: stage)
+            // Nothing in it is fine enough for more than one pixel to a point.
+            LinePicture(layout: layout, palette: sheet.palette, scale: 1) { $0.glow(in: $1) }
+            canvas { paint, context in paint.paper(in: context) }
+            LinePicture(
+                layout: layout, palette: sheet.palette, scale: 2, foot: layout.stage.hours, isEndless: true
+            ) { $0.ground(in: $1) }
             canvas { paint, context in
-                paint.paper(in: context)
-                paint.ground(in: context)
                 guard stage.graph.kind != .side else { return }
-                paint.nights(in: context, foot: stage.isUpright ? stage.graph.wind + 20 : nil)
+                paint.nights(in: context)
                 paint.bars(in: context)
             }
             if stage.graph.kind == .side {
                 // They end before the readout, which stands at the left of them.
                 HourRows(road: sheet.road, height: size.height) {
-                    canvas { paint, context in
-                        paint.nights(in: context)
-                        paint.bars(in: context)
-                    }
+                    canvas { paint, context in paint.nights(in: context) }
+                } mask: {
+                    RowMask(stage: stage, isMirrored: layout.isMirrored, softer: 80)
+                }
+                HourRows(road: sheet.road, height: size.height) {
+                    canvas { paint, context in paint.bars(in: context) }
                 } mask: {
                     RowMask(stage: stage, isMirrored: layout.isMirrored)
                 }
             }
-            canvas { paint, context in
-                paint.edge(in: context)
-                paint.line(in: context)
-            }
-            GraphSymbols(layout: layout, palette: sheet.palette)
+            canvas { paint, context in paint.edge(in: context) }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .clipped()
     }
 
     private func canvas(_ draw: @escaping (SheetPaint, GraphicsContext) -> Void) -> some View {
         Canvas { [sheet] context, size in
             var context = context
+            let stage = sheet.layout.stage
+            context.translateBy(x: stage.reach, y: 0)
             context.mirror(sheet.layout)
-            draw(SheetPaint(layout: sheet.layout, palette: sheet.palette, size: size), context)
+            let whole = CGSize(width: stage.size.width, height: size.height)
+            draw(SheetPaint(layout: sheet.layout, palette: sheet.palette, size: whole), context)
         }
+        // The readout's sheet covers the rest.
+        .frame(
+            width: sheet.layout.stage.whole.width,
+            height: sheet.stage.shelf.map { $0 + Stage.corner } ?? sheet.layout.stage.size.height)
+        .padding(.horizontal, -sheet.layout.stage.reach)
+    }
+}
+
+/// The line and the weather over it, before the light of the hour that is read.
+private struct HourCurve: View, Equatable {
+    let sheet: HourSheet
+
+    nonisolated static func == (one: HourCurve, other: HourCurve) -> Bool { one.sheet == other.sheet }
+
+    var body: some View {
+        let layout = sheet.layout
+        ZStack(alignment: .topLeading) {
+            LinePicture(layout: layout, palette: sheet.palette) { $0.line(in: $1) }
+            GraphSymbols(layout: layout, palette: sheet.palette)
+        }
+        .frame(width: layout.stage.size.width, height: layout.stage.size.height, alignment: .topLeading)
+    }
+}
+
+private struct HourHalo: View {
+    let sheet: HourSheet
+    let hour: Int
+
+    var body: some View {
+        let (graph, line) = (sheet.stage.graph, sheet.layout.line)
+        LineHalo(light: sheet.layout.sky.rim(Double(hour)).color)
+            .animation(.linear(duration: 0.15), value: hour)
+            .staysAtHour(sheet.road) { line.y(at: graph.x(Double($0))) }
     }
 }
 
 private struct RowMask: View {
     let stage: HourStage
     let isMirrored: Bool
+    /// So much longer what is broad takes to come in, or its corner would be seen.
+    var softer: CGFloat = 0
 
     var body: some View {
-        let (from, to) = (stage.readout.y - 34, stage.readout.y - 4)
+        let (from, to) = (stage.readout.y - 34 - softer / 2, stage.readout.y - 4)
         ZStack {
             LinearGradient(
                 stops: [
                     .init(color: .clear, location: stage.rowsBegin.lowerBound / stage.window.width),
-                    .init(color: .black, location: stage.rowsBegin.upperBound / stage.window.width),
+                    .init(color: .black, location: (stage.rowsBegin.upperBound + softer) / stage.window.width),
                 ],
                 startPoint: isMirrored ? .trailing : .leading, endPoint: isMirrored ? .leading : .trailing)
             LinearGradient(
@@ -201,7 +247,8 @@ private struct HourWord: ViewModifier {
 
 // MARK: The line of the reading
 
-/// From the curve down to the wind, with its dot. At the first hour there is only the dot.
+/// From the curve down to the wind, or behind the readout's sheet, with its dot. At the first hour there is only the
+/// dot, whose light lies behind the curve.
 private struct HourLine: View {
     let sheet: HourSheet
     let hour: Int
@@ -209,60 +256,29 @@ private struct HourLine: View {
     var body: some View {
         let (graph, road) = (sheet.stage.graph, sheet.road)
         let height: @Sendable (CGFloat) -> CGFloat = { [line = sheet.layout.line] in line.y(at: graph.x(Double($0))) }
-        let foot = sheet.stage.isStacked ? graph.rain + graph.rainRoom : graph.wind + 18
+        // The line is drawn as long as it can be.
+        let longest = sheet.stage.readingEnd(at: -Stage.corner - sheet.stage.window.width)
         let spot = sheet.spot(hour)
-        Rectangle()
-            .fill(Color(sheet.palette.ink).opacity(0.5))
-            .frame(width: 1.5, height: foot)
-            .visualEffect { line, space in
-                let hour = road.place(at: space.bounds(of: .scrollView)?.minX ?? 0)
+        let color = spot.map { TemperatureScale.color(celsius: $0.hour.temperature) } ?? sheet.palette.ink2
+        LineBeam(color: color, palette: sheet.palette, height: longest)
+            .animation(.linear(duration: 0.15), value: hour)
+            .visualEffect { [stage = sheet.stage] line, space in
+                let offset = space.bounds(of: .scrollView)?.minX ?? 0
+                let hour = road.place(at: offset)
+                let (top, x) = (height(hour), road.x(of: hour) - offset)
+                let foot = stage.readingEnd(at: road.isMirrored ? stage.window.width - x : x)
                 return line
+                    .scaleEffect(x: 1, y: max(foot - top, 0) / longest, anchor: .top)
                     .opacity(Double(min(hour * 2, 1)))
-                    .offset(x: road.x(of: hour) - 0.75, y: height(hour))
+                    .offset(x: x + offset - space.size.width / 2, y: top)
             }
-            .frame(width: road.content, height: foot, alignment: .topLeading)
-            .clipped()
-        Circle()
-            .fill(Color(spot.map { TemperatureScale.color(celsius: $0.hour.temperature) } ?? sheet.palette.ink2))
-            .stroke(Color(sheet.palette.paper), lineWidth: 4)
-            .frame(width: 17, height: 17)
+        LineDot(color: color, palette: sheet.palette, light: sheet.layout.sky.rim(Double(hour)).color)
             .animation(.linear(duration: 0.15), value: hour)
             .staysAtHour(road, height: height)
     }
 }
 
 // MARK: What stands still over the hours
-
-/// The one sky behind the clock, the place and "Now".
-private struct HourHead: View {
-    let sheet: HourSheet
-    let hour: Int
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let (stage, graph) = (sheet.stage, sheet.stage.graph)
-        let end = stage.melt?.upperBound ?? 0
-        let head = sheet.names.heads[sheet.road.held(hour)]
-        // The sky mixes in light, a gradient does not: with four colours nobody sees the difference.
-        let colors = (0...3).map { part in
-            Color(head.light(HourSky.fall(graph.skyShare(end * CGFloat(part) / 3))))
-        }
-        let from = (stage.melt?.lowerBound ?? 0) / max(end, 1)
-        LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
-            .animation(reduceMotion ? nil : .linear(duration: 0.3), value: hour)
-            .mask {
-                LinearGradient(
-                    stops: (0...8).map { step in
-                        let place = from + (1 - from) * CGFloat(step) / 8
-                        return .init(color: .black.opacity(stage.veil(place * end)), location: place)
-                    },
-                    startPoint: .top, endPoint: .bottom)
-            }
-            .frame(width: stage.window.width, height: end)
-            .staysInWindow()
-    }
-}
 
 /// Stands over the light hours of its day and stays in view as long as they do.
 private struct HourDayName: View {
@@ -271,7 +287,7 @@ private struct HourDayName: View {
     let hour: Int
 
     var body: some View {
-        if let seen = day.seen {
+        if day.seen != nil {
             let (road, view) = (sheet.road, sheet.names.view)
             let label = day.label
             let ink = day.inks[road.held(hour)]
@@ -281,11 +297,8 @@ private struct HourDayName: View {
             .frame(width: day.width, height: label.frame.height)
             .visualEffect { [day] name, space in
                 let offset = space.bounds(of: .scrollView)?.minX ?? 0
-                // It stands still when the hours are pulled beyond their ends.
-                let hour = road.hour(at: offset)
-                let left = day.left(at: hour * road.step, in: view)
-                let place = road.isMirrored ? road.window - left - day.width : left
-                return name.offset(x: offset + place, y: label.frame.minY).opacity(road.share(of: seen, atHour: hour))
+                let stand = day.stand(at: offset, on: road, in: view)
+                return name.offset(x: offset + stand.x, y: label.frame.minY).opacity(stand.share)
             }
         }
     }
@@ -308,33 +321,5 @@ struct InkedWord<Words: View>: View {
                     .opacity(ink.shade?.share ?? 0)
             }
             .animation(.linear(duration: 0.2), value: ink)
-    }
-}
-
-/// What a bounce uncovers beyond both ends: the sky of that hour, and under it the sheet, from where its round
-/// corner begins. The readout never hangs in the air.
-struct HourEnds: View {
-    let sheet: HourSheet
-    let isLate: Bool
-
-    var body: some View {
-        let (layout, graph) = (sheet.layout, sheet.stage.graph)
-        let spot = isLate ? layout.spots.last : layout.spots.first
-        let (slot, edge) = (Double(spot?.slot ?? 0), (spot?.point.y ?? graph.top) + 40)
-        let light = graph.top - 8
-        Canvas { context, size in
-            context.fill(
-                Path(CGRect(x: 0, y: 0, width: size.width, height: edge + 1)),
-                with: .linearGradient(
-                    Gradient(colors: (0...8).map { part in
-                        Color(layout.sky.light(slot, down: graph.skyShare(graph.horizon * CGFloat(part) / 8)))
-                    }),
-                    startPoint: .zero, endPoint: CGPoint(x: 0, y: graph.horizon)))
-            context.fill(
-                Path(CGRect(x: 0, y: edge, width: size.width, height: max(size.height - edge, 0))),
-                with: .linearGradient(
-                    Gradient(colors: [Color(sheet.palette.lit), Color(sheet.palette.paper)]),
-                    startPoint: CGPoint(x: 0, y: light), endPoint: CGPoint(x: 0, y: graph.paper)))
-        }
     }
 }

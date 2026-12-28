@@ -48,7 +48,6 @@ private struct PhonePages: View {
                 isSearchingHere: isSearchingHere, hasWeather: moment != nil)
             let look = look(moment, isStart: page == .start || !hasPlaces)
             ZStack {
-                // First, because the first one here says how the clock is written.
                 // The safe area is read outside of what moves, or the chart would lie elsewhere on its way.
                 GeometryReader { space in
                     let insets = space.safeAreaInsets
@@ -85,6 +84,7 @@ private struct PhonePages: View {
                             // It goes and comes with the places, not from one moment to the next.
                             .animation(.easeOut(duration: 0.25), value: page == .places)
                         }
+                        .leavesClock(isCovered: window.page == .chart && moment != nil)
                         // Not `accessibilityHidden(condition)`: a `false` would show what is hidden further in.
                         .accessibilityHidden(true, isEnabled: window.page == .chart && moment != nil)
                 }

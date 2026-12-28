@@ -109,6 +109,52 @@ struct GraphFactsTests {
         #expect(layout.sums.map(\.text) == [format.rainAmount(7)])
     }
 
+    /// A lone hour before the rest does not draw it to where no rain falls.
+    @Test func theSumStandsUnderTheHoursThatRainMost() throws {
+        let stages = [Self.stage, HourStageTests.Window.upright.stage().graph]
+        for stage in stages {
+            let layout = try GraphLayoutTests.layout(.sun, stage: stage) { hours in
+                hours.enumerated().map { index, hour in
+                    let isWet = index == 21 || (26...28).contains(index)
+                    return hour.with(precipitation: isWet ? .rain : PrecipitationKind.none, amount: isWet ? 1 : 0)
+                }
+            }
+            #expect(layout.sums.count == 1)
+            #expect(abs(try #require(layout.sums.first).frame.midX - stage.x(27)) < 0.01)
+        }
+    }
+
+    /// Between a grey day and a grey night there is no blue dusk, and no stars stand over a closed cover.
+    @Test(arguments: [SampleMood.cloud, .fog], [false, true])
+    func greyWeatherHasAGreySky(_ mood: SampleMood, isDark: Bool) throws {
+        let graph = HourStageTests.Window.upright.stage().graph
+        let sky = try GraphLayoutTests.layout(mood, stage: graph, isDark: isDark).sky
+        let slots = Array(stride(from: 0.0, through: 71, by: 0.25))
+        let zenith = slots.map { sky.light($0, down: 0).blue }
+        let noon = try #require(slots.map { (sky.sun($0), sky.light($0, down: 0).blue) }.max { $0.0 < $1.0 }).1
+        #expect(zenith.allSatisfy { $0 <= noon * 1.01 }, "\(zenith.max() ?? 0), at noon \(noon)")
+        #expect(slots.allSatisfy { sky.stars($0) < 0.05 })
+    }
+
+    /// The page begins in rain, but its clear hours have the blue of any other day.
+    @Test(arguments: [SampleMood.rain, .severe], [false, true])
+    func clearHoursAfterTheRainAreBlue(_ mood: SampleMood, isDark: Bool) throws {
+        let layout = try GraphLayoutTests.layout(
+            mood, stage: HourStageTests.Window.upright.stage().graph, isDark: isDark)
+        #expect(layout.sky.backdrop == .rain)
+        let fair = layout.spots.filter { spot in
+            // Far enough from the rain, by day.
+            layout.sky.sun(Double(spot.slot)) > 0.6 && layout.spots.allSatisfy {
+                abs($0.slot - spot.slot) > 4 || [.clear, .mostlyClear, .partlyCloudy].contains($0.hour.condition)
+            }
+        }
+        #expect(!fair.isEmpty)
+        for spot in fair {
+            let light = layout.sky.light(Double(spot.slot), down: 0)
+            #expect(light.blue > 1.8 * light.green, "\(spot.slot): \(light)")
+        }
+    }
+
     @Test func columnsAreAsLongAsTheirRain() throws {
         let layout = try GraphLayoutTests.layout(.sun, stage: Self.stage) { Self.wet($0, kinds: [.rain]) }
         #expect(layout.bars.map(\.midX) == [10, 11, 13].map { Self.stage.x($0) })
@@ -138,17 +184,18 @@ struct GraphFactsTests {
         }
     }
 
-    @Test func nightsLieOverTheDarkHours() throws {
+    /// The shade comes and goes with the sky over it, which is half night when the sun is on the horizon.
+    @Test func nightLiesOnTheDarkHours() throws {
         let layout = try GraphLayoutTests.layout(.sun, stage: Self.stage)
-        #expect(layout.nights.count == 3)
         for spot in layout.spots {
-            let isNight = layout.nights.contains { $0.contains(spot.point.x) }
+            let slot = Double(spot.slot)
             // An hour in which the sun rises or sets is both.
-            let isEdge = layout.nights.contains {
-                min(abs($0.lowerBound - spot.point.x), abs($0.upperBound - spot.point.x)) <= Self.stage.hourWidth
-            }
-            #expect(isEdge || isNight != spot.hour.isDaylight, "\(spot.slot)")
+            guard abs(layout.sky.sun(slot)) > 0.12 else { continue }
+            #expect((layout.sky.shade(slot) > 0.5) != spot.hour.isDaylight, "\(spot.slot)")
         }
+        let shades = stride(from: 0, through: 71, by: 0.25).map(layout.sky.shade)
+        #expect(shades.max() == 1 && shades.min() == 0)
+        #expect(zip(shades, shades.dropFirst()).allSatisfy { abs($0 - $1) < 0.15 })
     }
 
     @Test func aSymbolShowsTheRainNearIt() throws {
@@ -250,6 +297,8 @@ struct GraphFactsTests {
         let layout = try GraphLayoutTests.layout(mood, stage: Self.stage) { Self.wet($0, kinds: [.none]) }
         #expect(try reading(0, layout, current: current).time == "Now")
         #expect(try reading(0, layout, current: current).temperature == format.temperature(current.temperature))
+        // Once the measurement has expired the running hour is one like the others.
+        #expect(try reading(0, layout).time != "Now")
         // Another hour is a forecast and no measurement.
         let later = try #require(layout.spots.first { $0.slot == 9 }).hour
         #expect(try reading(9, layout, current: current).temperature == format.temperature(later.temperature))

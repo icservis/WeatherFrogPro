@@ -82,7 +82,8 @@ struct WideGraphTests {
         let window: Window
         let name: CGPoint
         let days, first, last: CGFloat
-        /// The highest and the lowest place of the sunny line.
+        /// The highest and the lowest place of the sunny line. The lowest is measured in the app: the drawing goes down
+        /// to the rounded degree of a single hour, the calmer line only to within half a degree of it.
         let top, low: CGFloat
         /// `bar` is the longest one, of 1.4 millimetres where 1.8 would fill the room.
         let hours, rain, bar, wind, credit: CGFloat
@@ -95,53 +96,53 @@ struct WideGraphTests {
     static let drawn = [
         Drawn(
             window: Window(width: 1194, height: 834, isOpen: true), name: CGPoint(x: 32, y: 36), days: 43, first: 269,
-            last: 844, top: 204.4, low: 505.7, hours: 555.8, rain: 582.1, bar: 55.2, wind: 703.5, credit: 768,
+            last: 844, top: 204.4, low: 502.9, hours: 555.8, rain: 582.1, bar: 55.2, wind: 703.5, credit: 768,
             step: 3),
         Drawn(
             window: Window(width: 834, height: 1194), name: CGPoint(x: 32, y: 36), days: 43, first: 255, last: 786,
-            top: 380.4, low: 794.5, hours: 855.8, rain: 888.1, bar: 78.6, wind: 1051.5, credit: 1128, step: 6),
+            top: 380.4, low: 790.8, hours: 855.8, rain: 888.1, bar: 78.6, wind: 1051.5, credit: 1128, step: 6),
         Drawn(
             window: Window(width: 744, height: 1133), name: CGPoint(x: 28, y: 36), days: 43, first: 232, last: 696,
-            top: 361.8, low: 745.4, hours: 804.9, rain: 836.1, bar: 74.7, wind: 992.6, credit: 1067, step: 6),
+            top: 361.8, low: 741.9, hours: 804.9, rain: 836.1, bar: 74.7, wind: 992.6, credit: 1067, step: 6),
         Drawn(
             window: Window(width: 1133, height: 744, isOpen: true), name: CGPoint(x: 32, y: 36), days: 43, first: 254,
-            last: 783, top: 166.8, low: 433.9, hours: 481.3, rain: 506.1, bar: 49, wind: 616.5, credit: 678, step: 6),
+            last: 783, top: 166.8, low: 431.5, hours: 481.3, rain: 506.1, bar: 49, wind: 616.5, credit: 678, step: 6),
         Drawn(
             window: Window(width: 1024, height: 768, isOpen: true), name: CGPoint(x: 28, y: 36), days: 43, first: 232,
-            last: 674, top: 191.7, low: 453.1, hours: 501.3, rain: 526.5, bar: 50.6, wind: 639.7, credit: 702,
+            last: 674, top: 191.7, low: 450.7, hours: 501.3, rain: 526.5, bar: 50.6, wind: 639.7, credit: 702,
             step: 6),
         Drawn(
             window: Window(width: 1366, height: 1024, isOpen: true), name: CGPoint(x: 32, y: 36), days: 43, first: 306,
-            last: 1016, top: 275.8, low: 658.1, hours: 714, rain: 743.4, bar: 67.7, wind: 887.2, credit: 958, step: 3),
+            last: 1016, top: 275.8, low: 654.6, hours: 714, rain: 743.4, bar: 67.7, wind: 887.2, credit: 958, step: 3),
         Drawn(
             window: Window(width: 1024, height: 1366, isOpen: true), name: CGPoint(x: 28, y: 36), days: 43, first: 232,
-            last: 674, top: 494.8, low: 932.3, hours: 999, rain: 1034, bar: 90.2, wind: 1218, credit: 1300, step: 6),
+            last: 674, top: 494.8, low: 928.4, hours: 999, rain: 1034, bar: 90.2, wind: 1218, credit: 1300, step: 6),
         Drawn(
             window: Window(width: 980, height: 760, isMac: true), name: CGPoint(x: 32, y: 58), days: 65, first: 291,
-            last: 932, top: 180.9, low: 456.1, hours: 504, rain: 529, bar: 50.6, wind: 642, credit: 704, step: 3),
+            last: 932, top: 180.9, low: 453.6, hours: 504, rain: 529, bar: 50.6, wind: 642, credit: 704, step: 3),
         Drawn(
             window: Window(width: 1440, height: 900, isMac: true, isOpen: true), name: CGPoint(x: 32, y: 36), days: 43,
-            first: 306, last: 1090, top: 211.4, low: 568.4, hours: 620.3, rain: 647.7, bar: 59.9, wind: 777.3,
+            first: 306, last: 1090, top: 211.4, low: 565.1, hours: 620.3, rain: 647.7, bar: 59.9, wind: 777.3,
             credit: 844, step: 3),
         Drawn(
             window: Window(width: 680, height: 760, isMac: true), name: CGPoint(x: 28, y: 58), days: 65, first: 232,
-            last: 632, top: 208.4, low: 455.9, hours: 504, rain: 529, bar: 50.6, wind: 642, credit: 704, step: 6),
+            last: 632, top: 208.4, low: 453.6, hours: 504, rain: 529, bar: 50.6, wind: 642, credit: 704, step: 6),
         Drawn(
             window: Window(width: 1200, height: 640, isMac: true, isOpen: true), name: CGPoint(x: 32, y: 36), days: 43,
-            first: 271, last: 850, top: 157.5, low: 353.5, hours: 400, rain: 424, bar: 42, wind: 524, credit: 584,
+            first: 271, last: 850, top: 157.5, low: 351.7, hours: 400, rain: 424, bar: 42, wind: 524, credit: 584,
             step: 3),
         Drawn(
             window: Window(width: 900, height: 520, isMac: true), name: CGPoint(x: 32, y: 58), days: 65, first: 271,
             last: 852, top: 177.2, low: 242.5, hours: 290, rain: 314, bar: 34.2, wind: 404, credit: 464, step: 3),
         Drawn(
             window: Window(width: 1200, height: 640, isMac: true), name: CGPoint(x: 32, y: 58), days: 65, first: 306,
-            last: 1152, top: 179.1, low: 353.3, hours: 400, rain: 424, bar: 42, wind: 524, credit: 584, step: 3),
+            last: 1152, top: 179.1, low: 351.7, hours: 400, rain: 424, bar: 42, wind: 524, credit: 584, step: 3),
         Drawn(
             window: Window(width: 951, height: 669, bar: 84), name: CGPoint(x: 32, y: 36), days: 43, first: 263,
-            last: 819, top: 157.8, low: 369.6, hours: 416, rain: 440, bar: 44.3, wind: 543, credit: 603, step: 6),
+            last: 819, top: 157.8, low: 367.7, hours: 416, rain: 440, bar: 44.3, wind: 543, credit: 603, step: 6),
         Drawn(
             window: Window(width: 1920, height: 1200, isMac: true, isOpen: true), name: CGPoint(x: 32, y: 36), days: 43,
-            first: 306, last: 1570, top: 234.3, low: 810.1, hours: 870.3, rain: 902.7, bar: 79.3, wind: 1067.3,
+            first: 306, last: 1570, top: 234.3, low: 804.8, hours: 870.3, rain: 902.7, bar: 79.3, wind: 1067.3,
             credit: 1144, step: 3),
     ]
 

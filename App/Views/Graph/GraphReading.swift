@@ -26,7 +26,8 @@ struct GraphReading: Hashable {
     ) {
         let isNow = isFirst && layout.startsNow
         let current = isNow ? current : nil
-        if isNow {
+        // As on Today, where a number that was forecast stands under "Forecast for 14:00".
+        if current != nil {
             time = String(localized: "Now", comment: "In place of the time, under the running hour.")
         } else {
             time = Self.clock(hour.date, timeZone: timeZone, format: format)

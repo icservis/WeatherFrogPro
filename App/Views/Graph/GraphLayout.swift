@@ -71,6 +71,8 @@ struct GraphLayout: Sendable, Hashable {
     let sky: HourSky
     let spots: [Spot]
     let line: GraphLine
+    /// The temperatures at `stage.top` and `stage.low`.
+    private let warmest, coldest: Double
     /// The first hour is the running one.
     let startsNow: Bool
 
@@ -83,10 +85,10 @@ struct GraphLayout: Sendable, Hashable {
     /// The first one stands under the start of the line.
     let hours: [Label]
     let bars: [CGRect]
+    /// Where one would begin, at the labelled hours without rain: the row of an upright phone stays a row.
+    let dryHours: [CGPoint]
     let sums: [Label]
     let winds: [WindMark]
-    /// From side to side of the page where a night begins or ends beyond it.
-    let nights: [ClosedRange<CGFloat>]
     /// Everything that falls is snow.
     let isSnow: Bool
     /// Drawn from right to left, for who reads that way.
@@ -110,6 +112,7 @@ struct GraphLayout: Sendable, Hashable {
         // Fewer than nine degrees do not fill the height, or a calm day would look wild.
         let spread = max(9, high - low)
         let highest = (high + low) / 2 + spread / 2
+        (warmest, coldest) = (highest, highest - spread)
         let calm = runs.flatMap { GraphLine.calmed($0.map(\.hour.temperature)) }
         let spots = zip(points, calm).map { point, celsius in
             let slot = Int(slot(point.date).rounded())
@@ -129,7 +132,8 @@ struct GraphLayout: Sendable, Hashable {
 
         let sky = HourSky(
             backdrop: backdrop, isDark: isDark, place: place, start: start,
-            conditions: Dictionary(spots.map { ($0.slot, $0.hour.condition) }, uniquingKeysWith: { first, _ in first }))
+            conditions: Dictionary(spots.map { ($0.slot, $0.hour.condition) }, uniquingKeysWith: { first, _ in first }),
+            isMoving: stage.isMoving)
         self.sky = sky
 
         // Names on the sky. Over moving hours they stand still, see `HourNames`.
@@ -218,13 +222,15 @@ struct GraphLayout: Sendable, Hashable {
         case .stacked: stage.isMoving ? [3, 6, 12] : [12]
         }
         let hourMarks = marks(every: step(widestHour + 6, from: steps), width: widestHour + 6)
-        hours = [firstHour] + hourMarks.compactMap { index in
+        let labelled = hourMarks.compactMap { index -> (slot: Int, label: Label)? in
             let text = time(spots[index])
             let label = Self.centered(
                 text, hourFont, at: spots[index].point.x, y: stage.hours, height: small)
             guard isClear(index, by: 40) else { return nil }
-            return label.frame.minX < firstHour.frame.maxX + 5 || label.frame.maxX > stage.end ? nil : label
+            return label.frame.minX < firstHour.frame.maxX + 5 || label.frame.maxX > stage.end
+                ? nil : (spots[index].slot, label)
         }
+        hours = [firstHour] + labelled.map(\.label)
 
         if stage.kind == .stacked {
             winds = []
@@ -268,19 +274,13 @@ struct GraphLayout: Sendable, Hashable {
                 height: max(6, spot.hour.precipitationAmount / most * stage.rainRoom))
         }
         self.bars = bars
+        let wetSlots = Set(wet.map(\.slot))
+        dryHours = bars.isEmpty || stage.kind != .upright ? [] : ([0] + labelled.map(\.slot))
+            .filter { !wetSlots.contains($0) }
+            .map { CGPoint(x: stage.x(Double($0)), y: stage.rain) }
         isSnow = !wet.isEmpty && wet.allSatisfy { $0.hour.precipitation == .snow }
         sums = Self.sums(
-            WetSpell.spells(in: wet.map(\.hour)), start: start, bars: bars, stage: stage, format: format)
-
-        nights = meteogram.nights.compactMap { night in
-            let (from, to) = (max(slot(night.start), 0), min(slot(night.end), Double(GraphStage.hourCount - 1)))
-            // A night without an end is no shade but the whole page.
-            guard to - from > 0.5, night.duration < 60 * 3600 else { return nil }
-            let left = from > 0 ? stage.x(from) : stage.isMoving ? stage.first : 0
-            let right = to >= Double(stage.isMoving ? lastSlot : GraphStage.hourCount - 1)
-                ? stage.size.width : stage.x(to)
-            return left...right
-        }
+            WetSpell.spells(in: wet.map(\.hour)), start: start, wet: wet, bars: bars, stage: stage, format: format)
     }
 
     private static func points(_ meteogram: Meteogram) -> [Meteogram.Point] {
@@ -291,6 +291,13 @@ struct GraphLayout: Sendable, Hashable {
     /// The last hour there is, counted from the first.
     static func lastSlot(_ meteogram: Meteogram) -> Int {
         points(meteogram).last.map { Int(($0.date.timeIntervalSince(meteogram.start) / 3600).rounded()) } ?? 0
+    }
+
+    /// Whether no hour has rain or snow.
+    static func isDry(_ meteogram: Meteogram, format: WeatherFormat) -> Bool {
+        !points(meteogram).contains {
+            $0.hour.precipitationAmount.isFinite && format.showsRain($0.hour.precipitationAmount)
+        }
     }
 
     // MARK: Reading
@@ -311,6 +318,11 @@ struct GraphLayout: Sendable, Hashable {
     /// Whether the reading line at `x` would cross these words, which then step aside.
     static func crosses(_ x: CGFloat, _ label: Label) -> Bool {
         abs(label.frame.midX - x) < label.frame.width / 2 + 5
+    }
+
+    /// The temperature the line has at a height.
+    func celsius(at y: CGFloat) -> Double {
+        warmest + (coldest - warmest) * Double((y - stage.top) / (stage.low - stage.top))
     }
 
     // MARK: From right to left
@@ -457,13 +469,20 @@ struct GraphLayout: Sendable, Hashable {
             guard isFree(center) else { continue }
             let beside = near(index, -2...2).map(\.point.y).max() ?? 0
             let inside = max(0, stage.start + width / 2 - center)
-            for shift in stride(from: inside, through: inside + 24, by: 4)
-            where center + shift + width / 2 <= stage.end && isFree(center + shift) {
+            // In a large window it stands at its own hour, also beside a missing one.
+            let gaps = stage.kind == .wide ? [] : line.gaps
+            func isOnLine(_ middle: CGFloat) -> Bool {
+                !gaps.contains { $0.overlaps(middle - width / 2...middle + width / 2) }
+            }
+            // Before a missing hour the other way.
+            let back = gaps.isEmpty ? [] : Array(stride(from: inside - 4, through: inside - 40, by: -4))
+            for shift in Array(stride(from: inside, through: inside + (gaps.isEmpty ? 24 : 40), by: 4)) + back
+            where center + shift + width / 2 <= stage.end && isFree(center + shift) && isOnLine(center + shift) {
                 let middle = center + shift
                 // Under the line for its whole width, however steep that is.
                 let edge = line.lowest(middle - width / 2...middle + width / 2)
                 let label = centered(
-                    text, stage.type.nameFont, at: middle, y: max(beside + 8, edge + 4),
+                    text, stage.type.nameFont, at: middle, y: max(beside + 8, edge + (gaps.isEmpty ? 4 : 10)),
                     height: stage.type.figureLine)
                 if !label.frame.intersects(dot) {
                     kept.append(label)
@@ -475,11 +494,20 @@ struct GraphLayout: Sendable, Hashable {
         return kept.sorted { $0.frame.minX < $1.frame.minX }
     }
 
-    /// Each spell of rain says its sum once, under its columns. A short break does not make two of one, and
-    /// neither do words that would touch.
+    /// Each spell of rain says its sum once, under its columns: where a break parts them, under those that rain most.
+    /// A short break does not make two of one, and neither do words that would touch.
     private static func sums(
-        _ spells: [WetSpell], start: Date, bars: [CGRect], stage: GraphStage, format: WeatherFormat
+        _ spells: [WetSpell], start: Date, wet: [Spot], bars: [CGRect], stage: GraphStage, format: WeatherFormat
     ) -> [Label] {
+        var runs: [(from: CGFloat, to: CGFloat, amount: Double)] = []
+        for (index, spot) in wet.enumerated() {
+            let (x, amount) = (spot.point.x, spot.hour.precipitationAmount)
+            if let run = runs.last, wet[index - 1].slot == spot.slot - 1 {
+                runs[runs.count - 1] = (run.from, x, run.amount + amount)
+            } else {
+                runs.append((x, x, amount))
+            }
+        }
         struct Spell {
             var from, to: CGFloat
             var amount: Double
@@ -490,7 +518,9 @@ struct GraphLayout: Sendable, Hashable {
             // Clear of the readout before them, and of the safe edge after them.
             let right = stage.isMoving ? stage.size.width - 40 : min(stage.last - 9, stage.end - half)
             let left = max(stage.first + 18, stage.start + half)
-            let center = min(max((spell.from + spell.to) / 2, left), right)
+            let run = runs.filter { $0.from >= spell.from - 1 && $0.to <= spell.to + 1 }.max { $0.amount < $1.amount }
+            let middle = run.map { ($0.from + $0.to) / 2 } ?? (spell.from + spell.to) / 2
+            let center = min(max(middle, left), right)
             let above = min(spell.from, center - half)...max(spell.to, center + half)
             let longest = bars.filter { above.overlaps($0.minX...$0.maxX) }.map(\.maxY).max()
             return centered(
@@ -628,7 +658,7 @@ struct SkyInk: Sendable {
     /// What is behind the sky where it fades.
     let window: WindowSky?
     /// The sky at every few points from the left edge.
-    private let columns: [(upper: LinearColor, lower: LinearColor)]
+    private let columns: [HourSky.Column]
 
     init(sky: HourSky, stage: GraphStage, window: WindowSky? = nil) {
         self.sky = sky
@@ -648,13 +678,12 @@ struct SkyInk: Sendable {
     /// The worst contrast an ink has anywhere behind some words.
     func contrast(_ ink: LinearColor, _ frame: CGRect, on shade: GraphLayout.Shade? = nil) -> Double {
         var worst = Double.infinity
-        let rows = [frame.minY + 2, frame.maxY - 2].map { y in (y: y, fall: HourSky.fall(stage.skyShare(y))) }
+        let rows = [frame.minY + 2, frame.maxY - 2].map { y in (y: y, share: stage.skyShare(y)) }
         let first = max(0, Int(frame.minX / Self.step)), last = Int((frame.maxX / Self.step).rounded(.up))
         for index in columns.indices.dropFirst(first).prefix(last - first + 1) {
-            let (upper, lower) = columns[index]
             let x = CGFloat(index) * Self.step
             for row in rows {
-                var light = upper.mixed(lower, row.fall)
+                var light = columns[index].light(down: row.share)
                 if let window, x < stage.fade {
                     light = window.light(x: x, y: row.y).covered(by: light, stage.skyThickness(x))
                 }

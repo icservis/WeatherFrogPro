@@ -12,10 +12,12 @@ struct HourStageTests {
 
         var testDescription: String { "\(Int(size.width)) x \(Int(size.height))" }
         func stage(
-            _ type: DynamicTypeSize = .large, last: Int = 71, hasNote: Bool = false, hasLabel: Bool = true
+            _ type: DynamicTypeSize = .large, last: Int = 71, hasNote: Bool = false, hasLabel: Bool = true,
+            isDry: Bool = false
         ) -> HourStage {
             HourStage(
-                window: size, safe: safe, typeSize: type, last: last, hasNote: hasNote, hasLabel: hasLabel)
+                window: size, safe: safe, typeSize: type, last: last, hasNote: hasNote, hasLabel: hasLabel,
+                isDry: isDry)
         }
 
         private init(
@@ -35,10 +37,11 @@ struct HourStageTests {
         ]
     }
 
-    /// The rows of the drawing: the days, the line, the hours, the rain, the wind, the readout and the credit.
+    /// The rows of the drawing: the days, the line, the hours, the rain, the wind, the readout and the credit. Upright
+    /// the frog stands between the wind and the readout.
     @Test(arguments: zip(Window.all.prefix(7), [
-        [128, 250, 463, 515, 537, 613, 651, 802], [128, 250, 545, 597, 619, 695, 733, 884],
-        [90, 184, 318, 364, 386, 452, 484, 623], [82, 160, 275, 315, 337, 383, 407, 524],
+        [128, 250, 422, 474, 496, 568, 651, 802], [128, 250, 504, 556, 578, 650, 733, 884],
+        [90, 184, 287, 333, 355, 417, 484, 623], [82, 160, 245, 285, 307, 353, 407, 524],
         [25, 100, 196, 250, 272, 331, 228, 349], [25, 100, 234, 288, 310, 369, 266, 387],
         [25, 100, 169, 223, 245, 304, 201, 322],
     ]))
@@ -54,8 +57,11 @@ struct HourStageTests {
     /// With larger text, a note and without the label the rows keep their order, and the line some height.
     @Test(arguments: Window.all, [DynamicTypeSize.xSmall, .large, .xLarge, .xxLarge, .xxxLarge])
     func theRowsKeepTheirOrder(_ window: Window, _ type: DynamicTypeSize) {
-        for (hasNote, hasLabel) in [(false, false), (true, false), (false, true), (true, true)] {
-            let stage = window.stage(type, hasNote: hasNote, hasLabel: hasLabel)
+        let looks = [(false, false), (true, false), (false, true), (true, true)].flatMap { look in
+            [false, true].map { (look.0, look.1, $0) }
+        }
+        for (hasNote, hasLabel, isDry) in looks {
+            let stage = window.stage(type, hasNote: hasNote, hasLabel: hasLabel, isDry: isDry)
             guard !stage.isStacked else { continue }
             let graph = stage.graph
             #expect(graph.low - graph.top >= 40)
@@ -98,13 +104,107 @@ struct HourStageTests {
         #expect(stage.readout.end <= stage.graph.first - 13)
     }
 
-    @Test func theSkyBehindTheClockGivesWaySoftly() {
-        let stage = Window.upright.stage()
-        let ways = stride(from: CGFloat(0), through: 300, by: 5).map(stage.veil)
-        #expect(ways.first == 1 && ways.last == 0)
-        #expect(zip(ways, ways.dropFirst()).allSatisfy { $0 >= $1 && $0 - $1 < 0.12 })
-        // On its side a phone shows no clock.
-        #expect(Window.side.stage().veil(0) == 0)
+    // MARK: The beginning and the end
+
+    /// The frog on the readout's sheet covers no row, and the hours stand at the edge of the window.
+    @Test(arguments: Window.all, [DynamicTypeSize.xSmall, .large, .xxxLarge])
+    func theFrogOnTheReadoutCoversNothing(_ window: Window, _ type: DynamicTypeSize) throws {
+        let stage = window.stage(type)
+        guard stage.isUpright else {
+            #expect(stage.shelf == nil)
+            return
+        }
+        let shelf = try #require(stage.shelf)
+        #expect(stage.graph.wind + stage.graph.type.smallLine <= stage.frog.minY)
+        #expect(stage.frog.minY < shelf && shelf < stage.readout.y)
+        #expect(stage.frog.minX >= 0 && stage.frog.maxX <= window.size.width)
+        #expect(stage.graph.first < 48 && stage.graph.frogWidth == 0)
+        #expect(stage.road.step >= HourRoad.leastStep)
+    }
+
+    /// Where a page tells that its frog is, from his picture's frame, is the edge he holds here.
+    @Test(arguments: Window.all, [DynamicTypeSize.xSmall, .large, .xxxLarge])
+    func theFrogHoldsTheEdgeOfTheReadout(_ window: Window, _ type: DynamicTypeSize) throws {
+        for isDry in [false, true] {
+            let stage = window.stage(type, isDry: isDry)
+            guard let shelf = stage.shelf else { continue }
+            let rim = stage.frog.minY + stage.frog.height * Stage.frogChin / Stage.frogPicture.height
+            #expect(abs(rim - shelf) < 0.01)
+        }
+    }
+
+    /// The line of the reading goes behind the readout's sheet, but it never stands on his head.
+    @Test(arguments: Window.all) func theReadingEndsAboveTheFrog(_ window: Window) {
+        let stage = window.stage()
+        guard let shelf = stage.shelf else { return }
+        let head = stage.frog.midX - 0.25 * stage.frog.width...stage.frog.midX + 0.25 * stage.frog.width
+        let ends = stride(from: CGFloat(0), through: window.size.width, by: 1)
+            .map { (x: $0, y: stage.readingEnd(at: $0)) }
+        #expect(ends.allSatisfy { !head.contains($0.x) || $0.y < stage.frog.minY })
+        #expect(ends.allSatisfy { abs($0.x - stage.frog.midX) < 0.4 * stage.frog.width || $0.y > shelf })
+        #expect(ends.allSatisfy { $0.y > stage.graph.wind })
+        #expect(zip(ends, ends.dropFirst()).allSatisfy { abs($0.y - $1.y) < 10 })
+    }
+
+    /// Without rain its row is gone, and the line has the room.
+    @Test(arguments: SampleMood.allCases) func nothingLiesOnAnythingElseOnDryDays(_ mood: SampleMood) throws {
+        for window in Window.all {
+            for type in [DynamicTypeSize.large, .xxxLarge] {
+                let isDry = try GraphLayoutTests.layout(mood, stage: window.stage(type).graph).bars.isEmpty
+                let stage = window.stage(type, isDry: isDry)
+                check(try GraphLayoutTests.layout(mood, stage: stage.graph), stage)
+            }
+        }
+    }
+
+    /// The row of the rain says at every labelled hour that there is none, upright only, and nothing on a dry forecast.
+    @Test(arguments: SampleMood.allCases) func theRowOfTheRainIsARow(_ mood: SampleMood) throws {
+        for window in Window.all {
+            let stage = window.stage()
+            let layout = try GraphLayoutTests.layout(mood, stage: stage.graph)
+            guard stage.isUpright, !layout.bars.isEmpty else {
+                #expect(layout.dryHours.isEmpty)
+                continue
+            }
+            let bars = layout.bars.filter { bar in
+                layout.hours.dropFirst().contains { abs($0.frame.midX - bar.midX) < 1 } || bar.midX == stage.graph.first
+            }
+            #expect(layout.dryHours.count + bars.count == layout.hours.count)
+            for hour in layout.dryHours {
+                let dot = CGRect(x: hour.x - 2, y: hour.y, width: 4, height: 4)
+                #expect(!layout.bars.contains { $0.intersects(dot) })
+                #expect(!layout.sums.contains { $0.frame.intersects(dot) })
+            }
+        }
+    }
+
+    /// Sheet, line and shade go on level for a whole window beyond both ends, without a corner.
+    @Test(arguments: SampleMood.allCases) func theSheetHasNoEnd(_ mood: SampleMood) throws {
+        for window in Window.all {
+            let stage = window.stage()
+            let layout = try GraphLayoutTests.layout(mood, stage: stage.graph)
+            let graph = stage.graph
+            #expect(graph.reach >= window.size.width)
+            let sheet = layout.line.sheet(graph.size, reach: graph.reach)
+            let (first, last) = (try #require(layout.spots.first).point.y, try #require(layout.spots.last).point.y)
+            #expect(sheet.boundingBox.minX == graph.whole.minX && sheet.boundingBox.maxX == graph.whole.maxX)
+            #expect(sheet.contains(CGPoint(x: graph.whole.minX + 1, y: first + 1)))
+            #expect(!sheet.contains(CGPoint(x: graph.whole.minX + 1, y: first - 1)))
+            #expect(sheet.contains(CGPoint(x: graph.whole.maxX - 1, y: last + 1)))
+            #expect(!sheet.contains(CGPoint(x: graph.whole.maxX - 1, y: last - 1)))
+        }
+    }
+
+    /// Behind the last hour the shade lies under the dark sky, as before it, for as far as a finger can pull.
+    @Test(arguments: SampleMood.allCases) func afterTheLastHourNightsGoOn(_ mood: SampleMood) throws {
+        let graph = Window.upright.stage().graph
+        let sky = try GraphLayoutTests.layout(mood, stage: graph).sky
+        let slots = stride(from: 72.0, through: graph.slot(graph.whole.maxX), by: 0.25)
+        #expect(graph.slot(graph.whole.maxX) > 96)
+        #expect(slots.contains { sky.shade($0) > 0.9 } == sky.hasNight)
+        for slot in slots where sky.hasNight && abs(sky.sun(slot)) > 0.12 {
+            #expect((sky.shade(slot) > 0.5) == (sky.sun(slot) < 0), "\(slot) in \(mood)")
+        }
     }
 
     // MARK: What stands on it

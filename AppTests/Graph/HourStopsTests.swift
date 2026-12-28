@@ -52,4 +52,41 @@ struct HourStopsTests {
         #expect(walk.hour == 29)
         #expect(walk.wish == .stand(at: 29))
     }
+
+    // MARK: Where they stand
+
+    @Test(arguments: [(0.0, 0), (5.9, 1), (354, 30), (825, 71), (900, 71), (-40, 0)])
+    func underWayTheOffsetSaysWhichHourIsRead(_ offset: Double, _ hour: Int) {
+        #expect(HourAnswer(Self.road, hour: 12, offset: offset, isAtRest: false) == .read(hour))
+    }
+
+    /// Of 11.6 points an hour. Beyond both ends the scroll view comes back by itself.
+    @Test(arguments: [
+        (-40.0, false), (0, true), (138.8, true), (139.1, false), (139.7, false), (150, true), (825, true), (900, false),
+    ])
+    func atRestTheHourSaysWhereTheyBelong(_ offset: Double, _ isMoved: Bool) {
+        let place = Self.road.offset(of: 12)
+        let answer = HourAnswer(Self.road, hour: 12, offset: offset, isAtRest: true)
+        #expect(answer == (isMoved ? .putBack(to: place) : nil))
+    }
+
+    /// The system moves hours that rest, by any way. They are put back once and then left alone, on every screen.
+    @Test(arguments: HourRoadTests.Window.all, [false, true]) func putBackOnceTheyRest(
+        _ window: HourRoadTests.Window, isMirrored: Bool
+    ) {
+        let road = window.road(isMirrored: isMirrored)
+        for hour in 0...road.last {
+            for moved in stride(from: CGFloat(0), through: road.range, by: 23) {
+                guard case .putBack(let place) = HourAnswer(road, hour: hour, offset: moved, isAtRest: true) else {
+                    #expect(abs(moved - road.offset(of: hour)) <= 0.5)
+                    continue
+                }
+                #expect(place == road.offset(of: hour))
+                for scale in [CGFloat(1), 2, 3] {
+                    let offset = min((place * scale).rounded() / scale, road.range)
+                    #expect(HourAnswer(road, hour: hour, offset: offset, isAtRest: true) == nil)
+                }
+            }
+        }
+    }
 }

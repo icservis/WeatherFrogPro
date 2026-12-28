@@ -22,8 +22,8 @@ struct SkyMarks: Sendable, Hashable {
     private(set) var dots: [Dot] = []
     private(set) var drops: [Drop] = []
 
-    /// - Parameter hours: the stage of moving hours, whose words stand still. There rain and stars begin under the
-    ///   days and are full a little further down.
+    /// - Parameter hours: the stage of moving hours, whose words stand still. There rain begins under the days and is
+    ///   full a little further down. The stars go up to the top, a little dimmer behind the words.
     init(_ layout: GraphLayout, hours: HourStage? = nil) {
         if let hours {
             fall(over: layout, hours)
@@ -39,24 +39,34 @@ struct SkyMarks: Sendable, Hashable {
         for _ in 0..<Int(190 * width * height / 228_988) {
             let x = dice.next() * width
             let y = pow(dice.next(), 1.2) * (stage.low - 20) + 4
-            let slot = min(max(stage.slot(x), 0), Double(hours.road.last))
-            let light = sky.stars(slot) * (0.35 + dice.next() * 0.6) * hours.clearness(y)
+            let slot = max(stage.slot(x), 0)
+            let light = sky.stars(slot) * (0.35 + dice.next() * 0.6) * (0.65 + 0.35 * hours.clearness(y))
             let radius = dice.next() < 0.12 ? 1.1 : 0.5 + dice.next() * 0.25
             if light >= 0.05 { dots.append(Dot(center: CGPoint(x: x, y: y), radius: radius, light: light)) }
         }
+        // The same stars go on where the hours are pulled beyond their ends.
+        for _ in 0..<Int(190 * 2 * stage.reach * height / 228_988) {
+            let place = dice.next() * 2 * stage.reach
+            let x = place < stage.reach ? -place : width + place - stage.reach
+            let y = pow(dice.next(), 1.2) * (stage.low - 20) + 4
+            let slot = max(stage.slot(x), 0)
+            let light = sky.stars(slot) * (0.35 + dice.next() * 0.6) * (0.65 + 0.35 * hours.clearness(y))
+            if light >= 0.05 { dots.append(Dot(center: CGPoint(x: x, y: y), radius: 0.6, light: light)) }
+        }
+        let end = layout.spots.last?.slot
         for spot in layout.spots where spot.hour.precipitationAmount > 0 && spot.hour.precipitationAmount.isFinite {
-            // The first hour rains on everything before it as well, but thinner.
-            let isFirst = spot.slot == 0
+            // The first hour rains on everything before it as well, but thinner. After the last one it stops softly.
+            let (isFirst, isLast) = (spot.slot == 0, spot.slot == end)
             let half = stage.hourWidth / 2
-            let from = isFirst ? 0 : spot.point.x - half
-            let across = isFirst ? stage.first + half : stage.hourWidth
+            let from = isFirst ? -stage.reach : spot.point.x - half
+            let across = isFirst ? stage.reach + stage.first + half : isLast ? 60 : stage.hourWidth
             let room = across / 7.5 * (isFirst ? 0.5 : 1) * height / 262 * 0.7
             let isSnow = Falling(spot.hour.condition) == .snow
             // A cloudburst of fifty millimetres would be a wall.
             for _ in 0..<Int(((3 + min(spot.hour.precipitationAmount, 12) * 4) * room).rounded()) {
                 let x = from + dice.next() * across
                 let y = dice.next() * (layout.line.y(at: x) - 14)
-                let light = 0.22 + dice.next() * 0.4
+                let light = (0.22 + dice.next() * 0.4) * (isLast ? Double(1 - (x - from) / across) : 1)
                 if isSnow {
                     let dot = Dot(
                         center: CGPoint(x: x, y: y), radius: 0.7 + dice.next() * 1.3,

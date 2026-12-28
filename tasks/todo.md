@@ -152,8 +152,8 @@ Not checked, to do before release:
 - [ ] Mac: keyboard only, and the context menus for renaming and unpinning a place
 - [ ] Mac: Settings by Cmd-comma, Refresh in the menu, the place list in a narrow window
 - [ ] iPad: the search sheet, and a short, wide window
-- [ ] The label "Forecast for 14:00" once the current weather has expired: sample data expires all at once, so it never showed
-- [ ] The error page shows a technical line under the button, also in release. Decide: hide it, or word it for people
+- [x] The label "Forecast for 14:00" once the current weather has expired: seen 2026-12-28 at five sizes, both languages, 12 and 24 hours. Right as it was
+- [x] The error page showed a technical line under the button, also in release. The page no longer has it, the system's log does
 - [ ] The owner reads the user licence, English and Czech
 
 Small things left as they are: the longest names break at the largest text size ("Longyear-byen"), and on the settings and error pages the log ends in a straight cut, as in the original picture (phase 4, larger artwork).
@@ -234,7 +234,7 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [ ] In the largest texts the map's form is lower than drawn, so that Apple's mark stays. A place under that mark is hidden until the map moves
   - [x] "Ostr" listed East Jerusalem before Ostrava, because of a Swedish name in the town list. A town's own name counts more now, 2026-12-26
   - [ ] The minus in edit mode removes a place at once, without a way back
-  - [ ] The frog sits on the low sheet when "My location" is open without a position
+  - [x] The frog sat on the low sheet of the list when "My location" was open without a position, and hid a digit of the last strip on small phones. He waits on the page's edge now and the list has no frog then
   - [x] The pieces that 6 and 8 share, 2026-12-26: a sheet that rises over any page and takes the frog along, its field, wide button and rows, and every page of a phone in its place with its old content. The app now knows why there is no newer weather, for the page and for each place in the list. 409 package tests and 1946 app tests pass, builds for Mac and iPhone without warnings
   - [ ] Not proven: whether VoiceOver stays on a risen sheet (the buttons of the page below are still in the raw tree), and pulling it down with a pointer on the Mac. Closed with the keyboard up, the map changes its scale in the last moment
 - [ ] **7. Chart.** 72 hours with the line as the sheet's edge. Works however the phone is held, never turned by 90 degrees on an upright phone, and the hours are moved sideways with a finger (the owner's wish, 2026-12-25)
@@ -291,16 +291,21 @@ The owner: "keep going until the whole app is finished". Done without asking:
   - [ ] The upright chart on the closed Duo does not know the column yet
 - [x] The old screens, colours and texts deleted, 2026-12-27
   - [ ] What went with the old design, for the owner to know: single hours after the first 72 (later days have morning, day and evening), the wind of every hour at a glance (the chart tells it for the chosen hour), and small chances of rain without an amount (VoiceOver still says them)
-  - [ ] The reason of a weather error is shown nowhere any more: write it into the log of the system
+  - [x] The reason of a weather error is written into the log of the system (category "weather"), never with a place
 - [x] A tap on a widget or an alert opens its place; app and widgets share places, units and the newest forecast, behind one switch, proven in the simulator (2026-12-27, each part reviewed by a second pair of eyes and repaired)
   - [ ] Not tried: iPad with several windows, a tap on an alert on a signed Mac, taps on a small, large or sleeping widget
   - [x] The switches `SHARED_GROUP` and `WIDGETS_EMBEDDED` in `project.yml` are on for every build for iPhone and iPad. The owner said yes on 2026-12-27; the app group and the App ID of the widgets are registered, and app and widgets are signed with the group and with WeatherKit
   - [ ] The signed Mac app carries no widgets yet: it needs a profile of its own, for which the owner has not been asked
   - [x] With more than 16 places the forecast of the open one could be thrown away, and the page said there was no weather. Repaired 2026-12-27: the store keeps 64 places, the place nobody has asked for longest goes first (app and widgets both count), and whoever was answered within the last minute gets that answer even if the disk refused it. A clock that was set back no longer silences a place. Beyond 64 pinned places every start costs one round of calls
   - [ ] A quick second tap on "Places" lands on "Use my location" of the page that is just arriving, and the system asks for the location. Old fault, seen 2026-12-27
-- [ ] The phone stopped the version of 2026-12-26 on 2026-12-27 at 17:59 (0x8BADF00D, scene-update, in the background): the main thread laid out pages for ten seconds without an end, inside a scroll view, with none of our own functions on the stack. Found the same evening: in `HourScroller` two readings of the scroll position work against each other without an end, after turns of the page in the background and also after a drag in the foreground. The chart lies under every page as soon as the page is on its side, so Today hangs too
-  - [ ] Repaired at its cause, proven with the same steps, and a new version on the owner's iPhone
-- [ ] A place that was removed by mistake comes back; the chart no longer opens by itself; stars in a clear night sky; what the last review finds
+- [x] The phone stopped the version of 2026-12-26 on 2026-12-27 at 17:59 (0x8BADF00D, scene-update, in the background): the main thread laid out pages for ten seconds without an end, inside a scroll view, with none of our own functions on the stack. Found the same evening: in `HourScroller` two readings of the scroll position work against each other without an end, after turns of the page in the background and also after a drag in the foreground. The chart lies under every page as soon as the page is on its side, so Today hangs too
+  - [x] Repaired at its cause, 2026-12-28: one answer to a movement in place of two. Under way the offset says which hour is read, at rest the hour says where the hours belong. In 240 drags and 36 rows of turns on the simulator nothing hung, where the old one hung in 6 of 10 drags; a test keeps it so
+  - [ ] The repaired version on the owner's iPhone, dragged and turned there
+  - [ ] Old and harmless: three arrow keys pressed within half a second end an hour or two short
+- [x] The chart no longer opens by itself: once the page has said that there is no weather, what comes later is shown on Today. A short gap keeps the chart, and so does another place chosen in the list beside it
+- [x] A wide window offers the ways to a place once, on the page or in the list, no longer in both
+- [ ] Left as it is: a window that was hidden past the end of its forecast comes back on Today, also when the chart was open
+- [ ] A place that was removed by mistake comes back; stars in a clear night sky; what the last review finds
 - [x] An icon, my pick
 - [x] The Mac window tried by hand on 2026-12-27, in the background and with sample weather: list, search, Escape, chart with the arrow keys, settings, menus, live map with a pin and its name. A covered window asks for no weather, and the system stops drawing its map; both come back when it is seen
 - [x] From that try: "WeatherFrog Help" leads to the system's "Help isn't available" (put licence and credits there instead); the View menu has no "Show Chart"
@@ -312,12 +317,13 @@ The owner's notes of 2026-12-27, first in line:
   - [x] The first sun of ours, a disc with painted rays, was turned down on 2026-12-27. Three new ones without any rays: pure light, golden glass, and a glowing globe in the spirit of 2014
   - [x] The owner chose the globe on 2026-12-27. It stands in the new graph and was looked at in the app at sunrise, noon and evening, on a cloudy and a winter day and in dark mode, also enlarged. It lands together with the graph
   - Three graphs were built and shown to the owner: the real sky under the line, a track of dots, a golden ribbon. My pick is the sky, finished 2026-12-27: the colours of the sky by the height of the sun, night with stars under the ground, the past quieter. Looked at in all moments, light and dark, Czech, right to left, 320 to 440 pt, largest text, more contrast, iPad and Mac. A second pair of eyes found "Now" printed over the times on short days, repaired. 4,197 app tests pass
-- [ ] Hour chart, first hour: no bare paper under the frog
-  - Three starts were built and shown: the frog on the readout, highest and lowest under him, the frog riding along the line. My pick is the frog on the readout; it is being finished
-- [ ] Hour chart: day and night run up to the upper edge of the screen
-- [ ] Hour chart, last hour: no end of the drawing to be seen, also when it is pulled
-- [ ] Hour chart: a better line than a flat stripe of one colour, without kinks, and a better line of the reading
-  - Three lines were built and shown: a lit cord, light behind the hill, a ribbon that shows time. My pick is the light behind the hill, with more body by day; it is being finished
+- [x] Hour chart, first hour: no bare paper under the frog (2026-12-28)
+  - Three starts were built and shown: the frog on the readout, highest and lowest under him, the frog riding along the line. My pick is the frog on the readout, shown to the owner on 2026-12-27
+- [x] Hour chart: day and night run up to the upper edge of the screen
+- [x] Hour chart, last hour: no end of the drawing to be seen, also when it is pulled
+- [x] Hour chart: a better line than a flat stripe of one colour, without kinks, and a better line of the reading
+  - Three lines were built and shown: a lit cord, light behind the hill, a ribbon that shows time. My pick is the light behind the hill, with more body by day
+  - Tried on the simulator on 2026-12-28 by day, in the rain and at night, light and dark: opened, dragged to both ends, back to now, closed twice. The clock of the phone keeps the colour of each page. The reading says the hour and not "Now" when nothing was measured
 - [x] The bar at the foot in real Liquid Glass (added later the same day, finished 2026-12-27). It was glass already, but tinted white and over an opaque fade of paper, so it looked like a flat pill: now the page goes on under it
   - Three bars were built and shown: Places and Chart with words and the search on its own, one clear drop, three drops. The owner chose the first on 2026-12-27 ("this one i love it"), and called the finished one good
   - [x] Looked at on 375 to 440 pt and on the iPhone Duo closed and open, light and dark, Czech, right to left, largest text, more contrast. Lowest contrast on real glass 5.0 for signs and 8.1 for words. It costs what the old one cost

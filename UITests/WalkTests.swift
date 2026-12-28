@@ -23,7 +23,7 @@ final class WalkTests: XCTestCase {
         for other in [walk.app.staticTexts["Praha"], walk.app.links[Word.sources.text(walk.look)]] {
             XCTAssertFalse(hours.frame.intersects(other.firstMatch.frame), "\(other)")
         }
-        // He goes out of sight with the first hours.
+        // He stays where he is while the hours move.
         walk.app.swipeLeft()
         try walk.tap(walk.button(.now))
         try walk.leave(walk.button(.now))

@@ -237,6 +237,20 @@ struct GraphLayoutTests {
         #expect(layout.spot(1, from: missing - 1)?.slot == slots.first { $0 > missing })
     }
 
+    /// There the ground has no colour, and half a word on each would look like a fault. Only a large window keeps to
+    /// the hour itself.
+    @Test func noTemperatureStandsAtAGap() throws {
+        let stages = Self.stages + HourStageTests.Window.all.map { $0.stage().graph }
+        for stage in stages where stage.kind != .wide {
+            let layout = try Self.layout(.missingHours, stage: stage)
+            #expect(!layout.line.gaps.isEmpty && !layout.figures.isEmpty)
+            for figure in layout.figures {
+                let width = figure.frame.minX...figure.frame.maxX
+                #expect(!layout.line.gaps.contains { $0.overlaps(width) }, "\(figure.text) in \(stage.size)")
+            }
+        }
+    }
+
     /// Where three o'clock comes twice as well as where two o'clock does.
     @Test(arguments: ["Europe/Prague", "Europe/Helsinki", "Europe/Athens", "America/New_York"])
     func daysThatLoseOrGainAnHourKeepTheirLength(_ name: String) throws {
@@ -296,7 +310,7 @@ struct GraphLayoutTests {
 
     @Test func aPolarNightHasNoShade() throws {
         let layout = try Self.layout(.frost, stage: Self.stages[0])
-        #expect(layout.nights.isEmpty)
+        #expect(!layout.sky.hasNight && layout.sky.shade(12) == 0)
         #expect(layout.sky.isPolarNight)
     }
 

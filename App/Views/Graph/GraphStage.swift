@@ -11,7 +11,7 @@ struct GraphStage: Sendable, Hashable {
         case wide
         /// For the largest texts and for narrow windows: the readout stands above the chart.
         case stacked
-        /// A phone held upright: the frog's shelf goes away with the hours, and the readout stands below them.
+        /// A phone held upright: the hours fill the window, and under them the frog holds the readout's own sheet.
         case upright
     }
 
@@ -43,6 +43,9 @@ struct GraphStage: Sendable, Hashable {
     let bar: CGFloat
     /// Beside open places the sky comes out of the window's own over this width.
     let fade: CGFloat
+    /// How far the sky and the sheet of moving hours are drawn beyond both ends. A finger that pulls them further
+    /// than they go never comes to an edge.
+    let reach: CGFloat
 
     /// How many hours the chart is wide.
     static let hourCount = 72
@@ -128,6 +131,7 @@ struct GraphStage: Sendable, Hashable {
         skyTop = 0
         paper = max(size.height - 72, hours)
         isMoving = false
+        reach = 0
     }
 
     /// The line is never flatter.
@@ -151,6 +155,7 @@ struct GraphStage: Sendable, Hashable {
         isMoving = false
         self.bar = 0
         fade = 0
+        reach = 0
         switch kind {
         case .side, .upright, .wide:
             // On the lowest phones and with large text everything moves together a little, or the line would
@@ -213,6 +218,9 @@ struct GraphStage: Sendable, Hashable {
         let type = GraphType(typeSize)
         return 10 + type.nameLine + 51 + 120 + 20 + type.figureLine + 2 * type.smallLine + 53
     }
+
+    /// All that is drawn, from the upper edge to the lower one.
+    var whole: CGRect { CGRect(x: -reach, y: 0, width: size.width + 2 * reach, height: size.height) }
 
     func x(_ slot: Double) -> CGFloat { first + CGFloat(slot) * hourWidth }
     func slot(_ x: CGFloat) -> Double { Double((x - first) / hourWidth) }

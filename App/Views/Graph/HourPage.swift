@@ -19,7 +19,8 @@ struct HourSide: View, Equatable {
             } else if let forecast = page.forecast, let meteogram = page.meteogram(forecast) {
                 let stage = HourStage(
                     window: size, safe: safe, typeSize: page.typeSize, last: GraphLayout.lastSlot(meteogram),
-                    hasNote: page.localTimeNote != nil, isMirrored: isMirrored)
+                    hasNote: page.localTimeNote != nil, isMirrored: isMirrored,
+                    isDry: GraphLayout.isDry(meteogram, format: page.format))
                 let layout = page.layout(meteogram, forecast, stage: stage.graph)
                 let bar = HourBar(page: page, stage: stage, first: layout.hours.first?.text ?? "")
                 let parts = GraphParts(
@@ -116,14 +117,9 @@ struct HourPage: View {
                 .clockScheme(sheet.palette.isDark ? .dark : .light)
         } else {
             HourFull(parts: parts, sheet: sheet, bar: bar, hour: hour, walk: $walk)
-                .clockScheme(clock(hour))
+                // The zenith is deep enough for a white clock at every hour.
+                .clockScheme(.dark)
         }
-    }
-
-    private func clock(_ hour: Int) -> ColorScheme {
-        // On its side a phone shows no clock.
-        guard sheet.stage.melt != nil else { return sheet.palette.isDark ? .dark : .light }
-        return sheet.names.heads[hour].isClockWhite ? .dark : .light
     }
 }
 
@@ -137,13 +133,13 @@ private struct HourFull: View {
     @Binding var walk: HourWalk
 
     var body: some View {
-        let (page, stage, palette) = (parts.page, sheet.stage, sheet.palette)
+        let (page, stage) = (parts.page, sheet.stage)
         ZStack(alignment: .topLeading) {
-            HourEnds(sheet: sheet, isLate: 2 * hour > sheet.road.last)
             HourChart(parts: parts, sheet: sheet, hour: hour, walk: $walk)
                 // It fills the page, but VoiceOver's finger has to find the name over the hours and the foot too.
                 .contentShape(.accessibility, Path(hoursAlone))
                 .accessibilitySortPriority(2)
+            if stage.shelf != nil { ReadoutSheet(sheet: sheet) }
             HourTitle(page: page, bar: bar, ink: sheet.names.place[hour], type: stage.graph.type)
                 .modifier(InWindow(frame: bar.words, sheet: sheet))
                 .accessibilitySortPriority(4)
@@ -153,10 +149,10 @@ private struct HourFull: View {
                 .accessibilityHidden(true)
             HourFoot(page: page, sheet: sheet)
                 .accessibilitySortPriority(0)
-            NowButton(isShown: hour > 0, sheet: sheet) { walk.goToNow() }
+            NowButton(isShown: hour > 0, sheet: sheet, palette: sheet.overSky) { walk.goToNow() }
                 .modifier(InWindow(frame: bar.now, sheet: sheet))
             if page.hasClose {
-                CloseButton(palette: palette, action: parts.close)
+                CloseButton(palette: sheet.overSky, action: parts.close)
                     .modifier(InWindow(frame: bar.close, sheet: sheet))
                     .accessibilitySortPriority(5)
             }
@@ -267,6 +263,8 @@ private struct HourTitle: View {
 private struct NowButton: View {
     let isShown: Bool
     let sheet: HourSheet
+    /// Of what it lies on: the sky, or the paper under the largest texts.
+    let palette: Palette
     let action: () -> Void
 
     var body: some View {
@@ -289,8 +287,8 @@ private struct NowButton: View {
                     .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color(sheet.palette.ink))
-                .modifier(SkyGlass(palette: sheet.palette, shape: .capsule))
+                .foregroundStyle(Color(palette.ink))
+                .modifier(SkyGlass(palette: palette, shape: .capsule))
                 .accessibilityLabel(sheet.layout.startsNow
                     ? Text(
                         "Back to now",
@@ -482,18 +480,17 @@ private struct HourStack: View {
     @Binding var walk: HourWalk
 
     var body: some View {
-        let (stage, graph) = (sheet.stage, sheet.stage.graph)
+        let (stage, graph, palette) = (sheet.stage, sheet.stage.graph, sheet.palette)
         GraphStack(
             parts: parts, reading: parts.reading(at: hour), headline: headline, size: stage.window,
             margin: stage.margin, top: top, isReadingSpoken: false
         ) {
             HourChart(parts: parts, sheet: sheet, hour: hour, walk: $walk)
                 .frame(width: stage.window.width, height: graph.size.height)
-                .background { HourEnds(sheet: sheet, isLate: 2 * hour > sheet.road.last) }
                 .clipped()
         } foot: {
             // Its room is always kept, or the page would jump.
-            NowButton(isShown: hour > 0, sheet: sheet) { walk.goToNow() }
+            NowButton(isShown: hour > 0, sheet: sheet, palette: palette) { walk.goToNow() }
                 .frame(height: max(HourStage.button, graph.type.nameLine + 16))
                 .padding(.vertical, 12)
         }

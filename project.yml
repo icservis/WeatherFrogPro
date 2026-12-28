@@ -257,6 +257,7 @@ targets:
           - GraphStage.swift
           - GraphSubject.swift
           - GraphLine.swift
+          - LineColors.swift
           - HourSky.swift
           - GraphLayout.swift
           - GraphReading.swift
@@ -265,6 +266,8 @@ targets:
           - HourRoad.swift
           - HourStops.swift
           - HourWalk.swift
+          - HourScroller.swift
+          - HourLayers.swift
           - HourStage.swift
           - HourNames.swift
       - path: Widgets/Views
@@ -277,6 +280,7 @@ targets:
           - HourRun.swift
           - River.swift
           - DayCourse.swift
+          - PlainScrollEdge.swift
           - SunArc.swift
           - SunLabels.swift
           - SunStand.swift

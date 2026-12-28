@@ -46,13 +46,13 @@ struct HourStage: Sendable, Hashable {
     /// The label of a sample build. The row with the mark begins at `graph.credit`.
     let label: CGFloat
     let creditHeight: CGFloat
-    /// Where the one sky behind the clock and the place's name begins to give way to that of the hours, and where
-    /// it is gone. None on its side, where there is no clock.
-    let melt: ClosedRange<CGFloat>?
-    /// Rain and stars begin here, and are full a little further down: nothing falls through words.
+    /// Rain begins here, and is full a little further down: nothing falls through words.
     let clear: CGFloat
     /// Keeps words out of the round corners and off the sensor housing.
     let glass: CGFloat
+    /// Held upright: the upper edge of the readout's own sheet, and the frog who holds it, in the window.
+    let shelf: CGFloat?
+    let frog: CGRect
 
     /// On its side: where night and rain come in at the right of the readout, from nothing to all of them.
     var rowsBegin: ClosedRange<CGFloat> { graph.first - 32...graph.first - 12 }
@@ -61,8 +61,6 @@ struct HourStage: Sendable, Hashable {
     var isStacked: Bool { graph.kind == .stacked }
 
     static let clearing: CGFloat = 34
-    /// Night on the sheet ends softly under the wind when the readout lies below it.
-    static let nightFade: CGFloat = 24
     static let button: CGFloat = 44
     /// The chart's height never gets less than this; the page scrolls instead.
     private static let leastLine: CGFloat = 40
@@ -70,19 +68,21 @@ struct HourStage: Sendable, Hashable {
     /// - Parameters:
     ///   - last: the last hour, counted from the first.
     ///   - hasNote: a line under the place's name.
+    ///   - isDry: no hour has rain, so its row gives its room to the line.
     init(
         window: CGSize, safe: Safe, typeSize: DynamicTypeSize, last: Int, hasNote: Bool = false,
-        isMirrored: Bool = false, hasLabel: Bool = Self.isSample
+        isMirrored: Bool = false, hasLabel: Bool = Self.isSample, isDry: Bool = false
     ) {
         let type = GraphType(typeSize)
-        var plan = Plan(window: window, safe: safe, type: type, hasNote: hasNote, hasLabel: hasLabel)
+        var plan = Plan(
+            window: window, safe: safe, type: type, hasNote: hasNote, hasLabel: hasLabel, isDry: isDry)
         if typeSize.isAccessibilitySize || plan.low - plan.top < Self.leastLine {
             plan = Plan(stackedIn: window, safe: safe, typeSize: typeSize)
         }
         let road = HourRoad(
             first: plan.first, hourWidth: plan.hourWidth, after: plan.after, window: window.width, last: last,
             isMirrored: isMirrored)
-        graph = GraphStage(plan, type: type, content: road.content)
+        graph = GraphStage(plan, type: type, content: road.content, reach: window.width)
         self.road = road
         self.window = window
         readout = plan.readout
@@ -91,9 +91,10 @@ struct HourStage: Sendable, Hashable {
         top = plan.buttons
         label = plan.label
         creditHeight = plan.creditHeight
-        melt = plan.melt
         clear = plan.names + type.nameLine + 2
         glass = plan.glass
+        shelf = plan.shelf
+        frog = plan.frog
     }
 
     static var isSample: Bool {
@@ -104,15 +105,17 @@ struct HourStage: Sendable, Hashable {
         #endif
     }
 
-    /// How visible rain and stars are at a height.
-    func clearness(_ y: CGFloat) -> Double { Double(min(max((y - clear) / Self.clearing, 0), 1)) }
-
-    /// How much of the one sky behind the clock lies over that of the hours, a smooth step from all to nothing.
-    func veil(_ y: CGFloat) -> Double {
-        guard let melt else { return 0 }
-        let way = Double(min(max((y - melt.lowerBound) / (melt.upperBound - melt.lowerBound), 0), 1))
-        return 1 - way * way * (3 - 2 * way)
+    /// Where the line of the reading ends at a place in the window: behind the readout's sheet, but above the frog, or
+    /// it would stand on his head.
+    func readingEnd(at x: CGFloat) -> CGFloat {
+        guard let shelf else { return isStacked ? graph.rain + graph.rainRoom : graph.wind + 18 }
+        let beside = min(max((abs(x - frog.midX) - frog.width * 0.27) / 14, 0), 1)
+        let (sheet, head) = (shelf + Stage.corner, frog.minY - 2)
+        return head + (sheet - head) * beside
     }
+
+    /// How visible rain is at a height.
+    func clearness(_ y: CGFloat) -> Double { Double(min(max((y - clear) / Self.clearing, 0), 1)) }
 }
 
 /// The numbers on their way into a stage.
@@ -128,8 +131,6 @@ private struct Plan {
     var glass: CGFloat = 5
     var buttons: CGFloat = 0
     var names: CGFloat = 0
-    var skyTop: CGFloat = 0
-    var melt: ClosedRange<CGFloat>?
     var top: CGFloat = 0
     var low: CGFloat = 0
     var hours: CGFloat = 0
@@ -141,8 +142,12 @@ private struct Plan {
     var credit: CGFloat = 0
     var creditHeight: CGFloat = 44
     var readout = HourStage.Readout()
+    var shelf: CGFloat?
+    var frog = CGRect.zero
 
-    init(window: CGSize, safe: HourStage.Safe, type: GraphType, hasNote: Bool, hasLabel: Bool) {
+    init(
+        window: CGSize, safe: HourStage.Safe, type: GraphType, hasNote: Bool, hasLabel: Bool, isDry: Bool
+    ) {
         height = window.height
         margin = 0
         hourWidth = 0
@@ -150,6 +155,7 @@ private struct Plan {
             layOnItsSide(window, safe, type)
         } else {
             standUpright(window, safe, type, hasNote: hasNote, hasLabel: hasLabel)
+            if isDry { giveUpRain(type) }
         }
     }
 
@@ -178,15 +184,13 @@ private struct Plan {
         margin = max(16, safe.side)
         foot = max(20, safe.side)
         hourWidth = min(max(window.width / 28.7, 12), 18)
-        frogWidth = min(160, window.width * 0.36)
-        first = margin + frogWidth + 12
+        // The hours fill the window from its edge. The word under the first one begins where the number under it does.
+        first = foot + 12
 
         buttons = max(safe.top, 24)
         // A note under the name can need more than the row of buttons and the air under it have.
         let note = hasNote ? max(0, 22 + type.titleLine / 2 + type.bodyLine + 3 - pick(66, 66, 58)) : 0
         names = buttons + pick(66, 66, 58) + note
-        skyTop = isTall ? 0 : names + 20
-        melt = buttons + 38 + note...buttons + pick(112, 112, 92) + note
         top = names + pick(122, 94, 78) + more.name
 
         // Mark and link under each other where one line cannot hold them.
@@ -212,11 +216,25 @@ private struct Plan {
         readout.y = label - readout.wind - type.bodyLine - pick(18, 13, 8)
         paper = readout.y
 
-        rainRoom = pick(44, 34, 24)
-        wind = readout.y - pick(38, 32, 24) - more.small
+        let width = pick(176, 140, 112)
+        let edge = readout.y - pick(20, 14, 10)
+        shelf = edge
+        // His hands lie before the edge.
+        frog = CGRect(
+            x: window.width - width - pick(18, 14, 8), y: edge - width * Stage.frogChin / Stage.frogPicture.width,
+            width: width, height: width * Stage.frogPicture.height / Stage.frogPicture.width)
+        rainRoom = pick(40, 30, 24)
+        wind = frog.minY - pick(8, 6, 3) - type.smallLine
         rain = wind - rainRoom - pick(32, 32, 22) - more.small
         hours = rain - 22 - more.small
         low = hours - pick(52, 46, 40) - more.figure
+    }
+
+    /// The room of the rain goes to the line, but not all of it: it does not have to be a mountain.
+    private mutating func giveUpRain(_ type: GraphType) {
+        let hoursNow = wind - type.smallLine - (height >= 740 ? 22 : 14)
+        low += hoursNow - hours
+        (hours, rain, rainRoom) = (hoursNow, wind, 0)
     }
 
     private mutating func layOnItsSide(_ window: CGSize, _ safe: HourStage.Safe, _ type: GraphType) {
@@ -280,7 +298,7 @@ private struct Plan {
 }
 
 extension GraphStage {
-    fileprivate init(_ plan: Plan, type: GraphType, content: CGFloat) {
+    fileprivate init(_ plan: Plan, type: GraphType, content: CGFloat, reach: CGFloat) {
         kind = plan.kind
         size = CGSize(width: content, height: plan.height)
         self.type = type
@@ -295,10 +313,12 @@ extension GraphStage {
         titleSize = type.title
         frogWidth = plan.frogWidth
         button = .zero
-        skyTop = plan.skyTop
+        // The zenith goes down to under the names of the days.
+        skyTop = plan.names + type.nameLine
         paper = plan.paper
         isMoving = true
         bar = 0
         fade = 0
+        self.reach = reach
     }
 }

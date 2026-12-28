@@ -27,6 +27,25 @@ struct HourStops: ScrollTargetBehavior {
     }
 }
 
+/// What follows from where the hours stand. Under way the offset says which hour is read; at rest the hour says where
+/// the offset belongs, for then only the system moves them, once more after the phone was turned. An hour read at rest
+/// would give the next answer another aim, and that one the next, without an end.
+enum HourAnswer: Sendable, Hashable {
+    case read(Int)
+    case putBack(to: CGFloat)
+
+    init?(_ road: HourRoad, hour: Int, offset: CGFloat, isAtRest: Bool) {
+        guard isAtRest else {
+            self = .read(Int(road.hour(at: offset).rounded()))
+            return
+        }
+        let place = road.offset(of: hour)
+        // Beyond both ends the scroll view comes back by itself, and it rests on whole pixels only.
+        guard 0...road.range ~= offset, abs(offset - place) > 0.5 else { return nil }
+        self = .putBack(to: place)
+    }
+}
+
 /// How far a scroll view is moved at this very moment. SwiftUI says it only once a frame, too late for the
 /// moment a finger lets go.
 final class ScrollPlace: Sendable {
@@ -38,8 +57,12 @@ final class ScrollPlace: Sendable {
         guard Thread.isMainThread else { return nil }
         return MainActor.assumeIsolated { view?.contentOffset.x }
     }
+
+    /// Whether a finger lies on it or a flick still rolls out.
+    @MainActor var isMoving: Bool { view.map { $0.isTracking || $0.isDragging || $0.isDecelerating } ?? false }
     #else
     var offset: CGFloat? { nil }
+    @MainActor var isMoving: Bool { false }
     #endif
 }
 

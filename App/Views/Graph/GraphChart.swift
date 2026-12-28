@@ -1,7 +1,7 @@
 import SwiftUI
 import WeatherFrogKit
 
-/// The sky, the sheet under it and everything written on both. Nothing here changes while an hour is read.
+/// The sky and the sheet under it, up to the line. Nothing here changes while an hour is read.
 struct GraphChart: View {
     let layout: GraphLayout
     let palette: Palette
@@ -14,11 +14,31 @@ struct GraphChart: View {
             if stage.frogWidth > 0 {
                 GraphFrog(layout: layout, palette: palette)
             }
-            GraphSymbols(layout: layout, palette: palette)
         }
         .frame(width: stage.size.width, height: stage.size.height, alignment: .topLeading)
         .clipped()
         .accessibilityHidden(true)
+    }
+}
+
+/// The line and the weather over it, before the light of the hour that is read. Drawn once.
+private struct GraphCurve: View, Equatable {
+    let layout: GraphLayout
+    let palette: Palette
+
+    nonisolated static func == (one: GraphCurve, other: GraphCurve) -> Bool {
+        one.layout == other.layout && one.palette == other.palette
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Canvas { context, size in
+                var context = context
+                context.mirror(layout)
+                SheetPaint(layout: layout, palette: palette, size: size).line(in: context)
+            }
+            GraphSymbols(layout: layout, palette: palette)
+        }
     }
 }
 
@@ -50,7 +70,7 @@ struct GraphSymbols: View {
         }
         palette.drop = LinearColor(
             hex: symbol.isDaylight && layout.sky.backdrop != .rain && !palette.isDark ? 0x0f6fd0 : 0x9bd4ff)
-        palette.sun = LinearColor(hex: isHot ? palette.isDark ? 0xc94a00 : 0xf58200 : 0xffb800)
+        palette.sun = LinearColor(hex: isHot ? palette.isDark ? 0xfff4d0 : 0xf58200 : 0xffb800)
         palette.moon = LinearColor(hex: 0xdfe5ff)
         palette.star = palette.moon
         return palette
@@ -73,14 +93,15 @@ struct GraphSky: View {
 
     var body: some View {
         let marks = SkyMarks(layout, hours: hours)
+        let reach = layout.stage.reach
         ZStack(alignment: .topLeading) {
             if let picture = layout.sky.picture(layout.stage) {
-                Image(decorative: picture, scale: 1)
-                    .interpolation(.high)
+                LevelPicture(image: picture, scale: 1, before: reach)
                     .scaleEffect(x: layout.isMirrored ? -1 : 1)
             }
             Canvas { context, _ in
                 var context = context
+                context.translateBy(x: reach, y: 0)
                 context.mirror(layout)
                 for dot in marks.dots {
                     let edge = 2 * dot.radius
@@ -99,7 +120,8 @@ struct GraphSky: View {
                 }
             }
         }
-        .frame(width: layout.stage.size.width, height: layout.stage.skyHeight, alignment: .topLeading)
+        .frame(width: layout.stage.whole.width, height: layout.stage.skyHeight, alignment: .topLeading)
+        .padding(.horizontal, -reach)
         .modifier(SkyFade(layout: layout))
     }
 }
@@ -132,13 +154,12 @@ private struct GraphSheet: View {
             var context = context
             context.mirror(layout)
             let paint = SheetPaint(layout: layout, palette: palette, size: size)
+            paint.glow(in: context)
             paint.paper(in: context)
             paint.nights(in: context)
             paint.ground(in: context)
             paint.edge(in: context)
             paint.bars(in: context)
-            paint.line(in: context)
-            if let first = layout.spots.first { GraphDot.draw(first, palette: palette, in: context) }
         }
     }
 }
@@ -149,42 +170,61 @@ struct SheetPaint {
     let palette: Palette
     let size: CGSize
 
-    private var stage: GraphStage { layout.stage }
+    var stage: GraphStage { layout.stage }
 
     func paper(in context: GraphicsContext) {
         context.fill(
-            Path(layout.line.sheet(size)),
+            Path(layout.line.sheet(size, reach: stage.reach)),
             with: .linearGradient(
                 Gradient(colors: [Color(palette.lit), Color(palette.paper)]),
                 startPoint: CGPoint(x: 0, y: stage.top - 8), endPoint: CGPoint(x: 0, y: stage.paper)))
     }
 
-    /// - Parameter foot: where the shade begins to fade out. Without it the shade goes on to the lower edge.
-    func nights(in context: GraphicsContext, foot: CGFloat? = nil) {
-        let ink = Color(palette.ink).opacity(palette.isDark ? 0.055 : 0.045)
-        let shade = foot.map { foot in
-            GraphicsContext.Shading.linearGradient(
-                Gradient(colors: [ink, ink.opacity(0)]), startPoint: CGPoint(x: 0, y: foot),
-                endPoint: CGPoint(x: 0, y: foot + HourStage.nightFade))
-        } ?? .color(ink)
+    /// The night on the ground, as deep at every hour as in the sky over it.
+    func nights(in context: GraphicsContext) {
+        let (sky, whole) = (layout.sky, stage.whole)
+        guard sky.hasNight else { return }
+        // Darker than the day by lamplight too, where the ink is light.
+        let (ink, most) = palette.isDark ? (Color.black, 0.24) : (Color(palette.ink), 0.045)
+        let count = Int((whole.width / stage.hourWidth * 2).rounded(.up))
+        let stops = (0...count).map { step in
+            let part = Double(step) / Double(count)
+            let shade = sky.shade(stage.slot(whole.minX + CGFloat(part) * whole.width))
+            return Gradient.Stop(color: ink.opacity(shade * most), location: part)
+        }
         context.drawLayer { context in
-            context.clip(to: Path(layout.line.sheet(size)))
-            for night in layout.nights {
-                let frame = CGRect(
-                    x: night.lowerBound, y: 0, width: night.upperBound - night.lowerBound, height: size.height)
-                context.fill(Path(frame), with: shade)
-            }
+            context.fill(
+                Path(layout.line.sheet(size, reach: stage.reach)),
+                with: .linearGradient(
+                    Gradient(stops: stops), startPoint: CGPoint(x: whole.minX, y: 0),
+                    endPoint: CGPoint(x: whole.maxX, y: 0)))
+            guard stage.kind == .stacked else { return }
+            // Here the page goes on under the chart.
+            context.blendMode = .destinationOut
+            context.fill(
+                Path(CGRect(x: whole.minX, y: size.height - 40, width: whole.width, height: 40)),
+                with: .linearGradient(
+                    Gradient(colors: [.black.opacity(0), .black]), startPoint: CGPoint(x: 0, y: size.height - 40),
+                    endPoint: CGPoint(x: 0, y: size.height)))
         }
     }
 
     func ground(in context: GraphicsContext) {
-        context.drawLayer { ground($0, size, colors) }
+        context.drawLayer { ground($0, size, shading { color, _ in (color, 1) }) }
     }
 
     /// The light along the edge of the sheet.
     func edge(in context: GraphicsContext) {
-        let edge = Path(layout.line.edge(size.width))
-        context.stroke(edge, with: .color(.white.opacity(palette.isDark ? 0.28 : 0.75)), lineWidth: 1.2)
+        let edge = Path(layout.line.edge(size.width, reach: stage.reach))
+        let light = Color.white.opacity(palette.isDark ? 0.28 : 0.75)
+        // Beyond moving hours it runs out together with the line.
+        let end = stage.isMoving ? layout.spots.last?.point.x ?? stage.last : stage.whole.maxX
+        context.stroke(
+            edge,
+            with: .linearGradient(
+                Gradient(colors: [light, light.opacity(0)]), startPoint: CGPoint(x: end, y: 0),
+                endPoint: CGPoint(x: end + Self.restLength, y: 0)),
+            lineWidth: 1.2)
         if let outline = palette.outline { context.stroke(edge, with: .color(Color(outline)), lineWidth: 1.5) }
     }
 
@@ -201,35 +241,26 @@ struct SheetPaint {
                     startPoint: CGPoint(x: 0, y: stage.rain),
                     endPoint: CGPoint(x: 0, y: stage.rain + stage.rainRoom)))
         }
-    }
-
-    func line(in context: GraphicsContext) {
-        context.stroke(
-            Path(layout.line.path), with: colors, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
-    }
-
-    /// The colour of every hour at its place.
-    private var colors: GraphicsContext.Shading {
-        let stops = layout.spots.map { spot in
-            Gradient.Stop(
-                color: Color(TemperatureScale.color(celsius: spot.hour.temperature)),
-                location: Double(spot.slot) / Double(GraphStage.hourCount - 1))
+        for hour in layout.dryHours {
+            context.fill(
+                Path(ellipseIn: CGRect(x: hour.x - 1.75, y: hour.y, width: 3.5, height: 3.5)),
+                with: .color(rain.opacity(0.55)))
         }
-        return .linearGradient(
-            Gradient(stops: stops), startPoint: CGPoint(x: stage.first, y: 0), endPoint: CGPoint(x: stage.last, y: 0))
     }
 
     /// The colours go on under the line and fade out before the labels and towards both ends.
     private func ground(_ layer: GraphicsContext, _ size: CGSize, _ colors: GraphicsContext.Shading) {
         var layer = layer
-        layer.fill(Path(layout.line.ground(stage.hours)), with: colors)
+        layer.fill(Path(layout.line.ground(stage.hours, reach: stage.reach)), with: colors)
         layer.blendMode = .destinationIn
         let strength = palette.isDark ? 0.5 : 0.46
         layer.fill(
-            Path(CGRect(origin: .zero, size: size)),
+            Path(stage.whole),
             with: .linearGradient(
                 Gradient(colors: [.black.opacity(strength), .black.opacity(0)]),
                 startPoint: CGPoint(x: 0, y: stage.top - 6), endPoint: CGPoint(x: 0, y: stage.hours)))
+        hills(in: layer)
+        fadeOut(layout.line.gaps, in: layer)
         layer.blendMode = .destinationOut
         func fade(_ from: CGFloat, _ to: CGFloat, _ frame: CGRect) {
             layer.fill(
@@ -238,11 +269,26 @@ struct SheetPaint {
                     Gradient(colors: [.black, .black.opacity(0)]), startPoint: CGPoint(x: from, y: 0),
                     endPoint: CGPoint(x: to, y: 0)))
         }
-        fade(
-            stage.first - 10, stage.first + 40, CGRect(x: 0, y: 0, width: stage.first + 40, height: size.height))
+        let (whole, isLevel) = (stage.whole, stage.isMoving && stage.kind != .side)
+        // Hours that move have one ground up to the edge of the window and beyond.
+        if !isLevel {
+            fade(
+                stage.first, stage.first + 50,
+                CGRect(x: whole.minX, y: 0, width: stage.first + 50 - whole.minX, height: size.height))
+        }
         // Where the line itself ends, which with fewer hours is before the edge.
         let end = layout.spots.last?.point.x ?? stage.last
-        fade(end, end - 30, CGRect(x: end - 30, y: 0, width: size.width - end + 30, height: size.height))
+        if stage.isMoving {
+            // With the dots in which the line runs out, to a breath of colour that goes on.
+            let frame = CGRect(x: end - 10, y: 0, width: whole.maxX - end + 10, height: size.height)
+            layer.fill(
+                Path(frame),
+                with: .linearGradient(
+                    Gradient(colors: [.black.opacity(0), .black.opacity(0.6)]), startPoint: CGPoint(x: end - 10, y: 0),
+                    endPoint: CGPoint(x: end + Self.restLength, y: 0)))
+        } else {
+            fade(end, end - 30, CGRect(x: end - 30, y: 0, width: whole.maxX - end + 30, height: size.height))
+        }
     }
 }
 
@@ -256,13 +302,40 @@ extension GraphicsContext {
     }
 }
 
-/// The dot on the line at one hour.
-enum GraphDot {
-    static func draw(_ spot: GraphLayout.Spot, palette: Palette, in context: GraphicsContext) {
-        let circle = Path(
-            ellipseIn: CGRect(x: spot.point.x - 8.5, y: spot.point.y - 8.5, width: 17, height: 17))
-        context.fill(circle, with: .color(Color(TemperatureScale.color(celsius: spot.hour.temperature))))
-        context.stroke(circle, with: .color(Color(palette.paper)), lineWidth: 4)
+/// The mark on the line at one hour.
+struct GraphDot: View {
+    let spot: GraphLayout.Spot
+    let layout: GraphLayout
+    let palette: Palette
+
+    var body: some View {
+        LineDot(
+            color: TemperatureScale.color(celsius: spot.hour.temperature), palette: palette,
+            light: layout.sky.rim(Double(spot.slot)).color)
+            .offset(x: layout.x(spot.point.x) - LineDot.size / 2, y: spot.point.y - LineDot.size / 2)
+    }
+}
+
+private struct GraphHalo: View {
+    let spot: GraphLayout.Spot
+    let layout: GraphLayout
+
+    var body: some View {
+        LineHalo(light: layout.sky.rim(Double(spot.slot)).color)
+            .offset(x: layout.x(spot.point.x) - LineHalo.size / 2, y: spot.point.y - LineHalo.size / 2)
+    }
+}
+
+private struct GraphBeam: View {
+    let spot: GraphLayout.Spot
+    let layout: GraphLayout
+    let palette: Palette
+
+    var body: some View {
+        LineBeam(
+            color: TemperatureScale.color(celsius: spot.hour.temperature), palette: palette,
+            height: layout.stage.wind - 4 - spot.point.y)
+            .offset(x: layout.x(spot.point.x) - LineBeam.width / 2, y: spot.point.y)
     }
 }
 
@@ -305,13 +378,29 @@ extension EnvironmentValues {
     @Entry var isChartFrogAway = false
 }
 
-/// The words, and the line that reads one hour. Labels it would cross step aside; the readout has them.
+/// The curve, the words, and the line that reads one hour. Labels it would cross step aside; the readout has them.
 struct GraphWords: View {
     let layout: GraphLayout
     let palette: Palette
     let selected: GraphLayout.Spot?
 
+    /// At the first hour there is only the dot: its word is always written.
+    private var crossing: GraphLayout.Spot? { selected.flatMap { $0.slot > 0 ? $0 : nil } }
+
     var body: some View {
+        let dots = [layout.spots.first, crossing].compactMap(\.self)
+        ZStack(alignment: .topLeading) {
+            ForEach(dots) { GraphHalo(spot: $0, layout: layout) }
+            GraphCurve(layout: layout, palette: palette).equatable()
+            if let crossing { GraphBeam(spot: crossing, layout: layout, palette: palette) }
+            words
+            ForEach(dots) { GraphDot(spot: $0, layout: layout, palette: palette) }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var words: some View {
         Canvas { context, _ in
             let ink = Color(palette.ink)
             let heading = layout.stage.kind == .stacked ? [] : [layout.title, layout.note].compactMap(\.self)
@@ -335,14 +424,11 @@ struct GraphWords: View {
                 let arrow = Text(Image(systemName: "arrow.up")).font(.system(size: 10, weight: .semibold))
                 context.draw(arrow.foregroundStyle(Color(palette.ink2)), at: .zero)
             }
-            if let selected { drawLine(selected, in: context) }
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     private func isCrossed(_ label: GraphLayout.Label) -> Bool {
-        selected.map { GraphLayout.crosses($0.point.x, label) } ?? false
+        crossing.map { GraphLayout.crosses($0.point.x, label) } ?? false
     }
 
     /// A soft cloud behind the letters, without an edge that could be seen.
@@ -371,15 +457,5 @@ struct GraphWords: View {
         context.scaleBy(x: scale, y: scale)
         context.draw(
             text, in: CGRect(x: 0, y: -size.height / 2, width: frame.width / scale + 1, height: size.height))
-    }
-
-    private func drawLine(_ spot: GraphLayout.Spot, in context: GraphicsContext) {
-        var context = context
-        context.mirror(layout)
-        let foot = layout.stage.wind - 4
-        context.stroke(
-            Path { $0.move(to: spot.point); $0.addLine(to: CGPoint(x: spot.point.x, y: foot)) },
-            with: .color(Color(palette.ink).opacity(0.5)), lineWidth: 1.5)
-        GraphDot.draw(spot, palette: palette, in: context)
     }
 }

@@ -36,6 +36,11 @@ extension View {
     func clockScheme(_ scheme: ColorScheme) -> some View {
         preference(key: ClockScheme.self, value: scheme)
     }
+
+    /// Another page lies over this one, and the clock is written on that.
+    func leavesClock(isCovered: Bool) -> some View {
+        transformPreference(ClockScheme.self) { if isCovered { $0 = nil } }
+    }
 }
 
 private struct ClockScheme: PreferenceKey {

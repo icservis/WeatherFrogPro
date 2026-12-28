@@ -506,6 +506,9 @@ struct GraphStack<Chart: View, Foot: View>: View {
         Text(verbatim: parts.page.placeName)
             .font(.system(size: title, weight: .semibold))
             .tracking(-0.02 * title)
+            // A line for every word at the most: one that is longer than the line gets smaller and does not break.
+            .lineLimit(max(parts.page.placeName.split(separator: " ").count, 1))
+            .minimumScaleFactor(0.5)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }
