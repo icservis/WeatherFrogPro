@@ -91,7 +91,8 @@ private struct TodayScreen: View {
         // The largest sizes show high and low on the sheet; beside the number the frog would sit on them.
         let range = page.hasLargeText ? nil : moment.range
         let figures = figures(isBesideRange: range != nil, on: page)
-        let rest = page.under(figures.big)
+        let rest = page.under(
+            figures.big, beside: range == nil ? nil : reach, isMirrored: layoutDirection == .rightToLeft)
         let stage = arrival.map {
             isHeld && !reduceMotion ? $0.begin(rest, isMirrored: layoutDirection == .rightToLeft) : rest
         } ?? rest
@@ -127,8 +128,8 @@ private struct TodayScreen: View {
                         isResting: window.isCovered, stage: stage, palette: palette, scene: scene, isHeld: isHeld)
                         .accessibilitySortPriority(1)
                 }
-                .rimPage()
                 .coordinateSpace(.named(TodaySpace()))
+                .rimPage()
         }
         .scrollPosition($position)
         .scrollTargetBehavior(RimStop(travel: stage.travel))
@@ -233,15 +234,6 @@ private struct TodayScreen: View {
                 scroll(to: offset, on: stage)
             }
         }
-    }
-}
-
-extension Stage {
-    /// The rim hangs under the number, so a lower one brings it up.
-    fileprivate func under(_ figure: TemperatureFigure) -> Stage {
-        var stage = self
-        stage.figure = figure.height
-        return stage
     }
 }
 

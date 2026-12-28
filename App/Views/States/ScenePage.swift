@@ -41,6 +41,8 @@ private struct SceneScreen<Rows: View>: View {
     /// Only what was there when the page came.
     @State private var arrival: Arrival?
     @State private var hasArrived = false
+    /// Its own colours may come before it moves.
+    @State private var hasOwnLook = false
     @State private var header: CGFloat
     @State private var rows: CGFloat = 0
     @Environment(\.colorScheme) private var colorScheme
@@ -58,8 +60,10 @@ private struct SceneScreen<Rows: View>: View {
         _header = State(initialValue: 70)
     }
 
-    /// Stands as the page before did, in its colours.
+    /// Stands as the page before did.
     private var isHeld: Bool { arrival != nil && !hasArrived }
+    /// In the colours of that page.
+    private var isLookHeld: Bool { isHeld && !hasOwnLook }
 
     var body: some View {
         let own = page.sky.palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
@@ -101,11 +105,15 @@ private struct SceneScreen<Rows: View>: View {
         .background(Color(own.paper))
         .clipped()
         .clockScheme(arrival == nil ? own.clock : held.clock)
-        .departs(page.window, as: departure(layout), under: isHeld ? arrival?.from.sky ?? page.sky : page.sky)
+        .departs(page.window, as: departure(layout), under: isLookHeld ? arrival?.from.sky ?? page.sky : page.sky)
         .task(id: page.isWaiting) {
-            guard !page.isWaiting, !hasArrived else { return }
+            // A town that was picked on a raised sheet. Once that has gone, the sky of the place before would stand
+            // under the new name, and until then the sheet hides how it goes.
+            let isBehindSheet = page.window.isFrogOnSheet
+            guard !hasArrived, !page.isWaiting || isBehindSheet else { return }
             await Arrival.isLaidOut()
             guard !Task.isCancelled else { return }
+            if page.isWaiting { return withAnimation(.departs) { hasOwnLook = true } }
             withAnimation(.arrives) { hasArrived = true } completion: { arrival = nil }
         }
     }
@@ -115,12 +123,12 @@ private struct SceneScreen<Rows: View>: View {
         return ZStack(alignment: .topLeading) {
             StageSky(fields: own.sky, stage: stage)
             if let arrival {
-                DepartingSky(arrival: arrival, isHeld: isHeld, stage: stage)
-                    .departing(!isHeld)
+                DepartingSky(arrival: arrival, isHeld: isLookHeld, stage: stage)
+                    .departing(!isLookHeld)
             }
             SceneHeader(words: page.words, stage: stage, palette: own)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { header = $0 }
-                .opacity(isHeld ? 0 : 1)
+                .opacity(isLookHeld ? 0 : 1)
             if let sign = layout.sign {
                 SceneSignView(stand: sign, stage: stage, palette: own, isResting: page.window.isSceneCovered)
                     // Not before the sheet has arrived, which would push it through the sentence.
@@ -132,7 +140,7 @@ private struct SceneScreen<Rows: View>: View {
                 .follows { motion.sheet($0) }
             if let arrival {
                 DepartingSheet(arrival: arrival, stage: stage)
-                    .departing(!isHeld)
+                    .departing(!isLookHeld)
             }
         }
         .animation(.easeInOut(duration: 0.25), value: page.sign)
@@ -149,7 +157,7 @@ private struct SceneScreen<Rows: View>: View {
     private func departure(_ layout: SceneLayout) -> Departure? {
         // Only passing, in the colours of what was seen last: the weather is there in no time.
         if page.isWaiting, arrival == nil, page.sky != .off { return nil }
-        if isHeld, let arrival { return arrival.from }
+        if isLookHeld, let arrival { return arrival.from }
         return Departure(sky: page.sky, words: page.words, sign: layout.sign, place: page.place)
     }
 

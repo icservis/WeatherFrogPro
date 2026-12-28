@@ -141,7 +141,8 @@ extension View {
             [travel = stage.travel, foot = stage.freeFoot, isOff = stage.hasLargeText] row, proxy in
             let frame = proxy.frame(in: .scrollView(axis: .vertical))
             let scrolled = proxy.scrolledToday
-            let covered = (height.map { frame.minY + $0 } ?? frame.maxY) - foot
+            // A page that is pulled down takes along what it shows at rest, so how far it was pulled does not count.
+            let covered = (height.map { frame.minY + $0 } ?? frame.maxY) + min(0, scrolled) - foot
             guard !isOff, scrolled < travel, covered > 0 else { return row.opacity(1) }
             // Even when little of it was covered at rest, it is gone there and comes over those few points.
             return row.opacity(1 - min(1, covered / max(1, min(distance, covered + max(0, scrolled)))))

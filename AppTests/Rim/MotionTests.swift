@@ -162,6 +162,26 @@ struct MotionTests {
         }
     }
 
+    /// It grows a little while the page is pulled down, and still nothing beside it goes over the edge.
+    @Test(arguments: stages.filter { !$0.hasLargeText }, ["9°", "21°", "−14°", "104°"])
+    func pulledDownTheNumberStaysOnThePage(_ stage: Stage, text: String) {
+        let reach = CGSize(width: 62, height: 56)
+        let edge = stage.size.width - 12 + 0.001
+        for isMirrored in [false, true] {
+            let figure = TemperatureFigure.fitting(
+                text, height: stage.figureRoom, line: isMirrored ? stage.line - 68 : stage.line,
+                beside: isMirrored ? 0 : 68)
+            let motion = Motion(stage: stage.under(figure, beside: reach, isMirrored: isMirrored))
+            for scrolled: CGFloat in [0, -10, -60, -250] {
+                let number = motion.figure(figure.height, scrolled)
+                #expect(number.scaleX > 0.999 && number.scaleX <= 1.06)
+                #expect(number.x + figure.width * number.scaleX <= edge)
+                #expect(motion.reach(reach, beside: figure, isMirrored: isMirrored)(scrolled).x + reach.width <= edge)
+            }
+            if text == "9°" { #expect(motion.figure(figure.height, -250).scaleX == 1.06) }
+        }
+    }
+
     /// Beside its round corners the sheet begins lower.
     @Test(arguments: stages)
     func theSkyReachesUnderTheSheet(_ stage: Stage) {

@@ -448,11 +448,12 @@ private struct ReadFirst: ViewModifier {
 }
 
 /// Keeps the map in its place in the window while the sheet comes, goes or is pulled, which only uncovers it.
-/// MapKit counts what lies past the window's foot as covered, and a map that moved there would change its scale.
+/// MapKit counts what lies past the window's foot as covered, and a map that moved there would change its scale. In a
+/// group of its own, or the way of the sheet would leave it only the room between its margins.
 private struct HeldStill: ViewModifier {
     @Environment(\.sheetDrop) private var drop
 
-    func body(content: Content) -> some View { content.offset(y: -drop) }
+    func body(content: Content) -> some View { content.geometryGroup().offset(y: -drop) }
 }
 
 extension CLLocationCoordinate2D {

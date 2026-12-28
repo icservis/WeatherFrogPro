@@ -35,6 +35,8 @@ struct Stage: Sendable, Hashable {
     /// How much lower the rim stands than the words and the number ask: on a page without weather, and on its
     /// way from one.
     var lowered: CGFloat = 0
+    /// How large the number may get while the page is pulled down.
+    var stretch: CGFloat = 1.06
     /// The frog's width and left side where they are not the usual.
     var frogWidth: CGFloat?
     var frogLeft: CGFloat?

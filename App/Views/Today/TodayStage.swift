@@ -15,7 +15,7 @@ extension Motion {
     func reach(
         _ size: CGSize, beside figure: TemperatureFigure, isMirrored: Bool
     ) -> @Sendable (CGFloat) -> Pose {
-        let edge = isMirrored ? figure.width + 6 : figure.degree.minX + 2
+        let edge = figure.edge(isMirrored: isMirrored)
         return { [height = figure.height, ring = isMirrored ? 0 : figure.degree.maxY] scrolled in
             range(
                 beside: height, under: ring, x: min(edge, stage.line - size.width), size: size.height, scrolled)
@@ -23,7 +23,22 @@ extension Motion {
     }
 }
 
+extension TemperatureFigure {
+    /// Where high and low begin beside it.
+    fileprivate func edge(isMirrored: Bool) -> CGFloat { isMirrored ? width + 6 : degree.minX + 2 }
+}
+
 extension Stage {
+    /// The rim hangs under the number, so a lower one brings it up. Pulled down it grows only as long as the line
+    /// still holds it with high and low, `reach` large, beside it.
+    func under(_ figure: TemperatureFigure, beside reach: CGSize?, isMirrored: Bool) -> Stage {
+        var stage = self
+        stage.figure = figure.height
+        let room = reach.map { (line - $0.width) / figure.edge(isMirrored: isMirrored) } ?? .infinity
+        stage.stretch = max(1, min(stretch, line / figure.width, room))
+        return stage
+    }
+
     /// Where words stand on the sky while the page is at rest. They are gone before they get far from there.
     func quiet(_ words: TodayWordSizes, beside figure: TemperatureFigure, isMirrored: Bool) -> [CGRect] {
         // As they lie on the screen.

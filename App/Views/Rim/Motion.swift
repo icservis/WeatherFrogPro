@@ -93,7 +93,7 @@ struct Motion: Sendable, Hashable {
         let progress = progress(scrolled)
         let foot = rim(scrolled) - mix(stage.foot, Stage.dockedFoot, progress)
         let top = mix(stage.rim - stage.foot - height, stage.pin - stage.dockedTop, progress)
-        return (foot, min((foot - top) / height, 1.06))
+        return (foot, min((foot - top) / height, stage.stretch))
     }
 
     // MARK: The sheet and the frog on it
