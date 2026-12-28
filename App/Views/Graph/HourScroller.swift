@@ -42,6 +42,13 @@ struct HourScroller<Strip: View>: View {
                 .frame(width: road.content, alignment: .topLeading)
                 #if os(iOS)
                 .background { ScrollFinder(place: place) }
+                #else
+                .background {
+                    ScrollFinder(place: place) { offset in
+                        // Otherwise the phase is still to come.
+                        if isAtRest { came(to: offset, isRoll: false, isAtRest: true) }
+                    }
+                }
                 #endif
                 .coordinateSpace(.hours)
                 .contentShape(.rect)
@@ -71,10 +78,17 @@ struct HourScroller<Strip: View>: View {
         }
         .onChange(of: road, initial: true) {
             stood = road
+            // Under a finger that stays the system would move them later on, and SwiftUI would not hear of it.
+            place.letGo()
             // A wish to stand is met with this. One that stayed would hide the next of its kind.
             if case .stand = walk.wish { _ = walk.takeWish() }
             // Turned while they roll, the hours stand where they were going.
             stand(at: aim ?? walk.hour)
+        }
+        .task(id: road) {
+            // Where roads follow each other at once SwiftUI can lose a scroll and takes the hours for standing right.
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil, isAtRest, !place.isMoving else { return }
+            if let offset = place.offset { follow(offset, isAtRest: true) }
         }
         .onChange(of: walk.wish) {
             switch walk.takeWish() {
@@ -107,8 +121,8 @@ struct HourScroller<Strip: View>: View {
         switch HourAnswer(road, hour: walk.hour, offset: offset, isAtRest: isAtRest) {
         case .read(let hour):
             guard let held else { return walk.read(hour) }
-            // Under a finger they are there. A roll that goes on may only pass by.
-            if hour == held, isFingerMoving { self.held = nil }
+            // Under a finger or a wheel they are there. A roll that goes on may only pass by.
+            if hour == held, isFingerMoving || place.isMoving { self.held = nil }
         case .putBack(let offset):
             // A roll that has not begun yet.
             if aim == nil { position.scrollTo(x: offset) }

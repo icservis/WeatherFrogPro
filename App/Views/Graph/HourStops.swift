@@ -60,9 +60,19 @@ final class ScrollPlace: Sendable {
 
     /// Whether a finger lies on it or a flick still rolls out.
     @MainActor var isMoving: Bool { view.map { $0.isTracking || $0.isDragging || $0.isDecelerating } ?? false }
+
+    /// Takes them from a finger, which has to come again.
+    @MainActor func letGo() {
+        guard let view, view.isTracking else { return }
+        view.panGestureRecognizer.isEnabled = false
+        view.panGestureRecognizer.isEnabled = true
+    }
     #else
     var offset: CGFloat? { nil }
-    @MainActor var isMoving: Bool { false }
+    @MainActor func letGo() {}
+
+    /// Whether a wheel or a trackpad moves it. SwiftUI calls that over when the page scrolls in between.
+    @MainActor fileprivate(set) var isMoving = false
     #endif
 }
 
@@ -90,6 +100,48 @@ struct ScrollFinder: UIViewRepresentable {
             guard window != nil else { return }
             place.view = sequence(first: self as UIView, next: \.superview)
                 .lazy.compactMap { $0 as? UIScrollView }.first
+        }
+    }
+}
+#else
+/// Lies in the content of a scroll view and tells `place` whether somebody moves it, and when that is over.
+struct ScrollFinder: NSViewRepresentable {
+    let place: ScrollPlace
+    let rests: (CGFloat) -> Void
+
+    func makeNSView(context: Context) -> Finder { Finder(place) }
+    func updateNSView(_ view: Finder, context: Context) { view.rests = rests }
+
+    final class Finder: NSView {
+        private let place: ScrollPlace
+        var rests: (CGFloat) -> Void = { _ in }
+
+        init(_ place: ScrollPlace) {
+            self.place = place
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable) required init?(coder: NSCoder) { nil }
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            let center = NotificationCenter.default
+            center.removeObserver(self)
+            place.isMoving = false
+            guard window != nil, let scroll = enclosingScrollView else { return }
+            center.addObserver(
+                self, selector: #selector(starts), name: NSScrollView.willStartLiveScrollNotification, object: scroll)
+            center.addObserver(
+                self, selector: #selector(ends), name: NSScrollView.didEndLiveScrollNotification, object: scroll)
+        }
+
+        @objc private func starts() { place.isMoving = true }
+
+        @objc private func ends() {
+            place.isMoving = false
+            if let scroll = enclosingScrollView { rests(scroll.contentView.bounds.minX) }
         }
     }
 }
