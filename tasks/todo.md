@@ -325,6 +325,7 @@ The owner: "keep going until the whole app is finished". Done without asking:
     - [x] Snow on the edge goes with it, rain that ends no longer slips behind the clouds, and nothing of a place that is left in the middle of it stays under the next name
     - [ ] Left: the hours under "Now" and the days still change in one step. So does everything when a measurement runs out and the forecast of the hour stands in
   - [x] On an iPad and a Mac the clouds of the last place no longer flash up over the next one. They came back for a moment when its weather took about a second to load
+    - [ ] Left: the drawing of the new sky holds the app up for about 0.3 seconds on an iPad in the simulator, and the background then goes over in one picture instead of fading. It did before as well. Not measured on a real iPad
   - [ ] Left, only in builds for developers: started with `-place here` and without a position, the first tap in the list opens another place. The argument is cleared one update before the window's own memory has the new place. Without that argument it cannot happen
   - [ ] Left: on an iPad the rows run through the row at the foot while the page is pulled; with Reduce Motion a link that is opened over the list shows a plain sky for a third of a second
 - [x] A careful check of every page, every movement and every tap, 2026-12-28, as the owner asked: phone, iPad, windows of every width, closed Duo, widgets, light and dark, English and Czech, largest text. About forty finds, each repaired and seen again in the running app
