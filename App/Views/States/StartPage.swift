@@ -44,6 +44,7 @@ struct WaysToAPlace: View {
     let way: StartScene.Way
     /// Over the buttons at the foot, where the rows are closer.
     let isTight: Bool
+    var hasField = true
     let location: LocationModel
     let window: WindowState
     let palette: Palette
@@ -52,8 +53,10 @@ struct WaysToAPlace: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Button { window.isFinding = true } label: { FieldLabel(palette: palette) }
-                .buttonStyle(.plain)
+            if hasField {
+                Button { window.isFinding = true } label: { FieldLabel(palette: palette) }
+                    .buttonStyle(.plain)
+            }
             VStack(spacing: isTight ? -8 : 0) {
                 first
                 Button { window.isShowingMap = true } label: {

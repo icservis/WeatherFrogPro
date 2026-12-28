@@ -188,23 +188,6 @@
         }
       }
     },
-    "%@, underlying %@" : {
-      "comment" : "Technical detail under an error message: an error code, then the code of its cause.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, underlying %2$@"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, příčina %2$@"
-          }
-        }
-      }
-    },
     "%@° E" : {
       "comment" : "Degrees of longitude, east.",
       "localizations" : {
@@ -451,17 +434,6 @@
         }
       }
     },
-    "Nothing unexpired is stored and this place was asked under a minute ago" : {
-      "comment" : "Technical detail under an error message.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nejsou uložená žádná platná data a na toto místo byl dotaz před necelou minutou"
-          }
-        }
-      }
-    },
     "Showers possible until %@." : {
       "comment" : "Rain is forecast for this hour but none is observed.",
       "localizations" : {
@@ -557,17 +529,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ustane ve středu."
-          }
-        }
-      }
-    },
-    "The forecast had already expired when it arrived" : {
-      "comment" : "Technical detail under an error message.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Předpověď přestala platit dřív, než dorazila"
           }
         }
       }

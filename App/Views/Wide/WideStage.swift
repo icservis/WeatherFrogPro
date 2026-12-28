@@ -32,6 +32,10 @@ struct WideStage: Sendable, Hashable {
     var fold: CGFloat?
     /// The places have come in and moved the page aside.
     var isPushed = false
+    /// The ways to a place stand once in a window: on a page without a place, or in the list that hides most of it.
+    var hasWaysOnPage: Bool { !isPushed }
+    /// - Parameter isSearchingHere: the page beside the list looks for a place.
+    func hasWaysInList(isSearchingHere: Bool) -> Bool { !(isSearchingHere && hasPlacesOpen) }
     /// What the keyboard covers of the window. The page keeps its measures, only the row with the mark comes up.
     var keyboard: CGFloat = 0
 

@@ -142,7 +142,10 @@ final class WeatherModel {
         case .success(let answer):
             guard answer.forecast.place == place?.coordinate else { return }
             guard let fresh = answer.forecast.unexpired(at: .now) else {
-                fail(answer.trouble ?? .unavailable(detail: "the forecast had already expired"))
+                if let trouble = answer.trouble { return fail(trouble) }
+                let error = ForecastError.unavailable(detail: "the forecast had already expired")
+                error.note()
+                fail(error)
                 return
             }
             state = .forecast(fresh)

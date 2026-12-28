@@ -8,6 +8,9 @@ struct NoWeatherRows: View {
     let window: WindowState
     let search: LocationModel?
     let palette: Palette
+    let hasWays: Bool
+    /// Not beside the list, whose own field is always there.
+    let hasField: Bool
     /// How far they keep from the rim and from the foot of the window.
     let top, foot: CGFloat
 
@@ -17,7 +20,10 @@ struct NoWeatherRows: View {
             switch scene.way {
             case .find(let way):
                 if let search {
-                    WaysToAPlace(way: way, isTight: false, location: search, window: window, palette: palette)
+                    WaysToAPlace(
+                        way: way, isTight: false, hasField: hasField, location: search, window: window,
+                        palette: palette)
+                        .opacity(hasWays ? 1 : 0)
                         .transition(.opacity)
                 }
             case .retry:

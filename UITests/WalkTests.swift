@@ -153,6 +153,17 @@ final class WalkTests: XCTestCase {
         }
     }
 
+    /// Its weather runs out under the open chart. What comes later is shown on Today.
+    func testTheChartDoesNotOpenByItself() throws {
+        let walk = Walk(.light, ["-place", "prague", "-sampleLifetime", "40"])
+        try walk.openChart()
+        try walk.arrive(walk.button(.retry), timeout: 60)
+        try walk.tap(walk.button(.retry))
+        try walk.leave(walk.button(.retry))
+        try walk.arrive(walk.app.links[Word.sources.text(walk.look)].firstMatch)
+        try isOnToday(walk)
+    }
+
     // MARK: Turned on its side
 
     func testTurnedWithTheList() throws {

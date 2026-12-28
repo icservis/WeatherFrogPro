@@ -40,8 +40,8 @@ struct PlacesPlan: Equatable {
     /// The first strip is the open one, with the frog on its edge.
     let isFrogFirst: Bool
     let canEdit: Bool
-    /// No strip is there for the frog, so he holds the low sheet: without any place, or while "My location" is
-    /// the open one and nobody knows where that is.
+    /// Without any place there is no strip for the frog, so he holds the low sheet. While "My location" is the open one
+    /// and nobody knows where that is he waits on its page: here he would sit before the numbers of the last strip.
     let isFrogBelow: Bool
 
     /// How far a sheet reaches under the next one.
@@ -114,7 +114,7 @@ struct PlacesPlan: Equatable {
         let isOpenFirst = if case .strip(let first) = items.first { first.isOpen } else { false }
         self.isFrogFirst = isFrogFirst ?? isOpenFirst
         canEdit = book.pinned.count > 1 || isEditing
-        isFrogBelow = items.isEmpty || (openID == Place.hereID && book.here == nil)
+        isFrogBelow = items.isEmpty
         self.items = items
     }
 

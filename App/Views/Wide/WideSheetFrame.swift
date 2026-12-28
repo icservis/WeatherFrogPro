@@ -115,7 +115,8 @@ struct WideSheetFrame: View {
                 .transition(.numbers)
         } else if let scene {
             NoWeatherRows(
-                scene: scene, weather: weather, window: window, search: search, palette: palette, top: stage.rowsTop,
+                scene: scene, weather: weather, window: window, search: search, palette: palette,
+                hasWays: stage.hasWaysOnPage, hasField: !stage.hasPlacesOpen, top: stage.rowsTop,
                 foot: stage.isLow ? 16 : 34)
                 .frame(width: rowsWidth)
                 .padding(.leading, stage.start)

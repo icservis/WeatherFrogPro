@@ -101,9 +101,10 @@ struct PlacesPlanTests {
         #expect(alone.top < here.top)
     }
 
-    @Test func theFrogHoldsTheLowSheetWhereNoStripIsHis() throws {
+    @Test func theFrogHoldsTheLowSheetOnlyWithoutAStrip() throws {
         let list = book(pinned: [try town(1, "A")])
-        #expect(PlacesPlan(book: list, statuses: [:], openID: Place.hereID).isFrogBelow)
+        // He would hide a number while "My location" has no position.
+        #expect(!PlacesPlan(book: list, statuses: [:], openID: Place.hereID).isFrogBelow)
         #expect(PlacesPlan(book: PlaceBook(), statuses: [:], openID: nil).isFrogBelow)
         #expect(!PlacesPlan(book: list, statuses: [:], openID: list.pinned[0].id).isFrogBelow)
         // Between the removal of the open place and the choice of another one he does not jump down.

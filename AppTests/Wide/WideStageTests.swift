@@ -135,6 +135,16 @@ struct WideStageTests {
         #expect(stage.foldBand == nil)
     }
 
+    /// Wherever "My location" is open without a position.
+    @Test(arguments: [(false, false), (true, false), (false, true)])
+    func theWaysToAPlaceStandOnce(hasPlacesOpen: Bool, isPushed: Bool) {
+        var stage = WideStage(size: CGSize(width: 1366, height: 1024), hasPlacesOpen: hasPlacesOpen, isMac: false)
+        stage.isPushed = isPushed
+        let hasList = hasPlacesOpen || isPushed
+        #expect(stage.hasWaysOnPage != (hasList && stage.hasWaysInList(isSearchingHere: true)))
+        #expect(stage.hasWaysInList(isSearchingHere: false))
+    }
+
     @Test func theMarkKeepsItsPlaceUnderTheValues() {
         var stage = WideWindow.all[1].stage
         #expect(stage.hasMarkUnderValues(fits: true) && !stage.hasMarkUnderValues(fits: false))

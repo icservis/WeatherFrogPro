@@ -102,7 +102,7 @@ private struct WidePlacesColumn: View {
             if window.isFinding {
                 ColumnAnswers(
                     answer: answer, marked: markedHit, pinned: Set(services.places.book.pinned.map(\.id)),
-                    column: column, palette: look.palette, ways: ways(hasSettings: false),
+                    column: column, palette: look.palette, ways: ways(way, hasSettings: false),
                     choose: choose, pin: { services.places.pin($0) })
                     .offset(y: column.answersTop)
                     .transition(.opacity)
@@ -110,7 +110,8 @@ private struct WidePlacesColumn: View {
             } else {
                 strips(plan, column).transition(.opacity).accessibilitySortPriority(2)
                 ColumnFoot(
-                    services: services, column: column, palette: look.palette, ways: ways(hasSettings: !stage.isMac),
+                    services: services, column: column, palette: look.palette,
+                    ways: ways(footWay, hasSettings: !stage.isMac),
                     renaming: Binding { renaming } set: { renaming = $0 }, typed: stage.isLow ? window.newName : nil,
                     isCovered: window.isShowingSettings, remember: { if stage.isLow { window.newName = $0 } },
                     measure: { lowHeight = $0 })
@@ -258,7 +259,8 @@ private struct WidePlacesColumn: View {
         return PlacesColumn(
             size: CGSize(width: stage.placesWidth, height: stage.size.height), isMac: stage.isMac,
             lead: stage.lead, safeTop: stage.safeTop, keyboard: stage.keyboard, strips: strips,
-            bands: plan.items.count - strips, ways: (way.button == nil ? 1 : 2) + (stage.isMac ? 0 : 1), scale: scale,
+            bands: plan.items.count - strips,
+            ways: (footWay.map { $0.button == nil ? 1 : 2 } ?? 0) + (stage.isMac ? 0 : 1), scale: scale,
             stripsHeight: plan.items.isEmpty ? 0 : stripsHeight, lowHeight: lowHeight, isRenaming: renaming != nil)
     }
 
@@ -375,7 +377,13 @@ private struct WidePlacesColumn: View {
             hasHere: services.places.book.here != nil)
     }
 
-    private func ways(hasSettings: Bool) -> ColumnWays {
+    /// Under the strips, unless the page has them.
+    private var footWay: LocationWay? {
+        let isSearchingHere = openID == Place.hereID && services.places.book.here == nil
+        return stage.hasWaysInList(isSearchingHere: isSearchingHere) ? way : nil
+    }
+
+    private func ways(_ way: LocationWay?, hasSettings: Bool) -> ColumnWays {
         ColumnWays(
             way: way, palette: look.palette, settings: hasSettings ? { window.isShowingSettings = true } : nil,
             ask: {

@@ -30,6 +30,7 @@ struct WideScenes: ViewModifier {
             // Before the words of the new page are measured, or the rim would not go with the rest.
             .onChange(of: Told(turn: scene?.turn, hasWeather: scene == nil)) { hold.turn() }
             .onChange(of: sentence, initial: true) { old, new in
+                window.pageTells(new)
                 guard let new else { return }
                 hadSign = true
                 // The first sentence of the start is read with the page. What comes of a tap is news.

@@ -158,6 +158,93 @@ import WeatherFrogKit
         #expect(window.page == .today)
     }
 
+    // MARK: A chart without weather
+
+    /// What each kind of page says for a state.
+    private func sentences(_ state: WeatherModel.State, isQuiet: Bool) -> [String?] {
+        [
+            WaitingScene(state, isQuiet: isQuiet).map { String(localized: $0.sentence) },
+            PageScene(state, isQuiet: isQuiet, before: nil).sentence.map { String(localized: $0) },
+        ]
+    }
+
+    /// Beside the list the chart goes on with the place that was chosen there. Everywhere else its page comes.
+    @Test func aPlaceChosenBesideTheChartKeepsIt() {
+        for layout in [PageLayout.phone, .column, .places, .chart] {
+            for hidesPlaces in [false, true] {
+                let window = WindowState()
+                window.hidesPlaces = hidesPlaces
+                window.arrange(layout)
+                window.page = .chart
+                window.showWeather()
+                #expect((window.page == .chart) == (layout == .places && !hidesPlaces))
+            }
+        }
+    }
+
+    @Test(arguments: [PageLayout.phone, .column, .places])
+    func aPlaceThatIsChosenEndsTheMapAndTheList(_ layout: PageLayout) {
+        let window = WindowState()
+        window.arrange(layout)
+        if layout != .places { window.page = .places }
+        window.showWeather()
+        #expect(window.page == .today)
+        window.isShowingMap = true
+        window.showWeather()
+        #expect(window.page == .today && !window.isShowingMap)
+    }
+
+    @Test func aLargeWindowWithoutAPlaceHasNoListBesideIt() {
+        for layout in [PageLayout.phone, .column, .places, .chart] {
+            #expect(layout.arranged(hasPlaces: true) == layout)
+            #expect(layout.arranged(hasPlaces: false) == (layout == .places ? .column : layout))
+        }
+    }
+
+    /// Another place that was chosen beside it, or a new answer in place of one that ran out.
+    @Test(arguments: [PageLayout.phone, .column, .places, .chart])
+    func aShortGapKeepsTheChart(_ layout: PageLayout) {
+        let window = WindowState()
+        window.arrange(layout)
+        window.page = .chart
+        sentences(.loading(isSlow: false), isQuiet: true).forEach(window.pageTells)
+        window.pageTells(nil)
+        #expect(window.page == .chart)
+    }
+
+    /// It failed, ran out, or takes longer. Then nothing opens by itself when the weather is back.
+    @Test(arguments: [PageLayout.phone, .column, .places, .chart], [
+        WeatherModel.State.loading(isSlow: false), .loading(isSlow: true), .failed(.offline),
+        .failed(.notPermitted(detail: "")), .failed(.unavailable(detail: "")),
+    ])
+    func aPageThatSaysWhyClosesTheChart(_ layout: PageLayout, _ state: WeatherModel.State) {
+        // A failure is told at once, a wait after its first moment.
+        for sentence in sentences(state, isQuiet: state != .loading(isSlow: false)) {
+            let window = WindowState()
+            window.arrange(layout)
+            window.page = .chart
+            window.pageTells(sentence)
+            window.pageTells(nil)
+            #expect(window.page == .today)
+        }
+    }
+
+    /// "My location" was chosen beside it, and nobody knows where that is.
+    @Test(arguments: StartScene.allCases)
+    func aSearchForTheDeviceClosesTheChart(_ start: StartScene) {
+        let window = WindowState()
+        window.page = .chart
+        window.pageTells(String(localized: start.sentence))
+        #expect(window.page == .today)
+    }
+
+    @Test func noSentenceClosesTheList() {
+        let window = WindowState()
+        window.page = .places
+        window.pageTells("The weather is unavailable right now.")
+        #expect(window.page == .places)
+    }
+
     @Test func aSearchBringsAClosedListOnlyForItself() {
         let window = WindowState()
         window.arrange(.places)

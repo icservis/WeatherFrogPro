@@ -68,4 +68,20 @@ import WeatherKit
         #expect(ForecastError.classify(URLError(.badServerResponse))
             == .unavailable(detail: "NSURLErrorDomain -1011"))
     }
+
+    /// A service may put the place it was asked for into its message or its address.
+    @Test func theCodeForTheLogHasNoPlace() throws {
+        let place = "Prague 50.09, 14.42"
+        let told: [String: Any] = [
+            NSLocalizedDescriptionKey: place, NSLocalizedFailureReasonErrorKey: place,
+            NSURLErrorFailingURLErrorKey: try #require(URL(string: "https://example.com/50.09/14.42")),
+        ]
+        let cause = NSError(domain: "Cause", code: 7, userInfo: told)
+        let error = NSError(
+            domain: "Some", code: 42, userInfo: told.merging([NSUnderlyingErrorKey: cause]) { $1 })
+        #expect(ForecastError.classify(error).code == "unavailable, Some 42, underlying Cause 7")
+        #expect(ForecastError.classify(tokenError(answer: place)).code
+            == "not permitted, WeatherDaemon.WDSJWTAuthenticatorServiceListener.Errors 2")
+        #expect(ForecastError.offline.code == "offline")
+    }
 }

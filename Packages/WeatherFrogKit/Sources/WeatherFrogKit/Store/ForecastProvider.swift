@@ -105,7 +105,10 @@ public actor ForecastProvider {
             loads[place]?.callers += 1
             task = running.task
         } else if !askingNow, let reason = reasonToWait(for: place) {
-            guard let stored = await storedForecast(at: place) else { throw reason }
+            guard let stored = await storedForecast(at: place) else {
+                reason.note()
+                throw reason
+            }
             return ForecastAnswer(forecast: stored, trouble: trouble(of: stored, waitingFor: reason))
         } else {
             // Its own task, so a cancelled caller does not cancel it for the others.
@@ -173,9 +176,7 @@ public actor ForecastProvider {
     private func reasonToWait(for place: Coordinate) -> ForecastError? {
         if let pause, pause.dates.contains(now()) { return pause.error }
         if hasJustAnswered(at: place) {
-            return .unavailable(detail: String(
-                localized: "Nothing unexpired is stored and this place was asked under a minute ago", bundle: #bundle,
-                comment: "Technical detail under an error message."))
+            return .unavailable(detail: "Nothing unexpired is stored and this place was asked under a minute ago")
         }
         return nil
     }
@@ -204,9 +205,8 @@ public actor ForecastProvider {
             failures = 0
             pause = nil
             guard let rest else {
-                return await leftovers(of: place, or: .unavailable(detail: String(
-                    localized: "The forecast had already expired when it arrived", bundle: #bundle,
-                    comment: "Technical detail under an error message.")))
+                return await leftovers(of: place, or: .unavailable(
+                    detail: "The forecast had already expired when it arrived"))
             }
             await store.save(rest, at: date)
             onNew?(place)
@@ -227,7 +227,10 @@ public actor ForecastProvider {
     private func leftovers(
         of place: Coordinate, or error: ForecastError
     ) async -> Result<ForecastAnswer, ForecastError> {
-        if error != .cancelled { troubles[place] = error }
+        if error != .cancelled {
+            troubles[place] = error
+            error.note()
+        }
         if let stored = await storedForecast(at: place) {
             // That a caller went away says nothing about the service.
             return .success(ForecastAnswer(forecast: stored, trouble: error == .cancelled ? nil : error))

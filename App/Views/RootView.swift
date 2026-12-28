@@ -61,7 +61,7 @@ struct RootView: View {
                     // First, or the page that comes would be built for the place before.
                     if let place = services.places.book.place(withID: selection) { weather.show(place) }
                     // Beside the page the list also marks the place that is already there, which chooses nothing.
-                    if !window.hasPlacesOpen || selection != placeID { showWeather() }
+                    if !window.hasPlacesOpen || selection != placeID { window.showWeather() }
                     placeID = selection
                     if selection == Place.hereID, selection != highlighted,
                        services.places.book.isHereOld(at: .now) {
@@ -164,6 +164,7 @@ struct RootView: View {
         return PageLayout(
             width: space.size.width, height: space.size.height + insets.top + insets.bottom,
             hasLargeText: typeSize.isAccessibilitySize)
+            .arranged(hasPlaces: !services.places.all.isEmpty)
     }
 
     /// For a sheet of a wide window: one that closes because the window became a phone's says nothing. By then the
@@ -198,12 +199,6 @@ struct RootView: View {
     }
 
     private var isSearchingHere: Bool { wantsHere && services.places.book.here == nil }
-
-    /// Brings the weather to the front where the list and the weather do not both fit.
-    private func showWeather() {
-        window.page = .today
-        window.isShowingMap = false
-    }
 
     /// A list that stands beside the page marks its place. One that comes over it marks none, because a row that is
     /// still highlighted could not be chosen.
@@ -245,7 +240,7 @@ struct RootView: View {
         selection = place.id
         window.isFinding = false
         window.isShowingMap = false
-        showWeather()
+        window.showWeather()
     }
 
     /// Any app may send a link, so it must not bring up the system's question about the location.

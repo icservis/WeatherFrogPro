@@ -25,6 +25,7 @@ final class PlaceListWeather {
     /// The soonest a place is asked for again, whatever came of the last time.
     private static let shortestInterval: TimeInterval = 5 * 60
     private static let hourLength: TimeInterval = 60 * 60
+    private static let noHour = ForecastError.unavailable(detail: "the forecast has no hour for now")
 
     private(set) var rows: [Place.ID: Row] = [:]
     /// One for every place in the list.
@@ -90,7 +91,10 @@ final class PlaceListWeather {
             do throws(ForecastError) {
                 let answer = try await provider.answer(at: coordinate, needing: .hours)
                 hours[coordinate] = answer.forecast.hours
-                failures[coordinate] = answer.trouble ?? .unavailable(detail: "the forecast has no hours")
+                let noHours = ForecastError.unavailable(detail: "the forecast has no hours")
+                // The provider has noted its own.
+                if answer.forecast.hours == nil, answer.trouble == nil { noHours.note() }
+                failures[coordinate] = answer.trouble ?? noHours
                 onForecast?(answer.forecast, place)
             } catch {
                 hours[coordinate] = nil
@@ -126,12 +130,15 @@ final class PlaceListWeather {
             newStatuses[place.id] = if let row = newRows[place.id] {
                 .known(row)
             } else if hours[place.coordinate] != nil {
-                .failed(.unavailable(detail: "the forecast has no hour for now"))
+                .failed(Self.noHour)
             } else {
                 failures[place.coordinate].map(Status.failed) ?? .onItsWay
             }
         }
         if newRows != rows { rows = newRows }
+        let noHour = Status.failed(Self.noHour)
+        // Once, not with every look at the list.
+        if newStatuses.contains(where: { $1 == noHour && statuses[$0] != noHour }) { Self.noHour.note() }
         if newStatuses != statuses { statuses = newStatuses }
 
         timer?.cancel()

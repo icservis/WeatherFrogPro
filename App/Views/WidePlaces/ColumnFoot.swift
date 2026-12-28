@@ -3,7 +3,8 @@ import WeatherFrogKit
 
 /// The other ways to a place, and on an iPad the settings.
 struct ColumnWays: View {
-    let way: LocationWay
+    /// `nil` while the page beside the list has them.
+    let way: LocationWay?
     let palette: Palette
     /// The Mac has them in its menu.
     var settings: (() -> Void)?
@@ -12,7 +13,7 @@ struct ColumnWays: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let sentence = way.sentence {
+            if let sentence = way?.sentence {
                 Text(sentence)
                     .wideText(.subheadline)
                     .foregroundStyle(Color(palette.ink2))
@@ -20,8 +21,10 @@ struct ColumnWays: View {
                     .padding(.top, 8)
                     .padding(.bottom, 4)
             }
-            LocationWayButton(way: way, ask: ask)
-            MapWayButton(action: showMap)
+            if let way {
+                LocationWayButton(way: way, ask: ask)
+                MapWayButton(action: showMap)
+            }
             if let settings { Button("Settings", systemImage: "gearshape.fill", action: settings) }
         }
         .buttonStyle(WayButtonStyle(palette: palette, symbolWidth: 19, font: .wide(.body).weight(.medium)))

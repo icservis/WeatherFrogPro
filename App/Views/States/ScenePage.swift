@@ -28,6 +28,7 @@ struct ScenePage<Rows: View>: View {
                 .ignoresSafeArea()
         }
         .modifier(SkyToTheTop())
+        .onChange(of: words.sentence, initial: true) { window.pageTells(words.sentence) }
     }
 }
 

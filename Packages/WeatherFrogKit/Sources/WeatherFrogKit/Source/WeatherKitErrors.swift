@@ -51,8 +51,6 @@ extension ForecastError {
             return "\(details.domain) \(details.code)"
         }
         guard let cause = underlying(error) else { return name(error) }
-        return String(
-            localized: "\(name(error)), underlying \(name(cause))", bundle: #bundle,
-            comment: "Technical detail under an error message: an error code, then the code of its cause.")
+        return "\(name(error)), underlying \(name(cause))"
     }
 }

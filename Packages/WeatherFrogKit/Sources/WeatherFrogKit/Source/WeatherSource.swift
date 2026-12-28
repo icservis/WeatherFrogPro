@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 /// Where forecasts come from. The only place that may know the service behind them.
 public protocol WeatherSource: Sendable {
@@ -35,4 +36,21 @@ public enum ForecastError: Error, Sendable, Hashable {
     case cancelled
     /// Anything else. `detail` as above.
     case unavailable(detail: String)
+
+    /// For the system's log. It never holds the place that was asked for.
+    var code: String {
+        switch self {
+        case .offline: "offline"
+        case .notPermitted(let detail): "not permitted, \(detail)"
+        case .cancelled: "cancelled"
+        case .unavailable(let detail): "unavailable, \(detail)"
+        }
+    }
+
+    private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "WeatherFrog", category: "weather")
+
+    /// The page only says that there is no weather. Why is for a developer, and the place is nobody's business.
+    public func note() {
+        Self.log.error("No new weather: \(code, privacy: .public)")
+    }
 }

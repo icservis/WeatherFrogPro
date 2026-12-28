@@ -59,6 +59,11 @@ enum SettingsStep: String, CaseIterable, Sendable {
     }
 }
 
+extension PageLayout {
+    /// Without a place the list would stand there with nothing but the ways to one that the page has as well.
+    func arranged(hasPlaces: Bool) -> PageLayout { self == .places && !hasPlaces ? .column : self }
+}
+
 /// What one window is doing, shared with its menu commands.
 @MainActor @Observable
 final class WindowState {
@@ -207,6 +212,21 @@ final class WindowState {
         guard page != .chart else { return page = .today }
         (isFinding, isShowingSettings, isShowingMap, isShowingWarnings) = (false, false, false, false)
         page = .chart
+    }
+
+    /// Brings the weather of a chosen place to the front where it and the list do not both fit. A chart beside the list
+    /// goes on with that place.
+    func showWeather() {
+        if !hasPlacesOpen || page != .chart { page = .today }
+        isShowingMap = false
+    }
+
+    /// A chart waits through a short gap, as when another place is chosen beside it. Once the page tells why there is
+    /// no weather, it is closed, and what comes later is shown on Today.
+    /// - Parameter sentence: what the page says in the place of the weather, or `nil` with weather and in the first
+    ///   moment without.
+    func pageTells(_ sentence: String?) {
+        if sentence != nil, page == .chart { page = .today }
     }
 
     /// Counts the links that were followed, for what a page has open or under way of its own.

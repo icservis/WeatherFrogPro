@@ -92,7 +92,7 @@ private struct PhonePages: View {
             // While the window turns, neither page covers all of it.
             .background { Color(look.palette.paper).ignoresSafeArea() }
             .animation(.smooth(duration: 0.4), value: window.page == .chart)
-            // Opened anew the chart begins at Now. Gone for lack of weather it comes back at its hour.
+            // Opened anew the chart begins at Now. Gone for a moment without weather it comes back at its hour.
             .onChange(of: window.page == .chart || isOnSide, initial: true) { _, isOpen in
                 if !isOpen { window.forgetHour() }
             }

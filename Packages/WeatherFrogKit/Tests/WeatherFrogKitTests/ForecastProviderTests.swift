@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import Testing
 @testable import WeatherFrogKit
 
@@ -439,6 +440,26 @@ private struct Harness {
 
         await #expect(throws: expired) { try await harness.provider.forecast(at: place, askingNow: true) }
         #expect(await harness.source.calls == 2)
+    }
+
+    /// The page only says that there is none. Why stands in the log, without the place.
+    @Test func whyThereIsNoWeatherIsLogged() async throws {
+        let harness = Harness()
+        defer { harness.remove() }
+        let place = try Places.prague()
+        let mark = "Broken \(UUID())"
+        await harness.source.fail(with: .unavailable(detail: mark))
+        // The second one is not asked for, because of the pause.
+        for _ in 1...2 {
+            await #expect(throws: ForecastError.self) { try await harness.provider.forecast(at: place) }
+        }
+        #expect(await harness.source.calls == 1)
+
+        let store = try OSLogStore(scope: .currentProcessIdentifier)
+        let lines = try store.getEntries(matching: NSPredicate(format: "category == 'weather'")).map(\.composedMessage)
+        #expect(lines.count { $0 == "No new weather: unavailable, \(mark)" } == 2)
+        // Those of all other tests as well.
+        for number in [place.latitude, place.longitude] { #expect(!lines.contains { $0.contains("\(number)") }) }
     }
 
     @Test func anAnswerAlreadyExpiredLeavesTheLeftovers() async throws {
