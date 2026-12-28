@@ -49,6 +49,37 @@ func save(
     print("\(path)  \(width)x\(height)  \(size / 1024) kB")
 }
 
+/// Out of focus, as what is far behind a pane: `blur` pixels is where the bell curve bends.
+/// - Parameter wraps: the picture goes on from its right side on the left, and beyond its upper and lower edge as it
+///   is there. Any other has nothing around it.
+func soften(_ pixels: [SIMD4<Float>], _ width: Int, _ height: Int, blur: Float, wraps: Bool) -> [SIMD4<Float>] {
+    let reach = Int((blur * 3.5).rounded(.up))
+    var bell = (-reach...reach).map { exp(-Float($0 * $0) / (2 * blur * blur)) }
+    let all = bell.reduce(0, +)
+    for index in bell.indices { bell[index] /= all }
+    func pass(
+        _ from: [SIMD4<Float>], along: Int, lines: Int, step: Int, line: Int, _ place: (Int) -> Int?
+    ) -> [SIMD4<Float>] {
+        var out = from
+        let places = (-reach..<(along + reach)).map(place)
+        for row in 0..<lines {
+            let strip = places.map { $0.map { from[row * line + $0 * step] } ?? .zero }
+            for at in 0..<along {
+                var sum = SIMD4<Float>.zero
+                for index in bell.indices { sum += bell[index] * strip[at + index] }
+                out[row * line + at * step] = sum
+            }
+        }
+        return out
+    }
+    let across = pass(pixels, along: width, lines: height, step: 1, line: width) {
+        (0..<width).contains($0) ? $0 : wraps ? ($0 + width) % width : nil
+    }
+    return pass(across, along: height, lines: width, step: width, line: 1) {
+        (0..<height).contains($0) ? $0 : wraps ? min(height - 1, max(0, $0)) : nil
+    }
+}
+
 func hex(_ text: String) -> SIMD3<Float> {
     let value = UInt32(text, radix: 16) ?? 0
     return SIMD3(Float(value >> 16 & 255), Float(value >> 8 & 255), Float(value & 255)) / 255
@@ -82,6 +113,7 @@ func run() throws {
         let ground = [hex(text("top", "4f93d8")), hex(text("bottom", "bcd9ee"))]
         // Which share of the solid parts is as bright as it gets, the rest of them brighter still.
         let bright = Double(try number("bright", 0.992))
+        let blur = try number("blur", 0)
         let unknown = Set(asked.keys).subtracting(used)
         guard unknown.isEmpty else { throw Failure(description: "unknown: \(unknown.sorted().joined(separator: ", "))") }
         // Every light is spread from its darkest to its brightest part, so that the app's colours say what comes out.
@@ -98,6 +130,8 @@ func run() throws {
                 pixels[index][channel] = alpha * pow(min(1, max(0, (pixels[index][channel] / alpha - low) / (high - low))), tones[channel])
             }
         }
+        // Only now, or its lights would be spread to be as hard again.
+        if blur > 0 { pixels = soften(pixels, size[0], size[1], blur: blur, wraps: kind < 2) }
         // A roof is never quite closed: Xcode stores a picture without alpha in RGB555, large and in steps.
         try save(pixels, size[0], size[1], words[1] + ".heic", .heic, quality, most: kind < 2 ? 254 : 255)
         try save(pixels, size[0], size[1], words[1] + ".png", .png, 1)

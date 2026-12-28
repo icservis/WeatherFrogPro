@@ -255,8 +255,8 @@ extension SkyPicture {
         }
     }
 
-    /// The sun as it blinds: a small white disc without a line around it, a warm fringe, its light in the air, and a
-    /// few broad beams, of which hardly two are alike.
+    /// The sun as it blinds: a small white disc without a line around it and as soft as the clouds, a warm fringe, its
+    /// light in the air, and a few broad beams, of which hardly two are alike.
     static func airSun(_ sun: AirFairTones.Sun) -> SkyPicture {
         SkyPicture(name: "air sun \(sun)") {
             let side = 640
@@ -276,7 +276,7 @@ extension SkyPicture {
                     let far = hypot(x, y), angle = atan2(y, x)
                     guard far < 1 else { continue }
                     let end = pow(1 - far, 2)
-                    let disc = exp(-pow(far / 0.037, 4))
+                    let disc = exp(-pow(far / 0.037, 3))
                     let fringe = min(1, sun.near * (0.65 * exp(-pow(far / 0.055, 1.1)) + 0.45 * exp(-far / 0.12)) * end)
                     let beam = beams.reduce(0) { sum, beam in
                         let along = cos(angle - beam.angle)

@@ -22,6 +22,8 @@ Kinds:
 
 The picture holds lights, not colours: red the sun from the side (`sun`, `key`), green the open sky (for a roof the openness towards the land), blue what shines through from behind, alpha the thickness. Each is spread from the darkest to the brightest part, so that in the app (`AirLights`) `base` is the darkest colour that can come out and `base` with all three added the brightest. `bright` is the share of the picture that stays under that.
 
+All of them are painted sharp and then softened by `blur` pixels, as clouds far behind a pane. `paint.sh` says how much for each, so that on a phone's page they are all as soft; it is a share of the picture, so a cloud keeps its look wherever it is shown larger or smaller. What falls, the stars and the lightning are drawn in the app and stay sharp. `BLUR=0 Tools/sky/air/paint.sh /tmp/air` paints the sharp ones.
+
 For `roof` and `veil` the tool also prints `rows`: what each eighth of the height holds on the whole. They stand in `AirRows` of the app (`SkyTones.swift`), which tells the colours of a sky without its pictures. Whoever paints one of the four anew writes them there again.
 
 Other values: `size`, `seed`, `lumps`, `billows` (heads on the skin), `wisps` (how torn), `density`, `soft` (width of the edge), `reach` (how deep the sun goes), `depth`, `thick` (of the roof), `lean`, `steps`, `quality`, and for the third file `base`, `light`, `shade`, `back`, `top`, `bottom`.
