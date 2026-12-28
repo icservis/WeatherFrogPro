@@ -19,6 +19,8 @@ struct WideWords: View {
     @Binding var height: CGFloat
 
     @State private var frames: [Line: CGRect] = [:]
+    @Environment(\.weatherFade) private var fade
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// What is said has a frame for each sentence, for while one gives way to the next.
     private enum Line: Hashable { case name, saying(String), note, condition, sentence(Int), trouble }
@@ -37,24 +39,31 @@ struct WideWords: View {
                 .transition(.opacity)
             }
             if let words {
-                measured(.condition, Text(verbatim: words.condition).wideText(.title2))
-                    .accessibilityLabel(words.spokenCondition)
+                measured(.condition, Text(verbatim: words.condition).wideText(.title2)
+                    .fadesOver(words.condition)
+                    .reads(words.spokenCondition))
                     .padding(.top, 2)
                     // The name changes at once, and nothing of the place before may stand under it.
                     .transition(.numbers)
             }
             let sentences = sentences
-            if !sentences.isEmpty {
+            if words != nil || !sentences.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(sentences.indices, id: \.self) { index in
                         measured(.sentence(index), EvenLines {
                             Text(verbatim: sentences[index]).wideText(.body, weight: .medium)
-                        })
-                        .transition(.numbers)
+                        }
+                        .fadesOver(sentences[index])
+                        .recolorsInPlace())
+                        // One too many now fades as the others do.
+                        .transition(.opacity)
                     }
                 }
                 .accessibilityElement(children: .combine)
-                .padding(.top, 8)
+                .accessibilityHidden(sentences.isEmpty)
+                .padding(.top, sentences.isEmpty ? 0 : 8)
+                // Those of another place are gone at once.
+                .id(fade.place)
                 .transition(.numbers)
             }
             if let trouble {
@@ -63,6 +72,8 @@ struct WideWords: View {
                     .transition(.numbers)
             }
         }
+        .transaction(value: words) { fade.carry(&$0, isStill: reduceMotion) }
+        .recolors()
         .fixedSize(horizontal: false, vertical: true)
         .coordinateSpace(.named(WordsSpace()))
         .frame(width: width, alignment: .leading)
@@ -74,33 +85,32 @@ struct WideWords: View {
 
     /// The note stands on the name's own line if it has room there.
     @ViewBuilder private var heading: some View {
-        if let name, let note = words?.note {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    title(name).fixedSize()
-                    self.note(note)
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    title(name)
-                    self.note(note)
-                }
+        if let name {
+            NotedName(spacing: 12) {
+                title(name)
+                if let note = words?.note { self.note(note) }
             }
-        } else if let name {
-            title(name)
+            // Inside of that for the words, with which the note would go at once where they do not glide.
+            .transaction(value: words) { fade.carry(&$0) }
+            // A note that is still going goes with its place, or it would stand under the name of the next.
+            .id(fade.place)
+            .transition(.identity)
         }
     }
 
     private func title(_ name: String) -> some View {
         measured(.name, Text(verbatim: name).wideText(.title, weight: .semibold))
             .accessibilityAddTraits(.isHeader)
+            // On its own: it stays where it is, and with Reduce Motion the words around it do not glide.
+            .recolors()
     }
 
     private func note(_ note: String) -> some View {
-        measured(.note, Text(verbatim: note).wideText(.subheadline)).fixedSize()
+        measured(.note, Text(verbatim: note).wideText(.subheadline).fadesOver(note).reads(note)).fixedSize()
     }
 
     private var sentences: [String] {
-        ((words?.outlook ?? []) + [words?.wind].compactMap(\.self) + notes)
+        ((words?.sentences ?? []) + notes)
             // A time stays with the word before it: "from 12:00".
             .map { $0.replacing(/\ (?=\d)/, with: "\u{00A0}") }
     }

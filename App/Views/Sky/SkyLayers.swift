@@ -71,7 +71,7 @@ final class SkyMotor {
     private let course: SkyCourse
 
     /// How long a layer takes to come and to go.
-    private static let fade: TimeInterval = 0.6
+    nonisolated static let fade: TimeInterval = 0.6
     /// What is painted only now comes sooner to a new page, or it would stand there without its sun.
     private static let firstFade: TimeInterval = 0.25
     /// So long a page takes to find its measures. Until then nothing fades from one place to another.

@@ -42,7 +42,7 @@ extension SkyPicture {
     ) -> SkyPicture {
         SkyPicture(name: "sky \(weather) \(room) \(isDark) \(scale) \(moment)") {
             let sky = AirSky(weather, in: room, isDark: isDark)
-            let front = SkyVeil(id: "before", drifts: sky.before, quiet: [], calm: 1)
+            let front = SkyVeil(id: .before, drifts: sky.before, quiet: [], calm: 1)
             return paint(
                 sky.fields, land: room.rim, sky.veils(in: room) + [front], size: room.size,
                 view: CGRect(origin: .zero, size: room.size), scale: scale, moment: moment)

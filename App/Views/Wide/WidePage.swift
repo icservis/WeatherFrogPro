@@ -22,6 +22,7 @@ struct WidePage: View {
     @State private var openDay: Date?
     @State private var cache = WideNumberCache()
     @State private var hold = WideHold()
+    @State private var renewal = WeatherRenewal<ToldOnSky>()
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.weatherFormat) private var format
@@ -54,6 +55,8 @@ struct WidePage: View {
         let small = quiet(cover, moment, stage, words, number)
         let figure = CGRect(
             x: number.origin.x, y: number.origin.y, width: number.figure.width, height: number.figure.height)
+        let told = moment?.words(format)
+        let fade = fade(to: ToldOnSky(words: told, number: number.figure.signs, range: range), moment, seen)
         let place = cover == nil && moment != nil && !stage.isPushed ? inWindow(figure, stage) : .zero
         ZStack(alignment: .topLeading) {
             WideSky(
@@ -69,7 +72,7 @@ struct WidePage: View {
             ZStack(alignment: .topLeading) {
                 switch cover {
                 case nil:
-                    page(subject, moment, seen, scene, palette, mood, stage, number)
+                    page(subject, moment, told, seen, scene, palette, mood, stage, number)
                 case let cover?:
                     self.cover(cover, moment, seen, palette, mood, stage)
                 }
@@ -81,12 +84,15 @@ struct WidePage: View {
         }
         // From one thing that is told to the next. A page that keeps quiet changes nothing but the name.
         .animation(scene?.isQuiet == true ? nil : reduceMotion ? .departs : .arrives, value: scene?.turn)
-        .animation(hold.isTurning() && !reduceMotion ? .arrives : nil, value: [wordsHeight, warningsHeight])
+        // What follows from the height of newer words goes to its place while they fade in.
+        .animation(
+            reduceMotion ? nil : hold.isTurning() ? .arrives : fade.glide, value: [wordsHeight, warningsHeight])
         .frame(width: stage.size.width, height: stage.size.height, alignment: .topLeading)
         .background(alignment: .topLeading) { WideRangeRuler(range: range, format: format, sizes: $ranges) }
         .background { escape(stage, cover, hasWeather: moment != nil) }
-        .background(Color(palette.paper))
+        .background { Color(palette.paper).recolors() }
         .clipped()
+        .environment(\.weatherFade, fade)
         .animation(reduceMotion ? nil : .placesSlide, value: stage.isPushed)
         // The weather of a place that was chosen fades in.
         .animation(scene == nil && !reduceMotion ? .coverFades : nil, value: scene?.isQuiet)
@@ -114,14 +120,24 @@ struct WidePage: View {
         }
     }
 
+    /// Newer weather of the same place fades in. The first of another one is there at once.
+    private func fade(to told: ToldOnSky, _ moment: Moment?, _ sky: SkyWeather?) -> WeatherFade {
+        let place = weather.place?.id
+        var fade = WeatherFade(to: moment?.headline, sky: sky, isSamePlace: hold.isShowing(place))
+        fade.place = place
+        renewal.follow(told, fade)
+        fade.glide = renewal.isRunning() ? WeatherFade.rising : nil
+        return fade
+    }
+
     private func page(
-        _ subject: PageSubject, _ moment: Moment?, _ sky: SkyWeather?, _ scene: PageScene?, _ palette: Palette,
-        _ mood: FrogMood, _ stage: WideStage, _ number: WideNumber
+        _ subject: PageSubject, _ moment: Moment?, _ words: TodayWords?, _ sky: SkyWeather?, _ scene: PageScene?,
+        _ palette: Palette, _ mood: FrogMood, _ stage: WideStage, _ number: WideNumber
     ) -> some View {
         ZStack(alignment: .topLeading) {
             WideWords(
                 name: subject.name, saying: scene?.sentence.map { String(localized: $0) },
-                words: moment?.words(format), notes: moment.map(notes) ?? [],
+                words: words, notes: moment.map(notes) ?? [],
                 trouble: moment == nil ? nil : weather.trouble.map { String(localized: $0.sentence) },
                 width: stage.wordsWidth, lines: $lines,
                 // The rim does not go up for the moment in which there is only the name.
@@ -131,27 +147,37 @@ struct WidePage: View {
                 .accessibilitySortPriority(9)
             if let moment {
                 WideFigure(figure: number.figure, palette: palette)
+                    .recolors()
                     .overlay(alignment: .topLeading) {
                         if let sky {
                             AirNumberSkin(weather: sky, number: number.figure, isCovered: isCovered, step: 120)
                                 .environment(\.layoutDirection, .leftToRight)
                         }
                     }
-                    .accessibilityElement()
-                    .accessibilityLabel(spoken(moment))
-                    .accessibilityHidden(moment.headline == nil)
-                    .offset(x: number.origin.x, y: number.origin.y)
+                    .stands(x: number.origin.x, y: number.origin.y, isStill: reduceMotion)
+                    // One that goes stays where it stood, also when the next one is lower.
+                    .fadesOver(number.figure.signs)
                     .opacity(stage.isPushed ? 0 : 1)
-                    .accessibilitySortPriority(8)
+                    .accessibilityHidden(true)
                     .transition(.numbers)
+                ReadingPlace(
+                    size: CGSize(width: number.figure.width, height: number.figure.height), label: spoken(moment))
+                    .offset(x: number.origin.x, y: number.origin.y)
+                    .accessibilityHidden(moment.headline == nil)
+                    .accessibilitySortPriority(8)
                 if let range = moment.range {
                     WideRange(range: range, format: format, isSmall: number.isRangeSmall)
                         .foregroundStyle(Color(palette.range))
+                        .recolors()
                         .dynamicTypeSize(...WideRange.largest)
-                        .offset(x: number.range.x, y: number.range.y)
+                        .stands(x: number.range.x, y: number.range.y, isStill: reduceMotion)
+                        .fadesOver([format.temperature(range.high), format.temperature(range.low)])
                         .opacity(stage.isPushed ? 0 : 1)
-                        .accessibilitySortPriority(7)
+                        .accessibilityHidden(true)
                         .transition(.numbers)
+                    ReadingPlace(size: number.isRangeSmall ? ranges.small : ranges.large, label: range.spoken(format))
+                        .offset(x: number.range.x, y: number.range.y)
+                        .accessibilitySortPriority(7)
                 }
             } else if let sign = scene?.sign {
                 WideSign(sign: sign, stage: stage, frogX: number.frogX, palette: palette, isResting: isCovered)
@@ -165,7 +191,7 @@ struct WidePage: View {
                 .accessibilitySortPriority(6)
             if let sky {
                 WideSplashes(weather: sky, width: stage.sheetWidth, isCovered: isCovered)
-                    .offset(y: stage.rim - WideSplashes.edge)
+                    .stands(y: stage.rim - WideSplashes.edge, isStill: reduceMotion)
             }
             WideSheetFrame(
                 weather: weather, window: window, search: search, sounds: services.sounds, moment: moment, scene: scene,

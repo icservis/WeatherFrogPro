@@ -139,7 +139,7 @@ struct AirSplashes: View {
         SkyLayers(
             drifts: Self.drifts(scene.weather, width: scene.stage.size.width), isCovered: scene.isCovered)
             .frame(width: scene.stage.size.width, height: Self.height)
-            .follows { [motion = scene.motion] in Pose(y: motion.rim($0) - Self.height + 4) }
+            .offset(y: 4 - Self.height)
     }
 
     /// - Parameter seed: another one for other places.

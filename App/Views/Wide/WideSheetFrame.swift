@@ -30,17 +30,19 @@ struct WideSheetFrame: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        // On past the foot of the window, where its outline would show, and the sky while the rim is on its way down
+        // from a warning that is gone.
+        let depth = stage.height - stage.rim + 60 + stage.height * 0.1
         ZStack(alignment: .topLeading) {
-            // On past the foot of the window, where its outline would show.
-            SheetPaper(
-                size: CGSize(width: stage.sheetWidth, height: stage.height - stage.rim + 60), palette: palette) {}
+            SheetPaper(size: CGSize(width: stage.sheetWidth, height: depth), palette: palette) {}
+                .recolors()
                 .allowsHitTesting(false)
             scroll.accessibilitySortPriority(5)
             if let moment {
                 WideFoot(
                     moment: moment, stage: stage, palette: palette, fits: fits, isDayOpen: openDay != nil,
                     markWidth: $markWidth)
-                    .offset(y: stage.markTop - stage.rim)
+                    .stands(y: stage.markTop - stage.rim, isStill: reduceMotion)
                     .transition(.numbers)
             }
             EdgeFrogShadow(isAwake: isFrogAwake, size: stage.frogSize, palette: palette)
@@ -49,7 +51,7 @@ struct WideSheetFrame: View {
                     isStill: reduceMotion)
                 .allowsHitTesting(false)
         }
-        .frame(width: stage.sheetWidth, height: stage.height - stage.rim, alignment: .topLeading)
+        .frame(width: stage.sheetWidth, height: depth, alignment: .topLeading)
         .clipShape(.rect(
             topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular))
         .onPreferenceChange(WideSheetFits.self) { new in
@@ -59,9 +61,12 @@ struct WideSheetFrame: View {
             Task { @MainActor in if warningsHeight != height { warningsHeight = height } }
         }
         .overlay(alignment: .top) {
-            if moment?.scenery(format)?.falling == .snow {
-                LyingSnow(isWide: true).frame(width: stage.sheetWidth).offset(y: -LyingSnow.edge)
+            ZStack {
+                if moment?.scenery(format)?.falling == .snow {
+                    LyingSnow(isWide: true).frame(width: stage.sheetWidth).offset(y: -LyingSnow.edge)
+                }
             }
+            .recolors()
         }
         #if SAMPLE_WEATHER
         .overlay(alignment: .topLeading) { label }
@@ -82,7 +87,8 @@ struct WideSheetFrame: View {
                 }
                 content
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-                // It goes on behind the row with the mark: days that fit reach down beside the mark, and are pressed there.
+                // It goes on behind the row with the mark: days that fit reach down beside the mark, and are pressed
+                // there.
                 Color.clear.frame(height: stage.clear + stage.markHeight - sight).accessibilityHidden(true)
             }
             .mask(alignment: .top) { SoftTop(height: stage.clear + stage.markHeight) }

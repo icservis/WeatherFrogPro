@@ -25,7 +25,7 @@ struct AirNumberSkin: View {
     var body: some View {
         let height = number.height
         let size = CGSize(width: number.width + 2 * Self.air, height: height + 2 * Self.air)
-        Group {
+        ZStack(alignment: .topLeading) {
             switch weather.fall {
             case .snow:
                 SkyLayers(drifts: [snow], isCovered: isCovered)
@@ -40,6 +40,7 @@ struct AirNumberSkin: View {
                 EmptyView()
             }
         }
+        .recolors()
         // The digits stand from left to right in every language. The system would mirror the shape, not the drops.
         .environment(\.layoutDirection, .leftToRight)
         .frame(width: size.width, height: size.height)

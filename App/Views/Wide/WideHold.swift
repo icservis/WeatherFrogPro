@@ -19,11 +19,16 @@ final class WideHold {
     private var settled: Place.ID?
     /// The one whose weather was shown last.
     @ObservationIgnored private var seen: Place.ID?
+    /// The one whose weather stands there now.
+    @ObservationIgnored private var shown: Place.ID?
     @ObservationIgnored var rest: Rest?
     /// When the page last began to tell something else.
     @ObservationIgnored private var turned: ContinuousClock.Instant?
 
     func isQuiet(for place: Place.ID?) -> Bool { place == nil || settled != place }
+
+    /// The weather on the page is that of this place already, and what comes now is only newer.
+    func isShowing(_ place: Place.ID?) -> Bool { place != nil && shown == place }
 
     /// To be called for each place, and when its weather comes or goes.
     /// - Parameters:
@@ -34,6 +39,7 @@ final class WideHold {
         _ place: Place.ID?, hasWeather: Bool, first: Duration = .milliseconds(400),
         again: Duration = .milliseconds(150)
     ) async {
+        shown = hasWeather ? place : nil
         if hasWeather {
             seen = place
             settled = nil

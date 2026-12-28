@@ -26,6 +26,21 @@ struct WideHoldTests {
         #expect(!hold.isQuiet(for: "prague"))
     }
 
+    /// Only weather that comes to a place whose weather stands there is newer. The first of another one is not.
+    @Test func itKnowsWhoseWeatherIsShown() async {
+        let hold = WideHold()
+        #expect(!hold.isShowing("prague") && !hold.isShowing(nil))
+        await hold.follow("prague", hasWeather: false, first: .zero)
+        #expect(!hold.isShowing("prague"))
+        await hold.follow("prague", hasWeather: true)
+        #expect(hold.isShowing("prague") && !hold.isShowing("oslo"))
+        await hold.follow("oslo", hasWeather: true)
+        #expect(hold.isShowing("oslo") && !hold.isShowing("prague"))
+        // Where the forecast has run out, new weather takes the place of a sign.
+        await hold.follow("oslo", hasWeather: false, again: .zero)
+        #expect(!hold.isShowing("oslo"))
+    }
+
     /// The person went on to another place.
     @Test func aMomentThatIsLeftEndsNothing() async {
         let hold = WideHold()

@@ -75,16 +75,18 @@ struct WideAir: Sendable {
         let all = small + (number.isEmpty ? [] : [number])
         // Thick snow would end in an edge.
         let falls = figures.isEmpty ? all : small + figures, fade: CGFloat = weather.fall == .snow ? 48 : 18
-        func veil(_ id: String, _ drifts: [SkyDrift], _ quiet: [CGRect], _ calm: Double, _ reach: CGFloat) -> SkyVeil {
+        func veil(
+            _ id: SkyVeil.Level, _ drifts: [SkyDrift], _ quiet: [CGRect], _ calm: Double, _ reach: CGFloat
+        ) -> SkyVeil {
             SkyVeil(id: id, drifts: drifts, quiet: quiet, calm: calm, reach: reach, gone: gone)
         }
         return [
-            veil("stars", sky.stars, all, 0.1, 18),
-            veil("clouds", sky.clouds, hasMoreContrast ? all : small, hasMoreContrast ? calm / 2 : calm, 60),
-            veil("silver", sky.silver, all, 0.05, 60),
+            veil(.stars, sky.stars, all, 0.1, 18),
+            veil(.clouds, sky.clouds, hasMoreContrast ? all : small, hasMoreContrast ? calm / 2 : calm, 60),
+            veil(.silver, sky.silver, all, 0.05, 60),
             // They fall on, also beside the page.
-            SkyVeil(id: "sparse", drifts: sky.sparse, quiet: falls, calm: 0.08, reach: fade),
-            SkyVeil(id: "bold", drifts: sky.bold, quiet: falls, calm: 0.05, reach: fade),
+            SkyVeil(id: .sparse, drifts: sky.sparse, quiet: falls, calm: 0.08, reach: fade),
+            SkyVeil(id: .bold, drifts: sky.bold, quiet: falls, calm: 0.05, reach: fade),
         ].filter { !$0.drifts.isEmpty }
     }
 

@@ -28,6 +28,7 @@ struct WideSky: View {
         let gone = colors.aside.map { [$0] } ?? []
         ZStack(alignment: .topLeading) {
             WideGround(colors: colors)
+                .recolors()
             if let air {
                 ZStack {
                     let veils = air.veils(
@@ -37,11 +38,14 @@ struct WideSky: View {
                         SkyLayers(
                             drifts: veil.drifts, isCovered: isCovered, quiet: veil.quiet, calm: veil.calm,
                             reach: veil.reach, gone: veil.gone)
+                            .lies(at: veil.id)
                     }
                     if !air.sky.before.isEmpty, !stage.isPushed {
                         SkyLayers(drifts: air.sky.before, isCovered: isCovered, gone: gone)
+                            .lies(at: .before)
                     }
                 }
+                .recolors()
                 // Beside the places what falls can be seen down to the foot.
                 .frame(
                     width: stage.size.width,
@@ -134,10 +138,13 @@ struct WideSplashes: View {
     private static let tile: CGFloat = 360
 
     var body: some View {
-        if weather.fall == .rain || weather.fall == .hail {
-            SkyLayers(drifts: drifts, isCovered: isCovered)
-                .frame(width: width, height: Self.height)
+        ZStack {
+            if weather.fall == .rain || weather.fall == .hail {
+                SkyLayers(drifts: drifts, isCovered: isCovered)
+                    .frame(width: width, height: Self.height)
+            }
         }
+        .recolors()
     }
 
     /// Two groups in turn along the edge, each with its own time. The tiles are never cut, for between their drops and

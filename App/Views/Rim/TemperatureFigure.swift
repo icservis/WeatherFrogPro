@@ -17,6 +17,8 @@ struct TemperatureFigure: Sendable, Equatable {
     private(set) var digits: CGFloat
     /// Without a temperature there is no ring, only the place where it would hang.
     private(set) var degree: CGRect
+    /// The signs themselves, the same at every size.
+    let signs: String
 
     /// Size of the ring, of the size of the digits, beside the big number and beside the docked one.
     static let ringSize: CGFloat = 0.42
@@ -36,13 +38,15 @@ struct TemperatureFigure: Sendable, Equatable {
         let size = height / Self.capHeight
         let text = text ?? ""
         let number = text.compactMap(\.wholeNumberValue).map(String.init).joined()
+        let isBelowZero = text.contains { "-\u{2212}".contains($0) }
+        signs = (isBelowZero ? "\u{2212}" : "") + number
         var pen = Pen(baseline: height)
 
         if number.isEmpty {
             // The stroke of the digits' own weight.
             let dash = Self.font(size, weight: Self.weight)
             pen.write("\u{2212}", dash, raised: height * 0.47 - Pen.ink("\u{2212}", dash).midY)
-        } else if text.contains(where: { "-\u{2212}".contains($0) }) {
+        } else if isBelowZero {
             // Smaller but bolder, so that its stroke stays as thick.
             let minus = Self.font(size * Self.minusSize, weight: min(1000, Self.weight / Self.minusSize))
             pen.write(
@@ -74,6 +78,7 @@ struct TemperatureFigure: Sendable, Equatable {
     /// A sign that stands where no temperature is known, such as "?" or "Z", with a small one beside it that
     /// hangs from the cap line in the place of the ring.
     init(sign: String, raised: String, raisedSize: CGFloat, height: CGFloat) {
+        signs = sign + raised
         let size = height / Self.capHeight
         var pen = Pen(baseline: height)
         pen.write(sign, Self.font(size, weight: Self.weight), tracking: Self.tracking * size)

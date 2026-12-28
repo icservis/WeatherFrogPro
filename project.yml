@@ -156,6 +156,7 @@ targets:
           - Dice.swift
           - StageSky.swift
           - LyingSnow.swift
+          - WeatherFade.swift
       # Its pictures are in Widgets/WidgetSky.xcassets, smaller and under the same names.
       - path: App/Views/Sky
         includes: ["*.swift"]
@@ -258,6 +259,7 @@ targets:
           - SkyView.swift
           - StageSky.swift
           - LyingSnow.swift
+          - WeatherFade.swift
           - StandsFirst.swift
       - path: App/Views/Sky
         includes: ["*.swift"]

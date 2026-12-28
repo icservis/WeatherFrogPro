@@ -49,6 +49,7 @@ private struct TodayScreen: View {
     /// The page without weather that stood here before. This one begins where that one's rim was.
     @State private var arrival: Arrival?
     @State private var hasArrived = false
+    @State private var renewal = WeatherRenewal<ToldOnSky>()
     /// Among those that arrive.
     @State private var id = UUID()
     @Environment(\.colorScheme) private var colorScheme
@@ -81,6 +82,8 @@ private struct TodayScreen: View {
 
     var body: some View {
         let seen = moment.skyWeather(format)
+        let fade = WeatherFade(to: moment.headline, sky: seen)
+        let words = moment.words(format)
         let scenery = seen.map(Scenery.init)
         let mood = scenery.map { FrogMood($0.backdrop) } ?? .awake
         let sky = PageSky.weather(scenery?.backdrop ?? .cloud)
@@ -93,6 +96,7 @@ private struct TodayScreen: View {
         let figures = figures(isBesideRange: range != nil, on: page)
         let rest = page.under(
             figures.big, beside: range == nil ? nil : reach, isMirrored: layoutDirection == .rightToLeft)
+        let glide = glide(to: ToldOnSky(words: words, number: figures.big.signs, range: range), fade)
         let stage = arrival.map {
             isHeld && !reduceMotion ? $0.begin(rest, isMirrored: layoutDirection == .rightToLeft) : rest
         } ?? rest
@@ -106,6 +110,8 @@ private struct TodayScreen: View {
         }
         ScrollView {
             rows(stage, palette)
+                // They are only carried along.
+                .transaction(value: rest.rim) { $0.animation = nil }
                 .opacity(isHeld ? 0 : 1)
                 .mask(alignment: .top) { RowFade(stage: stage) }
                 // They rise with the sheet in one piece, not each on its own way through the others.
@@ -117,7 +123,7 @@ private struct TodayScreen: View {
                 // make the page longer.
                 .background(alignment: .topLeading) {
                     TodaySky(
-                        moment: moment, trouble: weather.trouble, figures: figures, range: range,
+                        moment: moment, words: words, trouble: weather.trouble, figures: figures, range: range,
                         arrival: arrival, isHeld: isHeld, isRefreshing: isRefreshing, isFrogAway: window.isFrogOnSheet,
                         stage: stage, palette: palette, scene: scene,
                         format: format, header: $header, title: $title, saying: $saying, reach: $reach)
@@ -128,6 +134,7 @@ private struct TodayScreen: View {
                         isResting: window.isCovered, stage: stage, palette: palette, scene: scene, isHeld: isHeld)
                         .accessibilitySortPriority(1)
                 }
+                .animation(glide, value: rest.rim)
                 .coordinateSpace(.named(TodaySpace()))
                 .rimPage()
         }
@@ -169,8 +176,9 @@ private struct TodayScreen: View {
             }
         }
         .padding(sides.inward)
-        .background(Color(palette.paper))
+        .background { Color(palette.paper).recolors() }
         .clipped()
+        .environment(\.weatherFade, fade)
         // Once the sky before is gone.
         .clockScheme(arrival?.from.sky.palette(isDark: colorScheme == .dark).clock ?? palette.clock)
         .departs(
@@ -193,6 +201,14 @@ private struct TodayScreen: View {
         .onChange(of: weather.trouble) { _, trouble in
             if let trouble { Spoken.announce(String(localized: trouble.sentence)) }
         }
+    }
+
+    /// Newer weather can take more or less room. The rim goes to its new place while it fades in, unless it is pinned:
+    /// then the page is scrolled along at once.
+    private func glide(to told: ToldOnSky, _ fade: WeatherFade) -> Animation? {
+        renewal.follow(told, fade)
+        let isPinned = window.todayRest.map { $0.place == moment.place.id && $0.offset >= $0.travel - 1 } ?? false
+        return renewal.isRunning() && !isPinned && !reduceMotion ? WeatherFade.usual : nil
     }
 
     /// The number, as high as its line allows. In a language that runs from the right its ring is on the side
@@ -240,6 +256,8 @@ private struct TodayScreen: View {
 /// What lies behind the rows: the sky, the number and the words, and the sheet that rises over them.
 private struct TodaySky: View {
     let moment: Moment
+    /// `nil` when there is no weather for now.
+    let words: TodayWords?
     /// Why there is nothing newer than this.
     let trouble: ForecastError?
     let figures: TemperatureFigures
@@ -275,7 +293,7 @@ private struct TodaySky: View {
             }
             // The words come first for VoiceOver, too, however far the page is scrolled.
             TodayHeader(
-                name: moment.placeName, words: moment.words(format), trouble: trouble,
+                name: moment.placeName, words: words, trouble: trouble,
                 isRefreshing: isRefreshing, stage: stage,
                 palette: palette, isHeld: isHeld, told: told, height: $header, title: $title, saying: $saying)
                 .opacity(isHeld ? 0 : 1)
@@ -290,6 +308,7 @@ private struct TodaySky: View {
                     .opacity(isHeld ? 0 : 1)
             }
             SheetView(stage: stage, palette: sheetPalette, isFrogAwake: true)
+                .recolors()
                 .animation(.easeOut(duration: 0.2), value: isFrogAway)
                 .follows { motion.sheet($0) }
             if let arrival {

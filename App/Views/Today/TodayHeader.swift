@@ -22,25 +22,21 @@ struct TodayHeader: View {
     /// The measured size of the words under the name.
     @Binding var saying: CGSize
 
+    @Environment(\.weatherFade) private var fade
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         let motion = Motion(stage: stage)
         VStack(alignment: .leading, spacing: 0) {
-            ViewThatFits(in: .horizontal) {
-                // The largest texts keep a line for each.
-                if !stage.hasLargeText || words?.note == nil {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        PlaceName(name: name, stage: stage, size: $title)
-                        if let note = words?.note {
-                            Spacer(minLength: 0)
-                            TodayNote(text: note, motion: motion)
-                        }
-                    }
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    PlaceName(name: name, stage: stage, size: $title)
-                    if let note = words?.note { TodayNote(text: note, motion: motion) }
-                }
+            // The largest texts keep a line for each.
+            NotedName(spacing: 12, isSpread: true, isStacked: stage.hasLargeText) {
+                PlaceName(name: name, stage: stage, size: $title)
+                    // On its own: it stays where it is, and with Reduce Motion the words around it do not glide.
+                    .recolors()
+                if let note = words?.note { TodayNote(text: note, motion: motion) }
             }
+            // Inside of that for the words, with which the note would go at once where they do not glide.
+            .transaction(value: words) { fade.carry(&$0) }
             .padding(.trailing, isRefreshing ? 26 : 0)
             .animation(.easeOut(duration: 0.2), value: isRefreshing)
             .padding(.bottom, 1.7)
@@ -50,7 +46,8 @@ struct TodayHeader: View {
                         Text(verbatim: words.condition)
                             .font(.title2)
                             .tracking(-0.44)
-                            .accessibilityLabel(words.spokenCondition)
+                            .fadesOver(words.condition)
+                            .reads(words.spokenCondition)
                         VStack(alignment: .leading, spacing: 1.7) {
                             // Rather a line for each sentence than a break within one.
                             ViewThatFits(in: .horizontal) {
@@ -58,11 +55,12 @@ struct TodayHeader: View {
                                     .lineLimit(1)
                                 SentenceLines(sentences: words.outlook)
                             }
-                            .accessibilityElement(children: .combine)
                             if let wind = words.wind { Text(verbatim: wind) }
                         }
                         .font(.body.weight(.medium))
                         .tracking(-0.25)
+                        .fadesOver(words.sentences)
+                        .reads(words.sentences.joined(separator: " "))
                     }
                     // Also where only the days still hold.
                     if let trouble {
@@ -80,6 +78,9 @@ struct TodayHeader: View {
             }
         }
         .foregroundStyle(Color(palette.words))
+        // The note goes, and where it had a line the words glide up into its place.
+        .transaction(value: words) { fade.carry(&$0, isStill: reduceMotion) }
+        .recolors()
         .frame(width: stage.size.width - 2 * Stage.margin, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -135,6 +136,8 @@ private struct TodayNote: View {
             .font(.subheadline)
             .tracking(-0.15)
             .fixedSize()
+            .fadesOver(text)
+            .reads(text)
             .follows(isNested: true) { Pose(opacity: motion.words($0)) }
     }
 }
@@ -149,6 +152,13 @@ extension Wind {
     }
 }
 
+/// All that is told on the sky, over the rim, and takes room there.
+struct ToldOnSky: Equatable {
+    let words: TodayWords?
+    let number: String
+    let range: DayRange?
+}
+
 /// What the header says about now.
 struct TodayWords: Equatable {
     let condition: String
@@ -158,6 +168,9 @@ struct TodayWords: Equatable {
     let wind: String?
     /// When the numbers are a forecast and not an observation.
     let note: String?
+
+    /// All that comes.
+    var sentences: [String] { outlook + [wind].compactMap(\.self) }
 
     init(forecast: Forecast, headline: Headline, now: Date, timeZone: TimeZone, format: WeatherFormat) {
         let name = String(localized: headline.condition.name)

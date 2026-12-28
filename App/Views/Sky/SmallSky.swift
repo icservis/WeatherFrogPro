@@ -50,7 +50,7 @@ struct SmallSky: Sendable, Hashable {
             // A flash or a blinding disc has no place under figures so small.
             veil.drifts.removeAll { $0.id.hasPrefix("bolt") }
             switch veil.id {
-            case "clouds":
+            case .clouds:
                 let hasClouds = weather.cover > .none
                 veil.drifts.removeAll {
                     hasClouds && $0.id == "sun"
@@ -60,7 +60,7 @@ struct SmallSky: Sendable, Hashable {
                 // Dark words are read on every light cover but not on its dark bellies.
                 guard isCalmest || isFair || !isDim else { return veil }
                 (veil.quiet, veil.calm, veil.reach) = (words, calm, 30)
-            case "stars":
+            case .stars:
                 veil.quiet = words
                 for index in veil.drifts.indices {
                     veil.drifts[index].frame.size.width *= stars
@@ -72,7 +72,7 @@ struct SmallSky: Sendable, Hashable {
                 veil.calm *= isCalmest ? 0 : 0.4
             }
             return veil
-        } + [SkyVeil(id: "before", drifts: before, quiet: words, calm: isCalmest ? 0 : 0.1)]
+        } + [SkyVeil(id: .before, drifts: before, quiet: words, calm: isCalmest ? 0 : 0.1)]
     }
 
     /// One picture as large as the frame.

@@ -60,6 +60,9 @@ struct Motion: Sendable, Hashable {
             opacity: isDocked(scrolled) ? 1 : 0)
     }
 
+    /// Whether the big number is the one that is seen.
+    func big(_ scrolled: CGFloat) -> Pose { Pose(opacity: isDocked(scrolled) ? 0 : 1) }
+
     private func isDocked(_ scrolled: CGFloat) -> Bool { progress(scrolled) >= 0.875 }
 
     /// The ring inside either number. At 30 pt it would be a dot, so it grows on the way, from its upper

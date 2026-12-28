@@ -66,6 +66,45 @@ extension AnyTransition {
 extension View {
     /// Where a view stands. With less motion it is there at once, while its colours still fade.
     func stands(x: CGFloat = 0, y: CGFloat, isStill: Bool) -> some View {
-        transaction { if isStill { $0.animation = nil } } body: { $0.offset(x: x, y: y) }
+        modifier(Stands(place: CGSize(width: x, height: y), isStill: isStill))
+    }
+}
+
+private struct Stands: ViewModifier {
+    let place: CGSize
+    let isStill: Bool
+
+    @Environment(\.weatherFade) private var fade
+    @Environment(\.displayScale) private var scale
+
+    func body(content: Content) -> some View {
+        content.transaction {
+            if isStill {
+                $0.animation = nil
+            } else if let glide = fade.glide {
+                $0.animation = glide
+            }
+        } body: {
+            $0.modifier(Shift(place: onPixels))
+        }
+    }
+
+    /// `offset` ends on whole pixels by itself. Between them text would be soft.
+    private var onPixels: CGSize {
+        CGSize(width: (place.width * scale).rounded() / scale, height: (place.height * scale).rounded() / scale)
+    }
+}
+
+/// `offset` goes with the page's own animation whatever is asked for it alone. An effect of its own does as it is told.
+private struct Shift: GeometryEffect {
+    var place: CGSize
+
+    var animatableData: CGSize.AnimatableData {
+        get { place.animatableData }
+        set { place.animatableData = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: place.width, y: place.height))
     }
 }

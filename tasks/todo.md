@@ -320,7 +320,10 @@ The owner: "keep going until the whole app is finished". Done without asking:
   - [x] A sample build that is told to run out of weather keeps it to itself. A widget on the Home Screen had stored a good forecast in the folder of both, and an interface test waited in vain
   - [x] The row with the parts of the day stays where it is while the page is pulled. It used to vanish
   - [x] A place chosen in the list of a phone opens with the weather its strip already shows. The page used to come up grey, or in the colours of the place before, until the store had answered. Elsewhere the old words still go before the new ones come
-  - [ ] Left: a place opened from the list more than five minutes after its reading begins with the forecast of the hour. When the measured weather comes, about a second later, the sky fades over, but the number and the words change in one step
+  - [x] When the measured weather takes over from the forecast of the hour, the big number and the words fade over with the sky, in 0.6 seconds. They used to change in one step. The owner chose it
+    - [x] The edge, the frog and the rows glide to where the new number needs them, also at the largest text. With Reduce Motion they are there at once and only the words, the number and the sky fade
+    - [x] Snow on the edge goes with it, rain that ends no longer slips behind the clouds, and nothing of a place that is left in the middle of it stays under the next name
+    - [ ] Left: the hours under "Now" and the days still change in one step. So does everything when a measurement runs out and the forecast of the hour stands in
   - [ ] Left, only in builds for developers: started with `-place here` and without a position, the first tap in the list opens another place. The argument is cleared one update before the window's own memory has the new place. Without that argument it cannot happen
   - [ ] Left: on an iPad the rows run through the row at the foot while the page is pulled; with Reduce Motion a link that is opened over the list shows a plain sky for a third of a second
 - [x] A careful check of every page, every movement and every tap, 2026-12-28, as the owner asked: phone, iPad, windows of every width, closed Duo, widgets, light and dark, English and Czech, largest text. About forty finds, each repaired and seen again in the running app

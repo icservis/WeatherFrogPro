@@ -121,11 +121,11 @@ import WeatherFrogKit
     func withMoreContrastItIsCalmerBesideWords(look: Look) {
         let sky = AirSky(look.weather, in: Self.phone, isDark: look.isDark)
         let usual = sky.veils(in: Self.phone), calm = sky.veils(in: Self.phone, isCalm: true)
-        func ids(_ veils: [SkyVeil]) -> [String] { veils.filter { $0.id != "silver" }.flatMap(\.drifts).map(\.id) }
+        func ids(_ veils: [SkyVeil]) -> [String] { veils.filter { $0.id != .silver }.flatMap(\.drifts).map(\.id) }
         #expect(ids(usual) == ids(calm))
         for veil in calm {
             #expect(veil.quiet.contains(Self.phone.number) && Self.phone.quiet.allSatisfy(veil.quiet.contains))
-            #expect(veil.calm <= (veil.id == "clouds" ? 0.5 : 0))
+            #expect(veil.calm <= (veil.id == .clouds ? 0.5 : 0))
         }
     }
 

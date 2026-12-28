@@ -20,18 +20,33 @@ struct TodayNumber: View {
         let tall = figures.big.height
         let small = figures.docked.height
         TemperatureFigureView(figure: figures.big, palette: palette, stage: stage)
-            .accessibilityElement()
-            .accessibilityLabel(temperature.map { Text(verbatim: format.spokenTemperature($0)) } ?? Text(verbatim: ""))
+            .recolors()
+            .follows { motion.figure(tall, $0) }
+            // One that goes stays where it stood, also when the next is lower.
+            .fadesOver(figures.big.signs)
+            // But not where the page is pinned now.
+            .follows(isNested: true) { motion.big($0) }
+            .accessibilityHidden(true)
+        ReadingPlace(
+            size: CGSize(width: figures.big.width, height: tall),
+            label: Text(verbatim: temperature.map(format.spokenTemperature) ?? ""))
             .accessibilityHidden(temperature == nil)
             .follows { motion.figure(tall, $0) }
         TemperatureFigureView(figure: figures.docked, palette: palette, stage: stage)
-            .accessibilityHidden(true)
+            .recolors()
+            .fadesOver(figures.big.signs)
             .follows { motion.docked(small, over: tall, $0) }
+            .accessibilityHidden(true)
         if let range {
             let pose = motion.reach(reach, beside: figures.big, isMirrored: layoutDirection == .rightToLeft)
             DayRangeView(range: range, format: format, isStacked: true)
                 .foregroundStyle(Color(palette.range))
+                .recolors()
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { reach = $0 }
+                .follows(pose)
+                .fadesOver([format.temperature(range.high), format.temperature(range.low)])
+                .accessibilityHidden(true)
+            ReadingPlace(size: reach, label: range.spoken(format))
                 .follows(pose)
         }
     }
@@ -41,6 +56,12 @@ struct TodayNumber: View {
 struct DayRange: Hashable {
     let high: Double
     let low: Double
+
+    func spoken(_ format: WeatherFormat) -> Text {
+        Text(
+            "Low \(format.spokenTemperature(low)), high \(format.spokenTemperature(high))",
+            comment: "Lowest and highest temperature of a day, in that order.")
+    }
 }
 
 struct DayRangeView: View {
@@ -58,9 +79,7 @@ struct DayRangeView: View {
             Reach(symbol: "arrow.down", text: format.temperature(range.low), fontSize: fontSize)
         }
         .accessibilityElement()
-        .accessibilityLabel(Text(
-            "Low \(format.spokenTemperature(range.low)), high \(format.spokenTemperature(range.high))",
-            comment: "Lowest and highest temperature of a day, in that order."))
+        .accessibilityLabel(range.spoken(format))
     }
 }
 

@@ -17,28 +17,40 @@ struct SkyAir: View {
         case .behind:
             let sky = AirSky(scene)
             StageSky(fields: sky.fields, stage: scene.stage)
+                .recolors()
             SkyAirLayers(sky: sky, room: scene.room, isCovered: scene.isCovered, isCalm: scene.isCalm)
                 .coversSky(scene.stage, composedFor: scene.room.size)
         case .front:
             // No drops on the digits for those who asked for more contrast.
-            if scene.weather.fall != .none, !scene.isCalm {
+            if !scene.isCalm {
                 AirNumberWeather(scene: scene)
+                    // What lies on a number goes with it, see `TodayNumber`.
+                    .fadesOver(scene.number.signs)
+                    .follows(isNested: true) { [motion = scene.motion] in motion.big($0) }
             }
             let sky = AirSky(scene)
-            if !sky.before.isEmpty {
-                SkyLayers(
-                    drifts: sky.before, isCovered: scene.isCovered,
-                    quiet: scene.isCalm ? [scene.room.number] : [], calm: scene.isCalm ? 0.2 : 1, reach: 40)
-                    .coversSky(scene.stage, composedFor: scene.room.size)
+            ZStack(alignment: .topLeading) {
+                if !sky.before.isEmpty {
+                    SkyLayers(
+                        drifts: sky.before, isCovered: scene.isCovered,
+                        quiet: scene.isCalm ? [scene.room.number] : [], calm: scene.isCalm ? 0.2 : 1, reach: 40)
+                        .coversSky(scene.stage, composedFor: scene.room.size)
+                }
             }
+            .recolors()
         case .rim:
-            if scene.weather.fall == .snow {
-                LyingSnow()
-                    .frame(width: scene.stage.size.width)
-                    .follows { [motion = scene.motion] in Pose(y: motion.rim($0) - LyingSnow.edge) }
-            } else if scene.weather.fall == .rain || scene.weather.fall == .hail {
-                AirSplashes(scene: scene)
+            ZStack(alignment: .topLeading) {
+                if scene.weather.fall == .snow {
+                    LyingSnow()
+                        .frame(width: scene.stage.size.width)
+                        .offset(y: -LyingSnow.edge)
+                } else if scene.weather.fall == .rain || scene.weather.fall == .hail {
+                    AirSplashes(scene: scene)
+                }
             }
+            .recolors()
+            // Both lie on the rim and go with it, also while they fade.
+            .follows { [motion = scene.motion] in Pose(y: motion.rim($0)) }
         }
     }
 }
@@ -56,20 +68,33 @@ struct SkyAirLayers: View {
             ForEach(sky.veils(in: room, isCalm: isCalm)) { veil in
                 SkyLayers(
                     drifts: veil.drifts, isCovered: isCovered, quiet: veil.quiet, calm: veil.calm, reach: veil.reach)
+                    .lies(at: veil.id)
             }
         }
+        // What fell and does no longer fades as well.
+        .recolors()
     }
 }
 
 /// Drifts that fade together beside words.
 struct SkyVeil: Sendable, Identifiable {
-    var id: String
+    /// From the back to the front.
+    enum Level: Int, Sendable {
+        case stars, clouds, silver, fall, sparse, bold, before
+    }
+
+    var id: Level
     var drifts: [SkyDrift]
     var quiet: [CGRect]
     var calm: Double
     var reach: CGFloat = 18
     /// Where nothing of them is left.
     var gone: [CGRect] = []
+}
+
+extension View {
+    /// What goes keeps its place between the others. Otherwise rain that ends would slip behind the clouds.
+    func lies(at level: SkyVeil.Level) -> some View { zIndex(Double(level.rawValue)) }
 }
 
 extension AirSky {
@@ -86,19 +111,19 @@ extension AirSky {
         let words = room.quiet + (number.isEmpty ? [] : [number])
         if isCalm {
             return [
-                SkyVeil(id: "stars", drifts: stars, quiet: words, calm: 0, reach: 40),
-                SkyVeil(id: "clouds", drifts: clouds, quiet: words, calm: 0.4, reach: 70),
-                SkyVeil(id: "fall", drifts: sparse + bold, quiet: words, calm: 0, reach: 40),
+                SkyVeil(id: .stars, drifts: stars, quiet: words, calm: 0, reach: 40),
+                SkyVeil(id: .clouds, drifts: clouds, quiet: words, calm: 0.4, reach: 70),
+                SkyVeil(id: .fall, drifts: sparse + bold, quiet: words, calm: 0, reach: 40),
             ].filter { !$0.drifts.isEmpty }
         }
         return [
-            SkyVeil(id: "stars", drifts: stars, quiet: words, calm: 0.1),
-            SkyVeil(id: "clouds", drifts: clouds, quiet: thin, calm: AirFair.calm, reach: 60),
+            SkyVeil(id: .stars, drifts: stars, quiet: words, calm: 0.1),
+            SkyVeil(id: .clouds, drifts: clouds, quiet: thin, calm: AirFair.calm, reach: 60),
             SkyVeil(
-                id: "silver", drifts: silver, quiet: room.quiet + (number.isEmpty ? [] : [beyond]), calm: 0.05,
+                id: .silver, drifts: silver, quiet: room.quiet + (number.isEmpty ? [] : [beyond]), calm: 0.05,
                 reach: 60),
-            SkyVeil(id: "sparse", drifts: sparse, quiet: words, calm: 0.18),
-            SkyVeil(id: "bold", drifts: bold, quiet: words, calm: 0.1),
+            SkyVeil(id: .sparse, drifts: sparse, quiet: words, calm: 0.18),
+            SkyVeil(id: .bold, drifts: bold, quiet: words, calm: 0.1),
         ].filter { !$0.drifts.isEmpty }
     }
 }
