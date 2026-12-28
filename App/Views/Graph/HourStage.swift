@@ -67,7 +67,7 @@ struct HourStage: Sendable, Hashable {
     /// side; a phone on its side keeps the room of its housing free at both.
     var isBesideClock: Bool { graph.kind != .side && (glass.leading > 40) != (glass.trailing > 40) }
 
-    static let clearing: CGFloat = 34
+    static let clearing: CGFloat = 72
     static let button: CGFloat = 44
     /// The chart's height never gets less than this; the page scrolls instead.
     private static let leastLine: CGFloat = 40
@@ -120,9 +120,6 @@ struct HourStage: Sendable, Hashable {
         let (sheet, head) = (shelf + Stage.corner, frog.minY - 2)
         return head + (sheet - head) * beside
     }
-
-    /// How visible rain is at a height.
-    func clearness(_ y: CGFloat) -> Double { Double(min(max((y - clear) / Self.clearing, 0), 1)) }
 }
 
 /// The numbers on their way into a stage.

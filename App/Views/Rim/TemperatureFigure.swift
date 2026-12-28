@@ -105,6 +105,11 @@ struct TemperatureFigure: Sendable, Equatable {
         return figure.scaled(usual.reduce(share(figure), min))
     }
 
+    /// Where the minus, each digit and the ring stand.
+    var parts: [CGRect] {
+        [outline, ring].flatMap { $0.cgPath.componentsSeparated() }.map(\.boundingBoxOfPath).filter { !$0.isEmpty }
+    }
+
     /// The same shape at another size. Set anew, the system would space a small one wider.
     func scaled(_ scale: CGFloat) -> TemperatureFigure {
         let transform = CGAffineTransform(scaleX: scale, y: scale)

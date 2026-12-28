@@ -9,6 +9,7 @@ struct RootView: View {
     @Environment(\.appearsActive) private var isActive
     #endif
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var colorScheme
     @State private var weather: WeatherModel
     @State private var window = WindowState()
     @SceneStorage("place") private var placeID: String?
@@ -92,6 +93,7 @@ struct RootView: View {
             .onChange(of: wantsHere, initial: true) {
                 if wantsHere { services.location.refreshIfDue() }
             }
+            .task(id: colorScheme) { await SkyStock.shared.prepareSuns(isDark: colorScheme == .dark) }
             .onChange(of: weather.state) {
                 services.listWeather.refresh()
                 if case .forecast(let forecast) = weather.state, let place = weather.place {

@@ -29,7 +29,7 @@ struct AirFair: Sendable {
     private let push: Double
 
     static func isFair(_ weather: SkyWeather, _ mood: AirMood) -> Bool {
-        weather.cloud < 0.65 && weather.fog < 0.45 && [.day, .dim, .heat, .dimHeat, .night].contains(mood)
+        weather.cover <= .some && !weather.isFogged && [.day, .dim, .heat, .dimHeat, .night].contains(mood)
     }
 
     init(_ weather: SkyWeather, _ mood: AirMood, in room: SkyRoom, push: Double) {
@@ -44,13 +44,13 @@ struct AirFair: Sendable {
         figures = quiet.filter { [rim] in $0.midY > rim * 0.5 && $0.midY < rim }
         tones = AirFairTones(mood, low: 1 - min(1, max(0, weather.sunHeight / 30)))
         fields = tones.fields
-        let isSunSeen = mood != .night && weather.sunHeight > -1
-        if weather.cloud >= 0.1 { ice() }
+        let isSunSeen = mood != .night && weather.isDaylight
+        if weather.cover > .none { ice() }
         if isSunSeen, let sun = tones.sun {
-            clouds.append(light("sun", .airSun(sun), weather.cloud < 0.1 ? 740 : 660))
+            clouds.append(light("sun", .airSun(sun), weather.cover == .none ? 740 : 660))
         }
-        if weather.cloud >= 0.1 { heaps() }
-        if isSunSeen, weather.cloud >= 0.1, let veil = tones.veil {
+        if weather.cover > .none { heaps() }
+        if isSunSeen, weather.cover > .none, let veil = tones.veil {
             clouds.append(light("veil", .glow(veil.color, veil.strength), 260))
         }
     }
@@ -69,7 +69,7 @@ struct AirFair: Sendable {
         // Beside the end of what is free, and more to the left in the morning.
         let beside = end - size.width * 0.09
         // Low, it stands on the peak of the great cloud, wherever the rim is.
-        let low = weather.cloud < 0.1 ? rim * 0.46 : rim - 195
+        let low = weather.cover == .none ? rim * 0.46 : rim - 195
         let place = CGPoint(
             x: end - size.width * (0.2 - 0.12 * weather.sunSide), y: low - rim * 0.24 * min(1, weather.sunHeight / 45))
         // A long number pushes its ring over there.
@@ -119,7 +119,7 @@ struct AirFair: Sendable {
         // It stands whole beside high and low, or as near to the edge as it can.
         let width = min(158, (end - start) / 0.84)
         let small = CGRect(x: start - 0.05 * width, y: rim - 95 - 0.5 * width, width: width, height: 0.68 * width)
-        guard weather.cloud >= 0.3 else {
+        guard weather.cover > .few else {
             clouds.append(cloud(
                 "small", "SkyAirCumulusSmall", tones.near, small.offsetBy(dx: 14, dy: 0), speed: 0.2, period: 490))
             shine(["small": "SkyAirCumulusSmall"])

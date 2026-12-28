@@ -50,11 +50,9 @@ private struct PhonePages: View {
             ZStack {
                 // The safe area is read outside of what moves, or the chart would lie elsewhere on its way.
                 GeometryReader { space in
-                    let insets = space.safeAreaInsets
                     ZStack {
                         if let moment, window.page == .chart || isOnSide {
-                            chart(moment)
-                                .safeAreaPadding(insets)
+                            chart(moment, in: GraphPage.Room(size: space.size, insets: space.safeAreaInsets))
                                 .geometryGroup()
                                 .transition(isOnSide || reduceMotion ? .opacity : .move(edge: .bottom))
                         }
@@ -118,11 +116,11 @@ private struct PhonePages: View {
 
     /// The same page however the phone is held, so that it stays at its hour. Opened with the button it has a way
     /// back; where the phone was only turned, turning it back is the way.
-    private func chart(_ moment: Moment) -> some View {
+    private func chart(_ moment: Moment, in room: GraphPage.Room) -> some View {
         GraphPage(
             placeName: moment.placeName, forecast: moment.forecast, timeZone: moment.timeZone, now: moment.now,
             format: format, credit: moment.credit, localTimeNote: moment.localTimeNote,
-            hasClose: window.page == .chart, rest: window.hourRest(for: moment.place.id)
+            hasClose: window.page == .chart, room: room, rest: window.hourRest(for: moment.place.id)
         ) { window.page = .today }
             .modifier(SkyToTheTop())
             .environment(\.isChartFrogAway, window.isFrogOnSheet)

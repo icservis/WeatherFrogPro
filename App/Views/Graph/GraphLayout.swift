@@ -139,7 +139,8 @@ struct GraphLayout: Sendable, Hashable {
         }
         let sky = HourSky(
             backdrop: backdrop, isDark: isDark, place: place, start: start,
-            hours: Dictionary(weathers, uniquingKeysWith: { first, _ in first }), isMoving: stage.isMoving)
+            hours: Dictionary(weathers, uniquingKeysWith: { first, _ in first }),
+            isDayNow: start <= now ? weather?.isDaylight : nil, isMoving: stage.isMoving)
         self.sky = sky
 
         // Names on the sky. Over moving hours they stand still, see `HourNames`.

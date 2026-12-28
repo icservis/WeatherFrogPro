@@ -18,6 +18,8 @@ struct HourSky: Sendable, Hashable {
     let isDark: Bool
     private let place: Coordinate
     private let start: Date
+    /// How much of the day the page of the place shows now: all of it or none.
+    private let dayNow: Double?
     /// Half the way the sun moves up and down in a day, as a sine.
     private let swing: Double
     /// Solar noon, in hours after the start.
@@ -31,16 +33,19 @@ struct HourSky: Sendable, Hashable {
     /// and night follow each other after the last hour too, where a finger can pull the hours beyond it.
     let isMoving: Bool
 
-    /// - Parameter hours: the weather of each hour that is known, counted from the first.
+    /// - Parameters:
+    ///   - hours: the weather of each hour that is known, counted from the first.
+    ///   - isDayNow: whether the page the chart is opened from shows a day, if the first hour is the running one.
     init(
         backdrop: Backdrop, isDark: Bool, place: Coordinate, start: Date, hours: [Int: HourWeather],
-        isMoving: Bool = false
+        isDayNow: Bool? = nil, isMoving: Bool = false
     ) {
         self.backdrop = backdrop
         self.isDark = isDark
         self.place = place
         self.start = start
         self.isMoving = isMoving
+        dayNow = isDayNow.map { $0 ? 1 : 0 }
 
         let heights = (0..<144).map { Self.sine(at: start.addingTimeInterval(Double($0) * 600), place) }
         let (high, low) = (heights.max() ?? 1, heights.min() ?? 0)
@@ -101,7 +106,11 @@ struct HourSky: Sendable, Hashable {
     /// How much of the day there is in the sky, from 0 to 1. Under clouds it is about an hour longer in going.
     private func day(_ slot: Double) -> Double {
         let light = min(max((sun(slot) + 0.42) / (0.8 + 0.24 * veil(slot)), 0), 1)
-        return light * light * (3 - 2 * light)
+        let day = light * light * (3 - 2 * light)
+        // The page has no hour between the two, and the chart begins with its sky.
+        guard let dayNow, hasNight else { return day }
+        let way = min(max(slot / 2.5, 0), 1)
+        return dayNow + (day - dayNow) * way * way * (3 - 2 * way)
     }
 
     /// How much of the night lies on the ground as well, from 0 to 1. It comes and goes with that of the sky. Where the
@@ -286,9 +295,9 @@ struct HourWeather: Sendable, Hashable {
         var sky = known ?? SkyWeather(hour, at: hour.date, place: place, format: format)
         // Wind and the place of the sun have no colour, and of the rest only what can be seen.
         (sky.wind, sky.sunSide) = (0, 0)
-        sky.cloud = sky.cloud < 0.1 ? 0 : sky.cloud < 0.65 ? 0.4 : sky.cloud < 0.9 ? 0.8 : 1
+        sky.cloud = [0, 0.4, 0.4, 0.8, 1][sky.cover.rawValue]
         sky.strength = sky.strength <= 0.25 ? min(sky.strength, 0.2) : max(0.3, (sky.strength * 10).rounded() / 10)
-        sky.fog = sky.fog < 0.45 ? min(0.4, (sky.fog * 10).rounded() / 10) : max(0.5, (sky.fog * 10).rounded() / 10)
+        sky.fog = !sky.isFogged ? min(0.4, (sky.fog * 10).rounded() / 10) : max(0.5, (sky.fog * 10).rounded() / 10)
         func under(isDaylight: Bool) -> SkyWeather {
             var sky = sky
             sky.backdrop = Backdrop(
@@ -301,7 +310,7 @@ struct HourWeather: Sendable, Hashable {
 
     /// How much of the light of sun and stars is taken.
     fileprivate var cover: Double {
-        day.fall != .none || day.fog >= 0.45 ? 1 : min(day.cloud / 0.9, 1)
+        day.fall != .none || day.isFogged ? 1 : min(day.cloud / 0.9, 1)
     }
 }
 
@@ -336,25 +345,24 @@ extension LinearColor {
 // MARK: The picture
 
 extension HourSky {
-    /// So many pixels of the picture for a point. It has no edges, and every one of them is worked out while a page
-    /// waits for it.
-    static let scale: CGFloat = 0.5
-
-    /// The sky as a picture: light mixes in linear light here, which no gradient of the system does. A little noise
-    /// keeps it from showing steps. It begins at the edge of the content: before that the sky stays as it is.
-    func picture(_ stage: GraphStage) -> CGImage? {
-        let point = 1 / Self.scale
-        let width = Int((stage.whole.maxX / point).rounded(.up)), height = Int((stage.skyHeight / point).rounded(.up))
+    /// The sky as a picture: it has no edges, and light mixes in linear light here, which no gradient of the system
+    /// does. A little noise keeps it from showing steps. It begins at the edge of the content: before that the sky
+    /// stays as it is.
+    /// - Parameter step: points for a pixel.
+    func picture(_ stage: GraphStage, step: Int = 1) -> CGImage? {
+        func pixels(_ length: CGFloat) -> Int { Int((length / CGFloat(step)).rounded(.up)) }
+        func middle(_ pixel: Int) -> CGFloat { CGFloat(pixel * step) + CGFloat(step - 1) / 2 }
+        let (width, height) = (pixels(stage.whole.maxX), pixels(stage.skyHeight))
         guard width > 0, height > 0 else { return nil }
         // What a column is made of at every height.
         let rows = (0..<height).map {
-            SkyRow(stage.skyShare((CGFloat($0) + 0.5) * point - 0.5), count: skies[0].day.open.count, isDeep: isMoving)
+            SkyRow(stage.skyShare(middle($0)), count: skies[0].day.open.count, isDeep: isMoving)
         }
         var pixels = [UInt8](repeating: 255, count: width * height * 4)
         var noise = Dice(7)
         pixels.withUnsafeMutableBufferPointer { pixels in
             for x in 0..<width {
-                let column = column(stage.slot((CGFloat(x) + 0.5) * point - 0.5))
+                let column = column(stage.slot(middle(x)))
                 let (deep, open) = (column.deep.simd, column.open.map(\.simd))
                 for y in 0..<height {
                     let row = rows[y], (next, depth) = (Float(row.next), Float(row.depth))

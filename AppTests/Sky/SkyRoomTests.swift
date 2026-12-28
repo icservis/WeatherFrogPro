@@ -180,6 +180,42 @@ import WeatherFrogKit
         }
     }
 
+    /// The sun rises before its middle does. While it is there no sky has the clouds or the stars of a night.
+    @Test(arguments: [SunHeight.horizon, -0.5, -0.01, 0])
+    func aLowSunIsStillDay(height: Double) {
+        for cloud in [0, 0.2, 0.45, 0.8, 1] {
+            let day = SkyWeather(backdrop: cloud < 0.65 ? .sun : .cloud, cloud: cloud, sunHeight: height)
+            for isDark in [false, true] {
+                #expect(AirMood(day, isDark: isDark) != .night)
+                #expect(AirSky(day, in: Self.phone, isDark: isDark).stars.isEmpty)
+            }
+            var night = day
+            (night.backdrop, night.sunHeight) = (.night, SunHeight.horizon.nextDown)
+            #expect(AirMood(night, isDark: false) == .night)
+        }
+        #expect(SmallSky.slit(SkyWeather(sunHeight: height), rim: 400) == SmallSky.slit(SkyWeather(), rim: 400))
+    }
+
+    /// Where a closed cover is thinner, more of its own colour is seen, and no light of a town comes through fog.
+    @Test(arguments: [false, true])
+    func behindAClosedSkyIsNoOther(isDark: Bool) {
+        for fall in [SkyWeather.Fall.none, .rain, .sleet, .snow] {
+            let weather = SkyWeather(
+                backdrop: fall == .none ? .cloud : fall == .rain ? .rain : .frost, cloud: 1, fall: fall,
+                strength: fall == .none ? 0 : 0.8, hasLightning: fall == .rain)
+            let tones = SkyTones(weather, isDark: isDark)
+            for down in stride(from: 0, through: 1, by: 0.1) {
+                let ground = SkyField.light(of: tones.fields, x: 0.3, y: down)
+                #expect(contrast(ground, tones.light(down: down)) < 1.12, "\(fall) at \(down)")
+            }
+        }
+        let fog = AirSky(SkyWeather(backdrop: .night, fog: 0.8, sunHeight: -30), in: Self.phone, isDark: isDark)
+        for x in [0.0, 0.5, 1] {
+            let light = SkyField.light(of: fog.fields, x: x, y: 1)
+            #expect(light.red < light.blue * 1.1)
+        }
+    }
+
     private static func isWet(_ backdrop: Backdrop) -> Bool { [.rain, .frost, .night].contains(backdrop) }
 
     // MARK: Tones

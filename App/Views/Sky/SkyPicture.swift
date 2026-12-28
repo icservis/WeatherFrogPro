@@ -96,6 +96,23 @@ final class SkyStock {
         return image
     }
 
+    /// For a picture that is made for one size of its page. While the page changes its size, as a window under a hand,
+    /// each of its sizes would be painted, all at once, and none of them seen.
+    func imageAtRest(_ picture: SkyPicture) async -> CGImage? {
+        if let image = ready(picture) { return image }
+        guard (try? await Task.sleep(for: .milliseconds(80))) != nil else { return nil }
+        return await image(picture)
+    }
+
+    /// Paints the suns while the weather is still on its way. Each takes longer than all the clouds of a sky, and would
+    /// come after them.
+    func prepareSuns(isDark: Bool) async {
+        for mood in isDark ? [AirMood.dim, .dimHeat] : [.day, .heat] {
+            guard let sun = AirFairTones(mood, low: 0).sun, !Task.isCancelled else { continue }
+            _ = await image(.airSun(sun))
+        }
+    }
+
     /// After those that were asked for before it, for pictures each of which needs much room while it is painted.
     func imageInTurn(_ picture: SkyPicture) async -> CGImage? {
         let before = turn

@@ -55,18 +55,30 @@ import Testing
 
     /// Condition, the least and the most cloud, and the cloud without a number.
     @Test(arguments: [
-        (WeatherCondition.clear, 0.0, 0.1, 0.0), (.mostlyClear, 0.1, 0.3, 0.2), (.partlyCloudy, 0.3, 0.65, 0.475),
-        (.mostlyCloudy, 0.65, 0.9, 0.775), (.cloudy, 0.9, 1, 1), (.fog, 0, 1, 0), (.haze, 0, 1, 0), (.wind, 0, 1, 0),
-        (.cold, 0, 1, 0), (.unknown, 0, 1, 0), (.heat, 0, 0.3, 0), (.drizzle, 0.7, 1, 1), (.rain, 0.7, 1, 1),
+        (WeatherCondition.clear, 0.0, 0.09, 0.0), (.mostlyClear, 0.1, 0.29, 0.195), (.partlyCloudy, 0.3, 0.64, 0.47),
+        (.mostlyCloudy, 0.65, 0.89, 0.77), (.cloudy, 0.9, 1, 1), (.fog, 0, 1, 0), (.haze, 0, 1, 0), (.wind, 0, 1, 0),
+        (.cold, 0, 1, 0), (.unknown, 0, 1, 0), (.heat, 0, 0.29, 0), (.drizzle, 0.7, 1, 1), (.rain, 0.7, 1, 1),
         (.heavyRain, 0.9, 1, 1), (.freezingRain, 0.7, 1, 1), (.sleet, 0.7, 1, 1), (.hail, 0.7, 1, 1),
         (.lightSnow, 0.7, 1, 1), (.snow, 0.7, 1, 1), (.heavySnow, 0.9, 1, 1), (.thunderstorm, 0.9, 1, 1),
         (.severeStorm, 0.9, 1, 1),
     ])
     func cloudAgreesWithTheWord(condition: WeatherCondition, least: Double, most: Double, usual: Double) {
         #expect(made(condition, cloud: 0).cloud == least)
-        #expect(made(condition, cloud: 1).cloud == most)
+        #expect(abs(made(condition, cloud: 1).cloud - most) < 1e-9)
         #expect(abs(made(condition).cloud - usual) < 1e-9)
         #expect(made(condition, cloud: (least + most) / 2).cloud == (least + most) / 2)
+    }
+
+    /// Whatever is measured beside it, a word about clouds has one picture, and no two have the same.
+    @Test func everyWordAboutCloudsHasItsOwnPicture() {
+        let words = [WeatherCondition.clear, .mostlyClear, .partlyCloudy, .mostlyCloudy, .cloudy]
+        for (word, cover) in zip(words, SkyWeather.Cover.allCases) {
+            for cloud in [nil, 0, 0.09, 0.1, 0.3, 0.5, 0.65, 0.9, 1] {
+                #expect(made(word, cloud: cloud).cover == cover)
+            }
+        }
+        #expect([0, 0.0999, 0.1, 0.3, 0.65, 0.9, 1].map { SkyWeather.Cover($0).rawValue } == [0, 0, 1, 2, 3, 4, 4])
+        #expect(made(.heat, cloud: 1).cover == .few)
     }
 
     @Test func theMoreFallsTheStrongerItLooks() {
@@ -124,7 +136,9 @@ import Testing
 
     /// The forecast's own word for day and night picks the colours, a minute or two beside ours.
     @Test func theSunIsOnTheSideOfTheHorizonThatTheForecastSays() throws {
-        #expect(made(.clear, isDaylight: false).sunHeight == SunHeight.horizon)
+        #expect(made(.clear, isDaylight: false).sunHeight < SunHeight.horizon)
+        #expect(!made(.clear, isDaylight: false).isDaylight)
+        #expect(try made(.clear, at: zone.at(6, 10, 1)).isDaylight)
         #expect(try made(.clear, at: zone.at(6, 10, 1)).sunHeight == SunHeight.horizon)
         #expect(try made(.clear, isDaylight: false, at: zone.at(6, 10, 1)).sunHeight < -10)
     }

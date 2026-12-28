@@ -129,35 +129,16 @@ struct GraphSymbols: View {
     }
 }
 
-/// Keeps the last picture of the sky, which takes longer to paint than all the rest of the chart, and is asked for more
-/// than once.
-@MainActor
-private final class PaintedSky {
-    private var last: (sky: HourSky, stage: GraphStage, picture: CGImage?)?
-
-    func picture(_ sky: HourSky, on stage: GraphStage) -> CGImage? {
-        if let last, last.sky == sky, last.stage == stage { return last.picture }
-        let picture = sky.picture(stage)
-        last = (sky, stage, picture)
-        return picture
-    }
-}
-
 struct GraphSky: View {
     let layout: GraphLayout
     /// The stage of moving hours.
     var hours: HourStage?
 
-    @State private var painted = PaintedSky()
-
     var body: some View {
         let reach = layout.stage.reach
         ZStack(alignment: .topLeading) {
-            if let picture = painted.picture(layout.sky, on: layout.stage) {
-                LevelPicture(image: picture, scale: HourSky.scale, before: reach)
-                    .frame(width: layout.stage.whole.width, alignment: .topLeading)
-                    .scaleEffect(x: layout.isMirrored ? -1 : 1)
-            }
+            HourColors(sky: layout.sky, stage: layout.stage)
+                .scaleEffect(x: layout.isMirrored ? -1 : 1)
             let marks = SkyMarks(layout, hours: hours)
             SkyMarksView(marks: marks)
                 .offset(x: reach + marks.frame.minX)
@@ -167,6 +148,33 @@ struct GraphSky: View {
         .frame(width: layout.stage.whole.width, height: layout.stage.skyHeight, alignment: .topLeading)
         .padding(.horizontal, -reach)
         .modifier(SkyFade(layout: layout))
+    }
+}
+
+/// The colours of the sky, painted away from the main thread: a large window has two million points of it. A quarter of
+/// them is enough for so soft a sky, and until they are there still fewer stand in, which nobody can tell from them.
+private struct HourColors: View {
+    let sky: HourSky
+    let stage: GraphStage
+
+    @State private var painted: (picture: SkyPicture, image: CGImage)?
+
+    var body: some View {
+        let picture = SkyPicture(name: "hour colours \(sky.hashValue) \(stage.hashValue)") { sky.picture(stage, step: 2) }
+        let image = SkyStock.shared.ready(picture) ?? painted.flatMap { $0.picture == picture ? $0.image : nil }
+        ZStack(alignment: .topLeading) {
+            if let image {
+                LevelPicture(image: image, scale: 0.5, before: stage.reach)
+            } else if let image = sky.picture(stage, step: 4) {
+                LevelPicture(image: image, scale: 0.25, before: stage.reach)
+            }
+        }
+        // A pixel more than the sky needs must not move it where it is turned round.
+        .frame(width: stage.whole.width, alignment: .topLeading)
+        .task(id: picture) {
+            guard image == nil, let image = await SkyStock.shared.imageAtRest(picture), !Task.isCancelled else { return }
+            painted = (picture, image)
+        }
     }
 }
 

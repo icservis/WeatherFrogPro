@@ -347,13 +347,15 @@ The owner's notes of 2026-12-27, first in line:
   - Three bars were built and shown: Places and Chart with words and the search on its own, one clear drop, three drops. The owner chose the first on 2026-12-27 ("this one i love it"), and called the finished one good
   - [x] Looked at on 375 to 440 pt and on the iPhone Duo closed and open, light and dark, Czech, right to left, largest text, more contrast. Lowest contrast on real glass 5.0 for signs and 8.1 for words. It costs what the old one cost
   - [ ] Not looked at: real glass, hover and the keyboard's focus in a narrow Mac or iPad window
-- [ ] The sky itself (added in the evening): "i just basic radiant and the snow rain etc could look better". A cloudy night looks like a clear one, partly cloudy has no cloud, drizzle and thunderstorm are the same lines
+- [x] The sky itself (added in the evening): "i just basic radiant and the snow rain etc could look better". A cloudy night looks like a clear one, partly cloudy has no cloud, drizzle and thunderstorm are the same lines
   - [x] The sky is told more: how much is covered, what falls and how strongly, fog, lightning, the wind, the height and the side of the sun. The word beside it always wins over a number that contradicts it (2026-12-28)
   - [x] Three looks in the real app to choose from: a real sky, one formed like the frog, one of pure light. The owner chose the real sky on 2026-12-27 ("A is my clear winner")
-  - [ ] "polish it this scene could look a bit better", said of partly cloudy: a cloud that holds up close, a sun that belongs to the scene, depth, never an empty moment, a day and not a night in dark mode
-  - [ ] The other weathers of it finished as well: drizzle and rain told apart, drops that read as water, readable at every moment, cost measured
+  - [x] "polish it this scene could look a bit better", said of partly cloudy: a cloud that holds up close, a sun that belongs to the scene, depth, never an empty moment, a day and not a night in dark mode
+  - [x] The other weathers of it finished as well: drizzle and rain told apart, drops that read as water, readable at every moment, cost measured
   - [x] The chosen one everywhere, 2026-12-28: phone, wide window, page turns, list, widgets, map, settings and the hours of the chart, from one description of the weather. The clouds are painted beforehand by a tool of our own (`Tools/sky/air`) and moved by the system, so the app sleeps meanwhile
-  - [ ] Reviewed by two pairs of fresh eyes on the joined code, and mended
+  - [x] Reviewed by two pairs of fresh eyes on the joined code, and mended, 2026-12-28: page, list, chart and widgets agree on how much is covered for the same word, no day sky with clouds of the night around sunrise, no orange spot in the fog of a night, fog in the chart begins grey, no line under the clouds of a wide chart
+  - [x] Opening the chart kept all the cores busy for two seconds, because each step of its way up painted its clouds anew. Now they are painted once, away from the main thread, and in a window under a hand only when it comes to rest: a seventh of the work
+  - [ ] Left: a cloudy sky costs two to four times as much as a clear one, for its clouds drift one by one. For the owner to know
 
 Only the owner can do these, and none of them holds up the list above:
 - [x] The App ID and the App Group of the widgets in the developer account (2026-12-27)

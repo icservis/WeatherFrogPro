@@ -27,7 +27,7 @@ enum AirMood: Sendable, Hashable {
             self = .wet
         } else if isWhite {
             // In fog neither moon nor town is seen.
-            self = weather.sunHeight < 0 && weather.fog < 0.45 ? .night : .dim
+            self = !weather.isDaylight && !weather.isFogged ? .night : .dim
         } else if weather.backdrop == .heat {
             self = isDark ? .dimHeat : .heat
         } else {

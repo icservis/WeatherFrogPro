@@ -13,7 +13,7 @@ extension SmallSky {
         } ?? .zero
         // The clouds of a fair sky stand where nothing else does. A roof hangs over all of it, and a small piece of
         // it, seen from nearer, is calmer behind words than many clouds.
-        let isFair = weather.cloud < 0.65 && weather.fog < 0.45
+        let isFair = weather.cover <= .some && !weather.isFogged
         let share: CGFloat = !isFair ? 0.7 : family == .large ? 0.6 : 0.42
         let (free, rim): (CGFloat, CGFloat) = switch family {
         case .small, .rectangular: (max(plan.size.width * 0.44, number.maxX + 4), max(sheet.minY, 80))

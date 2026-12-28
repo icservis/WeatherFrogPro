@@ -25,7 +25,7 @@ struct SmallSky: Sendable, Hashable {
     /// How much larger stars are than the rest, or they would be too small to be seen.
     var stars: CGFloat = 1
 
-    private var isFair: Bool { weather.cloud < 0.65 && weather.fog < 0.45 }
+    private var isFair: Bool { weather.cover <= .some && !weather.isFogged }
     /// Whether the words are white. White clouds are left behind them less than behind dark ones.
     var isDim: Bool { isDark || [.night, .frost, .rain].contains(weather.backdrop) }
     /// So much of the clouds is left behind words and number.
@@ -51,7 +51,7 @@ struct SmallSky: Sendable, Hashable {
             veil.drifts.removeAll { $0.id.hasPrefix("bolt") }
             switch veil.id {
             case "clouds":
-                let hasClouds = weather.cloud >= 0.1
+                let hasClouds = weather.cover > .none
                 veil.drifts.removeAll {
                     hasClouds && $0.id == "sun"
                         // Small clouds in a row would be a line through the figures.
@@ -94,16 +94,16 @@ extension SmallSky {
     /// How far down in the sky of a page the slit lies through which the list shows it.
     /// - Parameter rim: of that page.
     static func slit(_ weather: SkyWeather, rim: CGFloat) -> CGFloat {
-        if weather.fog >= 0.45 { return rim * 0.36 }
+        if weather.isFogged { return rim * 0.36 }
         // Where the blue looks through, or the bellies of the clouds.
-        if weather.cloud >= 0.65, weather.cloud < 0.9, weather.fall == .none { return rim * 0.4 }
-        if weather.cloud >= 0.65 { return rim * 0.27 }
-        if weather.cloud < 0.1 {
+        if weather.cover == .broken, weather.fall == .none { return rim * 0.4 }
+        if weather.cover > .some { return rim * 0.27 }
+        if weather.cover == .none {
             // High among the stars, or under the sun.
-            return weather.sunHeight < 0 ? rim * 0.2 : rim * 0.52
+            return weather.isDaylight ? rim * 0.52 : rim * 0.2
         }
         // The heads of the clouds that stand over the land.
-        return max(0, rim - (weather.cloud < 0.3 ? 188 : 208))
+        return max(0, rim - (weather.cover < .some ? 188 : 208))
     }
 
     /// The same for a strip of this height. A high one, as with the largest text, looks up farther, for under the

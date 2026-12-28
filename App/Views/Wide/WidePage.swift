@@ -54,11 +54,15 @@ struct WidePage: View {
         let small = quiet(cover, moment, stage, words, number)
         let figure = CGRect(
             x: number.origin.x, y: number.origin.y, width: number.figure.width, height: number.figure.height)
+        let place = cover == nil && moment != nil && !stage.isPushed ? inWindow(figure, stage) : .zero
         ZStack(alignment: .topLeading) {
             WideSky(
                 weather: shown, calm: palette.sky, isDark: colorScheme == .dark, stage: stage,
                 room: room(stage, words, number, hasRange: range != nil), small: small,
-                number: cover == nil && moment != nil && !stage.isPushed ? inWindow(figure, stage) : .zero,
+                number: place,
+                // It reads from left to right in every language.
+                figures: place.isEmpty || seen?.fall == SkyWeather.Fall.none
+                    ? [] : number.figure.parts.map { $0.offsetBy(dx: place.minX, dy: place.minY) },
                 isUnderChart: cover == .chart,
                 // The chart has a sky of its own, which leaves this one only beside it.
                 isCovered: isCovered || cover == .chart && !stage.hasPlacesOpen && !stage.isPushed)
@@ -163,7 +167,7 @@ struct WidePage: View {
                 weather: weather, window: window, search: search, sounds: services.sounds, moment: moment, scene: scene,
                 hasPlaces: subject.hasPlaces, stage: stage, palette: palette, format: format,
                 isFrogAwake: mood != .asleep, frogX: number.frogX, openDay: $openDay, warningsHeight: $warningsHeight)
-                // Its parts have places of their own in the order that is read, or the mark would come before the hours.
+                // Its parts have places of their own in the order that is read, or the mark would precede the hours.
                 .stands(y: stage.rim, isStill: reduceMotion)
             LivingFrog(mood: mood, isResting: isCovered, size: stage.frogSize, sounds: services.sounds)
                 .stands(x: number.frogX, y: stage.frogTop, isStill: reduceMotion)

@@ -14,12 +14,60 @@ struct SkyMarks: Sendable, Hashable {
     let clear: CGFloat
     /// The words that are part of the picture. Those over moving hours stand still, with any hour behind them.
     private let words: [CGRect]
+    /// The clouds of hours with the blue between them.
+    let heaps: [Heap]
+
+    /// A small cloud, far away.
+    struct Heap: Sendable, Hashable {
+        let frame: CGRect
+        /// The hour whose light it has.
+        let slot: Double
+        let isMirrored: Bool
+    }
 
     init(_ layout: GraphLayout, hours: HourStage? = nil) {
         (sky, stage) = (layout.sky, layout.stage)
         words = stage.isMoving ? [] : ([layout.title, layout.note].compactMap(\.self) + layout.days)
             .filter { !$0.label.text.isEmpty }.map(\.label.frame)
         clear = hours?.clear ?? words.map(\.maxY).max() ?? 0
+        heaps = Self.heaps(layout, under: clear)
+    }
+
+    /// They stand under the names, clear of the signs and of the line, as large as that leaves them.
+    private static func heaps(_ layout: GraphLayout, under clear: CGFloat) -> [Heap] {
+        let stage = layout.stage, hours = layout.sky.hours
+        var heaps: [Heap] = [], dice = Dice(17), hour = 0
+        while hour < hours.count {
+            let end = hours[hour...].firstIndex { !$0.hasHeaps } ?? hours.count
+            guard end > hour else { hour += 1; continue }
+            // Before the first hour is its sky, too.
+            let start = hour == 0 ? max(0, stage.x(0) - 240) : stage.x(Double(hour) - 0.5)
+            let width = stage.x(Double(end) - 0.5) - start
+            let count = max(1, Int(width / 115)), step = width / CGFloat(count)
+            for index in 0..<count {
+                let middle = start + (CGFloat(index) + 0.35 + 0.3 * dice.next()) * step
+                let most = min(116, max(72, step)) * (0.75 + 0.25 * dice.next()), high = dice.next()
+                let across = (middle - most / 2)...(middle + most / 2)
+                let line = layout.spots.map(\.point).filter { across.contains($0.x) }.map { $0.y - 10 }
+                let signs = layout.symbols.map(\.center)
+                    .filter { abs($0.x - middle) < (most + GraphLayout.symbolWidth) / 2 }
+                    .map { $0.y - GraphLayout.symbolHeight / 2 - 4 }
+                let top = clear + 8, room = ((line + signs).min() ?? stage.top) - top
+                let height = min(most * 0.68, room)
+                let isMirrored = dice.next() < 0.5
+                let size = CGSize(width: height / 0.68, height: height)
+                // Many short spells would make a row of them.
+                guard height > 14, middle - size.width / 2 > (heaps.last?.frame.maxX ?? -.infinity) + 24 else {
+                    continue
+                }
+                heaps.append(Heap(
+                    frame: CGRect(
+                        origin: CGPoint(x: middle - size.width / 2, y: top + (room - height) * 0.7 * high), size: size),
+                    slot: stage.slot(middle), isMirrored: isMirrored))
+            }
+            hour = end
+        }
+        return heaps
     }
 
     /// Pixels for a point. The tiles of what falls have no more than two, and in the largest windows of a Mac the whole
@@ -58,7 +106,13 @@ struct SkyMarks: Sendable, Hashable {
         (0..<width).map { min(Int(CGFloat($0) / scale), Int(frame.width) - 1) }
     }
 
-    private func clearness(_ y: CGFloat) -> Double { Double(min(max((y - clear) / HourStage.clearing, 0), 1)) }
+    /// Under the names of moving hours it comes slowly, or it would hang from a line. Where the words are part of the
+    /// picture, it is there from the top on and leaves only them free.
+    private func clearness(_ y: CGFloat) -> Double {
+        guard stage.isMoving else { return 1 }
+        let way = Double(min(max((y - clear) / HourStage.clearing, 0), 1))
+        return way * way * (3 - 2 * way)
+    }
 
     /// Full at an hour that has it, and nothing at one that has not.
     private func share(_ slot: Double, _ has: (HourWeather) -> Bool) -> Double {
@@ -80,7 +134,12 @@ struct SkyMarks: Sendable, Hashable {
         context.scaleBy(x: scale, y: -scale)
         context.interpolationQuality = .high
         stars(in: context)
+        clouds(in: context)
         falls(in: context)
+        if let mask = SkyCalm(quiet: words, calm: 0, reach: 44).mask(frame.size) {
+            context.setBlendMode(.destinationIn)
+            context.draw(mask, upright: CGRect(origin: .zero, size: SkyCalm.size(of: mask)))
+        }
         return context.makeImage()
     }
 
@@ -214,9 +273,24 @@ struct SkyMarks: Sendable, Hashable {
                 SkyDrift(id: "\(index)", picture: picture, frame: CGRect(origin: .zero, size: AirStars.size))
                     .draw(in: context, size: frame.size, view: CGRect(origin: .zero, size: frame.size))
             }
-            if let mask = SkyCalm(quiet: words, calm: 0, reach: 14).mask(frame.size) {
-                context.setBlendMode(.destinationIn)
-                context.draw(mask, upright: CGRect(origin: .zero, size: SkyCalm.size(of: mask)))
+        }
+    }
+
+    private func clouds(in context: CGContext) {
+        for heap in heaps {
+            let hour = sky.hours[min(max(Int(heap.slot.rounded()), 0), sky.hours.count - 1)]
+            let night = sky.shade(heap.slot)
+            for (weather, share) in [(hour.day, 1 - night), (hour.night, night)] where share > 0 {
+                let tones = AirFairTones(AirMood(weather, isDark: sky.isDark), low: 0), asset = "SkyAirCumulusSmall"
+                // With their burning edges, where those are apart.
+                for picture in [SkyPicture.air(asset, tones.near), tones.silver.map { .airSilver(asset, $0) }] {
+                    guard let image = picture?.paint() else { continue }
+                    context.saveGState()
+                    context.setAlpha(share)
+                    context.draw(
+                        image, upright: heap.frame.offsetBy(dx: -frame.minX, dy: 0), isMirrored: heap.isMirrored)
+                    context.restoreGState()
+                }
             }
         }
     }
@@ -267,9 +341,11 @@ struct SkyMarks: Sendable, Hashable {
 }
 
 extension HourWeather {
+    fileprivate var hasHeaps: Bool { (.few ... .some).contains(day.cover) && day.fall == .none && !day.isFogged }
+
     /// The closed or broken cover it has, if any.
     fileprivate var roof: AirRoof.Kind? {
-        guard day.cloud >= 0.65 || day.fall != .none, day.fog < 0.45 else { return nil }
+        guard day.cover > .some || day.fall != .none, !day.isFogged else { return nil }
         return AirRoof(day, AirMood(day, isDark: true), isDark: true).kind
     }
 }
@@ -304,7 +380,7 @@ struct SkyMarksView: View {
         }
         .frame(width: marks.frame.width, height: marks.frame.height)
         .task(id: picture.name) {
-            guard let image = await SkyStock.shared.image(picture), !Task.isCancelled else { return }
+            guard let image = await SkyStock.shared.imageAtRest(picture), !Task.isCancelled else { return }
             withAnimation(ready == nil ? .easeOut(duration: 0.3) : nil) { painted = (marks.frame, image) }
         }
     }

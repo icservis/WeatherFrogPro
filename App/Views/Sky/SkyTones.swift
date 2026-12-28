@@ -15,16 +15,21 @@ struct SkyTones: Sendable, Hashable {
         // As high as on most phones. The colours hardly depend on it.
         let room = SkyRoom(size: CGSize(width: 402, height: 460), rim: 400)
         let sky = AirSky(weather, in: room, isDark: isDark)
-        // Lightning goes, and is nobody's colour.
-        let covers = sky.clouds.filter { $0.pulse == nil && $0.picture.tone != nil }
         fields = sky.fields
-        stops = (0..<Self.count).map { index in
-            let down = Double(index) / Double(Self.count - 1)
+        stops = Self.stops(sky.fields, under: sky.clouds, rim: room.rim)
+    }
+
+    /// The colours of an open sky with these clouds before it.
+    static func stops(_ fields: [SkyField], under clouds: [SkyDrift], rim: CGFloat) -> [LinearColor] {
+        // Lightning goes, and is nobody's colour.
+        let covers = clouds.filter { $0.pulse == nil && $0.picture.tone != nil }
+        return (0..<count).map { index in
+            let down = Double(index) / Double(count - 1)
             var light = (0...4).reduce(SkyTone()) { sum, x in
-                sum + SkyTone(SkyField.light(of: sky.fields, x: Double(x) / 4, y: down)) * 0.2
+                sum + SkyTone(SkyField.light(of: fields, x: Double(x) / 4, y: down)) * 0.2
             }
             for cover in covers {
-                let share = (down * room.rim - cover.frame.minY) / cover.frame.height
+                let share = (down * rim - cover.frame.minY) / cover.frame.height
                 guard (0...1).contains(share), let tone = cover.picture.tone?(share) else { continue }
                 light = tone * cover.opacity + light * (1 - tone.cover * cover.opacity)
             }
@@ -55,10 +60,13 @@ extension SkyField {
             let tones = SkyTones(
                 SkyWeather(backdrop: backdrop, cloud: isOpen ? 0 : 1, sunHeight: backdrop == .night ? -30 : 45),
                 isDark: isDark)
-            return (backdrop, isOpen ? tones.fields : tones.stops.enumerated().map { index, color in
-                SkyField(y: Double(index) / Double(tones.stops.count - 1), color)
-            })
+            return (backdrop, isOpen ? tones.fields : stripes(tones.stops))
         })
+    }
+
+    /// From the top down to the rim.
+    static func stripes(_ colors: [LinearColor]) -> [SkyField] {
+        colors.enumerated().map { SkyField(y: Double($0) / Double(colors.count - 1), $1) }
     }
 
     /// A stripe across the whole sky.

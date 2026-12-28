@@ -11,6 +11,24 @@ public struct SkyWeather: Sendable, Hashable {
         case none, rain, sleet, hail, snow
     }
 
+    /// How much of the sky clouds take, in the steps in which a sky gets another picture.
+    public enum Cover: Int, Sendable, Hashable, Comparable, CaseIterable {
+        /// None, a few small ones, great ones with the blue between them, a cover with holes, a closed one.
+        case none, few, some, broken, closed
+
+        /// Where each begins.
+        private static let steps = [0, 0.1, 0.3, 0.65, 0.9]
+
+        public init(_ cloud: Double) { self = Self.allCases.last { cloud >= Self.steps[$0.rawValue] } ?? .none }
+
+        /// Up to a little before the next one, so that a word that ends here never gets the picture of the next.
+        var range: ClosedRange<Double> {
+            Self.steps[rawValue]...(self == .closed ? 1 : Self.steps[rawValue + 1] - 0.01)
+        }
+
+        public static func < (one: Self, other: Self) -> Bool { one.rawValue < other.rawValue }
+    }
+
     /// On which the colours of words and paper depend, so the light of the sky has to agree with it.
     public var backdrop: Backdrop
     /// How much of the sky clouds cover, from 0 to 1.
@@ -27,6 +45,11 @@ public struct SkyWeather: Sendable, Hashable {
     public var wind: Double
     /// Degrees above the horizon, negative below it.
     public var sunHeight: Double
+    /// The sun is up. Its height alone tells it, but not against 0: it rises before its middle does.
+    public var isDaylight: Bool { sunHeight >= SunHeight.horizon }
+    public var cover: Cover { Cover(cloud) }
+    /// So thick that no sky is seen through it, nor a cloud.
+    public var isFogged: Bool { fog >= 0.45 }
     /// Where the sun stands across the page, as in the graph of the sun: from -1, the east on the left, to 1, the
     /// west on the right.
     public var sunSide: Double
@@ -68,7 +91,7 @@ public struct SkyWeather: Sendable, Hashable {
         self.wind = wind.speed.isFinite && wind.direction.isFinite
             ? sin((wind.direction + 180) * .pi / 180) * min(1, max(0, wind.speed) / Self.storm) : 0
         let height = SunHeight.degrees(at: date, place: place)
-        sunHeight = isDaylight ? max(height, SunHeight.horizon) : min(height, SunHeight.horizon)
+        sunHeight = isDaylight ? max(height, SunHeight.horizon) : min(height, SunHeight.horizon.nextDown)
         sunSide = SunHeight.west(at: date, place: place)
     }
 
@@ -171,6 +194,11 @@ private struct Allowed {
 
     static let nothing = Allowed(0...0)
 
+    /// The cover of a word.
+    init(_ cover: SkyWeather.Cover, from first: SkyWeather.Cover? = nil, usual: Double? = nil) {
+        self.init((first ?? cover).range.lowerBound...cover.range.upperBound, usual: usual)
+    }
+
     func nearest(_ value: Double?) -> Double {
         min(range.upperBound, max(range.lowerBound, value ?? usual))
     }
@@ -179,12 +207,12 @@ private struct Allowed {
 extension WeatherCondition {
     fileprivate var cloud: Allowed {
         switch self {
-        case .clear: Allowed(0...0.1, usual: 0)
-        case .mostlyClear: Allowed(0.1...0.3)
-        case .heat: Allowed(0...0.3, usual: 0)
-        case .partlyCloudy: Allowed(0.3...0.65)
-        case .mostlyCloudy: Allowed(0.65...0.9)
-        case .cloudy: Allowed(0.9...1, usual: 1)
+        case .clear: Allowed(.none, usual: 0)
+        case .mostlyClear: Allowed(.few)
+        case .heat: Allowed(.few, from: SkyWeather.Cover.none, usual: 0)
+        case .partlyCloudy: Allowed(.some)
+        case .mostlyCloudy: Allowed(.broken)
+        case .cloudy: Allowed(.closed, usual: 1)
         // These say nothing about clouds.
         case .fog, .haze, .wind, .cold, .unknown: Allowed(0...1, usual: 0)
         // Nothing falls from a clear sky, but the sun may shine into a shower.

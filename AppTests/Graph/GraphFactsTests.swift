@@ -172,6 +172,48 @@ struct GraphFactsTests {
         }
     }
 
+    /// Clouds in the last light: the page has gone over to night, so the chart does not begin with those of a day.
+    @Test(arguments: [false, true])
+    func afterSunsetTheChartBeginsWithTheNightOfThePage(isDark: Bool) throws {
+        let night = SkyWeather(backdrop: .night, cloud: 1, sunHeight: -30)
+        let hour = HourWeather(day: SkyWeather(backdrop: .cloud, cloud: 1), night: night)
+        let sky = HourSky(
+            backdrop: .night, isDark: isDark, place: try #require(Coordinate(latitude: 50.1, longitude: 14.4)),
+            start: try Date("2026-05-15T19:50:00Z", strategy: .iso8601), hours: [0: hour], isDayNow: false)
+        #expect((-0.35 ..< -0.15).contains(sky.sun(0)))
+        let page = SkyTones(night, isDark: isDark)
+        for down in [0.1, 0.5, 0.9] {
+            #expect(sky.light(0, down: down).contrast(page.light(down: down)) < 1.12, "\(down)")
+        }
+        #expect(sky.shade(0) == 1)
+    }
+
+    /// The sun that has only just risen stands right on the horizon for the sky.
+    @Test func atSunriseTheChartBeginsWithTheDayOfThePage() throws {
+        let day = SkyWeather(backdrop: .cloud, fog: 0.8, sunHeight: SunHeight.horizon)
+        let fog = try GraphLayoutTests.layout(.fog, stage: Self.stage, weather: day)
+        let page = SkyTones(day, isDark: false)
+        #expect(fog.sky.shade(0) == 0)
+        #expect(fog.sky.light(0, down: 0.7).contrast(page.light(down: 0.7)) < 1.4)
+    }
+
+    /// Hours with the blue between clouds have some, clear of the names, the signs and the line.
+    @Test(arguments: HourStageTests.Window.all)
+    func partlyCloudyHoursHaveClouds(_ window: HourStageTests.Window) throws {
+        let stage = window.stage()
+        let layout = try GraphLayoutTests.layout(.sun, stage: stage.graph)
+        let marks = SkyMarks(layout, hours: stage)
+        for heap in marks.heaps {
+            #expect(heap.frame.minY >= marks.clear && heap.frame.height > 14)
+            for symbol in layout.symbols {
+                let sign = CGRect(x: symbol.center.x - 12, y: symbol.center.y - 12, width: 24, height: 24)
+                #expect(!heap.frame.intersects(sign), "\(heap.frame) \(sign)")
+            }
+            let hour = layout.sky.hours[min(max(Int(heap.slot.rounded()), 0), GraphStage.hourCount - 1)]
+            #expect((.few ... .some).contains(hour.day.cover))
+        }
+    }
+
     /// What the rows write as zero does not fall from the sky either.
     @Test func whatIsWrittenAsZeroDoesNotFall() throws {
         let layout = try GraphLayoutTests.layout(.faintDrizzle, stage: Self.stage)

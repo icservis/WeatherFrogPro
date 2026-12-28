@@ -13,6 +13,8 @@ struct WideSky: View {
     /// Words, signs and buttons, where they are now, and the large number.
     let small: [CGRect]
     let number: CGRect
+    /// The parts of the number.
+    let figures: [CGRect]
     let isUnderChart: Bool
     let isCovered: Bool
 
@@ -29,7 +31,8 @@ struct WideSky: View {
             if let air {
                 ZStack {
                     let veils = air.veils(
-                        small: small, number: number, hasMoreContrast: contrast == .increased, gone: gone)
+                        small: small, number: number, figures: figures, hasMoreContrast: contrast == .increased,
+                        gone: gone)
                     ForEach(veils) { veil in
                         SkyLayers(
                             drifts: veil.drifts, isCovered: isCovered, quiet: veil.quiet, calm: veil.calm,
@@ -93,7 +96,7 @@ struct WideColors: Sendable, Hashable {
 
     /// Of a sky without a cover the open one is all there is.
     static func cover(_ weather: SkyWeather, isDark: Bool) -> SkyTones? {
-        weather.cloud >= 0.65 || weather.fog >= 0.45 ? SkyTones(weather, isDark: isDark) : nil
+        weather.cover > .some || weather.isFogged ? SkyTones(weather, isDark: isDark) : nil
     }
 
     /// Without clouds, on the screen.

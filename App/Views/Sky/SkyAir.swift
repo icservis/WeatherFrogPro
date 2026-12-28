@@ -153,7 +153,7 @@ struct AirSky: Sendable {
         self.weather = weather
         mood = AirMood(weather, isDark: isDark)
         tones = AirTones(
-            mood, isOpen: weather.cloud < 0.9 && weather.fog < 0.45, isDark: isDark)
+            mood, isOpen: weather.cover < .closed && !weather.isFogged, isDark: isDark)
         self.isDark = isDark
         size = room.size
         quiet = room.quiet
@@ -183,7 +183,7 @@ struct AirSky: Sendable {
     // MARK: Light
 
     private mutating func lightUp() {
-        guard mood == .night, weather.cloud < 0.65, weather.fog < 0.45 else { return }
+        guard mood == .night, weather.cover <= .some, !weather.isFogged else { return }
         // Without the words' calm, whose border would show in its glow.
         clouds.append(SkyDrift(
             id: "milky way", picture: AirStars.band, frame: CGRect(origin: .zero, size: AirStars.size),
@@ -219,7 +219,7 @@ struct AirSky: Sendable {
     }
 
     private mutating func cover() {
-        guard weather.cloud >= 0.65, weather.fog < 0.45 else { return }
+        guard weather.cover > .some, !weather.isFogged else { return }
         let deck = CGRect(x: -90, y: 0, width: (rim + 60) * 2, height: rim + 60)
         let roof = AirRoof(weather, mood, isDark: isDark)
         fields = roof.fields ?? fields
@@ -238,6 +238,8 @@ struct AirSky: Sendable {
         clouds.append(SkyDrift(
             id: "haze", picture: .haze(roof.haze.color, roof.haze.strength),
             frame: CGRect(x: 0, y: rim * 0.4, width: size.width, height: rim * 0.6 + 60), repeats: []))
+        // Nothing is seen through a closed one. Where it is thinner, beside words, is more of its own colour.
+        if roof.kind != .broken { fields = SkyField.stripes(SkyTones.stops(fields, under: clouds, rim: rim)) }
     }
 
     /// Beside a sheet no cloud ends: all of them sink into the air over the land, which goes on down to the foot.
@@ -281,8 +283,13 @@ struct AirSky: Sendable {
     }
 
     private mutating func fog() {
+        // Nor does the light of a town come through a thick one.
+        if weather.isFogged, !weather.isDaylight {
+            let air = LinearColor(hex: tones.fog.base).dimmed(0.7)
+            for index in fields.indices where fields[index].y > 1 { fields[index].color = air }
+        }
         // At night it is darker.
-        let lights = weather.sunHeight < -1 ? tones.fog.dimmed(0.9) : tones.fog
+        let lights = !weather.isDaylight ? tones.fog.dimmed(0.9) : tones.fog
         func bank(
             _ id: String, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ x: CGFloat, _ speed: Double,
             _ opacity: Double

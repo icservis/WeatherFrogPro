@@ -58,20 +58,21 @@ struct GraphLayoutTests {
 
     static func layout(
         _ mood: SampleMood, language: String = "en_GB", stage: GraphStage, isDark: Bool = false,
-        change: ([HourForecast]) -> [HourForecast] = { $0 }
+        weather: SkyWeather? = nil, change: ([HourForecast]) -> [HourForecast] = { $0 }
     ) throws -> GraphLayout {
         let town = try #require(towns[mood.townKey])
         let place = try #require(town.place)
         let zone = try #require(TimeZone(identifier: town.zone))
         return try chart(
             .sample(mood, at: place, date: mood.moment, timeZone: zone), town: town.name, zone: zone, now: mood.moment,
-            language: language, stage: stage, isDark: isDark, change: change)
+            language: language, stage: stage, isDark: isDark, weather: weather, change: change)
     }
 
     /// The chart of any forecast.
     static func chart(
         _ forecast: Forecast, town: String = "Prague", zone: TimeZone, now: Date, language: String = "en_GB",
-        stage: GraphStage, isDark: Bool = false, change: ([HourForecast]) -> [HourForecast] = { $0 }
+        stage: GraphStage, isDark: Bool = false, weather: SkyWeather? = nil,
+        change: ([HourForecast]) -> [HourForecast] = { $0 }
     ) throws -> GraphLayout {
         let format = WeatherFormat(locale: Locale(identifier: language))
         let hours = change(try #require(forecast.hours).value)
@@ -83,7 +84,7 @@ struct GraphLayoutTests {
             meteogram: meteogram, place: forecast.place, days: days,
             backdrop: Backdrop(
                 condition: first.condition, temperature: first.temperature, isDaylight: first.isDaylight),
-            isDark: isDark, stage: stage, title: town, format: format, timeZone: zone, now: now,
+            weather: weather, isDark: isDark, stage: stage, title: town, format: format, timeZone: zone, now: now,
             words: GraphLayout.Words(
                 now: language.hasPrefix("cs") ? "Teď" : "Now", today: language.hasPrefix("cs") ? "Dnes" : "Today"))
     }

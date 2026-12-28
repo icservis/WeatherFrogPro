@@ -64,12 +64,17 @@ struct WideAir: Sendable {
     /// - Parameters:
     ///   - small: words, signs and buttons.
     ///   - number: the large one, `.zero` while it is not shown.
+    ///   - figures: its minus, its digits and its ring, each by itself. Between them it falls on, or a wide sky would
+    ///     have a hole as large as the number.
     ///   - hasMoreContrast: then the clouds beside them are half as strong.
     ///   - gone: where only the colours of the sky are, behind a list down to the foot.
     func veils(
-        small: [CGRect], number: CGRect, hasMoreContrast: Bool = false, gone: [CGRect]
+        small: [CGRect], number: CGRect, figures: [CGRect] = [], hasMoreContrast: Bool = false,
+        gone: [CGRect]
     ) -> [SkyVeil] {
         let all = small + (number.isEmpty ? [] : [number])
+        // Thick snow would end in an edge.
+        let falls = figures.isEmpty ? all : small + figures, fade: CGFloat = weather.fall == .snow ? 48 : 18
         func veil(_ id: String, _ drifts: [SkyDrift], _ quiet: [CGRect], _ calm: Double, _ reach: CGFloat) -> SkyVeil {
             SkyVeil(id: id, drifts: drifts, quiet: quiet, calm: calm, reach: reach, gone: gone)
         }
@@ -78,8 +83,8 @@ struct WideAir: Sendable {
             veil("clouds", sky.clouds, hasMoreContrast ? all : small, hasMoreContrast ? calm / 2 : calm, 60),
             veil("silver", sky.silver, all, 0.05, 60),
             // They fall on, also beside the page.
-            SkyVeil(id: "sparse", drifts: sky.sparse, quiet: all, calm: 0.08),
-            SkyVeil(id: "bold", drifts: sky.bold, quiet: all, calm: 0.05),
+            SkyVeil(id: "sparse", drifts: sky.sparse, quiet: falls, calm: 0.08, reach: fade),
+            SkyVeil(id: "bold", drifts: sky.bold, quiet: falls, calm: 0.05, reach: fade),
         ].filter { !$0.drifts.isEmpty }
     }
 
@@ -102,7 +107,7 @@ struct WideAir: Sendable {
     private var sun: CGPoint {
         let low = 1 - min(1, max(0, weather.sunHeight) / 45)
         // Low, it stands on the peak of a cloud.
-        let y = room.rim * (0.17 + (weather.cloud < 0.3 ? 0.24 : 0.12) * low)
+        let y = room.rim * (0.17 + (weather.cover < .some ? 0.24 : 0.12) * low)
         let isFree = { (gap: ClosedRange<CGFloat>, need: CGFloat) in gap.upperBound - gap.lowerBound >= need }
         // Morning on the left, evening on the right.
         let gaps = [outside, between].sorted { $0.lowerBound < $1.lowerBound }
@@ -157,9 +162,9 @@ struct WideAir: Sendable {
         var tones = AirFairTones(mood, low: 1 - min(1, max(0, weather.sunHeight / 30)))
         // They pass behind the white number as well, so their bright edges are in the layer that ends there.
         if tones.silver != nil { tones.middle.back = 0 }
-        let isSunSeen = mood != .night && weather.sunHeight > -1
+        let isSunSeen = mood != .night && weather.isDaylight
         var clouds: [SkyDrift] = sky.clouds.filter { $0.id == "milky way" }
-        if weather.cloud >= 0.1 {
+        if weather.cover > .none {
             for (index, x) in [0.22, 0.72, 1.3].enumerated() {
                 clouds.append(SkyDrift(
                     id: "ice \(index)", picture: .air("SkyAirCirrus", tones.ice),
@@ -169,10 +174,10 @@ struct WideAir: Sendable {
             }
         }
         if isSunSeen, let sun = tones.sun {
-            clouds.append(light("sun", .airSun(sun), weather.cloud < 0.1 ? 740 : 660))
+            clouds.append(light("sun", .airSun(sun), weather.cover == .none ? 740 : 660))
         }
-        if weather.cloud >= 0.1 { clouds += heaps(tones, sun: isSunSeen ? sun.x : nil) }
-        if isSunSeen, weather.cloud >= 0.1, let veil = tones.veil {
+        if weather.cover > .none { clouds += heaps(tones, sun: isSunSeen ? sun.x : nil) }
+        if isSunSeen, weather.cover > .none, let veil = tones.veil {
             clouds.append(light("veil", .glow(veil.color, veil.strength), 260))
         }
         sky.clouds = clouds
@@ -196,7 +201,7 @@ struct WideAir: Sendable {
             ? max(room.number.minX - rim * 0.36, rim * 0.05)
             : min(room.number.maxX + rim * 0.36, room.size.width - rim * 0.05)
         let inner = (room.isMirrored ? room.number.maxX : room.number.minX) - side * rim * 0.42
-        guard weather.cloud >= 0.3 else {
+        guard weather.cover > .few else {
             // A few small ones.
             let places: [(id: String, x: CGFloat, height: CGFloat, foot: CGFloat)] = [
                 ("small 0", outer + side * 10, 0.3, 0.2), ("small 1", inner - side * 40, 0.36, 0.14),

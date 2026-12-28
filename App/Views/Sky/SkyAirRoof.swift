@@ -20,7 +20,7 @@ struct AirRoof: Sendable, Hashable {
 
     init(_ weather: SkyWeather, _ mood: AirMood, isDark: Bool) {
         let isDrizzle = weather.fall == .rain && weather.strength <= 0.25
-        kind = weather.cloud < 0.9 && weather.fall == .none ? .broken
+        kind = weather.cover < .closed && weather.fall == .none ? .broken
             : weather.fall == .none || isDrizzle ? .cloudy : .heavy
         switch mood {
         case .day, .heat, .dimHeat:

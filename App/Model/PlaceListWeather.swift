@@ -129,10 +129,13 @@ final class PlaceListWeather {
     }
 
     /// The sun stands still for so long, or every look at the list would be another one.
-    private static func quarter(_ moment: Date) -> Date {
+    /// - Parameter end: when what was measured runs out. After it the sky is no longer that one either, for the words
+    ///   are not.
+    static func quarter(_ moment: Date, after end: Date?) -> Date {
         let length = hourLength / 4
         let quarters = (moment.timeIntervalSinceReferenceDate / length).rounded(.down)
-        return Date(timeIntervalSinceReferenceDate: quarters * length)
+        let quarter = Date(timeIntervalSinceReferenceDate: quarters * length)
+        return end.map { $0 <= moment ? max(quarter, $0) : quarter } ?? quarter
     }
 
     /// Takes out what has expired and works out the rows again. Also while nothing is watched.
@@ -150,7 +153,7 @@ final class PlaceListWeather {
                     newRows[place.id] = Row(
                         temperature: headline.temperature, symbolName: headline.symbolName,
                         condition: headline.condition, isDaylight: headline.isDaylight, forecast: held,
-                        moment: Self.quarter(moment))
+                        moment: Self.quarter(moment, after: held.current?.expires))
                     wakes.append(hour.date.addingTimeInterval(Self.hourLength))
                 }
                 // Once these hours have run out, new ones are on their way again.

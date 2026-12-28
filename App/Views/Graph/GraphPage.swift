@@ -23,9 +23,18 @@ struct GraphPage: View {
     let wide: WideStage?
     /// How much of the page can be seen beside a list. The mark and the link stand in it.
     let sight: CGFloat?
+    /// The room of a page that comes in from the edge of the screen. Asked for on its way the system answers with
+    /// another safe area for every place, and all of it would be laid out anew while it moves.
+    let room: Room?
     /// Where the page finds its hour again after it was gone for lack of weather.
     private let rest: HourRest?
     let close: () -> Void
+
+    /// What the safe area leaves, and what it takes.
+    struct Room {
+        let size: CGSize
+        let insets: EdgeInsets
+    }
 
     /// Kept here, so that the hour stays when the phone is turned.
     @State private var walk: HourWalk
@@ -37,8 +46,8 @@ struct GraphPage: View {
     init(
         placeName: String, forecast: Forecast, timeZone: TimeZone, now: Date, format: WeatherFormat,
         credit: CreditModel.Credit, localTimeNote: LocalizedStringResource? = nil, pinned: Int? = nil,
-        hasClose: Bool = true, wide: WideStage? = nil, sight: CGFloat? = nil, rest: HourRest? = nil,
-        close: @escaping () -> Void
+        hasClose: Bool = true, wide: WideStage? = nil, sight: CGFloat? = nil, room: Room? = nil,
+        rest: HourRest? = nil, close: @escaping () -> Void
     ) {
         self.placeName = placeName
         self.forecast = forecast
@@ -51,6 +60,7 @@ struct GraphPage: View {
         self.hasClose = hasClose
         self.wide = wide
         self.sight = sight
+        self.room = room
         self.rest = rest
         self.close = close
         _walk = State(initialValue: rest?.walk ?? HourWalk())
@@ -68,8 +78,10 @@ struct GraphPage: View {
                             sides: PageSides(leading: wide.margin, trailing: wide.margin))),
                     close: close)
                     .equatable()
+            } else if let room {
+                filling(room)
             } else {
-                filling
+                GeometryReader { filling(Room(size: $0.size, insets: $0.safeAreaInsets)).ignoresSafeArea() }
             }
         }
         .modifier(HourMemory(walk: $walk, rest: rest))
@@ -79,33 +91,31 @@ struct GraphPage: View {
     }
 
     /// Arranged by the room there is.
-    private var filling: some View {
-        GeometryReader { space in
-            let insets = space.safeAreaInsets
-            // The page is laid out from the left. In a language that begins at the right its beginning lies there.
-            let sides = direction == .rightToLeft ? PageSides(insets).mirrored : PageSides(insets)
-            let size = CGSize(
-                width: space.size.width + insets.leading + insets.trailing,
-                height: space.size.height + insets.top + insets.bottom)
-            let subject = subject(
-                size: size,
-                safe: HourStage.Safe(top: insets.top, bottom: insets.bottom, sides: sides))
-            Group {
-                switch PageLayout(
-                    width: space.size.width, height: size.height, hasLargeText: typeSize.isAccessibilitySize) {
-                case .phone, .chart:
-                    HourSide(page: subject, walk: $walk, close: close).equatable()
-                        // Another page, or the system moves each of its parts by itself while the phone turns: the
-                        // sky away from the line, and the words over both.
-                        .id(size.width > size.height)
-                        .transition(.identity)
-                case .column, .places:
-                    GraphSide(page: subject, close: close).equatable()
-                }
+    private func filling(_ room: Room) -> some View {
+        let insets = room.insets
+        // The page is laid out from the left. In a language that begins at the right its beginning lies there.
+        let sides = direction == .rightToLeft ? PageSides(insets).mirrored : PageSides(insets)
+        let size = CGSize(
+            width: room.size.width + insets.leading + insets.trailing,
+            height: room.size.height + insets.top + insets.bottom)
+        let subject = subject(
+            size: size, safe: HourStage.Safe(top: insets.top, bottom: insets.bottom, sides: sides))
+        // A stack and not a group, out of which the way they follow each other would take the place of the way the page
+        // comes and goes.
+        return ZStack {
+            switch PageLayout(
+                width: room.size.width, height: size.height, hasLargeText: typeSize.isAccessibilitySize) {
+            case .phone, .chart:
+                HourSide(page: subject, walk: $walk, close: close).equatable()
+                    // Another page, or the system moves each of its parts by itself while the phone turns: the sky
+                    // away from the line, and the words over both.
+                    .id(size.width > size.height)
+                    .transition(.identity)
+            case .column, .places:
+                GraphSide(page: subject, close: close).equatable()
             }
-            .frame(width: size.width, height: size.height)
-            .ignoresSafeArea()
         }
+        .frame(width: size.width, height: size.height)
     }
 
     private func subject(size: CGSize, safe: HourStage.Safe) -> GraphSubject {

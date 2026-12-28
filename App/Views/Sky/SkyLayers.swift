@@ -72,6 +72,8 @@ final class SkyMotor {
 
     /// How long a layer takes to come and to go.
     private static let fade: TimeInterval = 0.6
+    /// What is painted only now comes sooner to a new page, or it would stand there without its sun.
+    private static let firstFade: TimeInterval = 0.25
     /// So long a page takes to find its measures. Until then nothing fades from one place to another.
     private static let settling: TimeInterval = 1
 
@@ -180,12 +182,12 @@ final class SkyMotor {
     private func load(_ train: Train, isAtOnce: Bool = false) {
         let picture = train.drift.picture
         if let image = SkyStock.shared.ready(picture) { return train.show(image, fade: isAtOnce ? 0 : Self.fade) }
-        Task { [weak train] in
+        Task { [weak train, fade = isAtOnce ? Self.firstFade : Self.fade] in
             guard let image = await SkyStock.shared.image(picture), let train, train.drift.picture == picture
             else { return }
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            train.show(image, fade: Self.fade)
+            train.show(image, fade: fade)
             CATransaction.commit()
         }
     }
