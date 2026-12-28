@@ -25,6 +25,8 @@ final class WeatherModel {
     private(set) var trouble: ForecastError?
     /// When warnings were last received for this place. Says something once that part has expired.
     private(set) var warningsCheckedAt: Date?
+    /// The warnings shown have just run out, and the answer that may bring them anew is awaited.
+    private(set) var isRenewingWarnings = false
 
     @ObservationIgnored private let provider: ForecastProvider
     @ObservationIgnored private let credit: CreditModel
@@ -56,6 +58,7 @@ final class WeatherModel {
         stopSlowTimer()
         lastAsk = nil
         warningsCheckedAt = nil
+        isRenewingWarnings = false
         trouble = nil
         state = newPlace == nil ? .noPlace : .loading(isSlow: false)
         stopWaiting()
@@ -73,7 +76,7 @@ final class WeatherModel {
         case .visible: askOrWait()
         case .hidden:
             dropExpired()
-            scheduleWake()
+            wait()
         }
     }
 
@@ -137,6 +140,7 @@ final class WeatherModel {
         guard generation == self.generation else { return }
         defer { stopWaiting() }
         loadTask = nil
+        isRenewingWarnings = false
         stopSlowTimer()
         switch result {
         case .success(let answer):
@@ -169,7 +173,9 @@ final class WeatherModel {
     /// Every path to the screen after some time has passed goes through here first.
     private func dropExpired() {
         guard case .forecast(let forecast) = state else { return }
-        if let rest = forecast.unexpired(at: .now) {
+        let rest = forecast.unexpired(at: .now)
+        if rest?.warnings == nil, forecast.warnings?.value.warnings.isEmpty == false { isRenewingWarnings = true }
+        if let rest {
             if rest != forecast { state = .forecast(rest) }
         } else {
             if let trouble, loadTask == nil {
@@ -195,7 +201,13 @@ final class WeatherModel {
         case .failed(let error):
             retry(after: error).map { $0 <= .now } ?? false
         }
-        if isTimeToAsk { load(quietly: true) } else { scheduleWake() }
+        if isTimeToAsk { load(quietly: true) } else { wait() }
+    }
+
+    /// Without asking now.
+    private func wait() {
+        if loadTask == nil { isRenewingWarnings = false }
+        scheduleWake()
     }
 
     private func retry(after error: ForecastError) -> Date? {

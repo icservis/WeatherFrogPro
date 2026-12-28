@@ -38,9 +38,11 @@ extension Moment {
     @MainActor
     init?(weather: WeatherModel, credit: CreditModel.Credit, now: Date) {
         guard case .forecast(let forecast) = weather.state, let place = weather.place else { return nil }
+        let timeZone = place.timeZone(startOfDay: forecast.days?.value.first?.date)
         self.init(
-            forecast: forecast, timeZone: place.timeZone(startOfDay: forecast.days?.value.first?.date), now: now,
-            place: place, warningsCheckedAt: weather.warningsCheckedAt, credit: credit)
+            forecast: forecast.holdingHeadline(at: now, timeZone: timeZone), timeZone: timeZone, now: now,
+            place: place, warningsCheckedAt: weather.warningsCheckedAt, credit: credit,
+            isRenewingWarnings: weather.isRenewingWarnings)
     }
 
     /// The sky of now, or of the whole day when nothing is known of now.
@@ -60,7 +62,8 @@ extension Moment {
             temperature: headline.map { format.spokenTemperature($0.temperature) })
     }
 
-    var hasWarnings: Bool { forecast.warnings?.value.warnings.isEmpty == false }
+    /// Also while the room of those that ran out is kept for new ones.
+    var hasWarnings: Bool { isRenewingWarnings || forecast.warnings?.value.warnings.isEmpty == false }
 
     func words(_ format: WeatherFormat) -> TodayWords? {
         headline.map {

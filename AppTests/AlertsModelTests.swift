@@ -239,6 +239,37 @@ struct AlertsModelTests {
         #expect(center.waiting.count == 1 && center.removedWaiting.isEmpty)
     }
 
+    /// The last place goes, or another becomes the first and there is no connection.
+    @Test(arguments: [false, true])
+    func aNoticeForAPlaceThatIsGoneIsTakenBack(hasNext: Bool) async throws {
+        let model = model(), old = weather.place
+        await model.turnOn()
+        #expect(center.waiting.count == 1)
+        weather.hasFailed = true
+        await model.check()
+        #expect(center.waiting.count == 1)
+        weather.place = hasNext ? place("Oslo", id: 2, latitude: 59) : nil
+        await model.check()
+        #expect(center.waiting.isEmpty)
+        // Undone.
+        weather.hasFailed = false
+        weather.place = old
+        await model.check()
+        #expect(center.waiting.count == 1)
+    }
+
+    /// Its time came just before the place changed: it was shown, and is no news when the place comes back.
+    @Test func aNoticeThatWasShownIsNotShownAgainForTheSamePlace() async {
+        let model = model(), old = weather.place
+        await model.turnOn()
+        weather.now += 35 * 60
+        weather.place = nil
+        await model.check()
+        weather.place = old
+        await model.check()
+        #expect(center.added.count == 1)
+    }
+
     // MARK: Off and on again
 
     @Test func offAndOnDoesNotRepeatWhatWasShown() async {

@@ -64,9 +64,9 @@ public struct WidgetHours: Sendable, Hashable {
             let own = byOffset[offset]
             // The hour between two columns must not vanish when it is the wetter one, even without the column's own.
             // `max(by:)` keeps the first of equals, which is the column's own.
-            let wetter = [own, byOffset[offset + 1]].compactMap(\.self)
-                .max { $0.precipitationAmount < $1.precipitationAmount }
-            guard offset == 0 || own != nil || wetter.map({ $0.precipitationAmount > 0 }) ?? false else { continue }
+            let next = byOffset[offset + 1].flatMap { format.showsRain($0.precipitationAmount) ? $0 : nil }
+            let wetter = [own, next].compactMap(\.self).max { $0.precipitationAmount < $1.precipitationAmount }
+            guard offset == 0 || wetter != nil else { continue }
             let isOwn = wetter?.date == own?.date
             let name = offset == 0 && isOwn ? headline.symbolName : wetter?.symbolName ?? headline.symbolName
             let temperature = offset == 0 ? headline.temperature : own?.temperature
@@ -79,7 +79,9 @@ public struct WidgetHours: Sendable, Hashable {
             columns.append(Column(
                 date: date, offset: offset, label: HourLabel.text(date, locale: format.locale, timeZone: timeZone),
                 figure: text, showsFigure: showsFigure, symbolName: name, showsSymbol: name != symbol,
-                chance: wetter.flatMap { $0.precipitationAmount > 0 ? format.percent($0.precipitationChance) : nil }))
+                chance: wetter.flatMap {
+                    format.showsRain($0.precipitationAmount) ? format.percent($0.precipitationChance) : nil
+                }))
             if showsFigure { figure = (text, offset) }
             symbol = name
         }
@@ -102,8 +104,8 @@ public struct WidgetHours: Sendable, Hashable {
 }
 
 /// An hour as short as the language allows: "9", or "9 AM" on a 12-hour clock.
-enum HourLabel {
-    static func text(_ date: Date, locale: Locale, timeZone: TimeZone) -> String {
+public enum HourLabel {
+    public static func text(_ date: Date, locale: Locale, timeZone: TimeZone) -> String {
         let calendar = LocalHours.calendar(timeZone)
         let hour = calendar.component(.hour, from: date)
         let minute = calendar.component(.minute, from: date)

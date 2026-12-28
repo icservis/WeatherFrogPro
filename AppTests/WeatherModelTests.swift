@@ -168,6 +168,38 @@ struct WeatherModelTests {
         #expect(await source.asked == 2)
     }
 
+    /// The page of the warnings stays open and their room on the page is kept, but only while an answer is awaited.
+    /// What has run out itself is gone at once.
+    @Test(arguments: [true, false])
+    func warningsThatRanOutAreRenewed(isSuccess: Bool) async throws {
+        let source = ScriptedSource { _ in Answer(warnings: 0.5) }
+        let model = model(source)
+        model.attend(.front)
+        model.show(prague)
+        try await until { model.forecast?.warnings != nil }
+        #expect(!model.isRenewingWarnings)
+        await source.set { _ in Answer(after: 0.4, warnings: 60, error: isSuccess ? nil : .offline) }
+        blockMainActor(milliseconds: 600)
+        // The provider asks for one place at most once a minute, a person may ask at once.
+        model.tryAgain()
+        #expect(model.forecast?.warnings == nil)
+        #expect(model.isRenewingWarnings && model.forecast != nil)
+        try await until { !model.isRenewingWarnings }
+        #expect((model.forecast?.warnings != nil) == isSuccess)
+    }
+
+    @Test func nobodyWaitsForWarningsThatNobodyAskedFor() async throws {
+        let source = ScriptedSource { _ in Answer(warnings: 0.4) }
+        let model = model(source)
+        model.attend(.front)
+        model.show(prague)
+        try await until { model.forecast?.warnings != nil }
+        model.attend(.hidden)
+        try await until { model.forecast?.warnings == nil }
+        #expect(!model.isRenewingWarnings)
+        #expect(await source.asked == 1)
+    }
+
     /// So that a tap on "Try again" is seen, also without a connection.
     @Test func aTryThatFailsAtOnceIsShownForAMoment() async throws {
         let source = ScriptedSource { _ in Answer(error: .offline) }
@@ -249,6 +281,8 @@ private struct Answer {
     var lifetime: TimeInterval = 3600
     /// Of the current weather, when it does not last as long as the rest.
     var current: TimeInterval?
+    /// Of one official warning.
+    var warnings: TimeInterval?
     var error: ForecastError?
 }
 
@@ -272,7 +306,16 @@ private actor ScriptedSource: WeatherSource {
         try? await Task.sleep(for: .seconds(answer.after))
         answered += 1
         if let error = answer.error { throw error }
-        let whole = Forecast.sample(at: place, date: .now, lifetime: answer.lifetime)
+        var whole = Forecast.sample(at: place, date: .now, lifetime: answer.lifetime)
+        if let lifetime = answer.warnings, let url = URL(string: "https://example.com") {
+            let warning = OfficialWarning(
+                agency: "Sample", summary: "Sample", region: nil, severity: .minor, detailsURL: url)
+            whole = Forecast(
+                place: place, fetchedAt: whole.fetchedAt, current: whole.current, hours: whole.hours, days: whole.days,
+                warnings: Expiring(
+                    WarningReport(coverage: .available, warnings: [warning]),
+                    expires: .now.addingTimeInterval(lifetime)))
+        }
         guard let current = answer.current else { return whole }
         return Forecast(
             place: place, fetchedAt: whole.fetchedAt,

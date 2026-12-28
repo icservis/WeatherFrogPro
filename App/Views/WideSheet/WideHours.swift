@@ -123,12 +123,18 @@ struct WideHours: Sendable, Hashable {
             }
         }.sorted { $0.date < $1.date }
         let clock = Date.FormatStyle.inZone(timeZone).hour().minute().locale(format.locale)
-        let sunLabels = suns.filter { $0.date > start.addingTimeInterval(1800) && $0.x < end - 16 }.map {
-            Label(kind: $0.kind, text: $0.date.formatted(clock), x: $0.x)
+        let nowName = dryRun.startsNow
+            ? String(localized: "Now", bundle: bundle, comment: "In place of the time, under the running hour.") : nil
+        // One that is still to come is told, however soon.
+        let sunLabels = suns.filter { $0.date > min(now, start.addingTimeInterval(1800)) && $0.x < end - 16 }.map {
+            let time = $0.date.formatted(clock)
+            // Close after now it steps aside.
+            let least = nowName.map { lead + (type.smallStrong.width($0) + type.smallStrong.width(time)) / 2 + 5 }
+            return Label(kind: $0.kind, text: time, x: max($0.x, least ?? 0))
         }
         labels = Self.labels(
-            stops: stops, suns: sunLabels, startsNow: dryRun.startsNow, column: grid.column, type: type,
-            timeZone: timeZone, locale: format.locale, bundle: bundle)
+            stops: stops, suns: sunLabels, nowName: nowName, column: grid.column, type: type, timeZone: timeZone,
+            locale: format.locale)
         nights = Self.nights(suns.map { ($0.kind == .sunrise, $0.x) }, lead: lead, width: width)
 
         let shown = stops.map { format.temperature($0.hour.temperature) }
@@ -164,8 +170,8 @@ struct WideHours: Sendable, Hashable {
     // MARK: Parts
 
     private static func labels(
-        stops: [HourRun.Stop], suns: [Label], startsNow: Bool, column: CGFloat, type: WideType, timeZone: TimeZone,
-        locale: Locale, bundle: Bundle
+        stops: [HourRun.Stop], suns: [Label], nowName: String?, column: CGFloat, type: WideType, timeZone: TimeZone,
+        locale: Locale
     ) -> [Label] {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
@@ -175,20 +181,15 @@ struct WideHours: Sendable, Hashable {
         let every = [1, 2, 3, 4, 6, 12].first { CGFloat($0) * column >= (widths.max() ?? 0) + 6 } ?? 12
         var labels: [Label] = suns
         for (index, stop) in stops.enumerated() {
-            let isNow = index == 0 && startsNow
-            let own = isNow
-                ? Label(
-                    kind: .now,
-                    text: String(
-                        localized: "Now", bundle: bundle, comment: "In place of the time, under the running hour."),
-                    x: stop.x)
-                : Label(kind: .hour, text: names[index], x: stop.x)
+            let now = index == 0 ? nowName : nil
+            let isNow = now != nil
+            let own = Label(kind: isNow ? .now : .hour, text: now ?? names[index], x: stop.x)
             if !isNow, !calendar.component(.hour, from: stop.hour.date).isMultiple(of: every) { continue }
             let half = (isNow ? type.smallStrong.width(own.text) : widths[index]) / 2
             let isFree = labels.allSatisfy { other in
                 let otherHalf = (other.kind == .hour ? type.small : type.smallStrong).width(other.text) / 2
                 let least = other.kind == .hour ? 0 : other.kind == .now ? half + otherHalf + 1
-                    : max(32, half + otherHalf + 3)
+                    : max(isNow ? 0 : 32, half + otherHalf + 3)
                 return abs(other.x - stop.x) >= least
             }
             if isFree { labels.append(own) }
@@ -267,7 +268,7 @@ struct WideHours: Sendable, Hashable {
         _ hours: [HourForecast], run: HourRun, x: (Date) -> CGFloat, room: ClosedRange<CGFloat>, type: WideType,
         format: WeatherFormat
     ) -> [Spell] {
-        let spells = WetSpell.spells(in: hours).filter { format.showsRain($0.amount) }
+        let spells = WetSpell.spells(in: hours.filter(format.showsRain))
         let texts = spells.map { (format.rainAmount($0.amount), format.percent($0.chance)) }
         let places = settled(
             zip(spells, texts).map { spell, text in

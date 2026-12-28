@@ -9,7 +9,7 @@ enum MeteogramSummary {
         let temperatures = meteogram.points.map(\.hour.temperature)
         let low = format.spokenTemperature(temperatures.min() ?? 0)
         let high = format.spokenTemperature(temperatures.max() ?? 0)
-        guard let bar = meteogram.bars.first else {
+        guard let bar = meteogram.bars.first(where: { format.showsRain($0.amount) }) else {
             return String(localized: LocalizedStringResource(
                 "Next \(hours) hours: \(low) to \(high), no rain or snow.",
                 comment: "Spoken summary of the chart: how many hours it shows, the lowest and the highest temperature."))

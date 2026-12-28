@@ -86,7 +86,8 @@ class PageAudits: XCTestCase {
     }
 
     func testWarningsInFull() throws {
-        let walk = Walk(look, ["-sampleMood", "rain", "-sampleWarnings", "3"])
+        // An alert left on by an earlier walk would lay the system's banner over the page.
+        let walk = Walk(look, ["-sampleMood", "rain", "-sampleWarnings", "3", "-sample.alertsOn", "NO"])
         try walk.openWarnings()
         try audit(walk, .warnings)
     }

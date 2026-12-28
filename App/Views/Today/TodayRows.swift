@@ -18,7 +18,7 @@ struct TodayRows: View {
     @ScaledMetric(relativeTo: .footnote) private var textScale = 1.0
 
     var body: some View {
-        let hasWarnings = moment.forecast.warnings?.value.warnings.isEmpty == false
+        let hasWarnings = moment.hasWarnings
         VStack(spacing: 0) {
             if hasWarnings { warnings }
             VStack(spacing: 0) {
@@ -69,7 +69,7 @@ struct TodayRows: View {
     private var warnings: some View {
         WarningsSection(
             forecast: moment.forecast, timeZone: moment.timeZone, now: moment.now, palette: palette, format: format,
-            checkedAt: moment.warningsCheckedAt, showsAll: $showsWarnings)
+            checkedAt: moment.warningsCheckedAt, isRenewing: moment.isRenewingWarnings, showsAll: $showsWarnings)
     }
 
     private func hours(isUnderWarning: Bool) -> some View {

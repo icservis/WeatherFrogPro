@@ -329,6 +329,13 @@ import Testing
         #expect(temperature(hours) == .midnight(now))
     }
 
+    /// The last hour of today begins at 23:00 and is warmer than the one at midnight.
+    @Test func midnightHasItsOwnTemperature() {
+        #expect(temperature(rainyHours(from: start, count: 16) { 30 - Double($0) }) == .midnight(15))
+        // Where nothing is known of it, the last hour of today stands for it.
+        #expect(temperature(rainyHours(from: start, count: 15) { 30 - Double($0) }) == .midnight(16))
+    }
+
     @Test func nothingWhenTheRestOfTodayIsMissing() {
         #expect(temperature(rainyHours(from: start, count: 14) { $0 == 5 ? 20 : 10 }) == nil)
     }

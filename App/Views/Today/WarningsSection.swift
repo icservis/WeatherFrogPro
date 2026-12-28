@@ -13,12 +13,28 @@ struct WarningsSection: View {
     let format: WeatherFormat
     /// When warnings were last received.
     let checkedAt: Date?
+    /// They have run out, and new ones may be on their way.
+    var isRenewing = false
     /// The page with every warning lies over this one, see `WarningsOverPage`.
     @Binding var showsAll: Bool
 
+    /// What they took of the page. It is kept for the new ones, or everything below would jump up and down again.
+    @State private var room: CGFloat = 0
+
     var body: some View {
-        if let warnings = forecast.warnings?.value.warnings, !warnings.isEmpty {
+        if isRenewing {
+            Text("Loading the weather…")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color(WarningColor.ink))
+                .padding(.horizontal, 20)
+                .padding(.top, 35)
+                .frame(maxWidth: .infinity, minHeight: room, alignment: .topLeading)
+                .background {
+                    WarningSheet(outline: palette.outline.map { _ in WarningColor.ink }, isDark: palette.isDark)
+                }
+        } else if let warnings = forecast.warnings?.value.warnings, !warnings.isEmpty {
             WarningStack(warnings: warnings.bySeverity, palette: palette) { showsAll = true }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
         } else {
             NoWarnings(
                 report: forecast.warnings?.value, checkedAt: checkedAt, timeZone: timeZone, palette: palette)

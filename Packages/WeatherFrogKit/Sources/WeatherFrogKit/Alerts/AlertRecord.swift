@@ -65,6 +65,11 @@ public struct AlertRecord: Sendable, Hashable, Codable {
     /// The notifications that are waiting.
     public var pending: [AlertNotice] { entries.compactMap(\.pending?.notice) }
 
+    /// Whether the last forecast was one for this place.
+    public func isAbout(_ place: Place) -> Bool {
+        latest?.spot.isSame(as: Spot(place: place.id, coordinate: place.coordinate)) ?? false
+    }
+
     /// What was due by now has been shown.
     public mutating func settle(at now: Date) {
         for index in entries.indices {

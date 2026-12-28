@@ -310,8 +310,8 @@ struct WidgetPlanTests {
         (.small, "cs_CZ", "Ustane v 10:00, znovu od 12:00 do 19:00."),
         (.medium, "en_GB", "Stops at 10:00, back from 12:00 to 19:00."),
         (.medium, "cs_CZ", "Ustane v 10:00, znovu od 12:00 do 19:00."),
-        (.large, "en_GB", "Stops at 10:00, back from 12:00 to 19:00. 7° by midnight."),
-        (.large, "cs_CZ", "Ustane v 10:00, znovu od 12:00 do 19:00. O půlnoci 7°."),
+        (.large, "en_GB", "Stops at 10:00, back from 12:00 to 19:00. 6° by midnight."),
+        (.large, "cs_CZ", "Ustane v 10:00, znovu od 12:00 do 19:00. O půlnoci 6°."),
         // Too long for the Lock Screen. In full or not at all.
         (.rectangular, "en_GB", "Rain 11° 6°"),
         (.rectangular, "cs_CZ", "Rain 11° 6°"),

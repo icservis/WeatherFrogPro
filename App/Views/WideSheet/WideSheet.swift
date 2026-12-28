@@ -22,8 +22,8 @@ struct WideSheet: View {
     var body: some View {
         let type = WideType(scale: typeSize.isAccessibilitySize ? 1 : max(0.8, hundredth / 100))
         let warnings = (moment.forecast.warnings?.value.warnings ?? []).bySeverity
-        VStack(alignment: .leading, spacing: warnings.isEmpty ? 0 : -Stage.corner) {
-            if !warnings.isEmpty { block(warnings, type) }
+        VStack(alignment: .leading, spacing: moment.hasWarnings ? -Stage.corner : 0) {
+            if moment.hasWarnings { block(warnings, type) }
             Group {
                 if typeSize.isAccessibilitySize {
                     SheetList(moment: moment, palette: palette, format: format, isQuiet: isQuiet)
@@ -35,7 +35,7 @@ struct WideSheet: View {
             }
             .frame(width: stage.page, alignment: .topLeading)
             .frame(width: stage.sheetWidth, alignment: .topLeading)
-            .background { if !warnings.isEmpty { Paper(palette: palette) } }
+            .background { if moment.hasWarnings { Paper(palette: palette) } }
         }
         .frame(width: stage.sheetWidth, alignment: .topLeading)
     }
@@ -43,7 +43,7 @@ struct WideSheet: View {
     @ViewBuilder private func block(_ warnings: [OfficialWarning], _ type: WideType) -> some View {
         // The largest texts have the page to themselves, so the words of a warning grow with them there.
         let own = WideType(scale: hundredth / 100)
-        let columns = store.columns(clearOf: hands) { hands in
+        let columns = store.columns(clearOf: hands, areKept: moment.isRenewingWarnings) { hands in
             WarningColumns(warnings, stage: stage, hands: hands, hasLabel: moment.isSample, type: own)
         }
         WideWarnings(warnings: warnings, columns: columns, width: stage.sheetWidth, type: own, palette: palette)
@@ -84,29 +84,34 @@ private struct Paper: View {
         let timeZone: TimeZone
         let now: Date
         let warningsCheckedAt: Date?
+        let hasWarnings: Bool
         let stage: WideStage
         let type: WideType
         let format: WeatherFormat
     }
 
     private var last: (key: Key, content: SheetContent)?
-    private var wasUnderHands = false
+    private var columns: WarningColumns?
 
     /// Words that keep clear of the hands take the rim up, and the frog on it gets smaller. If the words came back up
     /// for that, both would go to and fro forever. So they only do when they are well clear of him.
+    ///
+    /// They are kept while the warnings are asked for anew, or the page would jump up and down again.
     func columns(
-        clearOf hands: ClosedRange<CGFloat>?, _ make: (ClosedRange<CGFloat>?) -> WarningColumns
+        clearOf hands: ClosedRange<CGFloat>?, areKept: Bool, _ make: (ClosedRange<CGFloat>?) -> WarningColumns
     ) -> WarningColumns {
+        if areKept, let columns { return columns }
         let near = hands.map { ($0.lowerBound - 24)...($0.upperBound + 24) }
-        let columns = make(wasUnderHands ? near : hands)
-        wasUnderHands = columns.isUnderHands
-        return columns
+        let new = make(columns?.isUnderHands == true ? near : hands)
+        columns = new
+        return new
     }
 
     func content(_ moment: Moment, stage: WideStage, type: WideType, format: WeatherFormat) -> SheetContent {
         let key = Key(
             forecast: moment.forecast, timeZone: moment.timeZone, now: moment.now,
-            warningsCheckedAt: moment.warningsCheckedAt, stage: stage, type: type, format: format)
+            warningsCheckedAt: moment.warningsCheckedAt, hasWarnings: moment.hasWarnings, stage: stage,
+            type: type, format: format)
         if let last, last.key == key { return last.content }
         let content = SheetContent(moment, stage: stage, type: type, format: format)
         last = (key, content)
@@ -138,14 +143,13 @@ struct SheetContent {
 
         let note = NoWarningWords(
             report: forecast.warnings?.value, checkedAt: moment.warningsCheckedAt, timeZone: timeZone)
-        let hasWarnings = forecast.warnings?.value.warnings.isEmpty == false
         plan = SheetPlan(
             stage: stage, text: type.scale,
             contents: SheetPlan.Contents(
                 now: moment.headline.map {
                     WindAndValues.height($0, stage: stage, type: type, format: format)
                 } ?? 0,
-                note: hasWarnings || note.isEmpty ? nil : note.width(type), mark: 191 * type.scale),
+                note: moment.hasWarnings || note.isEmpty ? nil : note.width(type), mark: 191 * type.scale),
             words: DayWidths(tales.compactMap(\.self), type: type))
         hours = WideHours(
             hours: moment.hours, measured: moment.measuredHours, days: known, timeZone: timeZone, now: now,

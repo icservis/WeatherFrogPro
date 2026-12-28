@@ -65,6 +65,19 @@ struct PlaceListForecastTests {
         try await Task.sleep(for: .milliseconds(100))
         #expect(await source.asked == 2)
     }
+
+    @Test func withoutANetworkItIsTriedAgainSooner() {
+        #expect(PlaceListWeather.interval(after: .offline) == RefreshPolicy.retryInterval)
+        #expect(PlaceListWeather.interval(after: .unavailable(detail: "")) == 300)
+        #expect(PlaceListWeather.interval(after: nil) == 300)
+    }
+
+    /// A clock that ran a day ahead and was put right must not stop the list for a day.
+    @Test(arguments: [(-1.0, false), (0, false), (60, true), (300, true), (86_400, false)])
+    func theListWaitsNoLongerThanItMay(ahead: TimeInterval, waits: Bool) {
+        let now = Date(timeIntervalSince1970: 1_781_101_800)
+        #expect(PlaceListWeather.waits(until: now + ahead, at: now) == waits)
+    }
 }
 
 private actor PlainSource: WeatherSource {

@@ -47,10 +47,10 @@ struct WrongAlarm: Sendable {
         WrongAlarm(
             kind: .contrast, pages: [.chart, .chartLater],
             because: "It lies on Today, which the chart covers. VoiceOver does not find it there either.",
-            isMeant: words(.sampleNote)),
+            isMeant: words(.sampleNote, .chart)),
         WrongAlarm(
             kind: .contrast, pages: AuditedPage.overPlaces, because: "What has run behind the title of the sheet."
-        ) { $0.frame.minY < $1.frog.maxY + 10 },
+        ) { $0.frame.minY < $1.title },
         WrongAlarm(
             kind: .contrast, pages: [.places, .edit], because: "The low sheet lies over this strip."
         ) { $0.frame.maxY > $1.lowSheet },

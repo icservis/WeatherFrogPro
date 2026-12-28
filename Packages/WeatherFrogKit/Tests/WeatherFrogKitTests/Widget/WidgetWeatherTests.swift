@@ -60,6 +60,23 @@ struct WidgetHoursTests {
         #expect(try strip(1, 1) == "50%")
     }
 
+    /// 0.04 mm is written as zero, so it gives no chance, no sign and no column.
+    @Test(arguments: [(0.04, false), (0.06, true)])
+    func rainThatIsWrittenAsZeroIsNotTold(amount: Double, isTold: Bool) throws {
+        let zone = try TestZone("Europe/Prague")
+        let start = try zone.at(6, 12, 9)
+        func strip(_ wet: Int, without missing: Int? = nil) throws -> WidgetHours {
+            let made = madeHours(from: start, count: 24) {
+                $0 == wet ? madeHour($1, symbol: "cloud.rain", chance: 0.8, amount: amount) : madeHour($1)
+            }.enumerated().filter { $0.offset != missing }.map(\.element)
+            return try hours(made, now: start, zone: zone)
+        }
+        #expect(try strip(2).isWet == isTold)
+        #expect(try strip(3).isWet == isTold)
+        #expect(try strip(3).columns.contains { $0.symbolName == "cloud.rain" } == isTold)
+        #expect(try strip(5, without: 4).columns.contains { $0.offset == 4 } == isTold)
+    }
+
     @Test func nowRepeatsTheBigNumber() throws {
         let zone = try TestZone("Europe/Prague")
         let now = try zone.at(6, 12, 9, 41)

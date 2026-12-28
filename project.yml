@@ -226,6 +226,8 @@ targets:
           - PlaceText.swift
           - WeatherCondition+Name.swift
           - WarningSeverity+Name.swift
+          - SharedGroup.swift
+          - WeatherFormat+Environment.swift
       - path: App/Alerts
         includes: [AlertLink.swift, AlertScheduler.swift, AlertsModel.swift, BackgroundRefresh.swift]
       - path: App/Views/Frog
@@ -270,6 +272,8 @@ targets:
           - HourLayers.swift
           - HourStage.swift
           - HourNames.swift
+      - path: App/Views/Chart
+        includes: [MeteogramAccessibility.swift]
       - path: Widgets/Views
         includes: [WidgetType.swift, WidgetContent.swift, WidgetStrips.swift, "WidgetPlan*.swift", WidgetLook.swift]
       - path: App/Views/States

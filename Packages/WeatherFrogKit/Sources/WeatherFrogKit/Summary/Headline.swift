@@ -74,6 +74,26 @@ extension Forecast {
             hour.date <= date && date < LocalHours.end(of: hour) ? hour.measured(current.value) : hour
         }
     }
+
+    /// The same with a high and a low of today that hold what the headline says.
+    public func holdingHeadline(at date: Date, timeZone: TimeZone) -> Forecast {
+        guard let days, let now = headline(at: date)?.temperature else { return self }
+        let calendar = LocalHours.calendar(timeZone)
+        let held = days.value.map { calendar.isDate($0.date, inSameDayAs: date) ? $0.reaching(now) : $0 }
+        return Forecast(
+            place: place, fetchedAt: fetchedAt, current: current, hours: hours,
+            days: Expiring(held, expires: days.expires), warnings: warnings)
+    }
+}
+
+extension DayForecast {
+    fileprivate func reaching(_ temperature: Double) -> DayForecast {
+        guard temperature > high || temperature < low else { return self }
+        return DayForecast(
+            date: date, condition: condition, symbolName: symbolName, high: max(high, temperature),
+            low: min(low, temperature), precipitation: precipitation, precipitationChance: precipitationChance,
+            precipitationAmount: precipitationAmount, snowfall: snowfall, uvIndex: uvIndex, wind: wind, sun: sun)
+    }
 }
 
 extension HourForecast {

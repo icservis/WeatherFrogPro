@@ -105,4 +105,54 @@ struct WideHoursTests {
         // A night that goes on at the first hour begins at the edge, not somewhere in the margin.
         #expect(hours.nights.allSatisfy { $0.lowerBound == 0 || $0.lowerBound > hours.dry.run.grid.lead })
     }
+
+    // MARK: By hand
+
+    /// From 18:00 in Prague on, with one day whose sun sets then.
+    private func evening(
+        sunset: TimeInterval, now: TimeInterval = 0, rain: [Int: Double] = [:], window: SheetWindow = .all[7],
+        locale: String = "en_GB"
+    ) throws -> WideHours {
+        let start = try Date("2026-06-12T16:00:00Z", strategy: .iso8601)
+        let wind = Wind(speed: 3, gust: nil, direction: 90)
+        let hours = (0..<72).map { index in
+            HourForecast(
+                date: start.addingTimeInterval(Double(index) * 3600), condition: .cloudy, symbolName: "cloud",
+                isDaylight: true, temperature: 10, feelsLike: 10, dewPoint: 2,
+                precipitation: rain[index] == nil ? .none : .rain, precipitationChance: 0.5,
+                precipitationAmount: rain[index] ?? 0, snowfall: 0, humidity: 0.8, pressure: 1000, cloudCover: 1,
+                visibility: 9000, uvIndex: 0, wind: wind)
+        }
+        let day = DayForecast(
+            date: start.addingTimeInterval(-18 * 3600), condition: .cloudy, symbolName: "cloud", high: 12, low: 5,
+            precipitation: .none, precipitationChance: 0, precipitationAmount: 0, snowfall: 0, uvIndex: 1, wind: wind,
+            sun: SunTimes(dawn: nil, sunrise: nil, noon: nil, sunset: start.addingTimeInterval(sunset), dusk: nil))
+        let stage = window.stage
+        return WideHours(
+            hours: hours, measured: hours, days: [day], timeZone: try #require(TimeZone(identifier: "Europe/Prague")),
+            now: start.addingTimeInterval(now), page: stage.page, margin: stage.margin, line: 100,
+            type: WideType(scale: 1), format: WeatherFormat(locale: Locale(identifier: locale)))
+    }
+
+    /// The sun close after now steps aside, and neither hides the other.
+    @Test(arguments: SheetWindow.all, ["en_GB", "en_US"])
+    func nowAndTheSunStandBesideEachOther(_ window: SheetWindow, _ locale: String) throws {
+        let type = WideType(scale: 1)
+        for minute in 6..<120 {
+            let labels = try evening(sunset: Double(minute) * 60, now: 5 * 60, window: window, locale: locale).labels
+            #expect(labels[0].kind == .now && labels.count { $0.kind == .sunset } == 1, "\(minute)")
+            for (one, next) in zip(labels, labels.dropFirst()) {
+                let half = (type.smallStrong.width(one.text) + type.smallStrong.width(next.text)) / 2
+                #expect(next.x - one.x >= half, "\(minute): \(one.text) and \(next.text)")
+            }
+        }
+        // Gone long ago.
+        #expect(try !evening(sunset: 5 * 60, now: 50 * 60, window: window).labels.contains { $0.kind == .sunset })
+    }
+
+    /// 0.04 mm has no column and is written as zero.
+    @Test func theSumIsThatOfTheColumns() throws {
+        #expect(try evening(sunset: 0, rain: [5: 0.04, 6: 2, 7: 1, 8: 0.04]).spells.map(\.amount) == ["3.0 mm"])
+        #expect(try evening(sunset: 0, rain: [5: 0.04, 6: 0.04, 7: 0.04]).spells.isEmpty)
+    }
 }

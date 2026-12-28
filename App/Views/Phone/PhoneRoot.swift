@@ -96,7 +96,9 @@ private struct PhonePages: View {
             .onChange(of: window.page == .chart || isOnSide, initial: true) { _, isOpen in
                 if !isOpen { window.forgetHour() }
             }
-            .modifier(WarningsOverPage(moment: moment, window: window, look: look, sounds: services.sounds))
+            .modifier(WarningsOverPage(
+                moment: moment, isRenewing: weather.isRenewingWarnings, window: window, look: look,
+                sounds: services.sounds))
             .raisedSheet(
                 isPresented: window.isShowingSettings && !isOnSide, look: look, window: window, sounds: services.sounds,
                 close: closeSettings

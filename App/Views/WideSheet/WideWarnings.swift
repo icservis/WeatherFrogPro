@@ -3,6 +3,7 @@ import WeatherFrogKit
 
 /// Official warnings beside each other, all their words in sight. The paper of the forecast lies over their foot.
 struct WideWarnings: View {
+    /// None while they are asked for anew.
     let warnings: [OfficialWarning]
     let columns: WarningColumns
     /// The sheet goes on under the system's bar at the side of an iPhone Duo.
@@ -15,6 +16,9 @@ struct WideWarnings: View {
             alignment: .topLeading, horizontalSpacing: WarningColumns.gap.width,
             verticalSpacing: WarningColumns.gap.height
         ) {
+            if warnings.isEmpty {
+                Text("Loading the weather…").font(WarningColumns.rest(type).font)
+            }
             ForEach(Array(stride(from: 0, to: warnings.count, by: columns.count)), id: \.self) { start in
                 GridRow {
                     ForEach(start..<min(start + columns.count, warnings.count), id: \.self) { index in

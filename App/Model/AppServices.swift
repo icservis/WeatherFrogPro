@@ -31,7 +31,11 @@ final class AppServices {
         towns = try? TownList()
         location = LocationModel(places: places, towns: towns)
         alerts = .standard(provider: provider, places: places, links: links)
-        places.onStored = { [widgets] in widgets?.hear($0) }
+        places.onStored = { [widgets, alerts] in
+            widgets?.hear($0)
+            // The place that alerts are for may be another one now.
+            Task { await alerts.check() }
+        }
         listWeather.onForecast = { [alerts] in alerts.receive($0, for: $1) }
     }
 

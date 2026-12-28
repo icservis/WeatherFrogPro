@@ -55,6 +55,8 @@ struct AuditedScene {
     let frog: CGRect
     /// The upper edge of the buttons at the foot of Today, with the note of the sample over them.
     let foot: CGFloat
+    /// The lower edge of the round button beside the title of a sheet.
+    let title: CGFloat
     /// The upper edge of the low sheet of the places.
     let lowSheet: CGFloat
     let keyboard: CGRect
@@ -66,6 +68,7 @@ struct AuditedScene {
         look = walk.look
         func frame(_ element: XCUIElement) -> CGRect? { element.exists ? element.frame : nil }
         frog = frame(walk.button(.frog)) ?? .null
+        title = frame(walk.button(.close))?.maxY ?? 0
         // Rows fade in the last points above.
         foot = (frame(walk.button(.places))?.minY ?? picture.size.height) - 60
         lowSheet = (frame(walk.words(.sampleNote))?.minY ?? picture.size.height) - 20

@@ -310,6 +310,11 @@ The owner: "keep going until the whole app is finished". Done without asking:
 - [x] The Mac window tried by hand on 2026-12-27, in the background and with sample weather: list, search, Escape, chart with the arrow keys, settings, menus, live map with a pin and its name. A covered window asks for no weather, and the system stops drawing its map; both come back when it is seen
 - [x] From that try: "WeatherFrog Help" leads to the system's "Help isn't available" (put licence and credits there instead); the View menu has no "Show Chart"
 - [ ] Not tried on the Mac: a click on an hour of the chart (a click from the background did nothing), scrolling with a real trackpad, waking from sleep
+- [x] The numbers and the failures checked with care, 2026-12-28: the same number everywhere, time zones, clock changes, no network, forecasts and warnings that run out, long walks. What was found was doubted by a second pair of eyes, then repaired
+  - [x] Hours in India and Nepal carry their minutes (17:30, not 17); "Now" and the sun stand beside each other on the wide page; the high and the low of today hold what is measured; "by midnight" is the hour of midnight; rain too little to be shown is neither spoken nor in a widget
+  - [x] The page of the warnings stays open and Today keeps their room while new ones are asked for; an alert that waits for a removed place is taken back; without a network the list tries again after a minute; two warnings alike in every word are shown once
+  - [ ] Left: beside a large page the list shows the forecast of the hour, the page what is measured, so the two can differ by a degree or two. The list does not ask for the measured weather of every place on purpose
+  - [ ] The audits of accessibility once more with everything together
 - [ ] One review of everything together, all tests, a new version on the owner's iPhone
 
 The owner's notes of 2026-12-27, first in line:

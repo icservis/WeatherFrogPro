@@ -169,9 +169,14 @@ final class AlertsModel {
     func check() async {
         guard state == .on else { return }
         await surroundings.ready()
-        guard !Task.isCancelled, let place = surroundings.place(),
-              let forecast = try? await surroundings.forecast(place.coordinate),
-              !Task.isCancelled
+        guard !Task.isCancelled else { return }
+        let place = surroundings.place()
+        // What waits for a place that is not the one any more must not come, even without weather for the new one.
+        if !record.pending.isEmpty, place.map(record.isAbout) != true {
+            record.settle(at: surroundings.now())
+            takeBackWaiting()
+        }
+        guard let place, let forecast = try? await surroundings.forecast(place.coordinate), !Task.isCancelled
         else { return }
         await update(with: forecast, for: place)
     }

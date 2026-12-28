@@ -2,9 +2,10 @@ import CoreGraphics
 import WeatherFrogKit
 
 extension [OfficialWarning] {
-    /// The most severe first, those of one severity as they were delivered.
+    /// The most severe first, those of one severity as they were delivered. An exact copy is left out.
     var bySeverity: [OfficialWarning] {
         enumerated()
+            .filter { firstIndex(of: $0.element) == $0.offset }
             .sorted { ($0.element.severity.rank, $0.offset) < ($1.element.severity.rank, $1.offset) }
             .map(\.element)
     }

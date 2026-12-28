@@ -69,6 +69,24 @@ import Testing
         #expect(try made(hours: false).measuredHours(at: now).isEmpty)
     }
 
+    /// 14° measured on a day with a high of 12° and a low of 5° would else stand beside "↑12°".
+    @Test(arguments: [(14.0, 14.0, 5.0), (11, 12, 5), (3, 12, 3), (.nan, 12, 5)])
+    func whatIsMeasuredLiesWithinToday(measured: Double, high: Double, low: Double) throws {
+        let days = [try zone.at(6, 10), try zone.at(6, 11)].map { madeDay($0) }
+        let current = CurrentWeather(
+            date: observed, condition: .clear, symbolName: "sun.max", isDaylight: true, temperature: measured,
+            feelsLike: 1, dewPoint: 2, humidity: 0.9, pressure: 999, cloudCover: 0, visibility: 500, uvIndex: 0,
+            wind: Wind(speed: 8, gust: 12, direction: 200))
+        let forecast = Forecast(
+            place: try Places.prague(), fetchedAt: observed, current: Expiring(current, expires: expiry),
+            hours: try made().hours, days: Expiring(days, expires: .distantFuture), warnings: nil)
+        let held = try #require(forecast.holdingHeadline(at: observed, timeZone: zone.timeZone).days?.value)
+        #expect(held.map(\.high) == [high, 12] && held.map(\.low) == [low, 5])
+        let widget = try #require(WidgetWeather(
+            forecast: forecast, now: observed, timeZone: zone.timeZone, format: format("en_GB")))
+        #expect(widget.high == "\(Int(high))°" && widget.low == "\(Int(low))°")
+    }
+
     @Test func nothingWithoutUsableData() throws {
         // Expired hours, a time after the last hour, a time before the first, and no parts at all.
         #expect(try made().headline(at: try zone.at(6, 10, 11, 30)) == nil)

@@ -22,7 +22,7 @@ final class PlaceListWeather {
         case failed(ForecastError)
     }
 
-    /// The soonest a place is asked for again, whatever came of the last time.
+    /// The soonest a place is asked for again, unless there was no network.
     private static let shortestInterval: TimeInterval = 5 * 60
     private static let hourLength: TimeInterval = 60 * 60
     private static let noHour = ForecastError.unavailable(detail: "the forecast has no hour for now")
@@ -74,6 +74,16 @@ final class PlaceListWeather {
         }
     }
 
+    /// Without a network nothing reaches the service, so that is tried again as soon as on the page of a place.
+    static func interval(after error: ForecastError?) -> TimeInterval {
+        error == .offline ? RefreshPolicy.retryInterval : shortestInterval
+    }
+
+    /// A time further ahead than that was noted before the clock was put back.
+    static func waits(until next: Date, at now: Date) -> Bool {
+        now < next && next.timeIntervalSince(now) <= shortestInterval
+    }
+
     private func fill() async {
         for place in places.all {
             guard !watchers.isEmpty else { return }
@@ -86,7 +96,7 @@ final class PlaceListWeather {
                 continue
             }
             guard !watchers.isEmpty else { return }
-            if let next = nextAsk[coordinate], .now < next { continue }
+            if let next = nextAsk[coordinate], Self.waits(until: next, at: .now) { continue }
             credit.load()
             do throws(ForecastError) {
                 let answer = try await provider.answer(at: coordinate, needing: .hours)
@@ -101,7 +111,7 @@ final class PlaceListWeather {
                 failures[coordinate] = error
             }
             // Noted for a failure too.
-            nextAsk[coordinate] = .now.addingTimeInterval(Self.shortestInterval)
+            nextAsk[coordinate] = .now.addingTimeInterval(Self.interval(after: failures[coordinate]))
             publish()
         }
     }

@@ -9,6 +9,8 @@ struct Moment {
     let place: Place
     let warningsCheckedAt: Date?
     let credit: CreditModel.Credit
+    /// See `WeatherModel`.
+    var isRenewingWarnings = false
 
     var placeName: String { PlaceText.name(place) }
 

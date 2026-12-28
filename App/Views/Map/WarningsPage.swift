@@ -4,16 +4,23 @@ import WeatherFrogKit
 /// All official warnings in full on an orange sheet that rises over a phone's page.
 struct WarningsOverPage: ViewModifier {
     let moment: Moment?
+    /// They have run out, and new ones may be on their way.
+    let isRenewing: Bool
     let window: WindowState
     let look: PhoneLook
     let sounds: FrogSounds
 
+    /// The sheet keeps its height meanwhile.
+    @State private var count = 1
+
     func body(content: Content) -> some View {
         let warnings = (moment?.forecast.warnings?.value.warnings ?? []).bySeverity
+        let isOver = warnings.isEmpty && !isRenewing
         content
             .raisedSheet(
-                isPresented: window.isShowingWarnings && !warnings.isEmpty,
-                rim: WarningsRim.rim(count: warnings.count, page: window.pageFrog?.stand.rim),
+                isPresented: window.isShowingWarnings && !isOver,
+                rim: WarningsRim.rim(
+                    count: warnings.isEmpty ? count : warnings.count, page: window.pageFrog?.stand.rim),
                 look: PhoneLook(palette: look.palette.onWarning, mood: look.mood), window: window, sounds: sounds,
                 close: close
             ) {
@@ -21,7 +28,8 @@ struct WarningsOverPage: ViewModifier {
                     warnings: warnings, credit: moment?.credit ?? .none, palette: look.palette.onWarning, close: close)
             }
             // Once they have run out, new ones do not open the sheet by themselves.
-            .onChange(of: warnings.isEmpty) { if warnings.isEmpty { close() } }
+            .onChange(of: isOver) { if isOver { close() } }
+            .onChange(of: warnings.count, initial: true) { if !warnings.isEmpty { count = warnings.count } }
             #if DEBUG
             // `-showWarnings YES` for pictures, once there are some.
             .onChange(of: warnings.isEmpty, initial: true) {
@@ -60,6 +68,14 @@ private struct WarningsPage: View {
 
     var body: some View {
         RaisedPage(title: nil, palette: day, showsWeather: true, close: close) {
+            if warnings.isEmpty {
+                Text("Loading the weather…")
+                    .foregroundStyle(Color(WarningColor.ink))
+                    // Beside the button that closes the page.
+                    .padding(.trailing, 56)
+                    .padding(.horizontal, Stage.margin)
+                    .padding(.top, 38)
+            }
             VStack(alignment: .leading, spacing: 20) {
                 ForEach(Array(warnings.enumerated()), id: \.element.id) { index, warning in
                     FullWarning(warning: warning, index: index, spoken: $spoken)

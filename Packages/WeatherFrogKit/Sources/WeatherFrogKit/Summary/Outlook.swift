@@ -191,6 +191,7 @@ public struct Outlook: Sendable, Hashable {
         if let warmest, warmest.temperature.rounded() - current > 2 {
             return .warmest(warmest.date)
         }
-        return .midnight(last.temperature)
+        // The hour of midnight itself, where one begins there.
+        return .midnight((known.first { $0.date == today.end } ?? last).temperature)
     }
 }

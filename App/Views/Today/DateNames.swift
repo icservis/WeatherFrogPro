@@ -14,12 +14,16 @@ enum WeekdayName {
 /// The hour alone, under a line of hours: "9", not "09" or "9 Uhr", and "9 AM" where the clock has twelve.
 enum HourName {
     static func text(_ date: Date, timeZone: TimeZone, locale: Locale) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        // Some places are half an hour off, so their hours need their minutes.
+        guard calendar.component(.minute, from: date) == 0 else {
+            return HourLabel.text(date, locale: locale, timeZone: timeZone)
+        }
         switch locale.hourCycle {
         case .oneToTwelve, .zeroToEleven:
             return date.formatted(.inZone(timeZone).hour().locale(locale))
         case .zeroToTwentyThree, .oneToTwentyFour:
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = timeZone
             return calendar.component(.hour, from: date).formatted(.number.locale(locale))
         @unknown default:
             return date.formatted(.inZone(timeZone).hour().locale(locale))

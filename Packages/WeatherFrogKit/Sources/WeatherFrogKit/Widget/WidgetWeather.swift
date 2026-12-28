@@ -36,7 +36,8 @@ public struct WidgetWeather: Sendable, Hashable {
 
     /// `nil` when nothing unexpired covers the moment.
     public init?(forecast: Forecast, now: Date, timeZone: TimeZone, format: WeatherFormat) {
-        guard let forecast = forecast.unexpired(at: now), let hours = forecast.hours?.value,
+        guard let forecast = forecast.unexpired(at: now)?.holdingHeadline(at: now, timeZone: timeZone),
+              let hours = forecast.hours?.value,
               let headline = forecast.headline(at: now)
         else { return nil }
         let calendar = LocalHours.calendar(timeZone)
