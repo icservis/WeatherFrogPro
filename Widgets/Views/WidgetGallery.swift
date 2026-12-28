@@ -158,7 +158,7 @@ private struct WidgetSample {
     let name: String
     private var mood = SampleMood.sun
 
-    static let all = (SampleMood.allCases.map(\.rawValue) + ["warning", "expired", "noPlace", "removed"])
+    static let all = (SampleMood.allCases.map(\.rawValue) + ["warning", "carried", "expired", "noPlace", "removed"])
         .compactMap(WidgetSample.init)
 
     init?(_ name: String) {
@@ -170,6 +170,7 @@ private struct WidgetSample {
         switch name {
         case "expired", "noPlace", "removed": mood = .sun
         case "warning": mood = .frost
+        case "carried", "carriedLongName": mood = .clearNight
         case "longWarning", "longName": mood = .rain
         default: return nil
         }
@@ -188,10 +189,10 @@ private struct WidgetSample {
                 place: forecast.place, fetchedAt: forecast.fetchedAt, current: forecast.current, hours: forecast.hours,
                 days: forecast.days, warnings: nil)
         }
-        var content = WidgetContent(
+        var content = name.hasPrefix("carried") ? Self.carried(at: place, format) : WidgetContent(
             place: place, forecast: name == "expired" ? nil : forecast, at: mood.moment,
             timeZone: place.timeZone, source: .sample, format: format)
-        if name == "longName" { content.place = "Llanfairpwllgwyngyll" }
+        if name == "longName" || name == "carriedLongName" { content.place = "Llanfairpwllgwyngyll" }
         if name == "longWarning" {
             // As long as the longest titles of real warnings, 100 letters.
             content.warning = WidgetContent.Warning(
@@ -201,6 +202,28 @@ private struct WidgetSample {
                 agency: "Ukázková meteorologická služba")
         }
         return content
+    }
+
+    /// Made at 23:24, looked at the next morning at 8:00, with nothing newer in between.
+    private static func carried(at place: Place, _ format: WeatherFormat) -> WidgetContent {
+        let made = SampleMood.clearNight.moment.addingTimeInterval(43 * 60)
+        let seen = made.addingTimeInterval(8.6 * 60 * 60)
+        let forecast = Forecast.sample(.clearNight, at: place.coordinate, date: made, timeZone: place.timeZone)
+        let timeline = WidgetTimeline(place: place, forecast: forecast, now: made, failures: 0)
+        let entry = timeline.entries.last { $0.date <= seen }
+        var shown = entry?.forecast
+        if let hand = SkyHand.asked, let night = shown {
+            // It changes the first hours, which have to be those that are looked at.
+            shown = hand.applied(to: Forecast(
+                place: night.place, fetchedAt: night.fetchedAt, current: night.current,
+                hours: night.hours.map { hours in
+                    Expiring(hours.value.filter { $0.date.addingTimeInterval(60 * 60) > seen }, expires: hours.expires)
+                },
+                days: night.days, warnings: night.warnings))
+        }
+        return WidgetContent(
+            place: place, forecast: shown, at: seen, madeAt: entry?.madeAt, timeZone: timeline.timeZone,
+            source: .sample, format: format)
     }
 }
 #endif

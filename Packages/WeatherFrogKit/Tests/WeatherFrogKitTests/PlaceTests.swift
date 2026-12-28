@@ -25,6 +25,43 @@ private func instant(_ text: String) throws -> Date {
     try Date(text, strategy: .iso8601)
 }
 
+struct NeighbourTests {
+    private func neighbours(_ latitude: Double, _ longitude: Double) throws -> [String] {
+        let place = try #require(Coordinate(latitude: latitude, longitude: longitude))
+        #expect(!place.neighbours.contains(place))
+        return place.neighbours.map { "\($0.latitude) \($0.longitude)" }
+    }
+
+    @Test func eightCellsAround() throws {
+        #expect(try neighbours(50.094, 14.416) == [
+            "50.08 14.41", "50.08 14.42", "50.08 14.43", "50.09 14.41", "50.09 14.43", "50.1 14.41", "50.1 14.42",
+            "50.1 14.43",
+        ])
+        #expect(try neighbours(0, 0) == [
+            "-0.01 -0.01", "-0.01 0.0", "-0.01 0.01", "0.0 -0.01", "0.0 0.01", "0.01 -0.01", "0.01 0.0", "0.01 0.01",
+        ])
+    }
+
+    @Test(arguments: [(90.0, "89.99"), (-90, "-89.99")])
+    func noneBeyondThePole(latitude: Double, next: String) throws {
+        let pole = "\(latitude)"
+        #expect(Set(try neighbours(latitude, 10)) == [
+            "\(pole) 9.99", "\(pole) 10.01", "\(next) 9.99", "\(next) 10.0", "\(next) 10.01",
+        ])
+    }
+
+    /// The meridian itself is one place under two names.
+    @Test func acrossTheDateLine() throws {
+        func row(_ longitude: Double) throws -> [String] {
+            try neighbours(-17, longitude).filter { $0.hasPrefix("-17.0 ") }.map { String($0.dropFirst(6)) }
+        }
+        #expect(try row(179.99) == ["179.98", "-180.0", "180.0"])
+        #expect(try row(180) == ["179.99", "-180.0", "-179.99"])
+        #expect(try row(-180) == ["179.99", "180.0", "-179.99"])
+        #expect(try row(-179.99) == ["-180.0", "180.0", "-179.98"])
+    }
+}
+
 struct PlaceTests {
     @Test func idsAreStable() throws {
         #expect(try place(3_067_696).id == "town-3067696")

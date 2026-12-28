@@ -13,6 +13,25 @@ public struct Coordinate: Sendable, Hashable, Codable {
         self.longitude = Self.rounded(longitude)
     }
 
+    /// The eight cells around this one. There is none beyond a pole. The 180th meridian has two names, and beyond it
+    /// the count goes on from the other end.
+    var neighbours: [Coordinate] {
+        let row = Int((latitude * 100).rounded()), column = Int((longitude * 100).rounded())
+        let columns = (column - 1...column + 1).flatMap { column in
+            switch column {
+            case -18_000, 18_000: [-18_000, 18_000]
+            case ..<(-18_000): [column + 36_000]
+            case 18_001...: [column - 36_000]
+            default: [column]
+            }
+        }
+        return (row - 1...row + 1).flatMap { row in
+            columns.compactMap { column in
+                Coordinate(latitude: Double(row) / 100, longitude: Double(column) / 100)
+            }
+        }.filter { $0 != self }
+    }
+
     /// Degrees and hemisphere, such as "48.21° N, 16.37° E".
     public func text(locale: Locale = .current) -> String {
         let style = FloatingPointFormatStyle<Double>(locale: locale).precision(.fractionLength(2))

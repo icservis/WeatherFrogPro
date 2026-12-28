@@ -22,10 +22,11 @@ enum WidgetServices {
         path: source == .sample ? "SampleFailures.json" : "Failures.json", directoryHint: .notDirectory)
 
     static let provider: ForecastProvider = {
+        let store = ForecastStore(directory: forecasts, keep: WidgetTimeline.carry)
         #if SAMPLE_WEATHER
-        ForecastProvider(source: SampleWeatherSource(), store: ForecastStore(directory: forecasts))
+        return ForecastProvider(source: SampleWeatherSource(), store: store)
         #else
-        ForecastProvider(source: WeatherKitSource(), store: ForecastStore(directory: forecasts))
+        return ForecastProvider(source: WeatherKitSource(), store: store)
         #endif
     }()
 

@@ -76,9 +76,12 @@ extension WidgetPlan {
             let rim = (top + numberHeight + 18).rounded()
             ground(rim: rim, horizon: rim * (weather.scenery.backdrop == .frost ? 1.22 : 1.16))
 
-            plan.addMark(content, x: markX, y: 15, height: 16, ink: .sky, sample: .before)
-            let sample = content.source == .sample ? 46 : 0 as CGFloat
-            plan.addPlace(content.place, x: 16, y: 13, type: place, room: markX - 28 - sample)
+            // The word is as long as it can be beside the whole name, which gives way only to the shortest.
+            let name = min(place.width(of: content.place), markX - 28)
+            let room = markX - 34 - name
+            plan.addMark(content, x: markX, y: 15, height: 16, ink: .sky, sample: .before, room: room)
+            let word = content.markWord(in: room).map { $0.width + 6 } ?? 0
+            plan.addPlace(content.place, x: 16, y: 13, type: place, room: markX - 28 - word)
             plan.add(words.texts, x: 16, y: upper, type: words.type, ink: .sky)
             plan.addNumber(
                 content, x: 16, y: top, height: numberHeight - (request.isFlat ? 10 : 0),

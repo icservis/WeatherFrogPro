@@ -209,6 +209,111 @@ private struct Harness {
         #expect(await harness.source.calls == 0)
     }
 
+    /// A widget is given what has expired only when there is nothing else, and nobody else is given it at all.
+    @Test func theLastForecastIsForWhoAsksForIt() async throws {
+        let directory = temporaryDirectory()
+        let harness = Harness(store: ForecastStore(directory: directory, keep: 12 * 3600))
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let place = try Places.prague(), here = Place(kind: .here(near: nil), coordinate: place)
+        #expect(await harness.provider.lastForecast(at: here) == nil)
+        let saved = forecast(at: place, date: harness.clock.now, current: 300, warnings: 300)
+        await harness.store.save(saved, at: harness.clock.now)
+        #expect(await harness.provider.lastForecast(at: here) == saved)
+
+        await harness.source.fail(with: broken)
+        harness.clock.advance(by: 8 * 3600)
+        await #expect(throws: broken) { try await harness.provider.forecast(at: place, needing: .hours) }
+        #expect(await harness.provider.storedForecast(at: place) == nil)
+        let last = try #require(await harness.provider.lastForecast(at: here))
+        #expect(last.hours == saved.hours && last.days == saved.days)
+        #expect(last.current == nil && last.warnings == nil)
+        #expect(await harness.source.calls == 1)
+
+        await harness.source.fail(with: nil)
+        let fresh = try await harness.provider.forecast(at: place, askingNow: true)
+        #expect(await harness.provider.lastForecast(at: here) == fresh)
+        harness.clock.advance(by: 12 * 3600)
+        #expect(await harness.provider.lastForecast(at: here) == nil)
+    }
+
+    /// The days expired and the hours did not. A widget is given the days as well, each part with its own expiry.
+    @Test func theLastForecastKeepsItsDaysWhileTheHoursAreValid() async throws {
+        let directory = temporaryDirectory()
+        let harness = Harness(store: ForecastStore(directory: directory, keep: 12 * 3600))
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let place = Place(kind: .here(near: nil), coordinate: try Places.prague())
+        let saved = forecast(at: place.coordinate, date: harness.clock.now, hours: 3600, days: 1800)
+        await harness.store.save(saved, at: harness.clock.now)
+        await harness.source.fail(with: broken)
+        harness.clock.advance(by: 2400)
+
+        let answer = try await harness.provider.forecast(at: place.coordinate)
+        #expect(answer.hours != nil && answer.days == nil)
+        let last = try #require(await harness.provider.lastForecast(at: place, after: answer))
+        #expect(last.hours == saved.hours && last.days == saved.days)
+    }
+
+    /// What the disk has refused is still known from the answer, for a moment or for as long as its caller has it.
+    @Test func theLastForecastIsTheNewestOne() async throws {
+        let directory = temporaryDirectory()
+        let harness = Harness(store: ForecastStore(directory: directory, keep: 12 * 3600))
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let place = Place(kind: .here(near: nil), coordinate: try Places.prague())
+        let old = forecast(at: place.coordinate, date: harness.clock.now)
+        await harness.store.save(old, at: harness.clock.now)
+        harness.clock.advance(by: 3 * 3600)
+        let answer = try await harness.provider.forecast(at: place.coordinate)
+        // As if that had never been written.
+        let file = try #require(try FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil).first)
+        try JSONEncoder().encode(old).write(to: file)
+
+        #expect(await harness.provider.lastForecast(at: place) == answer)
+        harness.clock.advance(by: 120)
+        #expect(await harness.provider.lastForecast(at: place)?.fetchedAt == old.fetchedAt)
+        #expect(await harness.provider.lastForecast(at: place, after: answer) == answer)
+    }
+
+    /// A few metres may lead over the edge of a cell. No town and no pin moves, so there it would be another place.
+    @Test func onlyTheCurrentLocationLooksAround() async throws {
+        let directory = temporaryDirectory()
+        let harness = Harness(store: ForecastStore(directory: directory, keep: 12 * 3600))
+        defer { try? FileManager.default.removeItem(at: directory) }
+        func save(_ latitude: Double, _ longitude: Double) async throws -> Forecast {
+            let place = try #require(Coordinate(latitude: latitude, longitude: longitude))
+            let saved = forecast(at: place, date: harness.clock.now)
+            await harness.store.save(saved, at: harness.clock.now)
+            harness.clock.advance(by: 60)
+            return saved
+        }
+        func last(_ kind: Place.Kind) async throws -> Forecast? {
+            await harness.provider.lastForecast(at: Place(kind: kind, coordinate: try Places.prague()))
+        }
+        _ = try await save(50.1, 14.41)
+        let newest = try await save(50.08, 14.43)
+        // Two cells away.
+        _ = try await save(50.11, 14.42)
+        harness.clock.advance(by: 5 * 3600)
+
+        #expect(try await last(.here(near: nil))?.place == newest.place)
+        #expect(try await last(.here(near: nil))?.hours == newest.hours)
+        #expect(try await last(.pin(id: UUID(), name: nil, near: nil)) == nil)
+        let town = try #require(Place(town: Town(
+            id: 1, name: "Town", czechName: nil, region: nil, czechRegion: nil, countryCode: "CZ", latitude: 50.09,
+            longitude: 14.42, timeZoneIdentifier: "Europe/Prague", population: 1)))
+        #expect(await harness.provider.lastForecast(at: town) == nil)
+        // The app and all who ask the usual way are never given it.
+        #expect(await harness.provider.storedForecast(at: try Places.prague()) == nil)
+        #expect(await harness.source.calls == 0)
+
+        // Its own cell counts no more than these: the newest is shown.
+        for (age, place) in [(-3600.0, newest.place), (3600, try Places.prague())] {
+            let own = forecast(at: try Places.prague(), date: newest.fetchedAt + age)
+            await harness.store.save(own, at: own.fetchedAt)
+            #expect(try await last(.here(near: nil))?.place == place)
+        }
+    }
+
     @Test func failureReturnsTheUnexpiredLeftovers() async throws {
         let harness = Harness()
         defer { harness.remove() }

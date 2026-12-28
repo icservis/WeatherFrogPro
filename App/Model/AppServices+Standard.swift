@@ -46,12 +46,15 @@ extension AppServices {
         let directory = shared?.forecasts("SampleForecasts")
             ?? URL.cachesDirectory.appending(path: "SampleForecasts", directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: directory)
-        let store = ForecastStore(directory: directory)
+        // The widgets go on with old hours, which the app must not wipe from the folder of both.
+        let store = ForecastStore(directory: directory, keep: shared == nil ? 0 : WidgetTimeline.carry)
         let credit = CreditModel.Credit.sample
         #else
         let source = WeatherKitSource()
         let own = URL.cachesDirectory.appending(path: "Forecasts", directoryHint: .isDirectory)
-        let store = shared?.forecasts("Forecasts").map { ForecastStore(directory: $0, former: own) }
+        // The widgets go on with old hours, which the app must not wipe from the folder of both.
+        let store = shared?.forecasts("Forecasts")
+            .map { ForecastStore(directory: $0, former: own, keep: WidgetTimeline.carry) }
             ?? ForecastStore(directory: own)
         let credit = CreditModel.Credit.unavailable
         #endif

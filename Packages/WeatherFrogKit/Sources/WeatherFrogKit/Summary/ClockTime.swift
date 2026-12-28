@@ -5,9 +5,13 @@ struct ClockTime {
     let text: String
     /// Czech says "ve" instead of "v" before some hours, going by the hour as shown.
     let takesVe: Bool
+    /// And "ze" instead of "z".
+    let takesZe: Bool
 
     /// Hours spoken as dvě, tři, čtyři, dvanáct, třináct, čtrnáct, dvacet and its compounds.
     private static let veHours: Set<Int> = [2, 3, 4, 12, 13, 14, 20, 21, 22, 23]
+    /// Those, and šest, sedm, šestnáct and sedmnáct.
+    private static let zeHours = veHours.union([6, 7, 16, 17])
 
     init(_ date: Date, locale: Locale, timeZone: TimeZone) {
         let calendar = LocalHours.calendar(timeZone)
@@ -27,5 +31,6 @@ struct ClockTime {
             shown = hour
         }
         takesVe = Self.veHours.contains(shown)
+        takesZe = Self.zeHours.contains(shown)
     }
 }

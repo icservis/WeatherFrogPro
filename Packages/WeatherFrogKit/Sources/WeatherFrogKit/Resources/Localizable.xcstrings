@@ -946,6 +946,40 @@
         }
       }
     },
+    "widget.madeAt" : {
+      "comment" : "On a widget that shows an old forecast: when it was made.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forecast from %@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předpověď z %@"
+          }
+        }
+      }
+    },
+    "widget.madeAt.ze" : {
+      "comment" : "On a widget that shows an old forecast: when it was made. Used where Czech says \"ze\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forecast from %@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předpověď ze %@"
+          }
+        }
+      }
+    },
     "alert.gusts" : {
       "comment" : "Notification: the strongest gust, then when the strong wind starts.",
       "localizations" : {

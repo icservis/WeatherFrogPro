@@ -125,11 +125,29 @@ public actor ForecastProvider {
     /// The unexpired parts already stored for a place, or of what came for it a moment ago. Never asks the service.
     public func storedForecast(at place: Coordinate) async -> Forecast? {
         let stored = await store.forecast(for: place, at: now())
-        answers = answers.filter { hasJustAnswered(at: $0.key) }
-        guard let held = answers[place]?.rest?.unexpired(at: now()) else { return stored }
+        guard let held = heldForecast(at: place) else { return stored }
         // An older file is still there when the disk has refused the new one.
         if let stored, stored.fetchedAt >= held.fetchedAt { return stored }
         return held
+    }
+
+    /// For widgets, which the system hardly reloads at night: the newest of what the store keeps, with the hours and
+    /// days that have expired, of what came a moment ago and of the answer. One without hours, which says nothing on a
+    /// widget, only when there is no other. Never asks the service.
+    ///
+    /// The current location is looked for anew every few minutes, and a few metres may lead to the next cell of the
+    /// store. So for that place alone the cells around it count too.
+    public func lastForecast(at place: Place, after answer: Forecast? = nil) async -> Forecast? {
+        let kept = await store.lastForecast(for: place.coordinate, at: now())
+        let near = place.id == Place.hereID ? await store.lastForecast(around: place.coordinate, at: now()) : nil
+        let known = [kept, heldForecast(at: place.coordinate), answer].compactMap(\.self)
+        return Forecast.newestWithHours(of: known + [near].compactMap(\.self)) ?? known.first
+    }
+
+    /// The unexpired parts of what came for a place a moment ago.
+    private func heldForecast(at place: Coordinate) -> Forecast? {
+        answers = answers.filter { hasJustAnswered(at: $0.key) }
+        return answers[place]?.rest?.unexpired(at: now())
     }
 
     /// Whether the service answered for this place a moment ago. Tells a new forecast, however short its life,

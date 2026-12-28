@@ -40,6 +40,8 @@ struct WidgetContent: Sendable, Hashable {
     var condition = ""
     var warning: Warning?
     var source = Source.service
+    /// When the forecast was made, while it is shown past its expiry.
+    var made: MadeTime?
     var placeID: Place.ID?
     /// The chosen place was deleted. Then it is this widget that needs another one, not the app.
     var isRemoved = false
@@ -69,8 +71,13 @@ struct WidgetContent: Sendable, Hashable {
     }
 
     /// The forecast may hold expired parts. They are left out, and with them the weather.
-    /// - Parameter timeZone: that of the whole timeline, or the hours would jump when the days expire first.
-    init(place: Place, forecast: Forecast?, at now: Date, timeZone: TimeZone, source: Source, format: WeatherFormat) {
+    /// - Parameters:
+    ///   - madeAt: when an old forecast was made that is carried on, see `WidgetTimeline.Entry`.
+    ///   - timeZone: that of the whole timeline, or the hours would jump when the days expire first.
+    init(
+        place: Place, forecast: Forecast?, at now: Date, madeAt: Date? = nil, timeZone: TimeZone, source: Source,
+        format: WeatherFormat
+    ) {
         let weather = forecast.flatMap {
             WidgetWeather(forecast: $0, now: now, timeZone: timeZone, format: format)
         }
@@ -81,6 +88,7 @@ struct WidgetContent: Sendable, Hashable {
             Warning(title: $0.summary, severity: String(localized: $0.severity.name), agency: $0.agency)
         }
         self.source = source
+        made = weather == nil ? nil : madeAt.map { MadeTime($0, timeZone: timeZone, format: format) }
         placeID = place.id
     }
 }
@@ -100,6 +108,7 @@ extension WidgetContent {
             if let warning {
                 parts += [WidgetWords.warning, warning.title, warning.severity, warning.agency]
             }
+            if let made { parts.append(made.text) }
             parts.append(
                 source == .sample ? String(localized: "Sample, not real weather", comment: "Banner of a test build.")
                     // The name of the service, the same in every language.

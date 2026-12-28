@@ -21,7 +21,8 @@ struct WidgetProvider: AppIntentTimelineProvider {
         case .unread: return PlaceEntry(date: now, content: WidgetContent(state: .asleep))
         case .found(let place):
             // Quickly: whatever is stored is good enough here.
-            let forecast = try? await WidgetServices.provider.forecast(at: place.coordinate, needing: .hours)
+            let answer = try? await WidgetServices.provider.forecast(at: place.coordinate, needing: .hours)
+            let forecast = await WidgetServices.provider.lastForecast(at: place, after: answer)
             return entries(place, WidgetTimeline(place: place, forecast: forecast, now: now, failures: 0))[0]
         }
     }
@@ -40,13 +41,15 @@ struct WidgetProvider: AppIntentTimelineProvider {
                 policy: .after(now.addingTimeInterval(WidgetTimeline.failurePause)))
         }
         let provider = WidgetServices.provider
-        let forecast = try? await provider.forecast(at: place.coordinate, needing: WidgetTimeline.need(at: now))
+        let answer = try? await provider.forecast(at: place.coordinate, needing: WidgetTimeline.need(at: now))
         let isNew = await provider.hasJustAnswered(at: place.coordinate)
         // The answer may have taken a while.
         let start = max(now, Date.now)
         let failures = WidgetFailures.note(
-            isAnswered: WidgetTimeline.isAnswered(by: forecast, isNew: isNew, at: now), at: start,
+            isAnswered: WidgetTimeline.isAnswered(by: answer, isNew: isNew, at: now), at: start,
             in: WidgetServices.failures)
+        // To show an old forecast is still a failure, so the widget goes on asking.
+        let forecast = await provider.lastForecast(at: place, after: answer)
         let timeline = WidgetTimeline(place: place, forecast: forecast, now: start, failures: failures)
         return Timeline(entries: entries(place, timeline), policy: .after(timeline.reload))
     }
@@ -61,8 +64,8 @@ struct WidgetProvider: AppIntentTimelineProvider {
     private func entries(_ place: Place, _ timeline: WidgetTimeline) -> [PlaceEntry] {
         timeline.entries.map { entry in
             PlaceEntry(date: entry.date, content: WidgetContent(
-                place: place, forecast: entry.forecast, at: entry.date, timeZone: timeline.timeZone,
-                source: WidgetServices.source, format: WidgetServices.format))
+                place: place, forecast: entry.forecast, at: entry.date, madeAt: entry.madeAt,
+                timeZone: timeline.timeZone, source: WidgetServices.source, format: WidgetServices.format))
         }
     }
 }

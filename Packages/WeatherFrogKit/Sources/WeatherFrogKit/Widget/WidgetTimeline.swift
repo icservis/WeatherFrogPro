@@ -2,13 +2,16 @@ import Foundation
 
 /// What a widget shows from now on, and when it wants to be asked again.
 ///
-/// The weather of an entry never outlives its forecast: the last entry says that there is none, unless a new
-/// forecast has replaced the timeline by then.
+/// When no new forecast replaces it, the timeline goes on with the hours and days of the old one for as long as
+/// `carry` says, and tells when that was made. The last entry says that there is none.
 public struct WidgetTimeline: Sendable, Hashable {
     public struct Entry: Sendable, Hashable {
         public let date: Date
-        /// The parts still valid then, or `nil` for "no valid forecast".
+        /// The parts still valid then or carried on, or `nil` for "no forecast". What is carried says that it expires
+        /// when the carrying ends.
         public let forecast: Forecast?
+        /// When the forecast was made, once any part of it is shown past its own expiry. `nil` while all is valid.
+        public let madeAt: Date?
     }
 
     /// The one switch for an open legal question: may a widget ask for the next forecast while the old one is
@@ -16,6 +19,15 @@ public struct WidgetTimeline: Sendable, Hashable {
     /// allowed, because the new forecast is shown at once and replaces the old one. Switched off, the frog
     /// sleeps from the expiry until the new forecast has come.
     public static let mayAskBeforeExpiry = true
+
+    /// How long after its fetch a widget may go on with the hours and days of the last forecast, though they expire
+    /// after an hour. 0 switches it off, and the frog sleeps from the expiry on.
+    ///
+    /// The owner decided it on 2026-12-28: the system hardly reloads a widget at night, and the hours forecast for the
+    /// night are of more use then than a sleeping frog. The widget says when they were made, and the first new
+    /// forecast replaces them. Clause 1.6 of the WeatherKit terms allows storing only for a while, and whether twelve
+    /// hours are one is as open a question as that above. The app itself never shows an expired part.
+    public static let carry: TimeInterval = 12 * 60 * 60
 
     /// How long before the hours expire the next forecast is asked for.
     public static let head: TimeInterval = 10 * 60
@@ -53,21 +65,26 @@ public struct WidgetTimeline: Sendable, Hashable {
         return forecast?.hasHours(at: isEnough ? now : now.addingTimeInterval(shortestPause)) ?? false
     }
 
-    /// - Parameter failures: how many times in a row no forecast has come, this time included.
+    /// - Parameters:
+    ///   - forecast: the answer, or the last forecast when that has no hours. It may have expired.
+    ///   - failures: how many times in a row no forecast has come, this time included.
     public init(
-        place: Place, forecast: Forecast?, now: Date, failures: Int,
+        place: Place, forecast: Forecast?, now: Date, failures: Int, carry: TimeInterval = WidgetTimeline.carry,
         mayAskBeforeExpiry: Bool = WidgetTimeline.mayAskBeforeExpiry
     ) {
         let timeZone = place.timeZone(startOfDay: forecast?.days?.value.first?.date)
         self.timeZone = timeZone
-        let expiry = forecast?.hours?.expires
-        if let forecast, let expiry, expiry > now {
-            entries = Self.dates(forecast, from: now, to: expiry, in: LocalHours.calendar(timeZone))
-                .map { Entry(date: $0, forecast: Self.shown(forecast, at: $0)) }
+        let carried = forecast?.carried(for: carry, at: now)
+        if let forecast, let carried, let end = carried.hours?.expires, end > now {
+            // Where a part begins to be carried the picture changes, and where it ends as well.
+            entries = Self.dates([forecast, carried], from: now, to: end, in: LocalHours.calendar(timeZone))
+                .map { Self.entry(forecast, carried: carried, at: $0) }
         } else {
-            entries = [Entry(date: now, forecast: nil)]
+            entries = [Entry(date: now, forecast: nil, madeAt: nil)]
         }
 
+        // Of the hours as they came. Those that are carried on are no reason to ask later.
+        let expiry = forecast?.hours?.expires
         if failures > 0 {
             let doubled = Self.failurePause * Double(1 << min(failures - 1, 10))
             reload = now.addingTimeInterval(min(doubled, Self.longestPause))
@@ -79,30 +96,37 @@ public struct WidgetTimeline: Sendable, Hashable {
 
     /// Now, every full hour, every midnight, every expiry that changes the picture, and the end.
     private static func dates(
-        _ forecast: Forecast, from now: Date, to expiry: Date, in calendar: Calendar
+        _ forecasts: [Forecast], from now: Date, to end: Date, in calendar: Calendar
     ) -> [Date] {
-        var dates: Set<Date> = [now, expiry]
-        for hour in forecast.hours?.value ?? [] {
+        var dates: Set<Date> = [now, end]
+        for hour in forecasts.first?.hours?.value ?? [] {
             // The end counts too: the hour after it may be missing.
             dates.insert(hour.date)
             dates.insert(LocalHours.end(of: hour))
         }
         // Some places are half an hour off, and there the new day begins in the middle of an hour.
         var midnight = LocalHours.day(of: now, in: calendar).end
-        while midnight < expiry {
+        while midnight < end {
             dates.insert(midnight)
             midnight = LocalHours.day(of: midnight, in: calendar).end
         }
         // Even where the hour seems to say the same: another unit, the sky or the outlook may tell them apart.
-        if let current = forecast.current { dates.insert(current.expires) }
-        if let days = forecast.days { dates.insert(days.expires) }
-        if let report = forecast.warnings, !report.value.warnings.isEmpty { dates.insert(report.expires) }
-        return dates.filter { $0 >= now && $0 <= expiry }.sorted()
+        for forecast in forecasts {
+            if let hours = forecast.hours { dates.insert(hours.expires) }
+            if let current = forecast.current { dates.insert(current.expires) }
+            if let days = forecast.days { dates.insert(days.expires) }
+            if let report = forecast.warnings, !report.value.warnings.isEmpty { dates.insert(report.expires) }
+        }
+        return dates.filter { $0 >= now && $0 <= end }.sorted()
     }
 
     /// Without hours, or without anything for this moment, there is nothing to show.
-    private static func shown(_ forecast: Forecast, at date: Date) -> Forecast? {
-        guard let rest = forecast.unexpired(at: date), rest.hours != nil, rest.headline(at: date) != nil else { return nil }
-        return rest
+    private static func entry(_ forecast: Forecast, carried: Forecast, at date: Date) -> Entry {
+        guard let rest = carried.unexpired(at: date), rest.hours != nil, rest.headline(at: date) != nil else {
+            return Entry(date: date, forecast: nil, madeAt: nil)
+        }
+        let own = forecast.unexpired(at: date)
+        let isOld = own?.hours == nil || own?.days == nil && rest.days != nil
+        return Entry(date: date, forecast: rest, madeAt: isOld ? forecast.fetchedAt : nil)
     }
 }

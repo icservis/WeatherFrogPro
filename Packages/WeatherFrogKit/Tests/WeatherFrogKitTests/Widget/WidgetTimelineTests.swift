@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import WeatherFrogKit
 
+/// Without carrying on after the expiry, which `carry: 0` switches off. For that see `WidgetCarryTests`.
 struct WidgetTimelineTests {
     private static let minute: TimeInterval = 60
 
@@ -41,7 +42,7 @@ struct WidgetTimelineTests {
         let zone = try TestZone("Europe/Prague")
         let now = try zone.at(6, 12, 9, 41)
         let forecast = try made(madeHours(from: try zone.at(6, 12, 9), count: 48), at: now, hoursLast: 150)
-        let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 0)
+        let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 0, carry: 0)
 
         #expect(minutes(timeline, from: now) == [0, 19, 79, 139, 150])
         #expect(timeline.entries.dropLast().allSatisfy { $0.forecast != nil })
@@ -53,7 +54,8 @@ struct WidgetTimelineTests {
         let zone = try TestZone("Europe/Prague")
         let now = try zone.at(6, 12, 9)
         let timeline = WidgetTimeline(
-            place: try place(zone), forecast: try made(madeHours(from: now, count: 5), at: now), now: now, failures: 0)
+            place: try place(zone), forecast: try made(madeHours(from: now, count: 5), at: now), now: now, failures: 0,
+            carry: 0)
         #expect(minutes(timeline, from: now) == [0, 60])
     }
 
@@ -64,7 +66,7 @@ struct WidgetTimelineTests {
         let now = try zone.at(6, 12, 9)
         let forecast = try made(
             madeHours(from: now, count: 5), at: now, current: current, hoursLast: 45, days: days, warnings: warnings)
-        let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 0)
+        let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 0, carry: 0)
 
         #expect(minutes(timeline, from: now) == Set([0, 45] + [current, days, warnings].map(Int.init)).filter { $0 <= 45 }.sorted())
         for entry in timeline.entries {
@@ -83,7 +85,7 @@ struct WidgetTimelineTests {
             warnings: Expiring(
                 WarningReport(coverage: .available, warnings: []), expires: now.addingTimeInterval(30 * Self.minute)))
         #expect(minutes(WidgetTimeline(
-            place: try place(zone), forecast: quiet, now: now, failures: 0), from: now) == [0, 45])
+            place: try place(zone), forecast: quiet, now: now, failures: 0, carry: 0), from: now) == [0, 45])
     }
 
     /// An hour that seems to say the same can still make another picture, so the current weather goes when it expires.
@@ -103,7 +105,7 @@ struct WidgetTimelineTests {
                 daylight: hour.isDaylight, chance: hour.precipitationChance, amount: hour.precipitationAmount)
         }
         let forecast = try made(hours, at: now, current: 10, currentTemperature: 20.4)
-        let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 0)
+        let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 0, carry: 0)
         #expect(minutes(timeline, from: now) == [0, 10, 60])
         #expect(timeline.entries.map { $0.forecast?.current != nil } == [true, false, false])
     }
@@ -115,7 +117,7 @@ struct WidgetTimelineTests {
         func shown(_ current: Double, _ hours: [HourForecast], _ locale: String) throws -> [WidgetWeather] {
             let forecast = try made(hours, at: now, current: 10, currentTemperature: current)
             return WidgetTimeline(
-                place: try place(zone), forecast: forecast, now: now, failures: 0).entries.compactMap {
+                place: try place(zone), forecast: forecast, now: now, failures: 0, carry: 0).entries.compactMap {
                 entry in
                 entry.forecast.flatMap {
                     WidgetWeather(forecast: $0, now: entry.date, timeZone: zone.timeZone, format: format(locale))
@@ -137,7 +139,7 @@ struct WidgetTimelineTests {
         let hours = madeHours(from: now, count: 5)
         let over = try made(hours, at: now, hoursLast: 0)
         for forecast in [nil, over, try made([], at: now)] {
-            let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 1)
+            let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 1, carry: 0)
             #expect(timeline.entries.allSatisfy { $0.forecast == nil })
             #expect(timeline.entries.first?.date == now)
             #expect(timeline.reload == now.addingTimeInterval(30 * Self.minute))
@@ -148,7 +150,7 @@ struct WidgetTimelineTests {
         let zone = try TestZone("Europe/Prague")
         let now = try zone.at(6, 12, 9, 10)
         let forecast = try made(madeHours(from: try zone.at(6, 12, 9), count: 1), at: now, hoursLast: 120)
-        let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 0)
+        let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 0, carry: 0)
         // After the only hour nothing is known, though the forecast is still valid.
         #expect(minutes(timeline, from: now) == [0, 50, 120])
         #expect(timeline.entries.map { $0.forecast != nil } == [true, false, false])
@@ -159,7 +161,7 @@ struct WidgetTimelineTests {
         let now = try zone.at(6, 12, 9)
         let hours = madeHours(from: now, count: 5).enumerated().filter { $0.offset != 1 }.map(\.element)
         let timeline = WidgetTimeline(
-            place: try place(zone), forecast: try made(hours, at: now, hoursLast: 180), now: now, failures: 0)
+            place: try place(zone), forecast: try made(hours, at: now, hoursLast: 180), now: now, failures: 0, carry: 0)
         #expect(minutes(timeline, from: now) == [0, 60, 120, 180])
         #expect(timeline.entries.map { $0.forecast != nil } == [true, false, true, false])
     }
@@ -177,7 +179,7 @@ struct WidgetTimelineTests {
         let length = Int(end.timeIntervalSince(midnight) / 3600)
         let forecast = try made(
             madeHours(from: midnight, count: 48), at: now, hoursLast: end.timeIntervalSince(now) / Self.minute)
-        let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 0)
+        let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 0, carry: 0)
 
         // One now, one at each later hour of the day, and the end at the next midnight.
         #expect(timeline.entries.count == length + 1)
@@ -194,7 +196,7 @@ struct WidgetTimelineTests {
         let forecast = Forecast(
             place: made.place, fetchedAt: now, current: nil, hours: made.hours,
             days: Expiring(try (12...16).map { madeDay(try zone.at(6, $0)) }, expires: now + 7200), warnings: nil)
-        let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 0)
+        let timeline = WidgetTimeline(place: try place(zone), forecast: forecast, now: now, failures: 0, carry: 0)
         #expect(minutes(timeline, from: now) == [0, 20, 50, 60])
         let days = timeline.entries.map { entry in
             entry.forecast.flatMap {
@@ -215,7 +217,7 @@ struct WidgetTimelineTests {
         let pin = Place(
             kind: .pin(id: UUID(), name: nil, near: nil),
             coordinate: try #require(Coordinate(latitude: 28.6, longitude: 77.2)))
-        let timeline = WidgetTimeline(place: pin, forecast: forecast, now: now, failures: 0)
+        let timeline = WidgetTimeline(place: pin, forecast: forecast, now: now, failures: 0, carry: 0)
         #expect(minutes(timeline, from: now) == [0, 10, 60])
         #expect(timeline.timeZone.secondsFromGMT(for: now) == 19800)
         #expect(timeline.entries[1].forecast?.days == nil)
@@ -256,7 +258,7 @@ struct WidgetTimelineTests {
         let zone = try TestZone("Europe/Prague")
         let now = try zone.at(6, 12, 9)
         let rest = try made(madeHours(from: now, count: 9), at: now, hoursLast: 5)
-        let timeline = WidgetTimeline(place: try place(zone), forecast: rest, now: now, failures: failures)
+        let timeline = WidgetTimeline(place: try place(zone), forecast: rest, now: now, failures: failures, carry: 0)
         #expect(timeline.reload == now.addingTimeInterval(pause * Self.minute))
         // The rest is still shown for as long as it is valid.
         #expect(minutes(timeline, from: now) == [0, 5])
@@ -301,23 +303,41 @@ struct WidgetReloadTests {
         func credit() async throws(ForecastError) -> WeatherCredit? { nil }
     }
 
+    /// Answers once and then never again.
+    private actor OneAnswer: WeatherSource {
+        private let clock: TestClock
+        private var hasAnswered = false
+        init(_ clock: TestClock) { self.clock = clock }
+
+        func forecast(at place: Coordinate) async throws(ForecastError) -> Forecast {
+            if hasAnswered { throw .unavailable(detail: "Broken") }
+            hasAnswered = true
+            return .sample(at: place, date: clock.now, lifetime: 3600)
+        }
+
+        func credit() async throws(ForecastError) -> WeatherCredit? { nil }
+    }
+
     /// The minutes at which it is reloaded, how many failures it counts, and how long it sleeps before the next one.
     private func reloads(
-        _ count: Int, _ source: any WeatherSource, _ clock: TestClock
+        _ count: Int, _ source: any WeatherSource, _ clock: TestClock, carry: TimeInterval = 0
     ) async throws -> [(minute: Int, failures: Int, asleep: Int)] {
         let directory = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let provider = ForecastProvider(source: source, store: ForecastStore(directory: directory), now: { clock.now })
+        let store = ForecastStore(directory: directory, keep: carry)
+        let provider = ForecastProvider(source: source, store: store, now: { clock.now })
         let place = Place(kind: .here(near: nil), coordinate: try Places.prague())
         let start = clock.now
         var failures = WidgetFailures()
         var reloads: [(Int, Int, Int)] = []
         for _ in 0..<count {
             let now = clock.now
-            let forecast = try? await provider.forecast(at: place.coordinate, needing: WidgetTimeline.need(at: now))
+            let answer = try? await provider.forecast(at: place.coordinate, needing: WidgetTimeline.need(at: now))
             let isNew = await provider.hasJustAnswered(at: place.coordinate)
-            failures.note(isAnswered: WidgetTimeline.isAnswered(by: forecast, isNew: isNew, at: now), at: now)
-            let timeline = WidgetTimeline(place: place, forecast: forecast, now: now, failures: failures.count)
+            failures.note(isAnswered: WidgetTimeline.isAnswered(by: answer, isNew: isNew, at: now), at: now)
+            let forecast = await provider.lastForecast(at: place, after: answer)
+            let timeline = WidgetTimeline(
+                place: place, forecast: forecast, now: now, failures: failures.count, carry: carry)
             let end = try #require(timeline.entries.last)
             let asleep = end.forecast == nil ? max(0, timeline.reload.timeIntervalSince(end.date)) : 0
             reloads.append((Int(now.timeIntervalSince(start) / 60), failures.count, Int(asleep / 60)))
@@ -358,6 +378,18 @@ struct WidgetReloadTests {
         let reloads = try await reloads(5, source, clock)
         #expect(reloads.map(\.failures) == [1, 2, 3, 4, 5])
         #expect(reloads.map(\.minute) == [0, 30, 90, 150, 210])
+    }
+
+    /// One answer in the evening and none after it. The service is asked as often as before, but the frog sleeps only
+    /// after twelve hours.
+    @Test(arguments: [(0.0, 20, 60), (WidgetTimeline.carry, 0, 0)])
+    func aNightWithoutAnswers(carry: TimeInterval, asleepAtFirst: Int, asleepLater: Int) async throws {
+        let clock = TestClock()
+        let reloads = try await reloads(14, OneAnswer(clock), clock, carry: carry)
+        #expect(reloads.map(\.minute) == [0, 50] + (0...11).map { 80 + $0 * 60 })
+        #expect(reloads.map(\.failures) == Array(0...13))
+        #expect(reloads.map(\.asleep)
+            == [0, asleepAtFirst] + Array(repeating: asleepLater, count: 10) + [carry > 0 ? 20 : 60, 60])
     }
 }
 

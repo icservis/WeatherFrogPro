@@ -104,6 +104,21 @@ struct WidgetPlan: Sendable, Equatable {
         var width: CGFloat { height * Self.ratio }
     }
 
+    /// What stands beside the mark: when an old forecast was made, or that the weather is made up.
+    struct MarkWord: Sendable, Hashable {
+        static let type = WidgetType(size: 11, line: 13, weight: .semibold, tracking: 0)
+        static let clock = "clock.arrow.circlepath"
+        /// How much wider than the mark it may be under it. "10:24 AM" just fits there on the Lock Screen.
+        static let overhang: CGFloat = 7.5
+
+        /// With the symbol of a past time before it, where there is no room to say what the time is.
+        var hasClock = false
+        var text: String
+        /// Of the symbol, with the air after it.
+        var lead: CGFloat { hasClock ? 15.5 : 0 }
+        var width: CGFloat { lead + Self.type.width(of: text) }
+    }
+
     let size: CGSize
     /// How far down the sky counts as one.
     var horizon: CGFloat = 0
@@ -126,7 +141,15 @@ struct WidgetPlan: Sendable, Equatable {
 
     /// Nothing falls in front of these.
     var words: [CGRect] {
-        lines.map(\.frame) + (mark.map { [CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)] } ?? [])
+        lines.map(\.frame) + clocks
+            + (mark.map { [CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)] } ?? [])
+    }
+
+    /// Where the ink of the symbol before a time lies.
+    var clocks: [CGRect] {
+        symbols.filter { $0.name == MarkWord.clock }.map { symbol in
+            CGRect(x: symbol.middle.x - 7, y: symbol.middle.y - 5.5, width: 12.5, height: 11.7)
+        }
     }
 
     // MARK: Pieces that several families have
@@ -202,31 +225,43 @@ struct WidgetPlan: Sendable, Equatable {
         return y + CGFloat(texts.count) * type.line
     }
 
-    /// The mark, and in builds with sample weather the word that says so, on the side given.
+    /// The mark, and on the side given the time of an old forecast, or the word that says that the weather is made up.
+    /// - Parameter room: how wide the word may be before or apart from the mark. The shortest stands in any case.
     mutating func addMark(
-        _ content: WidgetContent, x: CGFloat, y: CGFloat, height: CGFloat, ink: Ink, sample: SampleWord
+        _ content: WidgetContent, x: CGFloat, y: CGFloat, height: CGFloat, ink: Ink, sample: SampleWord,
+        room: CGFloat = 0
     ) {
         guard content.weather != nil else { return }
         let mark = Mark(x: x, y: y, height: height, ink: ink, side: sample == .after ? .leading : .trailing)
         self.mark = mark
-        guard content.source == .sample else { return }
-        let type = WidgetType(size: 11, line: 13, weight: .semibold, tracking: 0)
+        let room = switch sample {
+        case .after: size.width - mark.x - mark.width - 10.5
+        case .below: mark.width + MarkWord.overhang
+        case .before, .at: room
+        }
+        guard var word = content.markWord(in: room) else { return }
+        // A longer hour, such as the Korean one, would leave the smallest widgets with the symbol before it.
+        if sample == .after, word.width > room { word.hasClock = false }
+        let type = MarkWord.type
         let middle = y + height / 2 - type.line / 2
-        switch sample {
+        let line = switch sample {
         case .after:
-            lines.append(Line(text: WidgetWords.sample, type: type, ink: ink, x: mark.x + mark.width + 6, y: middle))
+            Line(text: word.text, type: type, ink: ink, x: mark.x + mark.width + 6 + word.lead, y: middle)
         case .before:
-            lines.append(Line(
-                text: WidgetWords.sample, type: type, ink: ink, x: mark.x - 6, y: middle, side: .trailing))
+            Line(text: word.text, type: type, ink: ink, x: mark.x - 6, y: middle, side: .trailing)
         case .below:
             // On a lower Lock Screen the frog's eyes come up to it.
-            let gap: CGFloat = ledge != nil && size.height < 76 ? -1 : 1
-            lines.append(Line(
-                text: WidgetWords.sample, type: type, ink: ink, x: mark.x + mark.width, y: y + height + gap,
-                side: .trailing))
+            Line(
+                text: word.text, type: type, ink: ink, x: mark.x + mark.width,
+                y: y + height + (ledge != nil && size.height < 76 ? -1 : 1), side: .trailing)
         case .at(let end):
-            lines.append(Line(
-                text: WidgetWords.sample, type: type, ink: ink, x: end.x, y: end.y - type.line / 2, side: .trailing))
+            Line(text: word.text, type: type, ink: ink, x: end.x, y: end.y - type.line / 2, side: .trailing)
+        }
+        lines.append(line)
+        if word.hasClock {
+            let left = line.frame.minX - word.lead
+            symbols.append(Symbol(
+                name: MarkWord.clock, size: type.size, middle: CGPoint(x: left + 7, y: line.frame.midY), ink: ink))
         }
     }
 
@@ -302,5 +337,20 @@ struct WidgetPlan: Sendable, Equatable {
         if number.figure.height > most {
             self.number?.figure = number.figure.scaled(max(0.01, most / number.figure.height))
         }
+    }
+}
+
+extension WidgetContent {
+    /// What stands beside the mark: of its wordings the first that is no wider than `room`, else the shortest.
+    func markWord(in room: CGFloat = 0) -> WidgetPlan.MarkWord? {
+        guard weather != nil else { return nil }
+        let words: [WidgetPlan.MarkWord] = if let made {
+            [.init(text: made.text)] + [made.clock, made.shortClock].map { .init(hasClock: true, text: $0) }
+        } else if source == .sample {
+            [.init(text: WidgetWords.sample)]
+        } else {
+            []
+        }
+        return words.first { $0.width <= room } ?? words.last
     }
 }

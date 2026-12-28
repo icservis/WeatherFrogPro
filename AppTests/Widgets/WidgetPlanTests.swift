@@ -38,17 +38,29 @@ private let typeSizes: [DynamicTypeSize] = [
     .small, .large, .xxxLarge, .accessibility1, .accessibility3, .accessibility5,
 ]
 
+/// - Parameter made: the time in Prague at which an old forecast was made that is still shown, such as 23.4 for 23:24.
 private func content(
-    _ mood: SampleMood, locale: String = "en_GB", hasWarning: Bool = false, source: WidgetContent.Source = .service
+    _ mood: SampleMood, locale: String = "en_GB", hasWarning: Bool = false, source: WidgetContent.Source = .service,
+    made: Double? = nil
 ) throws -> WidgetContent {
     let zone = try #require(TimeZone(identifier: "Europe/Prague"))
     let coordinate = try #require(Coordinate(latitude: 50.09, longitude: 14.42))
     let forecast = Forecast.sample(mood, at: coordinate, date: mood.moment, timeZone: zone)
     var content = WidgetContent(
         place: Place(kind: .pin(id: UUID(), name: "Praha", near: nil), coordinate: coordinate), forecast: forecast,
-        at: mood.moment, timeZone: zone, source: source, format: WeatherFormat(locale: Locale(identifier: locale)))
+        at: mood.moment,
+        madeAt: made.map { Calendar(identifier: .gregorian).startOfDay(for: mood.moment, in: zone) + $0 * 3600 },
+        timeZone: zone, source: source, format: WeatherFormat(locale: Locale(identifier: locale)))
     if !hasWarning { content.warning = nil }
     return content
+}
+
+private extension Calendar {
+    func startOfDay(for date: Date, in zone: TimeZone) -> Date {
+        var calendar = self
+        calendar.timeZone = zone
+        return calendar.startOfDay(for: date)
+    }
 }
 
 /// 100 letters each, as long as the longest titles of real warnings.
@@ -188,15 +200,15 @@ struct WidgetPlanTests {
         }
     }
 
-    /// 9, 21 and -14 degrees, in Fahrenheit up to 102, long names, with the mark alone and with the word "Sample",
-    /// and all states without weather.
+    /// 9, 21 and -14 degrees, in Fahrenheit up to 102, long names, with the mark alone, with the word "Sample" and with
+    /// the time of an old forecast, and all states without weather.
     private func lockScreenContents() throws -> [WidgetContent] {
         var contents = [WidgetContent.noPlace, .removedPlace]
         for place in ["Praha", "Longyearbyen", "Ústí nad Labem"] {
             for mood in [SampleMood.sun, .rain, .frost, .heat] {
                 for locale in languages {
-                    for source in [WidgetContent.Source.service, .sample] {
-                        var content = try content(mood, locale: locale, source: source)
+                    for (source, made) in [(WidgetContent.Source.service, nil), (.sample, nil), (.service, 23.4)] {
+                        var content = try content(mood, locale: locale, source: source, made: made)
                         content.place = place
                         contents.append(content)
                     }
@@ -554,6 +566,182 @@ struct WidgetPlanTests {
         #expect(Set(steps) == [0, 1, 2], "\(steps)")
     }
 
+    // MARK: An old forecast
+
+    /// Everything else stands where it stands without the time. Only the name of a place gives way, and only where it
+    /// shares its line with the time.
+    @Test(arguments: WidgetLine.Family.allCases, typeSizes)
+    func theTimeOfAnOldForecastMovesNothing(_ family: WidgetLine.Family, typeSize: DynamicTypeSize) throws {
+        for (place, mood) in [("Praha", SampleMood.clearNight), ("Ústí nad Labem", .frost), ("Praha", .rain)] {
+            for (locale, made) in [("en_GB", 23.4), ("cs_CZ", 23.4), ("en_US", 23.4), ("en_US", 10.4), ("en_US", 23)] {
+                var old = try content(mood, locale: locale, made: made)
+                old.place = place
+                var fresh = old
+                fresh.made = nil
+                for (size, isFlat) in Sizes.of(family).flatMap({ size in [(size, false), (size, true)] })
+                where isFlat || family != .rectangular {
+                    let plans = [fresh, old].map {
+                        WidgetPlan(for: family, .init(content: $0, size: size, isFlat: isFlat, typeSize: typeSize))
+                    }
+                    let note = "\(place) \(locale) \(size) flat \(isFlat)"
+                    #expect(plans[0].number == plans[1].number && plans[0].frog == plans[1].frog, "\(note)")
+                    #expect(plans[0].sheets == plans[1].sheets && plans[0].mark == plans[1].mark, "\(note)")
+                    #expect(plans[0].hours == plans[1].hours && plans[0].days == plans[1].days, "\(note)")
+                    #expect(plans[0].lines.filter { $0.text != place }
+                        == plans[1].lines.filter { $0.text != place && !isTime($0, of: old) }, "\(note)")
+                    let names = plans.map { plan in plan.lines.first { $0.text == place } }
+                    let sharesLine = family == .large || family == .rectangular && size.height < 71
+                    #expect(names[1] != nil && (sharesLine || names[0] == names[1]), "\(note)")
+                    let problems = try problems(with: old, in: plans[1])
+                    #expect(problems.isEmpty, "\(note)")
+                }
+            }
+        }
+    }
+
+    private func isTime(_ line: WidgetPlan.Line, of content: WidgetContent) -> Bool {
+        guard let made = content.made else { return false }
+        return [made.text, made.clock, made.shortClock].contains(line.text)
+    }
+
+    /// Whether the time stands there whole, and what its ink touches.
+    private func problems(with content: WidgetContent, in plan: WidgetPlan) throws -> [String] {
+        let time = try #require(plan.lines.last { isTime($0, of: content) })
+        let mark = try #require(plan.mark)
+        func ink(_ line: WidgetPlan.Line) -> [CGRect] { line.type.letters(of: line.text, in: line.frame) }
+        let own = ink(time) + plan.clocks
+        var problems: [String] = []
+        // The symbol stands wherever the word "Forecast" does not.
+        if plan.clocks.isEmpty != (time.text == content.made?.text) { problems.append("symbol") }
+        if time.type != WidgetPlan.MarkWord.type || time.ink != mark.ink || time.room != nil { problems.append("type") }
+        if !own.allSatisfy(CGRect(origin: .zero, size: plan.size).insetBy(dx: 0.4, dy: 0).contains) {
+            problems.append("edge")
+        }
+        func check(_ name: String, _ others: [CGRect], air: CGFloat = 0) {
+            if own.contains(where: { one in others.contains { $0.insetBy(dx: -air, dy: -air).intersects(one) } }) {
+                problems.append(name)
+            }
+        }
+        check("mark", [CGRect(x: mark.x, y: mark.y, width: mark.width, height: mark.height)])
+        for line in plan.lines where line != time { check(line.text, ink(line), air: 0.4) }
+        for line in (plan.hours?.lines ?? []) + (plan.days?.lines ?? []) { check(line.text, [line.frame]) }
+        if let number = plan.number {
+            let figure = number.figure
+            check("number", [CGRect(x: number.x, y: number.y, width: figure.width, height: figure.height)])
+        }
+        if let frog = plan.frog { check("frog", outline(of: frog)) }
+        return problems
+    }
+
+    /// What he covers, in 32 strips from left to right, measured in his picture of 128 points.
+    private func outline(of frog: WidgetPlan.Frog) -> [CGRect] {
+        let tops = [
+            113.5, 103, 83, 80, 77.5, 76, 80.5, 80.5, 18.5, 10.5, 8, 6, 13.5, 27, 38, 39,
+            39, 38, 26, 13.5, 6, 9.5, 13.5, 23.5, 80.5, 80.5, 76, 77.5, 79.5, 82.5, 103, 113.5,
+        ]
+        let feet = [
+            117.5, 121, 112, 101.5, 100.5, 111.5, 98, 96.5, 95.5, 95, 95, 95, 95, 95, 95, 95,
+            95, 95, 95, 95, 95, 95, 95, 95, 96.5, 98, 111.5, 100.5, 101.5, 112, 121, 117.5,
+        ]
+        return zip(tops, feet).enumerated().map { index, strip in
+            CGRect(
+                x: frog.x + (0.015 + 0.03 * CGFloat(index)) * frog.width, y: frog.frame.minY + strip.0 * frog.scale,
+                width: 0.03 * frog.width, height: (strip.1 - strip.0) * frog.scale)
+        }
+    }
+
+    /// In words wherever they have room, which is beside the name on the large one.
+    @Test func howTheTimeIsSaid() throws {
+        func time(
+            _ family: WidgetLine.Family, _ size: CGSize, _ locale: String, made: Double = 23.4
+        ) throws -> String? {
+            let content = try content(.clearNight, locale: locale, made: made)
+            let plan = WidgetPlan(for: family, .init(content: content, size: size))
+            let text = plan.lines.first { isTime($0, of: content) }?.text.replacing("\u{202f}", with: " ")
+            return text.map { plan.clocks.isEmpty ? $0 : "+ \($0)" }
+        }
+        #expect(try time(.large, Sizes.large[0], "en_GB") == "Forecast from 23:24")
+        #expect(try time(.large, Sizes.large[0], "en_US") == "Forecast from 11:24 PM")
+        #expect(try time(.large, Sizes.large[0], "cs_CZ") == "Předpověď ze 23:24")
+        for size in Sizes.small { #expect(try time(.small, size, "cs_CZ") == "+ 23:24") }
+        for size in Sizes.medium { #expect(try time(.medium, size, "en_US") == "+ 11:24 PM") }
+        for size in Sizes.rectangular { #expect(try time(.rectangular, size, "en_GB") == "+ 23:24") }
+        // The Lock Screen has room for all of it too, under the mark as well as beside the name.
+        for size in Sizes.rectangular { #expect(try time(.rectangular, size, "en_US") == "+ 11:24 PM") }
+        for size in Sizes.rectangular { #expect(try time(.rectangular, size, "en_US", made: 10.4) == "+ 10:24 AM") }
+        // The minutes go where they have no room, and never "PM" alone: "11:24" would be this morning.
+        #expect(try Sizes.small.map { try time(.small, $0, "en_US") }
+            == Array(repeating: "+ 11:24 PM", count: 4) + Array(repeating: "+ 11 PM", count: 4))
+        #expect(try Sizes.small.map { try time(.small, $0, "en_US", made: 10.4) }
+            == Array(repeating: "+ 10:24 AM", count: 4) + Array(repeating: "+ 10 AM", count: 4))
+    }
+
+    /// On nearly every 12-hour clock there is, the longest and the shortest time stand inside the widget, clear of its
+    /// round corners.
+    @Test(arguments: [WidgetLine.Family.small, .rectangular])
+    func noTimeOfATwelveHourClockIsCut(_ family: WidgetLine.Family) throws {
+        let locales = (Locale.availableIdentifiers + ["cs_CZ@hours=h12", "en_KR"])
+            .filter { [.oneToTwelve, .zeroToEleven].contains(Locale(identifier: $0).hourCycle) }
+        #expect(locales.count > 100)
+        // These write half a sentence. As the app speaks only English and Czech, the system never gives it one.
+        let long = ["as", "bem", "bo", "brx", "byn", "ee", "kab", "kok_Latn", "naq", "xnr"]
+        let corner: CGFloat = 26
+        for locale in locales where !long.contains(where: { locale == $0 || locale.hasPrefix($0 + "_") }) {
+            for made in [0.4, 10.4, 12.4, 23.4] {
+                let content = try content(.clearNight, locale: locale, made: made)
+                for size in Sizes.of(family) {
+                    let plan = WidgetPlan(for: family, .init(
+                        content: content, size: size, isFlat: family == .rectangular))
+                    let problems = try problems(with: content, in: plan)
+                    // The symbol may be missing, and high signs of other scripts may touch the mark or the frog.
+                    let isOurs = ["en_", "cs_"].contains { locale.hasPrefix($0) }
+                    let time = try #require(plan.lines.last { isTime($0, of: content) })
+                    #expect(!problems.contains { $0 == "edge" || isOurs && $0 != "symbol" }, "\(size) \(locale)")
+                    guard family == .small else { continue }
+                    let ink = time.type.letters(of: time.text, in: time.frame)
+                    let right = ink.map(\.maxX).max() ?? 0, foot = ink.map(\.maxY).max() ?? 0
+                    let far = hypot(max(0, right - size.width + corner), max(0, foot - size.height + corner))
+                    #expect(far < corner - 1, "\(size) \(locale) \(time.text)")
+                }
+            }
+        }
+    }
+
+    /// In a test build the time takes the place of the word "Sample".
+    @Test(arguments: WidgetLine.Family.allCases)
+    func theTimeStandsInPlaceOfTheWordSample(_ family: WidgetLine.Family) throws {
+        let size = Sizes.of(family)[0]
+        let sample = WidgetPlan(for: family, .init(content: try content(.sun, source: .sample), size: size))
+        #expect(words(sample).contains("Sample") && sample.clocks.isEmpty)
+        let old = WidgetPlan(for: family, .init(content: try content(.sun, source: .sample, made: 23.4), size: size))
+        #expect(!words(old).contains("Sample") && words(old).contains("23:24"))
+        // Beside the frog that sleeps there is no forecast that could be old.
+        var asleep = WidgetContent(state: .asleep)
+        asleep.source = .sample
+        #expect(asleep.markWord() == nil)
+    }
+
+    /// Warnings are never carried on, but a service may let one live for longer than its hours.
+    @Test(arguments: WidgetLine.Family.allCases)
+    func theTimeBesideAWarning(_ family: WidgetLine.Family) throws {
+        for (title, severity, agency) in [
+            ("Severe Thunderstorm Warning", "Severity: severe", "National Weather Service"),
+            ("Silné bouřky s krupobitím", "Závažnost: vysoká", "Slovenský hydrometeorologický ústav"),
+            (longTitles[0], "Závažnost: extrémní", "Ukázková meteorologická služba"),
+        ] {
+            for locale in languages {
+                var content = try content(.rain, locale: locale, made: 23.4)
+                content.warning = WidgetContent.Warning(title: title, severity: severity, agency: agency)
+                for size in Sizes.of(family) {
+                    let plan = WidgetPlan(for: family, .init(
+                        content: content, size: size, isFlat: family == .rectangular))
+                    let problems = try problems(with: content, in: plan)
+                    #expect(problems.isEmpty, "\(size) \(title) \(locale)")
+                }
+            }
+        }
+    }
+
     // MARK: Hours and days
 
     /// Every column says what its hour says, one under the other.
@@ -662,6 +850,9 @@ struct WidgetPlanTests {
         #expect(sun == "Praha. Mostly clear. 21 degrees Celsius. Low 13°, high 27°. Dry until Sunday. "
             + "Warmest at 16:00. Apple Weather.")
         #expect(try content(.sun, source: .sample).spoken.hasSuffix(" Sample, not real weather."))
+        let old = try content(.clearNight, made: 23.4).spoken
+        #expect(old.hasSuffix(" Forecast from 23:24. Apple Weather."))
+        #expect(try content(.clearNight, locale: "cs_CZ", made: 23.4).spoken.contains(" Předpověď ze 23:24. "))
         #expect(WidgetContent.noPlace.spoken == "Find a town. Pick a town, and the frog will tell you its weather.")
         #expect(WidgetContent.removedPlace.spoken
             == "Choose a place. Its place was removed. Edit the widget to choose another.")

@@ -1,6 +1,7 @@
 import Foundation
 
-/// Keeps the last forecast of each place on disk, only until its parts expire.
+/// Keeps the last forecast of each place on disk, only until its parts expire. A store for widgets keeps hours and days
+/// for longer, see `WidgetTimeline.carry`, and gives them only to who asks for the last forecast.
 ///
 /// App and widgets may use one folder at the same time. Atomic writes are enough for that: a reader finds the old
 /// file or the new one, never half of one. Wiping looks again right before it writes or deletes, so that it hardly ever
@@ -15,23 +16,40 @@ public actor ForecastStore {
 
     private let directory: URL
     private let maxEntries: Int
+    /// How long after their fetch hours and days stay, even when they have expired.
+    private let keep: TimeInterval
     /// Until it has been looked through.
     private var former: URL?
 
-    /// - Parameter former: the folder used before this one. What is still valid there is copied at the first use.
-    public init(directory: URL, former: URL? = nil, maxEntries: Int = 64) {
+    /// - Parameters:
+    ///   - former: the folder used before this one. What is still valid there is copied at the first use.
+    ///   - keep: how long after their fetch hours and days stay on the disk, even when they have expired. All who use
+    ///     one folder have to say the same, or one wipes what the other keeps.
+    public init(directory: URL, former: URL? = nil, maxEntries: Int = 64, keep: TimeInterval = 0) {
         self.directory = directory
         self.former = former
         self.maxEntries = max(1, maxEntries)
+        self.keep = keep
     }
 
-    /// The unexpired parts for a place. A missing or damaged file is a miss.
+    /// The unexpired parts for a place, whatever else is kept. A missing or damaged file is a miss.
     func forecast(for place: Coordinate, at date: Date) -> Forecast? {
+        lastForecast(for: place, at: date)?.unexpired(at: date)
+    }
+
+    /// The same with the hours and days that are kept after their expiry. Each part says itself when it has expired.
+    func lastForecast(for place: Coordinate, at date: Date) -> Forecast? {
         takeOver(at: date)
         let file = file(for: place)
-        guard let rest = prune(file, at: date) else { return nil }
+        guard let rest = prune(file, at: date, keep: keep) else { return nil }
         note(date, on: file)
         return rest
+    }
+
+    /// The newest that is kept with hours in one of the cells around that of a place.
+    func lastForecast(around place: Coordinate, at date: Date) -> Forecast? {
+        // Nobody asks for these places, so none of them is noted.
+        Forecast.newestWithHours(of: place.neighbours.compactMap { prune(file(for: $0), at: date, keep: keep) })
     }
 
     /// Failing to write is ignored: the store only saves calls, the app works without it.
@@ -43,14 +61,15 @@ public actor ForecastStore {
         tidy(at: date)
     }
 
-    /// Copies what is newer in the former folder. What has expired is wiped there too, as nobody else would do it.
+    /// Copies what is newer in the former folder. What has expired is wiped there too, as nobody else would do it, and
+    /// kept no longer, as nobody reads it there.
     private func takeOver(at date: Date) {
         guard let old = former else { return }
         former = nil
         for url in files(in: old) {
-            guard let rest = prune(url, at: date) else { continue }
+            guard let rest = prune(url, at: date, keep: 0) else { continue }
             let target = file(for: rest.place)
-            if let held = prune(target, at: date), held.fetchedAt >= rest.fetchedAt { continue }
+            if let held = prune(target, at: date, keep: keep), held.fetchedAt >= rest.fetchedAt { continue }
             write(rest, to: target, askedFor: lastAsk(for: url))
         }
     }
@@ -67,18 +86,20 @@ public actor ForecastStore {
         return directory.appending(path: "\(latitude)_\(longitude)\(Self.suffix)", directoryHint: .notDirectory)
     }
 
-    /// Reads a file and wipes what has expired from the disk too: Apple allows only short storage.
-    /// A file with nothing left, or a damaged one, is deleted.
-    private func prune(_ url: URL, at date: Date) -> Forecast? {
+    /// Reads a file and wipes what has expired from the disk too: Apple allows only short storage. Hours and days stay
+    /// for as long as `keep` says. A file with nothing left, or a damaged one, is deleted.
+    private func prune(_ url: URL, at date: Date, keep: TimeInterval) -> Forecast? {
         // A file that cannot be opened now, as on a locked device, is left alone.
         guard let data = try? Data(contentsOf: url) else { return nil }
         let stored = try? JSONDecoder().decode(Forecast.self, from: data)
-        let rest = stored?.unexpired(at: date)
+        let rest = stored?.kept(for: keep, at: date)
         if let rest, rest == stored { return rest }
         let wiped = rest.flatMap { try? JSONEncoder().encode($0) }
         let asked = lastAsk(for: url)
         // All that took a while, and the other process may have saved a newer one since.
-        guard (try? Data(contentsOf: url)) == data else { return prune(url, at: date) }
+        guard (try? Data(contentsOf: url)) == data else {
+            return prune(url, at: date, keep: keep)
+        }
         if let wiped { write(wiped, to: url, askedFor: asked) } else { remove(url) }
         return rest
     }
@@ -86,7 +107,7 @@ public actor ForecastStore {
     /// Prunes every file, then deletes those over the limit that nobody has asked for longest.
     private func tidy(at date: Date) {
         let alive = files(in: directory)
-            .filter { prune($0, at: date) != nil }
+            .filter { prune($0, at: date, keep: keep) != nil }
             .map { (url: $0, asked: lastAsk(for: $0)) }
         alive
             .sorted { $0.asked < $1.asked }

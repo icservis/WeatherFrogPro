@@ -73,11 +73,12 @@ extension WidgetPlan {
             name.weight = .semibold
             name.tracking = -0.02
             let y = rim + gap
-            let isSample = content.weather != nil && content.source == .sample
-            plan.addPlace(content.place, x: 1, y: y, type: name, room: width - (isSample ? 48 : 2))
+            let room = width - 8 - min(name.width(of: content.place), width - 2)
+            let word = content.markWord(in: room).map { $0.width + 6 } ?? 0
+            plan.addPlace(content.place, x: 1, y: y, type: name, room: width - 2 - word)
             plan.addMark(
                 content, x: width - 61, y: 0, height: 11, ink: .sky,
-                sample: .at(CGPoint(x: width - 1, y: y + name.line / 2 + 0.5)))
+                sample: .at(CGPoint(x: width - 1, y: y + name.line / 2 + 0.5)), room: room)
         }
         return plan.addFoot(content, y: foot - type.line, type: type, isLast: isLast) ? plan : nil
     }
@@ -162,18 +163,20 @@ extension WidgetPlan {
             var end = foot
             let words = plan
             let beside = plan.lines.filter { $0.type == details }
-            let sample = request.content.source == .sample ? 44 : 0 as CGFloat
-            if let line = beside.first(where: { $0.frame.maxX < width - 65 - sample }) {
+            let short = request.content.markWord().map { $0.width + 4 } ?? 0
+            let word = request.content.markWord(in: 11 * Mark.ratio + MarkWord.overhang).map { $0.width + 4 } ?? 0
+            if let line = beside.first(where: { $0.frame.maxX < width - 65 - short }) {
                 plan.addMark(
                     request.content, x: width - 61, y: line.frame.midY - 5.5, height: 11, ink: .sky, sample: .before)
             } else if let index = beside.firstIndex(where: { $0.frame.maxX < width - 65 }),
-                      beside.dropFirst(index + 1).first.map({ $0.frame.maxX < width - 45 }) ?? true {
+                      beside.dropFirst(index + 1).first.map({ $0.frame.maxX < width - max(45, word + 1) }) ?? true {
                 let y = beside[index].frame.midY - 5.5
                 plan.addMark(request.content, x: width - 61, y: y, height: 11, ink: .sky, sample: .below)
                 end = max(end, y + 25)
             } else {
                 plan.addMark(request.content, x: width - 61, y: end + 1, height: 11, ink: .sky, sample: .before)
-                end += 12
+                // The symbol before a time reaches a little lower than the mark.
+                end += plan.clocks.isEmpty ? 12 : 13
             }
             let fits = end <= height && (isDrawn || plan.isMarkClear(of: words.lines.map(\.letters)))
             if !fits, !isDrawn, foot <= height, let other = words.withMarkInAGap(request.content) {
@@ -199,7 +202,7 @@ extension WidgetPlan {
                 let others = spread.lines.map(\.frame.midY).reversed().filter { abs($0 - middle) > 11 }
                 // What hangs from the line above needs more room than the capitals below.
                 let drops: [CGFloat] = [0, 0.5, 1]
-                let words = [.before] + (content.source == .sample ? others : []).flatMap { middle in
+                let words = [.before] + (content.markWord() == nil ? [] : others).flatMap { middle in
                     drops.map { SampleWord.at(CGPoint(x: size.width - 1, y: middle + $0)) }
                 }
                 for drop in drops {
@@ -215,12 +218,12 @@ extension WidgetPlan {
         return nil
     }
 
-    /// Whether the mark and the word "Sample" are inside the frame and touch neither a letter nor each other, given
+    /// Whether the mark and the word beside it are inside the frame and touch neither a letter nor each other, given
     /// the letters of all lines before them.
     private func isMarkClear(of letters: [[CGRect]]) -> Bool {
         guard let mark else { return true }
         let frame = CGRect(x: mark.x, y: mark.y, width: mark.width, height: mark.height)
-        let sample = lines.dropFirst(letters.count).flatMap(\.letters)
+        let sample = lines.dropFirst(letters.count).flatMap(\.letters) + clocks
         let whole = CGRect(origin: .zero, size: size)
         // Drawing moves a line to the next pixel, so less would look like touching.
         let spaces = ([frame] + sample).map { $0.insetBy(dx: -3, dy: -0.75) }
