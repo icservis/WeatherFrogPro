@@ -41,6 +41,16 @@ struct WideHoldTests {
         #expect(!hold.isShowing("oslo"))
     }
 
+    /// The sky of the place before may still be going when the next one is there, and must not come back for it.
+    @Test func eachSkyAfterNoneIsAnother() {
+        let hold = WideHold()
+        #expect(hold.sky(isThere: false) == 0)
+        // Newer weather changes the same one.
+        #expect([true, true].map(hold.sky) == [1, 1])
+        #expect(hold.sky(isThere: false) == 1)
+        #expect(hold.sky(isThere: true) == 2)
+    }
+
     /// The person went on to another place.
     @Test func aMomentThatIsLeftEndsNothing() async {
         let hold = WideHold()

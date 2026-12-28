@@ -60,7 +60,8 @@ struct WidePage: View {
         let place = cover == nil && moment != nil && !stage.isPushed ? inWindow(figure, stage) : .zero
         ZStack(alignment: .topLeading) {
             WideSky(
-                weather: shown, calm: palette.sky, isDark: colorScheme == .dark, stage: stage,
+                weather: shown, count: hold.sky(isThere: shown != nil), calm: palette.sky,
+                isDark: colorScheme == .dark, stage: stage,
                 room: room(stage, words, number, hasRange: range != nil), small: small,
                 number: place,
                 // It reads from left to right in every language.

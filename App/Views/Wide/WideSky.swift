@@ -6,6 +6,8 @@ import WeatherFrogKit
 struct WideSky: View {
     /// `nil` while none is known. Then there are only calm colours.
     let weather: SkyWeather?
+    /// Another one for each sky that comes after none.
+    let count: Int
     let calm: [SkyField]
     let isDark: Bool
     let stage: WideStage
@@ -29,32 +31,37 @@ struct WideSky: View {
         ZStack(alignment: .topLeading) {
             WideGround(colors: colors)
                 .recolors()
-            if let air {
-                ZStack {
-                    let veils = air.veils(
-                        small: small, number: number, figures: figures, hasMoreContrast: contrast == .increased,
-                        gone: gone)
-                    ForEach(veils) { veil in
-                        SkyLayers(
-                            drifts: veil.drifts, isCovered: isCovered, quiet: veil.quiet, calm: veil.calm,
-                            reach: veil.reach, gone: veil.gone)
-                            .lies(at: veil.id)
-                    }
-                    if !air.sky.before.isEmpty, !stage.isPushed {
-                        SkyLayers(drifts: air.sky.before, isCovered: isCovered, gone: gone)
-                            .lies(at: .before)
-                    }
-                }
-                .recolors()
-                // Beside the places what falls can be seen down to the foot.
-                .frame(
-                    width: stage.size.width,
-                    height: colors.aside == nil ? min(stage.height, room.rim + 60) : stage.height)
-                .transition(.opacity)
+            // Each is a view of its own. One that is still going would come back, with the clouds of the place before.
+            ForEach(air == nil ? [] : [count], id: \.self) { _ in
+                if let air { clouds(air, colors, gone) }
             }
+            .transition(.opacity)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func clouds(_ air: WideAir, _ colors: WideColors, _ gone: [CGRect]) -> some View {
+        ZStack {
+            let veils = air.veils(
+                small: small, number: number, figures: figures, hasMoreContrast: contrast == .increased,
+                gone: gone)
+            ForEach(veils) { veil in
+                SkyLayers(
+                    drifts: veil.drifts, isCovered: isCovered, quiet: veil.quiet, calm: veil.calm,
+                    reach: veil.reach, gone: veil.gone)
+                    .lies(at: veil.id)
+            }
+            if !air.sky.before.isEmpty, !stage.isPushed {
+                SkyLayers(drifts: air.sky.before, isCovered: isCovered, gone: gone)
+                    .lies(at: .before)
+            }
+        }
+        .recolors()
+        // Beside the places what falls can be seen down to the foot.
+        .frame(
+            width: stage.size.width,
+            height: colors.aside == nil ? min(stage.height, room.rim + 60) : stage.height)
     }
 }
 

@@ -22,6 +22,8 @@ final class WideHold {
     /// The one whose weather stands there now.
     @ObservationIgnored private var shown: Place.ID?
     @ObservationIgnored var rest: Rest?
+    @ObservationIgnored private var hasSky = false
+    @ObservationIgnored private var skies = 0
     /// When the page last began to tell something else.
     @ObservationIgnored private var turned: ContinuousClock.Instant?
 
@@ -56,6 +58,13 @@ final class WideHold {
     /// follows from their height goes the same way.
     func isTurning(at time: ContinuousClock.Instant = .now) -> Bool {
         turned.map { time - $0 < .milliseconds(560) } ?? false
+    }
+
+    /// The number of the sky with weather: another one begins whenever there was none.
+    func sky(isThere: Bool) -> Int {
+        if isThere, !hasSky { skies += 1 }
+        hasSky = isThere
+        return skies
     }
 
     /// Until something is told the rim stays where it was.
