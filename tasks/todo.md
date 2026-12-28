@@ -312,7 +312,15 @@ The owner: "keep going until the whole app is finished". Done without asking:
 - [x] On an iPad a drag from the left edge no longer closes an open map and loses its pin
 - [ ] Watch: once, on film, the page of a place stood there with the shadow of the frog but without him, until it was left. That was a trial copy with its own flight on a simulator under heavy load. In the code of the app 59 openings, also under load and with stalls put in, always had him
 - [x] Stars in a clear night sky, 2026-12-28 (with the new sky)
-- [ ] What the last review finds
+- [x] What the last review finds, 2026-12-28. Films at 60 pictures a second, before and after
+  - [x] After a refresh the page of a phone glides back to its top in a third of a second. It used to be there from one picture to the next, because a page with a rule for where it may rest is not moved by the system
+  - [x] The map on a raised sheet stays whole and still while the sheet goes. For some pictures it had lost its upper part
+  - [x] Pulled down, a wide number such as -14 no longer pushes high and low over the edge
+  - [x] A town picked on a sheet: behind it the sky of the place before goes at once, and no longer stands under the new name
+  - [x] A sample build that is told to run out of weather keeps it to itself. A widget on the Home Screen had stored a good forecast in the folder of both, and an interface test waited in vain
+  - [x] The row with the parts of the day stays where it is while the page is pulled. It used to vanish
+  - [x] A place chosen in the list of a phone opens with the weather its strip already shows. The page used to come up grey, or in the colours of the place before, until the store had answered. Elsewhere the old words still go before the new ones come
+  - [ ] Left: on an iPad the rows run through the row at the foot while the page is pulled; with Reduce Motion a link that is opened over the list shows a plain sky for a third of a second
 - [x] A careful check of every page, every movement and every tap, 2026-12-28, as the owner asked: phone, iPad, windows of every width, closed Duo, widgets, light and dark, English and Czech, largest text. About forty finds, each repaired and seen again in the running app
   - [x] Movements: no dark band and no see-through strip while a page closes, words of a sheet and of a row stay in one piece, settings stand there at once when the phone is turned back, weather that arrives late does not flash, a page or a frog never fades through another one
   - [x] Taps and keys: a sideways stroke on a place or a day no longer presses it, Escape and Command-comma do what they should on an iPad, what is open or half written stays when the window changes, names of places are not "corrected" by the keyboard
@@ -328,7 +336,7 @@ The owner: "keep going until the whole app is finished". Done without asking:
   - [x] Hours in India and Nepal carry their minutes (17:30, not 17); "Now" and the sun stand beside each other on the wide page; the high and the low of today hold what is measured; "by midnight" is the hour of midnight; rain too little to be shown is neither spoken nor in a widget
   - [x] The page of the warnings stays open and Today keeps their room while new ones are asked for; an alert that waits for a removed place is taken back; without a network the list tries again after a minute; two warnings alike in every word are shown once
   - [ ] Left: beside a large page the list shows the forecast of the hour, the page what is measured, so the two can differ by a degree or two. The list does not ask for the measured weather of every place on purpose
-  - [ ] The audits of accessibility once more with everything together
+  - [x] The audits of accessibility once more with everything together (2026-12-28, in all 88 interface tests)
 - [ ] One review of everything together, all tests, a new version on the owner's iPhone
 
 The owner's notes of 2026-12-27, first in line:

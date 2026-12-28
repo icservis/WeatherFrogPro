@@ -27,6 +27,7 @@ extension AppServices {
         default: nil
         }
         let lifetime = arguments.double(forKey: "sampleLifetime")
+        let currentLifetime = arguments.double(forKey: "sampleCurrentLifetime")
         let opened = openedPlaceKey
         let answers = arguments.integer(forKey: "sampleFailureAfter")
         let sample = SampleWeatherSource(
@@ -40,14 +41,16 @@ extension AppServices {
         let source = SkyHandSource(source: FailingLater(
             source: SampleWarnings(source: sample, count: arguments.integer(forKey: "sampleWarnings")),
             answers: answers > 0 ? answers : .max, failure: failure,
-            currentLifetime: arguments.double(forKey: "sampleCurrentLifetime")))
+            currentLifetime: currentLifetime))
         // Folders and files of their own, so that a WeatherKit build never reads made-up things as real.
-        // Emptied at launch, so that the arguments above always take effect.
-        let directory = shared?.forecasts("SampleForecasts")
+        // Emptied at launch, so that the arguments above always take effect. The weather of widgets neither fails nor
+        // runs out so soon, and in a common folder it would stand in for the app's.
+        let common = failure == nil && lifetime <= 0 && currentLifetime <= 0 ? shared : nil
+        let directory = common?.forecasts("SampleForecasts")
             ?? URL.cachesDirectory.appending(path: "SampleForecasts", directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: directory)
         // The widgets go on with old hours, which the app must not wipe from the folder of both.
-        let store = ForecastStore(directory: directory, keep: shared == nil ? 0 : WidgetTimeline.carry)
+        let store = ForecastStore(directory: directory, keep: common == nil ? 0 : WidgetTimeline.carry)
         let credit = CreditModel.Credit.sample
         #else
         let source = WeatherKitSource()
