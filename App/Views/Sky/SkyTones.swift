@@ -1,0 +1,143 @@
+import CoreGraphics
+import WeatherFrogKit
+
+/// The colours of a sky from its top down to the land, as they are on the whole: those of a closed cover with its haze,
+/// or of the blue without the clouds that stand in it. To be asked without a page, for skies that are no picture.
+struct SkyTones: Sendable, Hashable {
+    /// Evenly spread, the first at the top, the last at the rim.
+    let stops: [LinearColor]
+    /// What lies behind the clouds, for a sky that has some: the open sky, not only from the top down.
+    let fields: [SkyField]
+
+    private static let count = 13
+
+    init(_ weather: SkyWeather, isDark: Bool) {
+        // As high as on most phones. The colours hardly depend on it.
+        let room = SkyRoom(size: CGSize(width: 402, height: 460), rim: 400)
+        let sky = AirSky(weather, in: room, isDark: isDark)
+        // Lightning goes, and is nobody's colour.
+        let covers = sky.clouds.filter { $0.pulse == nil && $0.picture.tone != nil }
+        fields = sky.fields
+        stops = (0..<Self.count).map { index in
+            let down = Double(index) / Double(Self.count - 1)
+            var light = (0...4).reduce(SkyTone()) { sum, x in
+                sum + SkyTone(SkyField.light(of: sky.fields, x: Double(x) / 4, y: down)) * 0.2
+            }
+            for cover in covers {
+                let share = (down * room.rim - cover.frame.minY) / cover.frame.height
+                guard (0...1).contains(share), let tone = cover.picture.tone?(share) else { continue }
+                light = tone * cover.opacity + light * (1 - tone.cover * cover.opacity)
+            }
+            return light.color
+        }
+    }
+
+    /// - Parameter down: 0 at the top of the sky, 1 at the rim. Beyond them it stays as it is there.
+    func light(down: Double) -> LinearColor {
+        let place = min(1, max(0, down)) * Double(stops.count - 1)
+        let index = min(stops.count - 2, Int(place)), share = place - Double(index)
+        return (SkyTone(stops[index]) * (1 - share) + SkyTone(stops[index + 1]) * share).color
+    }
+}
+
+extension SkyField {
+    /// Only the colours of a weather, for a page that has none to paint: no sun, no cloud, and nothing that falls.
+    static func calm(_ backdrop: Backdrop, isDark: Bool) -> [SkyField] {
+        (isDark ? darkCalm : lightCalm)[backdrop] ?? fields(backdrop, isDark: isDark)
+    }
+
+    private static let lightCalm = calm(isDark: false)
+    private static let darkCalm = calm(isDark: true)
+
+    private static func calm(isDark: Bool) -> [Backdrop: [SkyField]] {
+        Dictionary(uniqueKeysWithValues: Backdrop.allCases.map { backdrop in
+            let isOpen = backdrop == .sun || backdrop == .heat || backdrop == .night
+            let tones = SkyTones(
+                SkyWeather(backdrop: backdrop, cloud: isOpen ? 0 : 1, sunHeight: backdrop == .night ? -30 : 45),
+                isDark: isDark)
+            return (backdrop, isOpen ? tones.fields : tones.stops.enumerated().map { index, color in
+                SkyField(y: Double(index) / Double(tones.stops.count - 1), color)
+            })
+        })
+    }
+
+    /// A stripe across the whole sky.
+    private init(y: Double, _ color: LinearColor) {
+        self.init(x: 0.5, y: y, 0, width: 100, height: 0.06)
+        self.color = color
+    }
+}
+
+/// A colour with its thickness, on the screen's own scale and multiplied by that, as layers are laid over each other.
+struct SkyTone: Sendable, Hashable {
+    var red = 0.0, green = 0.0, blue = 0.0
+    var cover = 0.0
+
+    static func + (one: SkyTone, other: SkyTone) -> SkyTone {
+        SkyTone(
+            red: one.red + other.red, green: one.green + other.green, blue: one.blue + other.blue,
+            cover: one.cover + other.cover)
+    }
+
+    static func * (tone: SkyTone, share: Double) -> SkyTone {
+        SkyTone(red: tone.red * share, green: tone.green * share, blue: tone.blue * share, cover: tone.cover * share)
+    }
+}
+
+extension SkyTone {
+    init(_ hex: UInt32) {
+        func part(_ shift: UInt32) -> Double { Double(hex >> shift & 0xff) / 255 }
+        self.init(red: part(16), green: part(8), blue: part(0), cover: 1)
+    }
+
+    init(_ light: LinearColor) {
+        self.init(
+            red: LinearColor.screen(light.red), green: LinearColor.screen(light.green),
+            blue: LinearColor.screen(light.blue), cover: 1)
+    }
+
+    /// As light, of a tone that covers fully.
+    var color: LinearColor {
+        func light(_ value: Double) -> Double {
+            value <= 0.04045 ? max(0, value) / 12.92 : pow((min(1, value) + 0.055) / 1.055, 2.4)
+        }
+        return LinearColor(red: light(red), green: light(green), blue: light(blue))
+    }
+}
+
+/// What the pictures of the covers hold in each eighth of their height, on the whole. `Tools/sky/air` prints it when it
+/// paints them.
+struct AirRows: Sendable {
+    /// In thousandths, from the top: sun, open, back and thickness.
+    let rows: [[Double]]
+
+    static let all: [String: AirRows] = [
+        "SkyAirBroken": AirRows(rows: [
+            [217, 377, 221, 958], [204, 373, 184, 865], [210, 422, 188, 900], [170, 462, 172, 861],
+            [281, 417, 289, 775], [334, 472, 327, 905], [211, 453, 176, 971], [176, 474, 140, 991],
+        ]),
+        "SkyAirCeiling": AirRows(rows: [
+            [339, 440, 361, 1000], [266, 555, 343, 1000], [279, 472, 325, 1000], [206, 523, 240, 1000],
+            [229, 529, 237, 1000], [199, 507, 221, 1000], [213, 454, 168, 1000], [171, 468, 126, 1000],
+        ]),
+        "SkyAirFog": AirRows(rows: [
+            [0, 0, 0, 0], [24, 24, 24, 24], [305, 308, 303, 324], [322, 326, 384, 420],
+            [491, 503, 477, 709], [403, 414, 358, 771], [105, 100, 226, 312], [0, 0, 0, 0],
+        ]),
+        "SkyAirStorm": AirRows(rows: [
+            [183, 504, 204, 1000], [217, 522, 269, 1000], [260, 502, 342, 1000], [384, 626, 526, 1000],
+            [417, 500, 482, 1000], [322, 457, 334, 1000], [183, 460, 171, 1000], [254, 552, 257, 1000],
+        ]),
+    ]
+
+    func tone(_ lights: AirLights, down: Double) -> SkyTone {
+        // Each stands for the middle of its eighth.
+        let place = min(Double(rows.count - 1), max(0, down * Double(rows.count) - 0.5))
+        let index = min(rows.count - 2, Int(place)), share = place - Double(index)
+        let row = zip(rows[index], rows[index + 1]).map { ($0 * (1 - share) + $1 * share) / 1000 }
+        var tone = SkyTone(lights.base) * row[3] + SkyTone(lights.sun) * row[0] + SkyTone(lights.open) * row[1]
+            + SkyTone(lights.back) * row[2]
+        tone.cover = row[3]
+        return tone
+    }
+}

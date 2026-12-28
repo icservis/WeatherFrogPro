@@ -19,7 +19,7 @@ extension Forecast {
 
 extension WeatherCondition {
     /// Rain or snow that is not worth a word when hardly any of it falls. Storms, hail and ice always are.
-    fileprivate var mayBeNothing: Bool {
+    var mayBeNothing: Bool {
         switch self {
         case .drizzle, .rain, .heavyRain, .lightSnow, .snow, .heavySnow: true
         case .freezingRain, .sleet, .hail, .thunderstorm, .severeStorm: false

@@ -180,6 +180,7 @@ private struct WidgetSample {
             return .noPlace
         }
         var forecast = Forecast.sample(mood, at: place.coordinate, date: mood.moment, timeZone: place.timeZone)
+        forecast = SkyHand.asked?.applied(to: forecast) ?? forecast
         if name == "frost" {
             // Its warning has a state of its own.
             forecast = Forecast(

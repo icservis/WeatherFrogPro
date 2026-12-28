@@ -37,6 +37,7 @@ struct PlacesList: View {
     /// In a wide window: one is higher than what can be seen of the list.
     @State private var hasHighStrip = false
     @State private var autoScroll: Task<Void, Never>?
+    @Environment(\.weatherFormat) private var format
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -289,7 +290,9 @@ struct PlacesList: View {
         // Not once another place was opened, whose strip is on its way. From a wide window no page flies out.
         guard column == nil, window.page == .places || window.isFinding,
             let strip = plan.strips.first(where: \.isOpen) else { return }
-        window.strip = desk.frameInWindow(strip.id).map { ($0, strip.scenery?.backdrop) }
+        window.strip = desk.frameInWindow(strip.id).map {
+            ($0, strip.sky(format), SmallSky.aside(of: strip.id))
+        }
     }
 
     private func steps(of strip: PlaceStripPlan) -> Set<Int> {

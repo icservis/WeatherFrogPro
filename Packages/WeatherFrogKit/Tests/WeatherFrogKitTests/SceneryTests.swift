@@ -24,12 +24,4 @@ import Testing
         ]
         #expect(Falling(condition) == (snow.contains(condition) ? .snow : rain.contains(condition) ? .rain : .none))
     }
-
-    @Test func aWholeDayIsFrostOnlyWhenTheHighIsBelowZero() throws {
-        let date = try TestZone("Europe/Prague").at(1, 10)
-        #expect(Scenery(day: dayWithHigh(date, 3, low: -8)).backdrop == .sun)
-        #expect(Scenery(day: dayWithHigh(date, -1, low: -8, condition: .snow))
-            == Scenery(condition: .snow, temperature: -1, isDaylight: true))
-        #expect(Scenery(day: dayWithHigh(date, -1, low: -8)).backdrop == .frost)
-    }
 }

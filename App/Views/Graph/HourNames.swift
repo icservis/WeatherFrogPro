@@ -200,9 +200,7 @@ private struct Columns {
         return columns[index].mixed(next, share)
     }
 
-    func shade(underWhite isWhite: Bool, _ y: CGFloat) -> LinearColor {
-        layout.sky.shade(underWhite: isWhite, down: stage.graph.skyShare(y))
-    }
+    func shade(underWhite isWhite: Bool) -> LinearColor { layout.sky.shade(underWhite: isWhite) }
     var backdrop: Backdrop { layout.sky.backdrop }
 }
 
@@ -228,7 +226,7 @@ private struct InkReader {
             return HourNames.Ink(color: ink)
         }
         let shaded = inks.map { ink in
-            let shade = sky.shade(underWhite: ink.luminance > 0.5, frame.midY)
+            let shade = sky.shade(underWhite: ink.luminance > 0.5)
             let share = stride(from: 0.05, to: 1, by: 0.05).first { share in
                 worst(ink, behind.map { $0.covered(by: shade, share * GraphLayout.Shade.edge) }) >= enough
             } ?? 1

@@ -85,7 +85,7 @@ private struct SceneScreen<Rows: View>: View {
                 .background(alignment: .topLeading) { layers(layout, stage, own) }
                 .overlay(alignment: .topLeading) {
                     TodayFrog(
-                        mood: page.mood, window: page.window, sounds: page.sounds, hasWarnings: false, hasSnow: false,
+                        mood: page.mood, window: page.window, sounds: page.sounds, hasWarnings: false,
                         isResting: page.window.isSceneCovered, stage: stage, palette: own)
                 }
                 .rimPage()

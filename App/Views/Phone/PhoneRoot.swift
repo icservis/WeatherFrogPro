@@ -151,13 +151,13 @@ private struct PhonePages: View {
     }
 
     private func look(_ moment: Moment?, isStart: Bool) -> PhoneLook {
-        let backdrop = moment?.scenery?.backdrop
+        let backdrop = moment?.scenery(format)?.backdrop
         // Without weather he sleeps. While it is on its way he looks out for it.
         let isAsleep = if !isSearchingHere, case .failed = weather.state { true } else { false }
         let sky = backdrop.map(PageSky.weather) ?? (moment != nil ? .weather(.cloud) : isStart ? .weather(.sun) : .off)
+        let palette = sky.palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
         return PhoneLook(
-            palette: sky.palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased),
-            mood: isAsleep ? .asleep : backdrop.map(FrogMood.init) ?? .awake)
+            palette: palette, mood: isAsleep ? .asleep : backdrop.map(FrogMood.init) ?? .awake)
     }
 
     private func closeSettings() { window.isShowingSettings = false }

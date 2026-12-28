@@ -37,10 +37,10 @@ extension AppServices {
             moods: SamplePlaces.spots(arguments.string(forKey: "samplePlaces"), opened: opened),
             // Where the person is cannot be listed beforehand, so every unlisted place gets the mood.
             everywhere: opened == "here" ? SamplePlaces.mood : nil, now: { AppClock.now })
-        let source = FailingLater(
+        let source = SkyHandSource(source: FailingLater(
             source: SampleWarnings(source: sample, count: arguments.integer(forKey: "sampleWarnings")),
             answers: answers > 0 ? answers : .max, failure: failure,
-            currentLifetime: arguments.double(forKey: "sampleCurrentLifetime"))
+            currentLifetime: arguments.double(forKey: "sampleCurrentLifetime")))
         // Folders and files of their own, so that a WeatherKit build never reads made-up things as real.
         // Emptied at launch, so that the arguments above always take effect.
         let directory = shared?.forecasts("SampleForecasts")

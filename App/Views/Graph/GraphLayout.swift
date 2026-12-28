@@ -94,9 +94,12 @@ struct GraphLayout: Sendable, Hashable {
     /// Drawn from right to left, for who reads that way.
     var isMirrored = false
 
-    /// - Parameter window: what the sky fades into where the places stand beside it.
+    /// - Parameters:
+    ///   - weather: what the page of the place shows for the running hour.
+    ///   - window: what the sky fades into where the places stand beside it.
     init(
-        meteogram: Meteogram, place: Coordinate, days: [DayForecast], backdrop: Backdrop, isDark: Bool,
+        meteogram: Meteogram, place: Coordinate, days: [DayForecast], backdrop: Backdrop,
+        weather: SkyWeather? = nil, isDark: Bool,
         stage: GraphStage, title: String, note: String? = nil, window: WindowSky? = nil, format: WeatherFormat,
         timeZone: TimeZone, now: Date, words: Words
     ) {
@@ -130,10 +133,13 @@ struct GraphLayout: Sendable, Hashable {
         self.line = line
         startsNow = start <= now
 
+        let weathers = spots.map { spot in
+            (spot.slot, HourWeather(
+                spot.hour, place: place, format: format, known: spot.slot == 0 && start <= now ? weather : nil))
+        }
         let sky = HourSky(
             backdrop: backdrop, isDark: isDark, place: place, start: start,
-            conditions: Dictionary(spots.map { ($0.slot, $0.hour.condition) }, uniquingKeysWith: { first, _ in first }),
-            isMoving: stage.isMoving)
+            hours: Dictionary(weathers, uniquingKeysWith: { first, _ in first }), isMoving: stage.isMoving)
         self.sky = sky
 
         // Names on the sky. Over moving hours they stand still, see `HourNames`.
@@ -635,12 +641,13 @@ struct WindowSky: Sendable, Hashable {
     let light: WideLight
     /// Where the chart begins, from the edge of the window that is read first.
     let origin: CGFloat
+    /// The colours of the clouds that close it.
+    var cover: SkyTones?
 
     /// At a place of the chart, which runs to the right here too.
     func light(x: CGFloat, y: CGFloat) -> LinearColor {
-        let place = light.place(
-            x: light.isMirrored ? light.size.width - origin - x : origin + x, y: y)
-        return SkyField.light(of: fields, x: place.x, y: place.y)
+        WideColors(fields: fields, light: light, cover: cover, isUnderChart: true)
+            .light(x: light.isMirrored ? light.size.width - origin - x : origin + x, y: y)
     }
 }
 

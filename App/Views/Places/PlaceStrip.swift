@@ -23,6 +23,8 @@ struct PlaceStrip: View {
     @State private var words = CGRect.zero
     @State private var number = CGRect.zero
     @State private var width: CGFloat = 0
+    /// To the part of the list that can be seen. Far from it no picture is kept.
+    @State private var isNear = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -31,11 +33,11 @@ struct PlaceStrip: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let scenery = strip.scenery
+        let weather = strip.sky(format)
         let own = Palette(
-            scenery?.backdrop ?? .cloud, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
+            weather?.backdrop ?? .cloud, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
         let palette = strip.isOpen ? stand?.page ?? own : own
-        let ink = scenery == nil && stand?.isClear != true ? palette.ink : palette.words
+        let ink = weather == nil && stand?.isClear != true ? palette.ink : palette.words
         // Not a `Group`, which would fade the sky with the words. The old words go at once, or both could be read.
         ZStack(alignment: .topLeading) {
             if isEditing {
@@ -55,11 +57,16 @@ struct PlaceStrip: View {
         }
         .foregroundStyle(Color(ink))
         .coordinateSpace(.named(StripSpace()))
-        .background { ground(scenery, palette) }
+        .background { ground(weather, palette) }
         .modifier(StripEdge(isCut: stand?.isCut, isLifted: isLifted))
         .overlay { if stand?.isMarked == true { KeyMark(color: Color(ink)) } }
         .onHover { isHovered = $0 && stand != nil }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: Bool.self) { strip in
+            strip.bounds(of: .scrollView).map {
+                $0.insetBy(dx: 0, dy: -100).intersects(CGRect(origin: .zero, size: strip.size))
+            } ?? true
+        } action: { isNear = $0 }
     }
 
     // MARK: Words
@@ -121,7 +128,10 @@ struct PlaceStrip: View {
         }
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(StripSpace())) } action: { words = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(StripSpace())) } action: {
+            // While the list is changed they stand aside, and no sky is painted anew for that.
+            if !isEditing || words.isEmpty { words = $0 }
+        }
         .padding(.top, stand == nil ? 0.5 : 0)
         .padding(.bottom, stand.map { max(0, height - $0.column.wordsFoot) } ?? height - 68)
     }
@@ -211,20 +221,24 @@ struct PlaceStrip: View {
         .frame(width: width)
         // The corners cut out of it are rounder than those of the preview.
         .background {
-            if strip.scenery == nil { Color(palette.paper) } else { SkyView(fields: palette.sky, ratio: 1) }
+            if let weather = strip.sky(format) {
+                SkyColors(weather: weather, isDark: palette.isDark)
+            } else {
+                Color(palette.paper)
+            }
         }
         .environment(\.weatherFormat, format)
     }
 
     // MARK: Sky
 
-    private func ground(_ scenery: Scenery?, _ palette: Palette) -> some View {
+    private func ground(_ weather: SkyWeather?, _ palette: Palette) -> some View {
         let isClear = stand?.isClear == true
         return ZStack {
             if isClear {
                 OpenRim(palette: palette).transition(.opacity)
             } else {
-                sky(scenery, palette).transition(.opacity)
+                sky(weather, palette).transition(.opacity)
             }
             if isHovered {
                 // Half as much light again.
@@ -244,21 +258,23 @@ struct PlaceStrip: View {
     }
 
     /// Drawn once and then only moved, because a page of skies would be too much for every frame of scrolling.
-    private func sky(_ scenery: Scenery?, _ palette: Palette) -> some View {
+    private func sky(_ weather: SkyWeather?, _ palette: Palette) -> some View {
         GeometryReader { space in
             let shape = UnevenRoundedRectangle(
                 topLeadingRadius: Stage.corner, topTrailingRadius: Stage.corner, style: .circular)
+            if let weather {
+                SmallSkyView(
+                    sky: SmallSky(
+                        strip: weather, isDark: palette.isDark, size: space.size,
+                        aside: SmallSky.aside(of: strip.id), words: words, number: number,
+                        isMirrored: layoutDirection == .rightToLeft, isCalmest: contrast == .increased),
+                    // Nothing can be kept calm for words that are not laid out yet.
+                    isPainted: !words.isEmpty && isNear)
+                    .frame(height: space.size.height, alignment: .top)
+                    .clipped()
+            }
             ZStack(alignment: .topTrailing) {
-                if let scenery {
-                    let quiet = [words, isEditing ? .zero : number].filter { !$0.isEmpty }
-                    SkyView(
-                        fields: palette.sky,
-                        ratio: space.size.height / max(1, space.size.height - PlaceFlight.stripFoot))
-                    if scenery.falling != .none {
-                        StandingFall(falling: scenery.falling, seed: seed, quiet: quiet)
-                    } else if scenery.backdrop == .night {
-                        StandingStars(seed: seed, quiet: quiet)
-                    }
+                if weather != nil {
                     RimLight(shape: shape, isDark: palette.isDark)
                     if let outline = palette.outline { shape.stroke(Color(outline), lineWidth: 3) }
                 } else {
@@ -274,6 +290,9 @@ struct PlaceStrip: View {
                         .opacity(isFrogAway ? 0 : 1)
                 }
             }
+            .frame(width: space.size.width, height: space.size.height)
+            // Over a painted sky only the edge is lit, and nothing is kept for the rest.
+            .frame(height: weather == nil || palette.outline != nil ? nil : 80, alignment: .top)
             .drawingGroup()
         }
     }
@@ -281,11 +300,6 @@ struct PlaceStrip: View {
     private static let frog = CGSize(
         width: SheetMotion.frogWidth,
         height: SheetMotion.frogWidth * Stage.frogPicture.height / Stage.frogPicture.width)
-
-    /// The same at every start.
-    private var seed: Int {
-        strip.name.unicodeScalars.reduce(90) { ($0 * 31 + Int($1.value)) % 9973 } + 1
-    }
 }
 
 extension View {
@@ -413,28 +427,5 @@ private struct PlaceFigure: View {
 
     private func paint(_ path: Path) -> some View {
         FigurePaint(path: path, scale: height / Stage.figureHeight, palette: palette)
-    }
-}
-
-/// A clear night in a small sky.
-private struct StandingStars: View {
-    let seed: Int
-    let quiet: [CGRect]
-
-    var body: some View {
-        Canvas { context, size in
-            var dice = Dice(seed)
-            for _ in 0..<23 {
-                let place = CGPoint(x: dice.next() * size.width, y: pow(dice.next(), 1.3) * size.height * 0.72)
-                let radius = 0.45 + dice.next() * 0.7
-                let light = 0.35 + dice.next() * 0.6
-                guard !quiet.contains(where: { $0.insetBy(dx: -4, dy: -4).contains(place) }) else { continue }
-                context.fill(
-                    Path(ellipseIn: CGRect(
-                        x: place.x - radius, y: place.y - radius, width: 2 * radius, height: 2 * radius)),
-                    with: .color(.white.opacity(light)))
-            }
-        }
-        .accessibilityHidden(true)
     }
 }

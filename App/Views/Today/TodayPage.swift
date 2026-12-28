@@ -77,7 +77,8 @@ private struct TodayScreen: View {
     private var isHeld: Bool { arrival != nil && !hasArrived }
 
     var body: some View {
-        let scenery = moment.scenery
+        let seen = moment.skyWeather(format)
+        let scenery = seen.map(Scenery.init)
         let mood = scenery.map { FrogMood($0.backdrop) } ?? .awake
         let sky = PageSky.weather(scenery?.backdrop ?? .cloud)
         let palette = sky.palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
@@ -91,6 +92,14 @@ private struct TodayScreen: View {
         let stage = arrival.map {
             isHeld && !reduceMotion ? $0.begin(rest, isMirrored: layoutDirection == .rightToLeft) : rest
         } ?? rest
+        // Composed for the page as it will stand, so that no cloud has to follow the rim there.
+        let room = room(rest, figures, hasRange: range != nil)
+        let scene = seen.map {
+            SkyScene(
+                weather: $0, isDark: palette.isDark, stage: stage, number: figures.big, room: room,
+                // On its way from the places it lies under the flight, which shows the same sky.
+                isCovered: window.isCovered || window.isTurning, isCalm: contrast == .increased)
+        }
         ScrollView {
             rows(stage, palette)
                 .opacity(isHeld ? 0 : 1)
@@ -104,13 +113,13 @@ private struct TodayScreen: View {
                     TodaySky(
                         moment: moment, trouble: weather.trouble, figures: figures, range: range,
                         arrival: arrival, isHeld: isHeld, isRefreshing: isRefreshing, isFrogAway: window.isFrogOnSheet,
-                        isCovered: window.isCovered, stage: stage, palette: palette,
+                        stage: stage, palette: palette, scene: scene,
                         format: format, header: $header, title: $title, saying: $saying, reach: $reach)
                 }
                 .overlay(alignment: .topLeading) {
                     TodayFrog(
                         mood: mood, window: window, sounds: sounds, hasWarnings: moment.hasWarnings,
-                        hasSnow: scenery?.falling == .snow, isResting: window.isCovered, stage: stage, palette: palette)
+                        isResting: window.isCovered, stage: stage, palette: palette, scene: scene, isHeld: isHeld)
                         .accessibilitySortPriority(1)
                 }
                 .rimPage()
@@ -159,7 +168,9 @@ private struct TodayScreen: View {
         .clockScheme(arrival?.from.sky.palette(isDark: colorScheme == .dark).clock ?? palette.clock)
         .departs(
             window,
-            as: Departure(sky: sky, words: SceneWords(name: moment.placeName), place: moment.place.id),
+            as: Departure(
+                sky: sky, words: SceneWords(name: moment.placeName), place: moment.place.id,
+                air: seen.map { SkyStand(weather: $0, room: room) }),
             under: isHeld ? arrival?.from.sky ?? sky : sky)
         .task {
             guard let arrival else { return }
@@ -180,6 +191,16 @@ private struct TodayScreen: View {
         return cache.figures(
             moment.headline.map { format.temperature($0.temperature) }, height: stage.figureRoom,
             line: isMirrored ? stage.line - beside : stage.line, beside: isMirrored ? 0 : beside)
+    }
+
+    private func room(_ stage: Stage, _ figures: TemperatureFigures, hasRange: Bool) -> SkyRoom {
+        let isMirrored = layoutDirection == .rightToLeft
+        let words = TodayWordSizes(
+            title: title, saying: moment.headline != nil || weather.trouble != nil ? saying : nil,
+            reach: hasRange ? reach : nil)
+        return SkyRoom(
+            stage, number: figures.big, quiet: stage.quiet(words, beside: figures.big, isMirrored: isMirrored),
+            isMirrored: isMirrored)
     }
 
     private func scroll(to offset: CGFloat, on stage: Stage) {
@@ -227,33 +248,23 @@ private struct TodaySky: View {
     let isRefreshing: Bool
     /// A raised sheet has him, and his shadow.
     let isFrogAway: Bool
-    let isCovered: Bool
     let stage: Stage
     let palette: Palette
+    /// The weather in the sky, `nil` while none is known.
+    let scene: SkyScene?
     let format: WeatherFormat
     @Binding var header: CGFloat
     @Binding var title: CGSize
     @Binding var saying: CGSize
     @Binding var reach: CGSize
 
-    @Environment(\.layoutDirection) private var layoutDirection
-
     var body: some View {
         let motion = Motion(stage: stage)
-        let falling = moment.scenery?.falling ?? .none
         ZStack(alignment: .topLeading) {
-            StageSky(fields: palette.sky, stage: stage)
-            // Not on the sky, which is pushed together and would flatten every drop.
-            FallingView(
-                falling: falling, gust: moment.headline?.wind.push ?? 0, quiet: quiet, isCovered: isCovered)
-                .frame(width: stage.sky.width, height: stage.sky.height)
-                .follows { _ in Pose() }
-                .padding(stage.sides.outward)
-            if falling == .rain {
-                Splashes(isCovered: isCovered)
-                    .frame(width: stage.size.width)
-                    .follows { Pose(y: motion.rim($0) - Splashes.edge) }
-                    .opacity(isHeld ? 0 : 1)
+            if let scene {
+                SkyAir(slot: .behind, scene: scene)
+            } else {
+                StageSky(fields: Palette(.cloud, isDark: palette.isDark).sky, stage: stage)
             }
             if let arrival {
                 DepartingSky(arrival: arrival, isHeld: isHeld, stage: stage)
@@ -261,7 +272,8 @@ private struct TodaySky: View {
             }
             // The words come first for VoiceOver, too, however far the page is scrolled.
             TodayHeader(
-                name: moment.placeName, words: moment.words(format), trouble: trouble, isRefreshing: isRefreshing, stage: stage,
+                name: moment.placeName, words: moment.words(format), trouble: trouble,
+                isRefreshing: isRefreshing, stage: stage,
                 palette: palette, isHeld: isHeld, told: told, height: $header, title: $title, saying: $saying)
                 .opacity(isHeld ? 0 : 1)
                 .accessibilitySortPriority(3)
@@ -270,6 +282,10 @@ private struct TodaySky: View {
                 palette: palette, format: format, reach: $reach)
                 .animation(told) { $0.opacity(isHeld ? 0 : 1) }
                 .accessibilitySortPriority(2)
+            if let scene {
+                SkyAir(slot: .front, scene: scene)
+                    .opacity(isHeld ? 0 : 1)
+            }
             SheetView(stage: stage, palette: sheetPalette, isFrogAwake: true)
                 .animation(.easeOut(duration: 0.2), value: isFrogAway)
                 .follows { motion.sheet($0) }
@@ -282,27 +298,6 @@ private struct TodaySky: View {
 
     /// How the words and the number come: not over others that still go in their place.
     private var told: Animation { arrival?.words?.sentence == nil ? .arrives : .tells }
-
-    /// Where words stand while the page is at rest. They are gone before they get far from there.
-    private var quiet: [CGRect] {
-        let isMirrored = layoutDirection == .rightToLeft
-        // As they lie on the screen.
-        let sides = isMirrored ? stage.sides.mirrored : stage.sides
-        func line(_ size: CGSize, endingAt foot: CGFloat) -> CGRect {
-            let x = isMirrored ? stage.size.width - Stage.margin - size.width : Stage.margin
-            return CGRect(origin: CGPoint(x: x, y: foot - size.height), size: size)
-        }
-        var places = stage.systemSigns(beside: sides)
-        places.append(line(title, endingAt: stage.headerTop + title.height))
-        if moment.headline != nil || trouble != nil {
-            places.append(line(saying, endingAt: stage.headerTop + stage.header))
-        }
-        if range != nil {
-            let pose = Motion(stage: stage).reach(reach, beside: figures.big, isMirrored: isMirrored)(0)
-            places.append(CGRect(origin: CGPoint(x: pose.x, y: pose.y), size: reach))
-        }
-        return places.map { $0.offsetBy(dx: sides.leading, dy: 0) }
-    }
 
     /// The frog's shadow falls on the warning then, see `TodayFrog`.
     private var sheetPalette: Palette {
@@ -318,10 +313,12 @@ struct TodayFrog: View {
     let window: WindowState
     let sounds: FrogSounds
     let hasWarnings: Bool
-    let hasSnow: Bool
     let isResting: Bool
     let stage: Stage
     let palette: Palette
+    var scene: SkyScene?
+    /// The page still stands as the one before it.
+    var isHeld = false
 
     var body: some View {
         let motion = Motion(stage: stage)
@@ -344,10 +341,8 @@ struct TodayFrog: View {
                     .allowsHitTesting(false)
                     .follows { motion.sheet($0) }
             }
-            if hasSnow {
-                LyingSnow()
-                    .frame(width: stage.size.width)
-                    .follows { Pose(y: motion.rim($0) - LyingSnow.edge) }
+            if let scene {
+                SkyAir(slot: .rim, scene: scene).departing(isHeld)
             }
             LivingFrog(mood: mood, isResting: isResting, size: stage.frogSize, sounds: sounds)
                 .pageFrog(window)

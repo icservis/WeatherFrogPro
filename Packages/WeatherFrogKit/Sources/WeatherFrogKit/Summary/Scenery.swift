@@ -19,11 +19,6 @@ public enum Backdrop: Sendable, Hashable, CaseIterable {
             }
         }
     }
-
-    /// A whole day is never night. With the high below zero the low is below it too.
-    public init(day: DayForecast) {
-        self.init(condition: day.condition, temperature: day.high, isDaylight: true)
-    }
 }
 
 /// What falls in front of the sky.
@@ -52,8 +47,13 @@ public struct Scenery: Sendable, Hashable {
         falling = Falling(condition)
     }
 
-    public init(day: DayForecast) {
-        backdrop = Backdrop(day: day)
-        falling = Falling(day.condition)
+    /// The same picture as that sky.
+    public init(_ sky: SkyWeather) {
+        backdrop = sky.backdrop
+        falling = switch sky.fall {
+        case .none: .none
+        case .rain, .hail: .rain
+        case .snow, .sleet: .snow
+        }
     }
 }

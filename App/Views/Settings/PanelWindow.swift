@@ -12,15 +12,18 @@ struct PanelWindow<Rows: View>: View {
     /// On the sky.
     var title: Text?
     let palette: Palette
+    /// Without one the sky has only colours.
+    var weather: SkyWeather?
     @ViewBuilder let rows: Rows
 
     /// The window adds its title bar to the height of what is in it.
     @State private var bar: CGFloat = 32
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            SkyView(fields: palette.sky, ratio: (rim + Stage.corner) / rim)
-                .frame(height: rim + Stage.corner)
+            sky
             if let title {
                 PanelTitle(text: title)
                     .foregroundStyle(Color(palette.words))
@@ -52,6 +55,26 @@ struct PanelWindow<Rows: View>: View {
         // None at all is a view that does not reach the bar yet: to follow that would never come to rest.
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { if $0 > 0 { bar = $0 } }
         .modifier(SkyToTheTop())
+    }
+
+    /// A low window sees a sky from farther away: composed twice as large and painted for half of it. Of a closed one
+    /// it sees the upper part, for a cover as low as the window would come again beside itself.
+    @ViewBuilder private var sky: some View {
+        let height = rim + Stage.corner
+        if let weather {
+            let isClosed = WideColors.cover(weather, isDark: false) != nil
+            let land = isClosed ? max(2 * rim, size.width) : 2 * rim
+            SkyStill(
+                weather: weather,
+                room: SkyRoom(size: CGSize(width: 2 * size.width, height: land + 2 * Stage.corner), rim: land),
+                isDark: colorScheme == .dark)
+                .environment(\.displayScale, displayScale / 2)
+                .scaleEffect(0.5, anchor: .topLeading)
+                .frame(width: size.width, height: height, alignment: .topLeading)
+        } else {
+            SkyView(fields: SkyTones(SkyWeather(), isDark: colorScheme == .dark).fields, ratio: height / rim)
+                .frame(height: height)
+        }
     }
 
     private func picture(_ width: CGFloat) -> CGSize {

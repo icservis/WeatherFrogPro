@@ -23,13 +23,15 @@ struct PlaceFlight: Sendable, Hashable {
     /// The strip's own sky starts anew over so many points less than its height.
     static let stripFoot: CGFloat = 26
     /// How far the sky goes on under the edge of the sheet, and over how much of that it fades out.
-    private static let lap: CGFloat = 90
+    static let lap: CGFloat = 90
     static let fade: CGFloat = 44
 
     struct Picture: Sendable, Hashable {
         var sky: CGRect
         /// From the upper edge of the sky down to where its fields end.
         var skyUnit: CGFloat
+        /// How far the sky is still the part that the strip shows of it: 1 is the strip, 0 the page.
+        var slit: CGFloat
         var skyCorner: CGFloat
         var skyOpacity: Double
         var frog: FrogStand
@@ -54,7 +56,7 @@ struct PlaceFlight: Sendable, Hashable {
         guard let strip else {
             return Picture(
                 sky: CGRect(x: 0, y: 0, width: size.width, height: foot(max(frog.rim, end.rim))),
-                skyUnit: end.rim, skyCorner: 0, skyOpacity: paper, frog: frog, paperOpacity: paper)
+                skyUnit: end.rim, slit: 0, skyCorner: 0, skyOpacity: paper, frog: frog, paperOpacity: paper)
         }
         let growth = glide((time - 0.1) / 0.55)
         let top = mix(strip.minY, 0, growth)
@@ -62,7 +64,7 @@ struct PlaceFlight: Sendable, Hashable {
         let foot = max(strip.maxY, mix(strip.maxY, foot(max(frog.rim, end.rim)), growth))
         return Picture(
             sky: sky(top: top, foot: foot, growth: growth),
-            skyUnit: mix(strip.height - Self.stripFoot, end.rim, growth),
+            skyUnit: mix(strip.height - Self.stripFoot, end.rim, growth), slit: 1 - growth,
             skyCorner: Stage.corner * share(top / Stage.corner), skyOpacity: Double(share(time / 0.12)), frog: frog,
             paperOpacity: paper)
     }
@@ -74,6 +76,7 @@ struct PlaceFlight: Sendable, Hashable {
         return Picture(
             sky: sky(top: top, foot: max(top, foot), growth: 1 - ride),
             skyUnit: max(1, mix(start.rim, (strip?.height ?? start.rim) - Self.stripFoot, ride)),
+            slit: strip == nil ? 0 : ride,
             skyCorner: Stage.corner * share(top / Stage.corner),
             skyOpacity: strip == nil ? arrival * Double(1 - share((time - 0.3) / 0.5)) : arrival,
             frog: frog, paperOpacity: arrival)

@@ -1,4 +1,5 @@
 import SwiftUI
+import WeatherFrogKit
 
 /// Shows the page of a phone-sized window. Between the places and the page of one of them the strip grows to the
 /// whole screen, or shrinks back, and the frog travels along. From and to the start page only he does. Every other
@@ -14,6 +15,8 @@ struct PageTurn<Page: View>: View {
     /// The page asked for last. What ends a turn began with an older one.
     @State private var latest: PhonePage
     @State private var flight: PlaceFlight?
+    /// The sky of the page that shrinks into its strip. That page is gone before its sky has arrived.
+    @State private var leaving: SkyStand?
     /// From 0 to 1 while a flight lasts, or while one page fades into the other.
     @State private var time: CGFloat = 0
     @State private var cover = 1.0
@@ -48,7 +51,7 @@ struct PageTurn<Page: View>: View {
             .frame(width: space.size.width, height: space.size.height)
             .overlay(alignment: .top) {
                 if let flight {
-                    FlightLayer(time: time, flight: flight, window: window, look: look)
+                    FlightLayer(time: time, flight: flight, leaving: leaving, window: window, look: look)
                         // As one picture, or the sky would show through the frog.
                         .compositingGroup()
                         .opacity(cover)
@@ -96,6 +99,7 @@ struct PageTurn<Page: View>: View {
                 x: size.width - sides.trailing - SheetMotion.frogWidth - 12, rim: strip?.minY ?? 0,
                 width: SheetMotion.frogWidth)
             flight = PlaceFlight(way: way, size: size, sides: sides, start: start, strip: strip)
+            leaving = way == .closes ? window.departure?.look.air : nil
             window.isFrogOnSheet = true
         }
         // Not before the new page is laid out, so that the frog knows where he goes.
@@ -128,7 +132,7 @@ struct PageTurn<Page: View>: View {
     private func land() {
         generation += 1
         if flight != nil { window.isFrogOnSheet = false }
-        flight = nil
+        (flight, leaving) = (nil, nil)
         settled = latest
         // Where the next turn begins. Until then only the settled page is there.
         time = 0
@@ -164,6 +168,7 @@ private struct TurnOpacity: ViewModifier, Animatable {
 private struct FlightLayer: View, Animatable {
     var time: CGFloat
     let flight: PlaceFlight
+    let leaving: SkyStand?
     let window: WindowState
     let look: PhoneLook
 
@@ -178,7 +183,7 @@ private struct FlightLayer: View, Animatable {
     var body: some View {
         let picture = way.picture(at: time, end: end)
         ZStack(alignment: .topLeading) {
-            SkyView(fields: sky, ratio: picture.sky.height / max(1, picture.skyUnit))
+            sky(picture)
                 .frame(width: picture.sky.width, height: picture.sky.height)
                 .clipShape(.rect(
                     topLeadingRadius: picture.skyCorner, topTrailingRadius: picture.skyCorner, style: .circular))
@@ -222,10 +227,23 @@ private struct FlightLayer: View, Animatable {
             way: .closes, size: flight.size, sides: flight.sides, start: flight.start, strip: window.strip?.frame)
     }
 
-    /// Of the strip, which the page of the place may not know yet.
-    private var sky: [SkyField] {
-        guard let backdrop = window.strip?.backdrop else { return look.palette.sky }
-        return Palette(backdrop, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased).sky
+    /// That of the page, moved from where the strip shows it. A page that comes tells of it once it is laid out;
+    /// without weather there are only the colours.
+    @ViewBuilder private func sky(_ picture: PlaceFlight.Picture) -> some View {
+        if let stand = leaving ?? (flight.way == .opens ? window.departure?.look.air : nil) {
+            let aside = window.strip?.aside ?? .zero
+            FlightAir(stand: stand, isDark: colorScheme == .dark, isCalm: contrast == .increased)
+                .equatable()
+                .offset(
+                    x: -SmallSky.mostAside - picture.sky.minX - picture.slit * aside.dx,
+                    y: -picture.slit * (SmallSky.slit(stand.weather, rim: stand.room.rim) + aside.dy))
+                .frame(width: picture.sky.width, height: picture.sky.height, alignment: .topLeading)
+        } else {
+            SkyView(
+                fields: window.strip?.sky.map { Palette($0.backdrop, isDark: colorScheme == .dark).sky }
+                    ?? look.palette.sky,
+                ratio: picture.sky.height / max(1, picture.skyUnit))
+        }
     }
 
     /// Where the frog of the new page sits. It tells once it is laid out.

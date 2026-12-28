@@ -21,17 +21,21 @@ struct WidgetGround: View {
     let content: WidgetContent
     let family: WidgetLine.Family
 
+    @Environment(\.displayScale) private var scale
+
     var body: some View {
         WidgetReader(content: content, family: family) { plan, look in
             if look.style == .full, family != .rectangular {
-                let isSunny = content.state == .noPlace || content.weather?.scenery.backdrop == .sun
-                let horizon = isSunny && !look.palette.isDark ? plan.sunnyHorizon : plan.horizon
-                SkyView(fields: look.palette.sky, ratio: plan.size.height / max(1, horizon))
-                    .overlay {
-                        if let scenery = content.weather?.scenery {
-                            StillFallingView(scenery: scenery, horizon: horizon, words: plan.words)
-                        }
-                    }
+                if let weather = content.weather?.sky,
+                   let sky = SmallSky(widget: plan, family: family, weather: weather, look: look),
+                   let image = SkyStock.shared.now(sky.picture(scale: scale)) {
+                    Image(decorative: image, scale: scale).resizable()
+                } else {
+                    // Without weather there is nothing to be told of it.
+                    let isSunny = content.state == .noPlace && !look.palette.isDark
+                    let horizon = isSunny ? plan.sunnyHorizon : plan.horizon
+                    SkyView(fields: look.palette.sky, ratio: plan.size.height / max(1, horizon))
+                }
             }
         }
         .accessibilityHidden(true)

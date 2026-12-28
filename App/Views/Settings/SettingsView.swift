@@ -8,6 +8,7 @@ struct SettingsView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.weatherFormat) private var format
     /// Of what lies on the paper. The window is as high as that needs.
     @State private var height: CGFloat = 352
 
@@ -34,10 +35,13 @@ struct SettingsView: View {
                 Moment(weather: $0, credit: services.credit.credit, now: context.date + AppClock.offset)
             }
             let palette = Palette(
-                moment?.scenery?.backdrop ?? .sun, isDark: colorScheme == .dark,
+                moment?.scenery(format)?.backdrop ?? .sun, isDark: colorScheme == .dark,
                 hasIncreasedContrast: contrast == .increased)
             let size = CGSize(width: Self.width, height: min(Self.rim + height, most))
-            PanelWindow(size: size, rim: Self.rim, title: Text("Settings"), palette: palette) {
+            PanelWindow(
+                size: size, rim: Self.rim, title: Text("Settings"), palette: palette,
+                weather: moment?.skyWeather(format)
+            ) {
                 ScrollView {
                     rows(moment, palette)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
@@ -87,13 +91,14 @@ struct SettingsSheet: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.weatherFormat) private var format
 
     var body: some View {
         TimelineView(QuarterHours()) { context in
             let moment = Moment(
                 weather: weather, credit: services.credit.credit, now: context.date + AppClock.offset)
             // Without weather the colours of the page under it.
-            let sky = moment.map { PageSky.weather($0.scenery?.backdrop ?? .cloud) }
+            let sky = moment.map { PageSky.weather($0.scenery(format)?.backdrop ?? .cloud) }
                 ?? (weather.place == nil ? .weather(.sun) : .off)
             let palette = sky.palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
             SettingsPage(services: services, window: window, moment: moment, palette: palette) {

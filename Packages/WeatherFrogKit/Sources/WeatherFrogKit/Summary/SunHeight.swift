@@ -9,6 +9,23 @@ public enum SunHeight {
 
     /// Degrees above the horizon, negative below it.
     public static func degrees(at date: Date, place: Coordinate) -> Double {
+        let sun = stand(at: date, place: place)
+        let latitude = radians(place.latitude)
+        let height = sin(latitude) * sin(sun.declination) + cos(latitude) * cos(sun.declination) * cos(sun.hourAngle)
+        return asin(min(1, max(-1, height))) * 180 / .pi
+    }
+
+    /// How far it stands to the west: from -1, due east, over 0 in the middle of its way, to 1, due west.
+    public static func west(at date: Date, place: Coordinate) -> Double {
+        let sun = stand(at: date, place: place)
+        let height = radians(degrees(at: date, place: place))
+        let west = cos(sun.declination) * sin(sun.hourAngle)
+        // Right overhead it stands on no side.
+        return cos(height) > 1e-6 ? min(1, max(-1, west / cos(height))) : 0
+    }
+
+    /// The angles do not depend on the horizon. `hourAngle` is 0 when the sun is highest, and grows with time.
+    private static func stand(at date: Date, place: Coordinate) -> (declination: Double, hourAngle: Double) {
         // Low-precision position of the sun from the Astronomical Almanac, in degrees.
         let days = date.timeIntervalSince(noonOf2000) / 86_400
         let anomaly = radians(357.528 + 0.985_600_3 * days)
@@ -18,10 +35,7 @@ public enum SunHeight {
         let rightAscension = atan2(cos(tilt) * sin(longitude), cos(longitude))
 
         let siderealTime = radians(280.460_618_37 + 360.985_647_366_29 * days + place.longitude)
-        let latitude = radians(place.latitude)
-        let height = sin(latitude) * sin(declination)
-            + cos(latitude) * cos(declination) * cos(siderealTime - rightAscension)
-        return asin(min(1, max(-1, height))) * 180 / .pi
+        return (declination, siderealTime - rightAscension)
     }
 
     /// 1 January 2000, 12:00 UTC.

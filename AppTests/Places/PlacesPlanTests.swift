@@ -160,7 +160,7 @@ struct PlacesPlanTests {
         let strip = try #require(
             PlacesPlan(book: book(pinned: [place]), statuses: [place.id: status], openID: nil).strips.first)
         #expect(strip.row == nil)
-        #expect(strip.scenery == nil)
+        #expect(strip.sky(WeatherFormat()) == nil)
         #expect(!strip.line.isEmpty)
     }
 }

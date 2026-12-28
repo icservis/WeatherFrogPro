@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import WeatherFrogKit
 
-/// The weather of this hour for every place in the list.
+/// The weather of now for every place in the list, the same that its page tells.
 /// Asks only while a list is on screen, one place after another, each when its hours have expired,
 /// which is about once an hour.
 @MainActor @Observable
@@ -12,6 +12,16 @@ final class PlaceListWeather {
         let symbolName: String
         let condition: WeatherCondition
         let isDaylight: Bool
+        /// What all of it comes from, and for which moment.
+        var forecast: Forecast?
+        var moment = Date.distantPast
+
+        /// The sky of the place's page at that moment.
+        func sky(_ format: WeatherFormat) -> SkyWeather? {
+            // The time zone is only for a day of whose hours nothing is known.
+            forecast?.skyWeather(at: moment, timeZone: .gmt, format: format)
+                .map { SkyHand.asked?.applied(to: $0) ?? $0 }
+        }
     }
 
     /// How it stands with the weather of a place.
@@ -39,7 +49,7 @@ final class PlaceListWeather {
     @ObservationIgnored private let credit: CreditModel
     /// The windows whose list can be seen.
     @ObservationIgnored private var watchers: Set<UUID> = []
-    @ObservationIgnored private var hours: [Coordinate: Expiring<[HourForecast]>] = [:]
+    @ObservationIgnored private var forecasts: [Coordinate: Forecast] = [:]
     /// What came of the last try, for places without hours.
     @ObservationIgnored private var failures: [Coordinate: ForecastError] = [:]
     @ObservationIgnored private var nextAsk: [Coordinate: Date] = [:]
@@ -88,26 +98,28 @@ final class PlaceListWeather {
         for place in places.all {
             guard !watchers.isEmpty else { return }
             let coordinate = place.coordinate
-            if let held = hours[coordinate], !held.isExpired(at: .now) { continue }
-            // What a window has fetched is there for free.
-            if let stored = await provider.storedForecast(at: coordinate)?.hours {
-                hours[coordinate] = stored
-                publish()
+            // What a window has fetched is there for free, and newer than what is held.
+            if let stored = await provider.storedForecast(at: coordinate), stored.hours != nil {
+                if stored != forecasts[coordinate] {
+                    forecasts[coordinate] = stored
+                    publish()
+                }
                 continue
             }
+            if let held = forecasts[coordinate]?.hours, !held.isExpired(at: .now) { continue }
             guard !watchers.isEmpty else { return }
             if let next = nextAsk[coordinate], Self.waits(until: next, at: .now) { continue }
             credit.load()
             do throws(ForecastError) {
                 let answer = try await provider.answer(at: coordinate, needing: .hours)
-                hours[coordinate] = answer.forecast.hours
+                forecasts[coordinate] = answer.forecast.hours == nil ? nil : answer.forecast
                 let noHours = ForecastError.unavailable(detail: "the forecast has no hours")
                 // The provider has noted its own.
                 if answer.forecast.hours == nil, answer.trouble == nil { noHours.note() }
                 failures[coordinate] = answer.trouble ?? noHours
                 onForecast?(answer.forecast, place)
             } catch {
-                hours[coordinate] = nil
+                forecasts[coordinate] = nil
                 failures[coordinate] = error
             }
             // Noted for a failure too.
@@ -116,20 +128,29 @@ final class PlaceListWeather {
         }
     }
 
+    /// The sun stands still for so long, or every look at the list would be another one.
+    private static func quarter(_ moment: Date) -> Date {
+        let length = hourLength / 4
+        let quarters = (moment.timeIntervalSinceReferenceDate / length).rounded(.down)
+        return Date(timeIntervalSinceReferenceDate: quarters * length)
+    }
+
     /// Takes out what has expired and works out the rows again. Also while nothing is watched.
     private func publish() {
         let now = Date.now
-        hours = hours.filter { !$0.value.isExpired(at: now) }
+        forecasts = forecasts.filter { $0.value.hours?.isExpired(at: now) == false }
         var newRows: [Place.ID: Row] = [:]
         var newStatuses: [Place.ID: Status] = [:]
         var wakes: [Date] = []
         for place in places.all {
-            if let held = hours[place.coordinate] {
-                wakes.append(held.expires)
-                if let hour = held.value.hour(containing: now + AppClock.offset) {
+            if let held = forecasts[place.coordinate], let hours = held.hours {
+                wakes += [hours.expires, held.current?.expires].compactMap(\.self)
+                let moment = now + AppClock.offset
+                if let hour = hours.value.hour(containing: moment), let headline = held.headline(at: moment) {
                     newRows[place.id] = Row(
-                        temperature: hour.temperature, symbolName: hour.symbolName, condition: hour.condition,
-                        isDaylight: hour.isDaylight)
+                        temperature: headline.temperature, symbolName: headline.symbolName,
+                        condition: headline.condition, isDaylight: headline.isDaylight, forecast: held,
+                        moment: Self.quarter(moment))
                     wakes.append(hour.date.addingTimeInterval(Self.hourLength))
                 }
                 // Once these hours have run out, new ones are on their way again.
@@ -139,7 +160,7 @@ final class PlaceListWeather {
             }
             newStatuses[place.id] = if let row = newRows[place.id] {
                 .known(row)
-            } else if hours[place.coordinate] != nil {
+            } else if forecasts[place.coordinate] != nil {
                 .failed(Self.noHour)
             } else {
                 failures[place.coordinate].map(Status.failed) ?? .onItsWay

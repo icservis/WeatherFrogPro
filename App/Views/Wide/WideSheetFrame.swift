@@ -59,7 +59,7 @@ struct WideSheetFrame: View {
             Task { @MainActor in if warningsHeight != height { warningsHeight = height } }
         }
         .overlay(alignment: .top) {
-            if moment?.scenery?.falling == .snow {
+            if moment?.scenery(format)?.falling == .snow {
                 LyingSnow(isWide: true).frame(width: stage.sheetWidth).offset(y: -LyingSnow.edge)
             }
         }

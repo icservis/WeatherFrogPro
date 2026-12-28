@@ -28,6 +28,7 @@ struct PlacesPage: View {
     /// The page as it was when a place was opened. That place has its own colours and stands elsewhere in the
     /// list at once, but not on a page that goes.
     @State private var held: (plan: PlacesPlan, look: PhoneLook)?
+    @Environment(\.weatherFormat) private var format
     @Environment(\.undoManager) private var undoManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -113,8 +114,8 @@ struct PlacesPage: View {
             window.renaming = nil
             return
         }
-        let backdrop = plan.strips.first { $0.id == id }?.scenery?.backdrop
-        window.strip = desk.frameInWindow(id).map { ($0, backdrop) }
+        let sky = plan.strips.first { $0.id == id }?.sky(format)
+        window.strip = desk.frameInWindow(id).map { ($0, sky, SmallSky.aside(of: id)) }
         held = (plan, look)
         window.isFinding = false
         selection = id

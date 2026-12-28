@@ -157,7 +157,7 @@ final class WindowState {
     /// out once more after the other has come.
     @ObservationIgnored private var frogs: [(id: UUID, stand: FrogStand)] = []
     /// The strip of the open place in the list, or the one that was tapped, in the window. Not observed either.
-    @ObservationIgnored var strip: (frame: CGRect, backdrop: Backdrop?)?
+    @ObservationIgnored var strip: (frame: CGRect, sky: SkyWeather?, aside: CGVector)?
     /// Where the frog sat when the page before was left.
     @ObservationIgnored private(set) var lastFrog: (id: UUID, stand: FrogStand)?
     /// Where he sits on the page that comes. The first one: with its last place gone, the list that goes gets

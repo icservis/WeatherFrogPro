@@ -149,6 +149,12 @@ targets:
           - TemperatureFigureView.swift
           - Follows.swift
           - Motion.swift
+          - Dice.swift
+          - StageSky.swift
+          - LyingSnow.swift
+      # Its pictures are in Widgets/WidgetSky.xcassets, smaller and under the same names.
+      - path: App/Views/Sky
+        includes: ["*.swift"]
       - path: App/Support
         includes:
           - PlaceText.swift
@@ -245,7 +251,12 @@ targets:
           - Motion.swift
           - RimStop.swift
           - SheetMotion.swift
+          - SkyView.swift
+          - StageSky.swift
+          - LyingSnow.swift
           - StandsFirst.swift
+      - path: App/Views/Sky
+        includes: ["*.swift"]
       - path: App/Views/Phone
         includes: [PhonePage.swift, FootStand.swift]
       - path: App/Views/Places
@@ -276,7 +287,7 @@ targets:
       - path: App/Views/Chart
         includes: [MeteogramAccessibility.swift]
       - path: Widgets/Views
-        includes: [WidgetType.swift, WidgetContent.swift, WidgetStrips.swift, "WidgetPlan*.swift", WidgetLook.swift]
+        includes: [WidgetType.swift, WidgetContent.swift, WidgetStrips.swift, "WidgetPlan*.swift", WidgetLook.swift, WidgetSky.swift]
       - path: App/Views/States
         includes: [Scene.swift, PageScene.swift, SceneLayout.swift, PageSky.swift, Departure.swift, Announcer.swift]
       - path: App/Views/Today

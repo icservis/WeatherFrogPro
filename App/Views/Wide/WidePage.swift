@@ -26,6 +26,7 @@ struct WidePage: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.weatherFormat) private var format
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -35,7 +36,8 @@ struct WidePage: View {
         let moment = subject.moment
         let scene = moment != nil ? nil : subject.scene(
             isQuiet: hold.isQuiet(for: weather.place?.id), before: hold.rest?.sky ?? window.lastSky)
-        let scenery = moment?.scenery
+        let seen = moment?.skyWeather(format)
+        let scenery = seen.map(Scenery.init)
         let mood = subject.mood(under: scenery?.backdrop)
         let sky = scene?.sky ?? .weather(scenery?.backdrop ?? .cloud)
         let palette = sky.palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
@@ -47,18 +49,25 @@ struct WidePage: View {
             moment?.headline.map { format.temperature($0.temperature) }, on: stage, ranges: range == nil ? nil : ranges,
             words: words, isFrost: scenery?.backdrop == .frost, isMirrored: layoutDirection == .rightToLeft),
             in: scene)
+        // While nothing is told yet of a place, the sky stays as well.
+        let shown = seen ?? (scene?.isQuiet == true && sky == hold.rest?.sky ? hold.rest?.weather : nil)
+        let small = quiet(cover, moment, stage, words, number)
+        let figure = CGRect(
+            x: number.origin.x, y: number.origin.y, width: number.figure.width, height: number.figure.height)
         ZStack(alignment: .topLeading) {
-            WideSky(fields: palette.sky, light: WideLight(stage, isMirrored: layoutDirection == .rightToLeft))
-            WideWeather(
-                moment: moment, stage: stage, quiet: quiet(cover, moment, stage, words, number),
+            WideSky(
+                weather: shown, calm: palette.sky, isDark: colorScheme == .dark, stage: stage,
+                room: room(stage, words, number, hasRange: range != nil), small: small,
+                number: cover == nil && moment != nil && !stage.isPushed ? inWindow(figure, stage) : .zero,
+                isUnderChart: cover == .chart,
                 // The chart has a sky of its own, which leaves this one only beside it.
                 isCovered: isCovered || cover == .chart && !stage.hasPlacesOpen && !stage.isPushed)
             ZStack(alignment: .topLeading) {
                 switch cover {
                 case nil:
-                    page(subject, moment, scene, palette, mood, stage, number)
+                    page(subject, moment, seen, scene, palette, mood, stage, number)
                 case let cover?:
-                    self.cover(cover, moment, palette, mood, stage)
+                    self.cover(cover, moment, seen, palette, mood, stage)
                 }
             }
             .animation(.coverFades, value: cover)
@@ -79,8 +88,8 @@ struct WidePage: View {
         .animation(scene == nil && !reduceMotion ? .coverFades : nil, value: scene?.isQuiet)
         .clockScheme(palette.words.isLight ? .dark : .light)
         .modifier(WideScenes(
-            scene: scene, rest: WideHold.Rest(stage: stage, frogX: number.frogX, sky: sky), hold: hold,
-            weather: weather, window: window, moment: moment, format: format))
+            scene: scene, rest: WideHold.Rest(stage: stage, frogX: number.frogX, sky: sky, weather: shown),
+            hold: hold, weather: weather, window: window, moment: moment, format: format))
         .onChange(of: weather.place?.id) { openDay = nil }
         .onChange(of: window.followed) { openDay = nil }
         .onChange(of: stage.isPushed) { if stage.isPushed { openDay = nil } }
@@ -89,8 +98,8 @@ struct WidePage: View {
     }
 
     private func page(
-        _ subject: PageSubject, _ moment: Moment?, _ scene: PageScene?, _ palette: Palette, _ mood: FrogMood,
-        _ stage: WideStage, _ number: WideNumber
+        _ subject: PageSubject, _ moment: Moment?, _ sky: SkyWeather?, _ scene: PageScene?, _ palette: Palette,
+        _ mood: FrogMood, _ stage: WideStage, _ number: WideNumber
     ) -> some View {
         ZStack(alignment: .topLeading) {
             WideWords(
@@ -105,6 +114,12 @@ struct WidePage: View {
                 .accessibilitySortPriority(9)
             if let moment {
                 WideFigure(figure: number.figure, palette: palette)
+                    .overlay(alignment: .topLeading) {
+                        if let sky {
+                            AirNumberSkin(weather: sky, number: number.figure, isCovered: isCovered, step: 120)
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
+                    }
                     .accessibilityElement()
                     .accessibilityLabel(spoken(moment))
                     .accessibilityHidden(moment.headline == nil)
@@ -131,10 +146,9 @@ struct WidePage: View {
                 window: window, cover: nil, hasPlaces: subject.hasPlaces, hasChart: moment?.hours.isEmpty == false,
                 stage: stage, palette: palette)
                 .accessibilitySortPriority(6)
-            if moment?.scenery?.falling == .rain {
-                Splashes(isCovered: isCovered, count: Int(stage.sheetWidth / 24))
-                    .frame(width: stage.sheetWidth)
-                    .offset(y: stage.rim - Splashes.edge)
+            if let sky {
+                WideSplashes(weather: sky, width: stage.sheetWidth, isCovered: isCovered)
+                    .offset(y: stage.rim - WideSplashes.edge)
             }
             WideSheetFrame(
                 weather: weather, window: window, search: search, sounds: services.sounds, moment: moment, scene: scene,
@@ -152,7 +166,8 @@ struct WidePage: View {
 
     /// The chart or the map, with the button that closes it where the page has its buttons.
     private func cover(
-        _ cover: WideCover, _ moment: Moment?, _ palette: Palette, _ mood: FrogMood, _ stage: WideStage
+        _ cover: WideCover, _ moment: Moment?, _ sky: SkyWeather?, _ palette: Palette, _ mood: FrogMood,
+        _ stage: WideStage
     ) -> some View {
         ZStack(alignment: .topLeading) {
             switch cover {
@@ -163,7 +178,7 @@ struct WidePage: View {
             case .map:
                 WideMap(
                     services: services, window: window, start: weather.place?.coordinate, stage: stage,
-                    palette: palette, mood: mood, falling: moment?.scenery?.falling ?? .none, isCovered: isCovered,
+                    palette: palette, mood: mood, weather: sky, isCovered: isCovered,
                     isSeen: window.attention != .hidden, choose: choose)
             }
             if window.canClose(cover) {
@@ -182,7 +197,7 @@ struct WidePage: View {
         var stage = frame
         stage.wordsFoot = stage.wordsTop + wordsHeight
         stage.wordsEnd = stage.start + (lines.last?.maxX ?? 0)
-        stage.hasSnow = moment?.scenery?.falling == .snow
+        stage.hasSnow = moment?.scenery(format)?.falling == .snow
         // Until its height is known, that of a warning with two lines.
         stage.warnings = moment?.hasWarnings == true ? warningsHeight ?? 67 : nil
         return stage
@@ -202,8 +217,34 @@ struct WidePage: View {
         Text(verbatim: moment.headline.map { format.spokenTemperature($0.temperature) } ?? "")
     }
 
-    /// Nobody sees the rain then.
-    private var isCovered: Bool { window.isShowingSettings }
+    /// Nobody sees the sky then.
+    private var isCovered: Bool { window.isShowingSettings || window.attention == .hidden }
+
+    /// What the sky is composed for. The page moves aside for the list, and the sky does not.
+    private func room(_ stage: WideStage, _ words: [CGRect], _ number: WideNumber, hasRange: Bool) -> WideSkyRoom {
+        var rest = stage
+        rest.isPushed = false
+        var figure = CGRect(
+            x: number.origin.x, y: number.origin.y, width: number.figure.width, height: number.figure.height)
+        if hasRange {
+            figure = figure.union(CGRect(origin: number.range, size: number.isRangeSmall ? ranges.small : ranges.large))
+        }
+        let tools = stage.capsuleWidth(stage.hasPlacesOpen ? 1 : 3)
+        return WideSkyRoom(
+            size: stage.size, rim: WideLight(stage, isMirrored: false).depth, number: inWindow(figure, rest),
+            words: inWindow(
+                CGRect(x: stage.start, y: stage.wordsTop, width: stage.wordsWidth, height: wordsHeight), rest),
+            tools: inWindow(CGRect(
+                x: stage.page - stage.capsuleMargin - tools, y: stage.capsuleTop, width: tools,
+                height: stage.capsuleHeight), rest),
+            isMirrored: layoutDirection == .rightToLeft, scale: displayScale)
+    }
+
+    /// Something of the page, where it lies on the screen.
+    private func inWindow(_ place: CGRect, _ stage: WideStage) -> CGRect {
+        let place = place.offsetBy(dx: stage.origin + stage.push, dy: 0)
+        return layoutDirection == .rightToLeft ? place.mirrored(in: stage.size.width) : place
+    }
 
     /// Where words stand in the window.
     private func quiet(
@@ -226,9 +267,7 @@ struct WidePage: View {
         places.append(CGRect(x: 0, y: 0, width: stage.isMac ? 90 : 180, height: signs))
         if !stage.isMac { places.append(CGRect(x: stage.size.width - 90, y: 0, width: 90, height: signs)) }
         guard layoutDirection == .rightToLeft else { return places }
-        return places.map {
-            CGRect(x: stage.size.width - $0.maxX, y: $0.minY, width: $0.width, height: $0.height)
-        }
+        return places.map { $0.mirrored(in: stage.size.width) }
     }
 
     /// Escape closes what stands in the place of the page, then the day, then the list.
@@ -255,24 +294,6 @@ struct WidePage: View {
 extension Animation {
     /// The list comes in and the page moves aside.
     static let placesSlide = Animation.timingCurve(0.25, 0.85, 0.3, 1, duration: 0.38)
-}
-
-/// Rain or snow over the whole window, as dense as on a phone.
-private struct WideWeather: View {
-    let moment: Moment?
-    let stage: WideStage
-    let quiet: [CGRect]
-    let isCovered: Bool
-
-    var body: some View {
-        FallingView(
-            falling: moment?.scenery?.falling ?? .none, gust: moment?.headline?.wind.push ?? 0, quiet: quiet,
-            isCovered: isCovered, spread: stage.size.width / 402)
-            .frame(
-                width: stage.size.width,
-                // Beside the places it can be seen down to the foot.
-                height: stage.hasPlacesOpen ? stage.height : min(stage.height, stage.rim + Stage.corner + 20))
-    }
 }
 
 /// The buttons at the upper end of the page. With the places open those have the others.

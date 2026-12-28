@@ -5,7 +5,7 @@ import WeatherFrogKit
 struct Palette: Sendable, Hashable {
     /// The sheet: `lit` at its upper edge, `paper` below.
     var paper, lit: LinearColor
-    /// The sky, as soft fields of light.
+    /// The calm colours of the sky, as soft fields of light, for where its weather is not painted.
     var sky: [SkyField]
     /// Text on the sky.
     var words: LinearColor
@@ -37,7 +37,7 @@ struct Palette: Sendable, Hashable {
         let own = isDark ? BackdropColors.dark(backdrop) : BackdropColors.light(backdrop)
         paper = LinearColor(hex: own.paper)
         lit = LinearColor(hex: own.lit)
-        sky = SkyField.fields(backdrop, isDark: isDark)
+        sky = SkyField.calm(backdrop, isDark: isDark)
         words = LinearColor(hex: own.words)
         figure = own.figure.map(LinearColor.init(hex:))
         range = LinearColor(hex: own.range)

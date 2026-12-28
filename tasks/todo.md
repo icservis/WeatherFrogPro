@@ -226,7 +226,7 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
 - [x] **4. Building blocks.** Sky, rain and snow, sheet, frog on its edge, giant number, capsule. A hidden gallery shows each in every weather, light and dark. Done 2026-12-25: 32 app tests pass, `-showRimGallery YES` shows them. Not looked at yet: Reduce Motion, Reduce Transparency, systems before 26, the Mac's mouse wheel (steps 9 and 11). In a language written from right to left, high and low would touch the number
 - [x] **5. Today on the iPhone.** Scrolling, hours, parts of the day, ten days that open in place, sun, wind, values, warnings, credit. Layout for the largest text sizes. Done 2026-12-26: 401 package tests and all app tests pass, builds for Mac and iPhone without warnings. Looked at in six kinds of weather, light and dark, Czech, the largest text, 320 pt wide. The capsule opens the new chart
   - [x] The accessibility audits ran for the first time: 5 of 11 pass. Sorted out and rewritten 2026-12-27: Apple's audit goes over 21 pages in light, dark and the largest text. Every complaint that is let through is written down with its reason, never a whole kind of them. The audits measure contrast on the picture themselves
-  - [ ] Drawn but not built: small stars in a clear night sky. Built differently: the sentence can take one line more than drawn, so the rim sits lower
+  - [x] Small stars in a clear night sky, built 2026-12-28. Built differently: the sentence can take one line more than drawn, so the rim sits lower
   - [ ] Not looked at: VoiceOver by ear, Reduce Motion in the running app
 - [x] **6. Places and search.** Skies as a list, search in the field, my location, the map
   - [x] Places and search, 2026-12-26: every place is a strip of its own sky with its temperature, and the frog sits on the open one. A tapped strip grows into the page and takes the frog along. Order, names and pins change in place, towns are found while typing. 2400 app tests pass, builds for Mac and iPhone without warnings. Filmed on the simulator and looked at picture by picture
@@ -272,7 +272,7 @@ Each step leaves an app that runs, with passing tests, builds without warnings f
   - [x] After a place was chosen on the map, VoiceOver's finger found the rows of Today and not the buttons that lie over them. Found by a walk through the app, repaired 2026-12-27
   - [x] In the largest Czech text the form of the map cut off its last lines. Repaired 2026-12-27
   - [x] While a town is searched on a phone, VoiceOver still found the places under the search, and tapping one only closed it. They are hidden then, and the space beside the search says Close. Repaired 2026-12-27
-  - [ ] Rare: on a day whose rain is written as zero, with neither a current value nor any hour known, the sky still shows drizzle while the row of the day does not
+  - [x] Rare: on a day whose rain is written as zero, with neither a current value nor any hour known, the sky showed drizzle while the row of the day did not (repaired 2026-12-28)
   - [ ] A town opened from the search after a scrolled page was not filmed, and the largest text does not keep the day listed under the hours when the phone is turned
   - [x] Real weather on the iPhone (Prague, 2026-12-26) read oddly beside itself: the head said "Dry until Monday" while the rows of today (0.01 mm for the whole day) and Sunday (0.2 mm, 13 %) showed Apple's drizzle. Decided and repaired 2026-12-27: a day whose rain is written as zero looks like most of its hours still to come, and the sentence knows rain that only its day tells. With an official warning every sign stays as Apple sent it, because a warning does not say which days it means
 - [x] **10. Clean up**, 2026-12-27. Old views, colours and texts are gone: 60 files, 3,250 lines and 55 texts fewer. Every text has Czech. The accessibility audits are rewritten. A second pair of eyes looked for anything still needed among what went and found nothing
@@ -310,8 +310,9 @@ The owner: "keep going until the whole app is finished". Done without asking:
 - [x] A place that was removed by mistake comes back, 2026-12-28: "Prague removed · Undo" stands for six seconds at the foot of every list, with VoiceOver until the list is left, and the system's undo does the same. Also for the only place there is, on a phone and in a large window
   - [ ] Not tried: shaking a real iPhone, VoiceOver by ear, a real iPad
 - [x] On an iPad a drag from the left edge no longer closes an open map and loses its pin
-- [ ] Now and then the page of a place stands there with the shadow of the frog but without him, until it is left. Seen twice on 2026-12-28 on a simulator under heavy load
-- [ ] Stars in a clear night sky (they come with the new sky); what the last review finds
+- [ ] Watch: once, on film, the page of a place stood there with the shadow of the frog but without him, until it was left. That was a trial copy with its own flight on a simulator under heavy load. In the code of the app 59 openings, also under load and with stalls put in, always had him
+- [x] Stars in a clear night sky, 2026-12-28 (with the new sky)
+- [ ] What the last review finds
 - [x] An icon, my pick
 - [x] The Mac window tried by hand on 2026-12-27, in the background and with sample weather: list, search, Escape, chart with the arrow keys, settings, menus, live map with a pin and its name. A covered window asks for no weather, and the system stops drawing its map; both come back when it is seen
 - [x] From that try: "WeatherFrog Help" leads to the system's "Help isn't available" (put licence and credits there instead); the View menu has no "Show Chart"
@@ -340,11 +341,12 @@ The owner's notes of 2026-12-27, first in line:
   - [x] Looked at on 375 to 440 pt and on the iPhone Duo closed and open, light and dark, Czech, right to left, largest text, more contrast. Lowest contrast on real glass 5.0 for signs and 8.1 for words. It costs what the old one cost
   - [ ] Not looked at: real glass, hover and the keyboard's focus in a narrow Mac or iPad window
 - [ ] The sky itself (added in the evening): "i just basic radiant and the snow rain etc could look better". A cloudy night looks like a clear one, partly cloudy has no cloud, drizzle and thunderstorm are the same lines
-  - [ ] The sky is told more: how much is covered, what falls and how strongly, fog, lightning, the height of the sun
+  - [x] The sky is told more: how much is covered, what falls and how strongly, fog, lightning, the wind, the height and the side of the sun. The word beside it always wins over a number that contradicts it (2026-12-28)
   - [x] Three looks in the real app to choose from: a real sky, one formed like the frog, one of pure light. The owner chose the real sky on 2026-12-27 ("A is my clear winner")
   - [ ] "polish it this scene could look a bit better", said of partly cloudy: a cloud that holds up close, a sun that belongs to the scene, depth, never an empty moment, a day and not a night in dark mode
   - [ ] The other weathers of it finished as well: drizzle and rain told apart, drops that read as water, readable at every moment, cost measured
-  - [ ] The chosen one everywhere: phone, wide window, page turns, list, widgets, in step with the chart's own sky
+  - [x] The chosen one everywhere, 2026-12-28: phone, wide window, page turns, list, widgets, map, settings and the hours of the chart, from one description of the weather. The clouds are painted beforehand by a tool of our own (`Tools/sky/air`) and moved by the system, so the app sleeps meanwhile
+  - [ ] Reviewed by two pairs of fresh eyes on the joined code, and mended
 
 Only the owner can do these, and none of them holds up the list above:
 - [x] The App ID and the App Group of the widgets in the developer account (2026-12-27)

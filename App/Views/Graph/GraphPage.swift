@@ -125,15 +125,9 @@ private struct HourMemory: ViewModifier {
 // MARK: What every arrangement shows
 
 extension GraphSubject {
-    var backdrop: Backdrop {
-        if let current = forecast?.current?.value {
-            return Backdrop(
-                condition: current.condition, temperature: current.temperature, isDaylight: current.isDaylight)
-        }
-        let hours = forecast?.hours?.value ?? []
-        guard let hour = hours.hour(containing: now) ?? hours.first else { return .cloud }
-        return Backdrop(condition: hour.condition, temperature: hour.temperature, isDaylight: hour.isDaylight)
-    }
+    /// The sky of the page the chart is opened from.
+    var weather: SkyWeather? { forecast?.skyWeather(at: now, timeZone: timeZone, format: format) }
+    var backdrop: Backdrop { weather?.backdrop ?? .cloud }
 
     var palette: Palette { Palette(backdrop, isDark: isDark, hasIncreasedContrast: hasIncreasedContrast) }
 
@@ -148,7 +142,7 @@ extension GraphSubject {
     ) -> GraphLayout {
         var layout = GraphLayout(
             meteogram: meteogram, place: forecast.place, days: forecast.days?.value ?? [],
-            backdrop: backdrop, isDark: isDark, stage: stage, title: placeName,
+            backdrop: backdrop, weather: weather, isDark: isDark, stage: stage, title: placeName,
             note: localTimeNote.map { String(localized: $0) }, window: window, format: format, timeZone: timeZone,
             now: now, words: GraphLayout.Words(now: Self.nowWord, today: Self.todayWord))
         layout.isMirrored = isMirrored
@@ -208,8 +202,11 @@ private struct GraphSide: View, Equatable {
     /// The window's sky, as `WideSky` paints it.
     private func sky(_ palette: Palette, _ stage: GraphStage) -> WindowSky? {
         guard let wide = page.wide, stage.fade > 0 else { return nil }
+        let weather = page.weather
         return WindowSky(
-            fields: palette.sky, light: WideLight(wide, isMirrored: page.isMirrored), origin: wide.origin + wide.push)
+            fields: weather.map { SkyTones($0, isDark: page.isDark).fields } ?? palette.sky,
+            light: WideLight(wide, isMirrored: page.isMirrored), origin: wide.origin + wide.push,
+            cover: weather.flatMap { WideColors.cover($0, isDark: page.isDark) })
     }
 
     private var stage: GraphStage {

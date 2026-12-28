@@ -58,12 +58,33 @@ struct PlaceListForecastTests {
             try await Task.sleep(for: .milliseconds(10))
         }
         #expect(list.statuses[good.id] == list.rows[good.id].map { .known($0) })
+        // Now is what is measured, as on the page, and so is its sky.
+        let row = try #require(list.rows[good.id]), forecast = try #require(row.forecast)
+        #expect(row.temperature == forecast.headline(at: row.moment)?.temperature)
+        #expect(row.sky(WeatherFormat()) == forecast.skyWeather(
+            at: row.moment, timeZone: .gmt, format: WeatherFormat()))
         #expect(list.statuses[bad.id] == .failed(.offline))
         #expect(list.rows[bad.id] == nil)
         // Looking again does not ask again.
         list.watch(UUID(), true)
         try await Task.sleep(for: .milliseconds(100))
         #expect(await source.asked == 2)
+    }
+
+    /// Rain that the page would write as zero is not in the sky of the strip either.
+    @Test func faintDrizzleIsNotSeen() throws {
+        let place = try #require(Coordinate(latitude: 50.09, longitude: 14.42))
+        let zone = try #require(TimeZone(identifier: "Europe/Prague"))
+        let forecast = Forecast.sample(
+            .faintDrizzle, at: place, date: SampleMood.faintDrizzle.moment, timeZone: zone, lifetime: 48 * 3600)
+        let format = WeatherFormat(locale: Locale(identifier: "en_GB"))
+        let hour = try #require(forecast.hours?.value.first {
+            $0.precipitation != .none && !format.showsRain($0.precipitationAmount)
+        })
+        let row = PlaceListWeather.Row(
+            temperature: hour.temperature, symbolName: hour.symbolName, condition: hour.condition,
+            isDaylight: hour.isDaylight, forecast: forecast, moment: hour.date)
+        #expect(row.sky(format)?.fall == SkyWeather.Fall.none)
     }
 
     @Test func withoutANetworkItIsTriedAgainSooner() {

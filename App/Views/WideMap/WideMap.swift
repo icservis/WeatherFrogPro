@@ -12,7 +12,7 @@ struct WideMap: View {
     let stage: WideStage
     let palette: Palette
     let mood: FrogMood
-    let falling: Falling
+    let weather: SkyWeather?
     /// Nobody sees the rain then.
     let isCovered: Bool
     let isSeen: Bool
@@ -34,10 +34,9 @@ struct WideMap: View {
                 .frame(width: map.titleWidth, alignment: .leading)
                 .offset(x: stage.start, y: stage.wordsTop)
                 .accessibilitySortPriority(2)
-            if falling == .rain {
-                Splashes(isCovered: isCovered, count: Int(stage.sheetWidth / 24))
-                    .frame(width: stage.sheetWidth)
-                    .offset(y: map.rim - Splashes.edge)
+            if let weather {
+                WideSplashes(weather: weather, width: stage.sheetWidth, isCovered: isCovered)
+                    .offset(y: map.rim - WideSplashes.edge)
             }
             sheet(map)
                 .offset(y: map.rim)
@@ -75,7 +74,7 @@ struct WideMap: View {
             .foregroundStyle(Color(palette.ink))
             .tint(Color(palette.blue))
             .overlay(alignment: .top) {
-                if falling == .snow {
+                if weather?.fall == .snow {
                     LyingSnow(isWide: true).frame(width: stage.sheetWidth).offset(y: -LyingSnow.edge)
                 }
             }

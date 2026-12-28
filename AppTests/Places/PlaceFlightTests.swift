@@ -38,6 +38,7 @@ struct PlaceFlightTests {
         let first = flight.picture(at: 0, end: Self.today)
         #expect(first.sky == Self.strip)
         #expect(first.skyCorner == Stage.corner)
+        #expect(first.slit == 1)
         #expect(first.paperOpacity == 0)
         let last = flight.picture(at: 1, end: Self.today)
         #expect(last.sky.minY == 0)
@@ -45,6 +46,7 @@ struct PlaceFlightTests {
         #expect(last.skyCorner == 0)
         // The same light as on the page: its fields end at the edge of the sheet.
         #expect(last.skyUnit == Self.today.rim)
+        #expect(last.slit == 0)
         #expect(last.paperOpacity == 1)
     }
 
@@ -53,6 +55,7 @@ struct PlaceFlightTests {
         #expect(last.sky.minY == Self.strip.minY)
         #expect(last.skyCorner == Stage.corner)
         #expect(last.skyUnit == Self.strip.height - PlaceFlight.stripFoot)
+        #expect(last.slit == 1)
     }
 
     /// With room beside the page the sky ends as wide and as high as the window, and begins as wide as the strip.

@@ -72,7 +72,14 @@ struct DepartingSky: View {
         let palette = arrival.from.sky
             .palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
         ZStack(alignment: .topLeading) {
-            StageSky(fields: palette.sky, stage: stage)
+            if let air = arrival.from.air {
+                let sky = AirSky(air.weather, in: air.room, isDark: palette.isDark)
+                StageSky(fields: sky.fields, stage: stage)
+                HeldAir(sky: sky, stand: air, isCalm: contrast == .increased)
+                    .coversSky(stage, composedFor: air.room.size)
+            } else {
+                StageSky(fields: palette.sky, stage: stage)
+            }
             if let words = arrival.words {
                 SceneHeader(words: words, stage: stage, palette: palette)
             }
@@ -101,5 +108,10 @@ struct DepartingSheet: View {
                 .palette(isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased),
             isFrogAwake: arrival.sign?.sign != .asleep)
             .follows { motion.sheet($0) }
+        if arrival.from.air?.weather.fall == .snow {
+            LyingSnow()
+                .frame(width: stage.size.width)
+                .follows { Pose(y: motion.rim($0) - LyingSnow.edge) }
+        }
     }
 }

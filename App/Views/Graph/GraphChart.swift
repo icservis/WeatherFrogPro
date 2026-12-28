@@ -48,9 +48,13 @@ struct GraphSymbols: View {
 
     var body: some View {
         ForEach(layout.symbols) { symbol in
-            WeatherSymbol(name: symbol.name, palette: colors(symbol))
+            let colors = colors(symbol), shade = shade(behind: colors.cloud, symbol)
+            WeatherSymbol(name: symbol.name, palette: colors)
                 // As large as it was drawn, at every size of the text.
                 .font(.system(size: 19.5))
+                // Close around it and softer farther out, so that no edge can be seen.
+                .shadow(color: Color(Self.dark).opacity(min(1, shade * 2)), radius: 2)
+                .shadow(color: Color(Self.dark).opacity(shade), radius: 5)
                 .position(x: layout.x(symbol.center.x), y: symbol.center.y)
         }
     }
@@ -64,25 +68,39 @@ struct GraphSymbols: View {
         palette.cloud = symbol.isDaylight || contrast(night, symbol) < 1.5
             ? LinearColor(hex: isHot ? 0x7893ad : 0xffffff) : night
         // More contrast is asked for, which a light cloud does not have on a light sky.
-        let dark = LinearColor(hex: 0x2c4a66)
-        if palette.outline != nil, contrast(palette.cloud, symbol) < min(3, contrast(dark, symbol)) {
-            palette.cloud = dark
+        if palette.outline != nil, contrast(palette.cloud, symbol) < min(3, contrast(Self.dark, symbol)) {
+            palette.cloud = Self.dark
         }
-        palette.drop = LinearColor(
-            hex: symbol.isDaylight && layout.sky.backdrop != .rain && !palette.isDark ? 0x0f6fd0 : 0x9bd4ff)
+        let (deep, pale) = (LinearColor(hex: 0x0f6fd0), LinearColor(hex: 0x9bd4ff))
+        palette.drop = contrast(deep, symbol) > contrast(pale, symbol) ? deep : pale
         palette.sun = LinearColor(hex: isHot ? palette.isDark ? 0xfff4d0 : 0xf58200 : 0xffb800)
         palette.moon = LinearColor(hex: 0xdfe5ff)
         palette.star = palette.moon
         return palette
     }
 
+    private static let dark = LinearColor(hex: 0x2c4a66)
+
+    /// How much of a dark shade a white cloud needs around it on a pale sky to be told from it. The sun alone has its
+    /// colour for that.
+    private func shade(behind cloud: LinearColor, _ symbol: GraphLayout.Symbol) -> Double {
+        guard cloud.luminance > 0.5, !symbol.name.hasPrefix("sun.max") else { return 0 }
+        let sky = skies(behind: symbol).max { $0.luminance < $1.luminance } ?? .black
+        return stride(from: 0, to: 0.9, by: 0.05).first {
+            cloud.contrast(sky.covered(by: Self.dark, $0)) >= 3
+        } ?? 0.9
+    }
+
     /// The least contrast of a colour with the sky anywhere behind a symbol.
     private func contrast(_ color: LinearColor, _ symbol: GraphLayout.Symbol) -> Double {
+        skies(behind: symbol).map(color.contrast).min() ?? 1
+    }
+
+    private func skies(behind symbol: GraphLayout.Symbol) -> [LinearColor] {
         let stage = layout.stage
-        return [-12, 0, 12].map { side in
-            color.contrast(
-                layout.sky.light(stage.slot(symbol.center.x + side), down: stage.skyShare(symbol.center.y)))
-        }.min() ?? 1
+        return [-12, 0, 12].map {
+            layout.sky.light(stage.slot(symbol.center.x + $0), down: stage.skyShare(symbol.center.y))
+        }
     }
 }
 
@@ -92,33 +110,17 @@ struct GraphSky: View {
     var hours: HourStage?
 
     var body: some View {
-        let marks = SkyMarks(layout, hours: hours)
         let reach = layout.stage.reach
         ZStack(alignment: .topLeading) {
             if let picture = layout.sky.picture(layout.stage) {
                 LevelPicture(image: picture, scale: 1, before: reach)
                     .scaleEffect(x: layout.isMirrored ? -1 : 1)
             }
-            Canvas { context, _ in
-                var context = context
-                context.translateBy(x: reach, y: 0)
-                context.mirror(layout)
-                for dot in marks.dots {
-                    let edge = 2 * dot.radius
-                    let frame = CGRect(
-                        x: dot.center.x - dot.radius, y: dot.center.y - dot.radius, width: edge, height: edge)
-                    context.fill(Path(ellipseIn: frame), with: .color(.white.opacity(dot.light)))
-                }
-                let water = Color(.sRGB, red: 235 / 255, green: 248 / 255, blue: 248 / 255)
-                for drop in marks.drops {
-                    context.stroke(
-                        Path { $0.move(to: drop.from); $0.addLine(to: drop.to) },
-                        with: .linearGradient(
-                            Gradient(colors: [water.opacity(0), water.opacity(drop.light)]),
-                            startPoint: drop.from, endPoint: drop.to),
-                        style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
-                }
-            }
+            let marks = SkyMarks(layout, hours: hours)
+            SkyMarksView(marks: marks)
+                .offset(x: reach + marks.frame.minX)
+                .frame(width: layout.stage.whole.width, alignment: .topLeading)
+                .scaleEffect(x: layout.isMirrored ? -1 : 1)
         }
         .frame(width: layout.stage.whole.width, height: layout.stage.skyHeight, alignment: .topLeading)
         .padding(.horizontal, -reach)

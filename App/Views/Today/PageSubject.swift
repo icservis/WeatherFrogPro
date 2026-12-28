@@ -46,10 +46,12 @@ extension Moment {
     }
 
     /// The sky of now, or of the whole day when nothing is known of now.
-    var scenery: Scenery? {
-        headline.map { Scenery(condition: $0.condition, temperature: $0.temperature, isDaylight: $0.isDaylight) }
-            ?? today.map { Scenery(day: $0) }
+    func skyWeather(_ format: WeatherFormat) -> SkyWeather? {
+        let weather = forecast.skyWeather(at: now, timeZone: timeZone, format: format)
+        return weather.map { SkyHand.asked?.applied(to: $0) ?? $0 }
     }
+
+    func scenery(_ format: WeatherFormat) -> Scenery? { skyWeather(format).map(Scenery.init) }
 
     var today: DayForecast? { days.first.flatMap { isToday($0) ? $0.forecast : nil } }
 

@@ -192,6 +192,9 @@ struct WidgetWeatherTests {
         func weather(_ date: Date) -> WidgetWeather? {
             WidgetWeather(forecast: forecast, now: date, timeZone: zone.timeZone, format: format("en_GB"))
         }
+        // The same sky as on the page.
+        #expect(weather(mood.moment)?.sky == forecast.skyWeather(
+            at: mood.moment, timeZone: zone.timeZone, format: format("en_GB")))
         #expect(weather(mood.moment) != nil)
         #expect(weather(mood.moment + 3600) == nil)
     }

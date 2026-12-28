@@ -37,20 +37,6 @@ struct TodayNumber: View {
     }
 }
 
-extension Motion {
-    /// Where high and low stand, for the points scrolled. In a language that runs from the right the ring is on
-    /// the other side, so they stand clear of the whole number.
-    func reach(
-        _ size: CGSize, beside figure: TemperatureFigure, isMirrored: Bool
-    ) -> @Sendable (CGFloat) -> Pose {
-        let edge = isMirrored ? figure.width + 6 : figure.degree.minX + 2
-        return { [height = figure.height, ring = isMirrored ? 0 : figure.degree.maxY] scrolled in
-            range(
-                beside: height, under: ring, x: min(edge, stage.line - size.width), size: size.height, scrolled)
-        }
-    }
-}
-
 /// The highest and the lowest temperature of the day.
 struct DayRange: Hashable {
     let high: Double

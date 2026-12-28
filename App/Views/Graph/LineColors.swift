@@ -34,7 +34,7 @@ extension HourSky {
     /// The light behind the hills at an hour, and how strong it is: gold by day, embers when the sun is low, the moon's
     /// at night.
     func rim(_ slot: Double) -> (color: LinearColor, share: Double) {
-        let (sun, grey) = (sun(slot), backdrop == .cloud ? 0.8 : grey(slot))
+        let (sun, grey) = (sun(slot), veil(slot))
         let day = min(max((sun + 0.25) / 0.5, 0), 1)
         let low = exp(-pow((sun - 0.02) / 0.2, 2)) * (1 - 0.6 * grey)
         let light = LinearColor(hex: 0xa9bbff).mixed(LinearColor(hex: 0xfff0c4), day)

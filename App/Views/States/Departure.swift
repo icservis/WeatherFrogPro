@@ -17,6 +17,8 @@ struct Departure: Equatable {
     var words: SceneWords?
     var sign: SignStand?
     var place: Place.ID?
+    /// `nil` without weather, or while none is known.
+    var air: SkyStand?
 }
 
 /// A page's own start: what stood there before, and where that page's frog held his edge.

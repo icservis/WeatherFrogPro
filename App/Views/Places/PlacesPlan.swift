@@ -157,9 +157,7 @@ struct PlaceStripPlan: Equatable, Identifiable {
 
     var isHere: Bool { id == Place.hereID }
 
-    var scenery: Scenery? {
-        row.map { Scenery(condition: $0.condition, temperature: $0.temperature, isDaylight: $0.isDaylight) }
-    }
+    func sky(_ format: WeatherFormat) -> SkyWeather? { row?.sky(format) }
 
     var row: PlaceListWeather.Row? {
         if case .known(let row) = status { row } else { nil }

@@ -11,6 +11,8 @@ final class WideHold {
         var stage: WideStage
         var frogX: CGFloat
         var sky: PageSky
+        /// Of the sky, which stays a moment longer than the numbers.
+        var weather: SkyWeather?
     }
 
     /// The place whose first moment is over.

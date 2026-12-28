@@ -1,6 +1,49 @@
 import CoreGraphics
 
+/// The sizes of what stands on the sky beside the number, as they were measured.
+struct TodayWordSizes {
+    var title: CGSize
+    /// `nil` where nothing is said.
+    var saying: CGSize?
+    /// High and low.
+    var reach: CGSize?
+}
+
+extension Motion {
+    /// Where high and low stand, for the points scrolled. In a language that runs from the right the ring is on
+    /// the other side, so they stand clear of the whole number.
+    func reach(
+        _ size: CGSize, beside figure: TemperatureFigure, isMirrored: Bool
+    ) -> @Sendable (CGFloat) -> Pose {
+        let edge = isMirrored ? figure.width + 6 : figure.degree.minX + 2
+        return { [height = figure.height, ring = isMirrored ? 0 : figure.degree.maxY] scrolled in
+            range(
+                beside: height, under: ring, x: min(edge, stage.line - size.width), size: size.height, scrolled)
+        }
+    }
+}
+
 extension Stage {
+    /// Where words stand on the sky while the page is at rest. They are gone before they get far from there.
+    func quiet(_ words: TodayWordSizes, beside figure: TemperatureFigure, isMirrored: Bool) -> [CGRect] {
+        // As they lie on the screen.
+        let sides = isMirrored ? sides.mirrored : sides
+        func line(_ size: CGSize, endingAt foot: CGFloat) -> CGRect {
+            let x = isMirrored ? self.size.width - Self.margin - size.width : Self.margin
+            return CGRect(origin: CGPoint(x: x, y: foot - size.height), size: size)
+        }
+        var places = systemSigns(beside: sides)
+        places.append(line(words.title, endingAt: headerTop + words.title.height))
+        if let saying = words.saying { places.append(line(saying, endingAt: headerTop + header)) }
+        if let reach = words.reach {
+            let pose = Motion(stage: self).reach(reach, beside: figure, isMirrored: isMirrored)(0)
+            // A pose counts from where the lines begin.
+            let place = CGRect(origin: CGPoint(x: pose.x, y: pose.y), size: reach)
+            places.append(isMirrored ? place.mirrored(in: size.width) : place)
+        }
+        return places.map { $0.offsetBy(dx: sides.leading, dy: 0) }
+    }
+
     /// Where the system writes the time and its signs: beside the camera, or right across older screens. With room
     /// beside the page they stand there, under the camera.
     /// - Parameter sides: from left to right.

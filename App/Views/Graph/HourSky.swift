@@ -2,16 +2,22 @@ import CoreGraphics
 import Foundation
 import WeatherFrogKit
 
-/// The sky over the hours of the chart: day, dusk, night and grey weather side by side.
+/// The sky over the hours of the chart: that of each hour's own weather, as the page of the place paints it, side by
+/// side from day through dusk into night.
 struct HourSky: Sendable, Hashable {
     let backdrop: Backdrop
-    private let colors: Colors
+    /// The skies there are, and which of them each hour has. A missing hour has that of the one before it.
+    private let skies: [Sky]
+    private let kinds: [Int]
+    /// The weather of each hour, likewise.
+    let hours: [HourWeather]
+    /// The hours from which one takes most of its colours: see `loans`.
+    private let loans: [ClosedRange<Int>?]
+    /// How much of its light clouds, fog, rain or snow take from each hour, from 0 to 1.
+    private let cover: [Double]
+    let isDark: Bool
     private let place: Coordinate
     private let start: Date
-    /// How grey each hour is, from 0 to 1. A missing hour is as grey as the one before it.
-    private let cover: [Double]
-    /// How grey its day is painted: less where the page's own days are grey already.
-    private let grey: [Double]
     /// Half the way the sun moves up and down in a day, as a sine.
     private let swing: Double
     /// Solar noon, in hours after the start.
@@ -25,26 +31,16 @@ struct HourSky: Sendable, Hashable {
     /// and night follow each other after the last hour too, where a finger can pull the hours beyond it.
     let isMoving: Bool
 
+    /// - Parameter hours: the weather of each hour that is known, counted from the first.
     init(
-        backdrop: Backdrop, isDark: Bool, place: Coordinate, start: Date, conditions: [Int: WeatherCondition],
+        backdrop: Backdrop, isDark: Bool, place: Coordinate, start: Date, hours: [Int: HourWeather],
         isMoving: Bool = false
     ) {
         self.backdrop = backdrop
-        colors = Colors(backdrop, isDark: isDark)
+        self.isDark = isDark
         self.place = place
         self.start = start
         self.isMoving = isMoving
-
-        func hours(_ grey: (WeatherCondition) -> Double) -> [Double] {
-            var last = 0.0
-            return (0..<GraphStage.hourCount).map { slot in
-                last = conditions[slot].map(grey) ?? last
-                return last
-            }
-        }
-        cover = hours(Self.grey)
-        // A closed cover is as grey as rain, or blue would show between two showers.
-        grey = backdrop == .cloud ? hours(Self.greyUnderCloud) : cover.map { min($0 / Self.cloudy, 1) }
 
         let heights = (0..<144).map { Self.sine(at: start.addingTimeInterval(Double($0) * 600), place) }
         let (high, low) = (heights.max() ?? 1, heights.min() ?? 0)
@@ -52,31 +48,30 @@ struct HourSky: Sendable, Hashable {
         swing = max((high - low) / 2, 0.32)
         noon = Double(heights.firstIndex(of: high) ?? 0) / 6
         isPolarNight = high <= 0
-        hasNight = high > 0 && low < 0
+        let hasNight = high > 0 && low < 0
+        self.hasNight = hasNight
+
+        var skies: [Sky] = [], known: [HourWeather: Int] = [:]
+        var last = hours.min { $0.key < $1.key }?.value
+            ?? HourWeather(day: SkyWeather(sunHeight: 40), night: SkyWeather(backdrop: .night, sunHeight: -30))
+        let all = (0..<GraphStage.hourCount).map { slot in
+            last = hours[slot] ?? last
+            return last
+        }
+        self.hours = all
+        kinds = all.map { hour in
+            if let kind = known[hour] { return kind }
+            known[hour] = skies.count
+            skies.append(Sky(hour, isDark: isDark, hasNight: hasNight, isMoving: isMoving))
+            return skies.count - 1
+        }
+        self.skies = skies
+        loans = Self.loans(kinds.map { skies[$0].brightness })
+        cover = all.map(\.cover)
     }
 
     private static func sine(at date: Date, _ place: Coordinate) -> Double {
         sin(SunHeight.degrees(at: date, place: place) * .pi / 180) - sin(SunHeight.horizon * .pi / 180)
-    }
-
-    private static let cloudy = 0.85
-
-    private static func grey(_ condition: WeatherCondition) -> Double {
-        switch condition {
-        case .clear, .mostlyClear, .wind, .heat, .cold: 0
-        case .partlyCloudy: 0.3
-        case .mostlyCloudy: 0.6
-        case .cloudy, .fog, .haze, .unknown: cloudy
-        case .drizzle: 0.9
-        case .rain, .heavyRain, .freezingRain, .sleet, .hail, .lightSnow, .snow, .heavySnow, .thunderstorm,
-             .severeStorm: 1
-        }
-    }
-
-    /// The days of a cloudy page are grey already, and only rain makes them darker.
-    private static func greyUnderCloud(_ condition: WeatherCondition) -> Double {
-        let grey = grey(condition)
-        return grey > cloudy ? grey : 0
     }
 
     /// Where the sun stands: 0 on the horizon, about 1 at noon, about -1 at midnight.
@@ -84,21 +79,23 @@ struct HourSky: Sendable, Hashable {
         Self.sine(at: start.addingTimeInterval(slot * 3600), place) / swing
     }
 
-    /// The grey of an hour's day.
-    func grey(_ slot: Double) -> Double { blurred(grey, at: slot) }
+    /// How much of the light the clouds of an hour take, day or night.
+    func veil(_ slot: Double) -> Double { near(slot).reduce(0) { $0 + cover[$1.hour] * $1.share } }
 
-    /// How much of the light the clouds of an hour take, day or night: all of it from a closed cover on.
-    private func veil(_ slot: Double) -> Double { min(blurred(cover, at: slot) / Self.cloudy, 1) }
+    /// How much there is in the sky of a kind of weather, from 0 to 1.
+    func share(_ slot: Double, _ has: (HourWeather) -> Bool) -> Double {
+        near(slot).reduce(0) { $0 + (has(hours[$1.hour]) ? $1.share : 0) }
+    }
 
-    /// Blurred into its neighbours.
-    private func blurred(_ hours: [Double], at slot: Double) -> Double {
-        var sum = 0.0, total = 0.0
-        for near in Int((slot - 5).rounded(.up))...Int((slot + 5).rounded(.down)) {
-            let share = exp(-pow((Double(near) - slot) / 1.9, 2))
-            sum += hours[min(max(near, 0), hours.count - 1)] * share
-            total += share
-        }
-        return sum / total
+    /// The hours that are seen in the sky of one, each blurred into its neighbours. Together they are one. Before the
+    /// first one there is only its own sky, that of the page the chart is opened from, and after it the blur grows.
+    private func near(_ slot: Double) -> [(hour: Int, share: Double)] {
+        let width = 1.2 + min(max(slot, 0) / 3, 1)
+        let slot = max(slot, -3)
+        let hours = (Int((slot - 6).rounded(.up))...Int((slot + 6).rounded(.down)))
+            .map { (hour: min(max($0, 0), kinds.count - 1), share: exp(-pow((Double($0) - slot) / width, 2))) }
+        let total = hours.reduce(0) { $0 + $1.share }
+        return hours.map { ($0.hour, $0.share / total) }
     }
 
     /// How much of the day there is in the sky, from 0 to 1. Under clouds it is about an hour longer in going.
@@ -118,61 +115,76 @@ struct HourSky: Sendable, Hashable {
 
     /// How dark the stars find it, from 0 to 1.
     func stars(_ slot: Double) -> Double {
-        let sun = sun(slot)
-        if isPolarNight, sun > -0.8 { return 0 }
-        return min(max((-sun - 0.12) / 0.25, 0), 1) * (1 - veil(slot))
+        let sun = sun(held(slot))
+        return min(max((-sun - (isPolarNight ? 0.7 : 0.12)) / 0.25, 0), 1) * (1 - veil(slot))
     }
 
-    /// The colours over one hour: at the zenith, at the top of the open sky and at the horizon.
+    /// The colours over one hour: at the zenith, and evenly spread from the top of the open sky to the horizon.
     struct Column: Sendable, Hashable {
-        let deep, upper, lower: LinearColor
+        fileprivate(set) var deep: LinearColor
+        fileprivate(set) var open: [LinearColor]
         fileprivate let isDeep: Bool
 
         /// - Parameter share: of the way down the open sky. Above that it is less than nothing.
         func light(down share: Double) -> LinearColor {
-            let open = upper.mixed(lower, HourSky.fall(share))
-            guard isDeep else { return open }
+            let row = SkyRow(share, count: open.count, isDeep: isDeep)
+            let light = open[row.index].mixed(open[row.index + 1], row.next)
             // A little darker still towards the very top, or that would be a flat wall.
-            let top = HourSky.dimming(over: share)
-            let zenith = LinearColor(red: deep.red * top, green: deep.green * top, blue: deep.blue * top)
-            return open.mixed(zenith, HourSky.depth(share))
+            return light.mixed(deep.mixed(.black, 1 - row.dimming), row.depth)
         }
 
         func mixed(_ other: Column, _ share: Double) -> Column {
             Column(
-                deep: deep.mixed(other.deep, share), upper: upper.mixed(other.upper, share),
-                lower: lower.mixed(other.lower, share), isDeep: isDeep)
+                deep: deep.mixed(other.deep, share), open: zip(open, other.open).map { $0.mixed($1, share) },
+                isDeep: isDeep)
+        }
+
+        /// With so much of a light that comes from the horizon, and a little of it up to the top.
+        fileprivate mutating func lay(_ pair: Pair, top: Double, foot: Double) {
+            deep = deep.mixed(pair.deep, top)
+            for index in open.indices {
+                let down = Double(index) / Double(open.count - 1)
+                open[index] = open[index].mixed(pair.upper.mixed(pair.lower, down), top + (foot - top) * down)
+            }
         }
     }
 
     func column(_ slot: Double) -> Column {
+        let near = near(slot)
         let slot = held(slot)
         let sun = sun(slot)
         let day = day(slot)
-        let (grey, veil) = (grey(slot), veil(slot))
-        func near(_ height: Double, _ width: Double) -> Double { exp(-pow((sun - height) / width, 2)) }
-        let glow = near(0.07, 0.19) * (1 - veil * 0.85)
-        let dusk = near(-0.2, 0.22) * (1 - veil * 0.5)
+        let veil = near.reduce(0) { $0 + cover[$1.hour] * $1.share }
+        func bell(_ height: Double, _ width: Double) -> Double { exp(-pow((sun - height) / width, 2)) }
+        // Under clouds a dusk has no colour of its own, or it would be a blue bar between two greys.
+        let glow = bell(0.07, 0.19) * (1 - veil * 0.85)
+        let dusk = bell(-0.2, 0.22) * (1 - veil)
         let away = (slot - noon + 12).truncatingRemainder(dividingBy: 24)
         let polar = isPolarNight ? exp(-pow(((away < 0 ? away + 24 : away) - 12) / 3.4, 2)) * 0.8 : 0
 
-        func mix(_ part: KeyPath<Pair, LinearColor>, glow: Double) -> LinearColor {
-            let night = colors.night[keyPath: part].mixed(colors.greyNight[keyPath: part], veil)
-            let light = colors.day[keyPath: part]
-                .mixed(colors.greyDay[keyPath: part], backdrop == .heat ? grey * 0.2 : grey)
-            // Under clouds a dusk has no colour of its own, or it would be a blue bar between two greys.
-            return night.mixed(light, day)
-                .mixed(colors.dusk[keyPath: part].mixed(night.mixed(light, 0.5), veil), dusk * 0.8)
-                .mixed(colors.glow[keyPath: part], glow)
-                .mixed(colors.polarNoon[keyPath: part], polar)
+        var shares: [Int: Double] = [:]
+        for (hour, share) in near {
+            guard let loan = loans[hour] else {
+                shares[kinds[hour], default: 0] += share
+                continue
+            }
+            shares[kinds[hour], default: 0] += share * (1 - Self.lent)
+            for side in [loan.lowerBound, loan.upperBound] { shares[kinds[side], default: 0] += share * Self.lent / 2 }
         }
-        return Column(
-            deep: mix(\.deep, glow: glow * 0.22), upper: mix(\.upper, glow: glow * 0.22),
-            lower: mix(\.lower, glow: glow * 0.85), isDeep: isMoving)
+        var column: Column?, total = 0.0
+        // In the order of the hours, so that the same hour always has the same sky to the last digit.
+        for (kind, share) in shares.sorted(by: { $0.key < $1.key }) {
+            let sky = skies[kind].night.mixed(skies[kind].day, day)
+            total += share
+            column = column?.mixed(sky, share / total) ?? sky
+        }
+        var light = column ?? skies[0].day
+        let low = isDark ? Low.dark : Low.light
+        light.lay(low.dusk, top: dusk * 0.8, foot: dusk * 0.8)
+        light.lay(low.glow, top: glow * 0.22, foot: glow * 0.85)
+        light.lay(low.polarNoon, top: polar * (1 - 0.6 * veil), foot: polar * (1 - 0.6 * veil))
+        return Column(deep: light.deep, open: light.open, isDeep: isMoving)
     }
-
-    /// How much of the lower colour there is at a share of the way down to the horizon.
-    static func fall(_ share: Double) -> Double { pow(min(max(share, 0), 1), 1.15) }
 
     /// How much of the zenith there is: all of it down to under the names, and then less and less.
     static func depth(_ share: Double) -> Double {
@@ -185,49 +197,127 @@ struct HourSky: Sendable, Hashable {
 
     func light(_ slot: Double, down share: Double) -> LinearColor { column(slot).light(down: share) }
 
-    /// The colours of a shade behind words that neither ink fits: night under white ones, day under dark ones.
-    func shade(underWhite isWhite: Bool, down share: Double) -> LinearColor {
-        let (upper, lower) = isWhite
-            ? (colors.night.upper.mixed(colors.dusk.upper, 0.5), colors.night.lower.mixed(colors.dusk.lower, 0.5))
-            : (colors.day.upper, colors.day.lower)
-        return upper.mixed(lower, Self.fall(share))
+    /// The colour of a shade behind words that neither ink fits: the first hour's night under white ones, a pale day
+    /// under dark ones.
+    func shade(underWhite isWhite: Bool) -> LinearColor {
+        isWhite ? skies[kinds[0]].night.deep.deep(under: 0.03, isFuller: false) : LinearColor(hex: 0xcfe7f5)
+    }
+
+    /// So much of its colours a short bright spell takes from the hours around it.
+    private static let lent = 0.8
+
+    /// A dry hour or two between dark ones would stand there as a light stripe, which nobody sees in a sky. They take
+    /// most of their colours from the hours on both sides. What they are is still said by their signs.
+    static func loans(_ lights: [Double]) -> [ClosedRange<Int>?] {
+        let longest = 3
+        return lights.indices.map { hour in
+            // The first and the last weather goes on beyond the hours.
+            guard let before = lights[..<hour].lastIndex(where: { $0 < lights[hour] * 0.9 }),
+                  let after = lights[hour...].firstIndex(where: { $0 < lights[hour] * 0.9 }),
+                  after - before - 1 <= longest else { return nil }
+            return before...after
+        }
     }
 
     // MARK: Colours
 
-    private struct Pair: Sendable, Hashable {
-        let deep, upper, lower: LinearColor
+    /// One weather by day and by night.
+    private struct Sky: Sendable, Hashable {
+        let day, night: Column
+        /// Of the open sky by day.
+        var brightness: Double { day.open.reduce(0) { $0 + $1.luminance } / Double(day.open.count) }
 
-        /// - Parameter deep: at the zenith, where the upper colour is too light for white words.
-        init(deep: UInt32? = nil, _ upper: UInt32, _ lower: UInt32) {
-            self.deep = LinearColor(hex: deep ?? upper)
-            self.upper = LinearColor(hex: upper)
-            self.lower = LinearColor(hex: lower)
+        init(_ hour: HourWeather, isDark: Bool, hasNight: Bool, isMoving: Bool) {
+            func column(_ weather: SkyWeather, light: Double, deepest: Double) -> Column {
+                let open = SkyTones(weather, isDark: isDark).stops.map { stop in
+                    let stop = stop.dimmed(light), bright = stop.luminance
+                    // Over moving hours the signs are white: the palest cover or fog is a little less pale for them.
+                    return isMoving && bright > 0.5 && weather.backdrop != .heat
+                        ? stop.mixed(.black, 1 - (0.5 + (bright - 0.5) * 0.4) / bright) : stop
+                }
+                // Darker gold would be mud.
+                let isBlue = weather.sunHeight > 0 || weather.fall == .none && weather.backdrop == .frost
+                let deep = weather.backdrop == .heat
+                    ? LinearColor(hex: isDark ? 0x8c3c0a : 0xb85409) : open[1].deep(under: deepest, isFuller: isBlue)
+                return Column(deep: deep, open: open, isDeep: false)
+            }
+            day = column(hour.day, light: 1, deepest: HourSky.deepest)
+            // The page of a place has one sky for frost and for all that falls, day and night. Here one stands beside
+            // the other.
+            let isSame = hour.night.fall != .none || hour.night.backdrop == .frost
+            night = column(hour.night, light: isSame && hasNight ? 0.62 : 1, deepest: hasNight ? 0.014 : 0.05)
         }
     }
 
-    private struct Colors: Sendable, Hashable {
-        let day, greyDay, night, greyNight, glow, dusk: Pair
+    /// White words get five to one from it.
+    private static let deepest = 0.16
+
+    fileprivate struct Pair: Sendable, Hashable {
+        let deep, upper, lower: LinearColor
+
+        init(_ upper: UInt32, _ lower: UInt32) {
+            self.upper = LinearColor(hex: upper)
+            self.lower = LinearColor(hex: lower)
+            deep = self.upper
+        }
+    }
+
+    /// The light of a low sun, of the time after it, and of a noon without one. No page has it: one hour there has one
+    /// sky, and here it goes from one into the other.
+    private struct Low: Sendable {
+        let glow, dusk: Pair
         let polarNoon = Pair(0x1d3a68, 0x7d83b4)
 
-        init(_ backdrop: Backdrop, isDark: Bool) {
-            greyDay = isDark ? Pair(0x223938, 0x4b625b) : Pair(0x3d5857, 0x8ea49a)
-            day = switch backdrop {
-            case .heat: isDark ? Pair(deep: 0x8c3c0a, 0xeca23a, 0xffcb74) : Pair(deep: 0x3372a8, 0xffcf7c, 0xfff3cc)
-            case .cloud: isDark ? Pair(0x232f3b, 0x4c5a67) : Pair(deep: 0x587089, 0xa3b3c3, 0xdfe3e6)
-            // Hours of rain are grey by themselves, and the others are not.
-            case .sun, .night, .frost, .rain: isDark
-                ? Pair(deep: 0x11488c, 0x1558a6, 0x5a9bcb) : Pair(deep: 0x2470c8, 0x3f96e6, 0xcfe7f5)
-            }
-            night = isDark ? Pair(0x050a20, 0x141d47) : Pair(0x070e2b, 0x22306c)
-            greyNight = backdrop == .frost ? Pair(0x132340, 0x3b5380) : Pair(0x0b1622, 0x2b3b4a)
-            glow = isDark ? Pair(0x1c3160, 0xc06a30) : Pair(0x3c62a6, 0xffb070)
-            dusk = isDark ? Pair(0x15275c, 0x4a3f78) : Pair(0x2c4a96, 0xa088c0)
+        static let light = Low(glow: Pair(0x3c62a6, 0xffb070), dusk: Pair(0x2c4a96, 0xa088c0))
+        static let dark = Low(glow: Pair(0x1c3160, 0xc06a30), dusk: Pair(0x15275c, 0x4a3f78))
+    }
+}
+
+/// The weather of an hour under the sky of the day and under that of the night. Hours that look alike are the same.
+struct HourWeather: Sendable, Hashable {
+    let day, night: SkyWeather
+
+    init(day: SkyWeather, night: SkyWeather) {
+        (self.day, self.night) = (day, night)
+    }
+
+    /// - Parameter known: what the page of the place shows for this hour, if it is the running one.
+    init(_ hour: HourForecast, place: Coordinate, format: WeatherFormat, known: SkyWeather? = nil) {
+        var sky = known ?? SkyWeather(hour, at: hour.date, place: place, format: format)
+        // Wind and the place of the sun have no colour, and of the rest only what can be seen.
+        (sky.wind, sky.sunSide) = (0, 0)
+        sky.cloud = sky.cloud < 0.1 ? 0 : sky.cloud < 0.65 ? 0.4 : sky.cloud < 0.9 ? 0.8 : 1
+        sky.strength = sky.strength <= 0.25 ? min(sky.strength, 0.2) : max(0.3, (sky.strength * 10).rounded() / 10)
+        sky.fog = sky.fog < 0.45 ? min(0.4, (sky.fog * 10).rounded() / 10) : max(0.5, (sky.fog * 10).rounded() / 10)
+        func under(isDaylight: Bool) -> SkyWeather {
+            var sky = sky
+            sky.backdrop = Backdrop(
+                condition: hour.condition, temperature: hour.temperature, isDaylight: isDaylight)
+            sky.sunHeight = isDaylight ? 40 : -30
+            return sky
         }
+        (day, night) = (under(isDaylight: true), under(isDaylight: false))
+    }
+
+    /// How much of the light of sun and stars is taken.
+    fileprivate var cover: Double {
+        day.fall != .none || day.fog >= 0.45 ? 1 : min(day.cloud / 0.9, 1)
     }
 }
 
 extension LinearColor {
+    /// As the sky gets towards the zenith: no lighter than that. Where it is blue its colour gets fuller on the way, or
+    /// it would turn to steel.
+    fileprivate func deep(under most: Double, isFuller: Bool) -> LinearColor {
+        var color = self
+        let brightest = max(red, green, blue, 1e-6)
+        for step in 1...6 where isFuller && color.luminance > most {
+            func full(_ part: Double) -> Double { brightest * pow(part / brightest, 1 + Double(step) / 10) }
+            color = LinearColor(red: full(red), green: full(green), blue: full(blue))
+        }
+        return color.luminance > most ? color.mixed(.black, 1 - most / color.luminance) : color
+    }
+
     func mixed(_ other: LinearColor, _ share: Double) -> LinearColor {
         LinearColor(
             red: red + (other.red - red) * share, green: green + (other.green - green) * share,
@@ -252,17 +342,20 @@ extension HourSky {
     func picture(_ stage: GraphStage) -> CGImage? {
         let (width, height) = (Int(stage.whole.maxX.rounded(.up)), Int(stage.skyHeight.rounded(.up)))
         guard width > 0, height > 0 else { return nil }
-        // What a column is made of at every height, as shares of its three colours.
-        let shares = (0..<height).map { SkyShares(stage.skyShare(CGFloat($0)), isDeep: isMoving) }
+        // What a column is made of at every height.
+        let rows = (0..<height).map {
+            SkyRow(stage.skyShare(CGFloat($0)), count: skies[0].day.open.count, isDeep: isMoving)
+        }
         var pixels = [UInt8](repeating: 255, count: width * height * 4)
         var noise = Dice(7)
         pixels.withUnsafeMutableBufferPointer { pixels in
             for x in 0..<width {
                 let column = column(stage.slot(CGFloat(x)))
-                let (deep, upper, lower) = (column.deep.simd, column.upper.simd, column.lower.simd)
+                let (deep, open) = (column.deep.simd, column.open.map(\.simd))
                 for y in 0..<height {
-                    let share = shares[y]
-                    let light = deep * share.deep + upper * share.upper + lower * share.lower
+                    let row = rows[y], (next, depth) = (Float(row.next), Float(row.depth))
+                    let sky = open[row.index] * (1 - next) + open[row.index + 1] * next
+                    let light = deep * (Float(row.dimming) * depth) + sky * (1 - depth)
                     let grain = Float(noise.next()) - 0.5
                     let place = (y * width + x) * 4
                     for part in 0..<3 {
@@ -287,15 +380,16 @@ extension LinearColor {
     fileprivate var simd: SIMD3<Float> { SIMD3(Float(red), Float(green), Float(blue)) }
 }
 
-/// `HourSky.Column.light` for a whole picture: the same at every column, so worked out once for each row.
-private struct SkyShares {
-    let deep, upper, lower: Float
+/// What of a column is seen at one height: between which two of its colours, and how much of the zenith.
+private struct SkyRow {
+    let index: Int
+    let next, depth, dimming: Double
 
-    init(_ share: Double, isDeep: Bool) {
-        let depth = isDeep ? HourSky.depth(share) : 0
-        let fall = HourSky.fall(share)
-        deep = Float(depth * HourSky.dimming(over: share))
-        upper = Float((1 - depth) * (1 - fall))
-        lower = Float((1 - depth) * fall)
+    init(_ share: Double, count: Int, isDeep: Bool) {
+        let place = min(max(share, 0), 1) * Double(count - 1)
+        index = min(count - 2, Int(place))
+        next = place - Double(index)
+        depth = isDeep ? HourSky.depth(share) : 0
+        dimming = HourSky.dimming(over: share)
     }
 }

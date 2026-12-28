@@ -155,6 +155,60 @@ struct GraphFactsTests {
         }
     }
 
+    /// The chart is opened from the page of the place, and what one sees first is the sky one has just seen.
+    @Test(
+        arguments: [SampleMood.sun, .rain, .cloud, .heat, .frostDay, .severe], [false, true])
+    func theFirstSkyIsThatOfThePage(_ mood: SampleMood, isDark: Bool) throws {
+        let layout = try GraphLayoutTests.layout(mood, stage: Self.stage, isDark: isDark)
+        let spot = try #require(layout.spots.first)
+        let format = WeatherFormat(locale: Locale(identifier: "en_GB"))
+        let town = try #require(GraphLayoutTests.towns[mood.townKey]?.place)
+        // With the sun well above the land, for its glow is another matter.
+        guard layout.sky.sun(0) > 0.6 else { return }
+        let page = SkyTones(SkyWeather(spot.hour, at: spot.hour.date, place: town, format: format), isDark: isDark)
+        for down in [0.1, 0.3, 0.5, 0.7, 0.9] {
+            let (one, other) = (layout.sky.light(-3, down: down), page.light(down: down))
+            #expect(one.contrast(other) < 1.12, "\(one) for \(other)")
+        }
+    }
+
+    /// What the rows write as zero does not fall from the sky either.
+    @Test func whatIsWrittenAsZeroDoesNotFall() throws {
+        let layout = try GraphLayoutTests.layout(.faintDrizzle, stage: Self.stage)
+        let zero = layout.spots.filter { $0.hour.precipitationAmount > 0 && $0.hour.precipitationAmount < 0.05 }
+        #expect(!zero.isEmpty)
+        for spot in zero { #expect(layout.sky.hours[spot.slot].day.fall == .none, "\(spot.slot)") }
+        let rainy = try GraphLayoutTests.layout(.rain, stage: Self.stage)
+        #expect(rainy.sky.hours.contains { $0.day.fall == .rain })
+    }
+
+    /// A short dry spell between two rains is no pale stripe. A long one is seen as it is, and so is the hour the chart
+    /// begins with, which has the sky of the page.
+    @Test func shortBrightSpellsTakeTheColoursBesideThem() {
+        let (dark, pale) = (0.2, 0.7)
+        #expect(HourSky.loans([dark, pale, pale, dark]) == [nil, 0...3, 0...3, nil])
+        #expect(HourSky.loans([dark, pale, pale, pale, pale, dark]).allSatisfy { $0 == nil })
+        #expect(HourSky.loans([pale, dark, dark, pale]).allSatisfy { $0 == nil })
+    }
+
+    /// One point beside the other, by day, at dusk and where the rain begins.
+    @Test(arguments: SampleMood.allCases, [false, true])
+    func theHoursRunIntoEachOther(_ mood: SampleMood, isDark: Bool) throws {
+        let graph = HourStageTests.Window.upright.stage().graph
+        let sky = try GraphLayoutTests.layout(mood, stage: graph, isDark: isDark).sky
+        let step = 1 / Double(graph.hourWidth)
+        for down in [0.0, 0.5, 1] {
+            let row = stride(from: 0.0, through: 71, by: step).map { sky.light($0, down: down) }
+            let most = zip(row, row.dropFirst()).map { one, next in
+                max(
+                    abs(LinearColor.screen(one.red) - LinearColor.screen(next.red)),
+                    abs(LinearColor.screen(one.green) - LinearColor.screen(next.green)),
+                    abs(LinearColor.screen(one.blue) - LinearColor.screen(next.blue)))
+            }.max() ?? 0
+            #expect(most < 0.05, "\(most) at \(down)")
+        }
+    }
+
     @Test func columnsAreAsLongAsTheirRain() throws {
         let layout = try GraphLayoutTests.layout(.sun, stage: Self.stage) { Self.wet($0, kinds: [.rain]) }
         #expect(layout.bars.map(\.midX) == [10, 11, 13].map { Self.stage.x($0) })

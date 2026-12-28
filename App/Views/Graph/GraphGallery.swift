@@ -54,9 +54,10 @@ private struct GraphGallery: View {
             Button { isClosed = false } label: { Text(verbatim: "Show again") }
         } else if let town = SamplePlaces.town(mood.townKey), let place = town.coordinate,
                   let zone = TimeZone(identifier: town.timeZoneIdentifier) {
+            let made = Forecast.sample(mood, at: place, date: mood.moment, timeZone: zone)
             GraphPage(
                 placeName: town.name(in: format.locale.language),
-                forecast: .sample(mood, at: place, date: mood.moment, timeZone: zone), timeZone: zone,
+                forecast: SkyHand.asked?.applied(to: made) ?? made, timeZone: zone,
                 now: isEmpty ? mood.moment.addingTimeInterval(86400) : mood.moment, format: format, credit: .sample,
                 localTimeNote: hasNote ? "Shown in local time" : nil, pinned: GraphPage.askedHour,
                 hasClose: window == nil, wide: window

@@ -214,7 +214,7 @@ struct GraphLayoutTests {
         #expect(stage.first == 264 && stage.last == 799)
         #expect(stage.top == 98 && stage.low == 210)
         #expect(stage.hours == 250 && stage.rain == 272 && stage.wind == 332)
-        #expect(layout.days.map(\.label.text) == ["Today", "Saturday", "Sunday", "Mon"])
+        #expect(layout.days.map(\.label.text) == ["Today", "Saturday", "Sun", "Mon"])
         #expect(layout.figures.map(\.text) == ["27°", "15°", "29°", "16°", "24°", "12°"])
         #expect(layout.hours.map(\.text) == ["Now", "15", "21", "3", "9", "15", "21", "3", "9", "15", "21", "3"])
         #expect(layout.sums.count == 2)

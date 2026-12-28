@@ -32,6 +32,25 @@ struct PageSkyTests {
         }
     }
 
+    /// Without weather to paint, too, the words of its page can be read on its colours.
+    @Test(arguments: Backdrop.allCases, [false, true])
+    func wordsStandOutFromTheCalmColours(backdrop: Backdrop, isDark: Bool) {
+        let palette = PageSky.weather(backdrop).palette(isDark: isDark), calm = palette.sky
+        for x in stride(from: 0.05, through: 0.95, by: 0.1) {
+            for y in stride(from: 0.02, through: 0.7, by: 0.04) {
+                #expect(contrast(palette.words, SkyField.light(of: calm, x: x, y: y)) >= 4.5, "\(x) \(y)")
+            }
+            // The number runs from a third of the sky almost to the rim, and changes its colour on the way.
+            let places = [(palette.figure[0], 0.3...0.5), (palette.figure[1], 0.55...0.75),
+                (palette.figure[2], 0.8...0.95), (palette.range, 0.5...0.85)]
+            for (ink, place) in places {
+                for y in stride(from: place.lowerBound, through: place.upperBound, by: 0.05) {
+                    #expect(contrast(ink, SkyField.light(of: calm, x: x, y: y)) >= 3, "\(x) \(y)")
+                }
+            }
+        }
+    }
+
     @Test func aWeatherKeepsItsOwnColours() {
         #expect(PageSky.weather(.rain).palette(isDark: false) == Palette(.rain, isDark: false))
         #expect(PageSky.off.palette(isDark: false).clock == .dark)

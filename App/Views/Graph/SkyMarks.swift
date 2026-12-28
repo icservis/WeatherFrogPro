@@ -1,131 +1,311 @@
+import Accelerate
 import CoreGraphics
-import Foundation
+import SwiftUI
 import WeatherFrogKit
 
-/// Stars, rain and snow, each over its own hours. They stand still: the chart is read, not watched.
+/// What stands in the sky of the hours, each over its own: the clouds, the stars, the rain and the snow of the page
+/// the chart is opened from. All of it stands still, for the chart is read, and moves with the hours.
+///
+/// One picture, painted once away from the main thread, over the colours that are there already.
 struct SkyMarks: Sendable, Hashable {
-    struct Dot: Sendable, Hashable {
-        let center: CGPoint
-        let radius: CGFloat
-        let light: Double
-    }
+    let sky: HourSky
+    let stage: GraphStage
+    /// Here what falls begins, and is full a little further down: nothing falls through words.
+    let clear: CGFloat
+    /// The words that are part of the picture. Those over moving hours stand still, with any hour behind them.
+    private let words: [CGRect]
 
-    struct Drop: Sendable, Hashable {
-        let from: CGPoint
-        let length: CGFloat
-        let light: Double
-
-        static let slant: CGFloat = 0.24
-        var to: CGPoint { CGPoint(x: from.x - length * Self.slant, y: from.y + length) }
-    }
-
-    private(set) var dots: [Dot] = []
-    private(set) var drops: [Drop] = []
-
-    /// - Parameter hours: the stage of moving hours, whose words stand still. There rain begins under the days and is
-    ///   full a little further down. The stars go up to the top, a little dimmer behind the words.
     init(_ layout: GraphLayout, hours: HourStage? = nil) {
-        if let hours {
-            fall(over: layout, hours)
-        } else {
-            fall(over: layout)
+        (sky, stage) = (layout.sky, layout.stage)
+        words = stage.isMoving ? [] : ([layout.title, layout.note].compactMap(\.self) + layout.days)
+            .filter { !$0.label.text.isEmpty }.map(\.label.frame)
+        clear = hours?.clear ?? words.map(\.maxY).max() ?? 0
+    }
+
+    /// Pixels for a point. The tiles of what falls have no more than two, and in the largest windows of a Mac the whole
+    /// would take more memory than all the skies of a page.
+    var scale: CGFloat { min(2, (6_000_000 / max(1, frame.width * frame.height)).squareRoot()) }
+    /// So far it goes on beyond the hours, where a finger can pull them.
+    private static let beyond: CGFloat = 200
+    private static let slope: CGFloat = 80
+
+    var frame: CGRect {
+        let more = min(stage.reach, Self.beyond)
+        return CGRect(x: -more, y: 0, width: stage.size.width + 2 * more, height: stage.skyHeight).integral
+    }
+
+    var picture: SkyPicture {
+        SkyPicture(name: "hours \(hashValue)") { paint() }
+    }
+
+    // MARK: Where it is
+
+    /// How much of it there is so far to the right. At both ends it goes out.
+    private func across(_ part: (Double) -> Double) -> [Double] {
+        (0..<Int(frame.width)).map { index in
+            let x = frame.minX + CGFloat(index) + 0.5
+            let edge = stage.reach > 0 ? min(1, min(x - frame.minX, frame.maxX - x) / Self.slope) : 1
+            return Double(edge) * min(1, max(0, part(stage.slot(x))))
         }
     }
 
-    private mutating func fall(over layout: GraphLayout, _ hours: HourStage) {
-        let (stage, sky) = (layout.stage, layout.sky)
-        var dice = Dice(11)
-        let (width, height) = (stage.size.width, stage.low + 60)
-        for _ in 0..<Int(190 * width * height / 228_988) {
-            let x = dice.next() * width
-            let y = pow(dice.next(), 1.2) * (stage.low - 20) + 4
-            let slot = max(stage.slot(x), 0)
-            let light = sky.stars(slot) * (0.35 + dice.next() * 0.6) * (0.65 + 0.35 * hours.clearness(y))
-            let radius = dice.next() < 0.12 ? 1.1 : 0.5 + dice.next() * 0.25
-            if light >= 0.05 { dots.append(Dot(center: CGPoint(x: x, y: y), radius: radius, light: light)) }
+    private func down(_ part: (CGFloat) -> Double) -> [Double] {
+        (0..<Int(frame.height)).map { min(1, max(0, part(CGFloat($0) + 0.5))) }
+    }
+
+    /// The point in which each pixel of a row lies.
+    private func points(_ width: Int) -> [Int] {
+        (0..<width).map { min(Int(CGFloat($0) / scale), Int(frame.width) - 1) }
+    }
+
+    private func clearness(_ y: CGFloat) -> Double { Double(min(max((y - clear) / HourStage.clearing, 0), 1)) }
+
+    /// Full at an hour that has it, and nothing at one that has not.
+    private func share(_ slot: Double, _ has: (HourWeather) -> Bool) -> Double {
+        let hours = sky.hours, end = Double(hours.count - 1)
+        let place = max(0, slot)
+        if place > end { return has(hours[hours.count - 1]) ? max(0, 1 - (place - end) / 4) : 0 }
+        let index = min(Int(place), hours.count - 2), way = place - Double(index)
+        let next = way * way * (3 - 2 * way)
+        return (has(hours[index]) ? 1 - next : 0) + (has(hours[index + 1]) ? next : 0)
+    }
+
+    // MARK: Painting
+
+    private func paint() -> CGImage? {
+        let size = CGSize(width: frame.width * scale, height: frame.height * scale)
+        guard let context = SkyStock.canvas(size) else { return nil }
+        cover(context)
+        context.translateBy(x: 0, y: size.height)
+        context.scaleBy(x: scale, y: -scale)
+        context.interpolationQuality = .high
+        stars(in: context)
+        falls(in: context)
+        return context.makeImage()
+    }
+
+    /// Draws something and leaves so much of it.
+    private func layer(
+        in context: CGContext, across: [Double], down: [Double], _ draw: () -> Void
+    ) {
+        guard let first = across.firstIndex(where: { $0 > 0 }), let last = across.lastIndex(where: { $0 > 0 }) else {
+            return
         }
-        // The same stars go on where the hours are pulled beyond their ends.
-        for _ in 0..<Int(190 * 2 * stage.reach * height / 228_988) {
-            let place = dice.next() * 2 * stage.reach
-            let x = place < stage.reach ? -place : width + place - stage.reach
-            let y = pow(dice.next(), 1.2) * (stage.low - 20) + 4
-            let slot = max(stage.slot(x), 0)
-            let light = sky.stars(slot) * (0.35 + dice.next() * 0.6) * (0.65 + 0.35 * hours.clearness(y))
-            if light >= 0.05 { dots.append(Dot(center: CGPoint(x: x, y: y), radius: 0.6, light: light)) }
+        context.saveGState()
+        context.clip(to: CGRect(x: first, y: 0, width: last - first + 1, height: down.count))
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        draw()
+        context.setBlendMode(.destinationIn)
+        let whole = CGRect(origin: .zero, size: frame.size)
+        if let mask = CGImage.mask(across, isRow: true) { context.draw(mask, in: whole) }
+        if let mask = CGImage.mask(down, isRow: false) { context.draw(mask, upright: whole) }
+        context.endTransparencyLayer()
+        context.restoreGState()
+    }
+
+    /// The relief of the closed covers: their colours are in the sky already, and here comes what is darker or lighter
+    /// in them. Behind the names of moving hours, which are white, only what is darker, and nothing behind others.
+    private func cover(_ context: CGContext) {
+        guard let data = context.data else { return }
+        let (width, height) = (context.width, context.height)
+        var relief = [Float](repeating: 0, count: width * height)
+        var isThere = false
+        for kind in [AirRoof.Kind.broken, .cloudy, .heavy] {
+            let hours = sky.hours.filter { $0.roof == kind }
+            guard let hour = hours.first else { continue }
+            isThere = true
+            for (isNight, weather) in [(false, hour.day), (true, hour.night)] {
+                let shares = across { slot in
+                    let night = sky.shade(slot)
+                    return sky.share(slot) { $0.roof == kind } * (isNight ? night : 1 - night)
+                }
+                add(kind, weather, shares: shares.map(Float.init), to: &relief, width: width, height: height)
+            }
         }
-        let end = layout.spots.last?.slot
-        for spot in layout.spots where spot.hour.precipitationAmount > 0 && spot.hour.precipitationAmount.isFinite {
-            // The first hour rains on everything before it as well, but thinner. After the last one it stops softly.
-            let (isFirst, isLast) = (spot.slot == 0, spot.slot == end)
-            let half = stage.hourWidth / 2
-            let from = isFirst ? -stage.reach : spot.point.x - half
-            let across = isFirst ? stage.reach + stage.first + half : isLast ? 60 : stage.hourWidth
-            let room = across / 7.5 * (isFirst ? 0.5 : 1) * height / 262 * 0.7
-            let isSnow = Falling(spot.hour.condition) == .snow
-            // A cloudburst of fifty millimetres would be a wall.
-            for _ in 0..<Int(((3 + min(spot.hour.precipitationAmount, 12) * 4) * room).rounded()) {
-                let x = from + dice.next() * across
-                let y = dice.next() * (layout.line.y(at: x) - 14)
-                let light = (0.22 + dice.next() * 0.4) * (isLast ? Double(1 - (x - from) / across) : 1)
-                if isSnow {
-                    let dot = Dot(
-                        center: CGPoint(x: x, y: y), radius: 0.7 + dice.next() * 1.3,
-                        light: (light + 0.15) * hours.clearness(y))
-                    if dot.light > 0.02 { dots.append(dot) }
-                } else {
-                    let length = 9 + dice.next() * 15
-                    let drop = Drop(
-                        from: CGPoint(x: x, y: y), length: length, light: light * hours.clearness(y + length / 2))
-                    if drop.light > 0.02 { drops.append(drop) }
+        guard isThere else { return }
+        // How light the sky is under it, for its lights are shares of that: a value for each point.
+        let columns = (0..<Int(frame.width)).map { sky.column(stage.slot(frame.minX + CGFloat($0) + 0.5)) }
+        let clearness = down(clearness)
+        let points = points(width)
+        var last = -1
+        var lift = [Float](repeating: 0, count: width), row = lift, none: Float = 0, full: Float = 255
+        for y in 0..<height {
+            let point = min(Int(CGFloat(y) / scale), clearness.count - 1), open = Float(clearness[point])
+            if point != last, open > 0 {
+                last = point
+                let share = stage.skyShare(CGFloat(point))
+                let lights = columns.map { column in
+                    let light = Float(LinearColor.screen(column.light(down: share).luminance))
+                    // On a pale sky white signs would be lost in more light.
+                    return 255 * open * max(0, min(1, 2.2 - 4 * light)) * light / max(0.1, 1 - light)
+                }
+                for x in 0..<width { lift[x] = lights[points[x]] }
+            }
+            let line = data.advanced(by: y * context.bytesPerRow).assumingMemoryBound(to: UInt8.self)
+            relief.withUnsafeBufferPointer { relief in
+                guard let more = relief.baseAddress?.advanced(by: y * width) else { return }
+                let count = vDSP_Length(width)
+                // What is darker is black, more or less of it.
+                var shade: Float = stage.isMoving ? -255 : -255 * open, most: Float = 0.6 * 255
+                vDSP_vsmul(more, 1, &shade, &row, 1, count)
+                vDSP_vclip(row, 1, &none, &most, &row, 1, count)
+                vDSP_vfixu8(row, 1, line + 3, 4, count)
+                guard open > 0 else { return }
+                vDSP_vmul(more, 1, lift, 1, &row, 1, count)
+                vDSP_vclip(row, 1, &none, &full, &row, 1, count)
+                for channel in 0..<3 { vDSP_vfixu8(row, 1, line + channel, 4, count) }
+                // Only one of the two is more than nothing.
+                var dark = [Float](repeating: 0, count: width)
+                vDSP_vfltu8(line + 3, 4, &dark, 1, count)
+                vDSP_vadd(row, 1, dark, 1, &row, 1, count)
+                vDSP_vfixu8(row, 1, line + 3, 4, count)
+            }
+        }
+    }
+
+    /// How much lighter or darker a cover is than all of it at the same height, as a share.
+    private func add(
+        _ kind: AirRoof.Kind, _ weather: SkyWeather, shares: [Float], to relief: inout [Float], width: Int, height: Int
+    ) {
+        guard shares.contains(where: { $0 > 0 }),
+              let context = SkyStock.canvas(CGSize(width: width, height: height)), let data = context.data
+        else { return }
+        context.translateBy(x: 0, y: CGFloat(height))
+        context.scaleBy(x: scale, y: -scale)
+        context.interpolationQuality = .high
+        let lap = 12.0 / 2048
+        let lights = AirRoof(weather, AirMood(weather, isDark: sky.isDark), isDark: sky.isDark).lights
+        // As high as in the page, so that the clouds are as large.
+        let deck = CGSize(width: 2 * frame.height, height: frame.height)
+        SkyDrift(
+            id: "", picture: .air(kind.rawValue, lights, lap: lap),
+            frame: CGRect(x: 0, y: 0, width: deck.width * (1 + lap), height: deck.height),
+            period: deck
+        ).draw(in: context, size: frame.size, view: CGRect(origin: .zero, size: frame.size))
+        let count = vDSP_Length(width), much = points(width).map { shares[$0] * 0.8 }
+        var light = [Float](repeating: 0, count: width), part = light
+        for y in 0..<height {
+            let line = data.advanced(by: y * context.bytesPerRow).assumingMemoryBound(to: UInt8.self)
+            vDSP_vclr(&light, 1, count)
+            for (channel, weight) in [Float(0.0722), 0.7152, 0.2126].enumerated() {
+                var weight = weight
+                vDSP_vfltu8(line + channel, 4, &part, 1, count)
+                vDSP_vsma(part, 1, &weight, light, 1, &light, 1, count)
+            }
+            vDSP_vfltu8(line + 3, 4, &part, 1, count)
+            // Where the sky is seen between them it is as it is.
+            var sum: Float = 0, cover: Float = 0, toOne: Float = -1 / 255
+            vDSP_sve(light, 1, &sum, count)
+            vDSP_sve(part, 1, &cover, count)
+            var usual = cover > 0 ? cover / 255 / max(1, sum) : 0
+            vDSP_vsmsma(light, 1, &usual, part, 1, &toOne, &light, 1, count)
+            relief.withUnsafeMutableBufferPointer { relief in
+                guard let place = relief.baseAddress?.advanced(by: y * width) else { return }
+                vDSP_vma(light, 1, much, 1, place, 1, place, 1, count)
+            }
+        }
+    }
+
+    private func stars(in context: CGContext) {
+        // Behind the names a little dimmer.
+        let down = down { y in 0.55 + 0.45 * clearness(y) }
+        layer(in: context, across: across(sky.stars), down: down) {
+            for (index, picture) in ([AirStars.band] + AirStars.all.map(\.picture)).enumerated() {
+                SkyDrift(id: "\(index)", picture: picture, frame: CGRect(origin: .zero, size: AirStars.size))
+                    .draw(in: context, size: frame.size, view: CGRect(origin: .zero, size: frame.size))
+            }
+            if let mask = SkyCalm(quiet: words, calm: 0, reach: 14).mask(frame.size) {
+                context.setBlendMode(.destinationIn)
+                context.draw(mask, upright: CGRect(origin: .zero, size: SkyCalm.size(of: mask)))
+            }
+        }
+    }
+
+    private func falls(in context: CGContext) {
+        let down = down(clearness)
+        var known: Set<SkyWeather> = []
+        for hour in sky.hours where hour.day.fall != .none {
+            let (fall, strength) = (hour.day.fall, hour.day.strength)
+            var one = SkyWeather()
+            (one.fall, one.strength) = (fall, strength)
+            guard known.insert(one).inserted else { continue }
+            let shares = across { slot in share(slot) { $0.day.fall == fall && $0.day.strength == strength } }
+            layer(in: context, across: shares, down: down) {
+                for (drift, size) in Self.drifts(fall, strength) {
+                    var far = drift
+                    far.frame = CGRect(
+                        x: -90 * size, y: -170 * size, width: drift.frame.width * size,
+                        height: drift.frame.height * size)
+                    far.draw(in: context, size: frame.size, view: CGRect(origin: .zero, size: frame.size))
                 }
             }
         }
     }
 
-    private mutating func fall(over layout: GraphLayout) {
-        let (stage, sky) = (layout.stage, layout.sky)
-        // Nothing falls through the names.
-        let words = ([layout.title, layout.note].compactMap(\.self) + layout.days).filter { !$0.label.text.isEmpty }
-            .map { $0.label.frame.insetBy(dx: -10, dy: 0) }
-        func isWord(_ x: CGFloat, _ y: CGFloat) -> Bool {
-            words.contains { $0.minX < x && x < $0.maxX && $0.minY - 14 < y && y < $0.maxY + 2 }
+    /// The fields of what falls, and how large they are. It falls farther away than on a page, smaller and closer, or
+    /// a few hours would have a handful of drops; and nothing falls right before the eye.
+    private static func drifts(_ fall: SkyWeather.Fall, _ strength: Double) -> [(SkyDrift, CGFloat)] {
+        let wind = -0.35
+        func rain(_ strength: Double) -> [(SkyDrift, CGFloat)] {
+            let drops = AirRain.drifts(strength: strength, wind: wind, depths: strength <= 0.25 ? 3 : 2)
+            return [(drops[0], 0.8)] + [0.5, 0.6, 0.72].map { (drops[1], $0) }
         }
-        var dice = Dice(11)
-        let width = stage.size.width
-        let depth = stage.low - 20
-
-        for _ in 0..<Int(190 * width * stage.low / 183_500) {
-            let x = dice.next() * width
-            let y = pow(dice.next(), 1.4) * depth + 4
-            let slot = min(max(stage.slot(x), 0), Double(GraphStage.hourCount - 1))
-            let light = sky.stars(slot) * (0.35 + dice.next() * 0.6)
-            let radius = dice.next() < 0.12 ? 1.1 : 0.5 + dice.next() * 0.25
-            guard light >= 0.05, !isWord(x, y) else { continue }
-            dots.append(Dot(center: CGPoint(x: x, y: y), radius: radius, light: light))
+        switch fall {
+        case .none: return []
+        case .rain: return rain(strength)
+        case .sleet:
+            return rain(max(0.3, strength * 0.6)).prefix(3)
+                + AirSnow.wet(strength: strength, wind: wind).map { ($0, 0.6) }
+        case .hail:
+            return rain(max(0.3, strength * 0.6)).prefix(2)
+                + AirHail.drifts(strength: strength, wind: wind).prefix(2).map { ($0, 0.6) }
+        case .snow:
+            let flakes = AirSnow.drifts(strength: strength, wind: wind)
+            return [(flakes[0], 0.8), (flakes[1], 0.55), (flakes[1], 0.75), (flakes[2], 0.5)]
         }
+    }
+}
 
-        for spot in layout.spots where spot.hour.precipitationAmount > 0 && spot.hour.precipitationAmount.isFinite {
-            // The first hour rains on everything before it as well, but thinner where little room is left there.
-            let isFirst = spot.slot == 0
-            let half = stage.hourWidth / 2
-            let from = isFirst ? 0 : spot.point.x - half
-            let across = isFirst ? stage.first + half : stage.hourWidth
-            let room = stage.kind == .wide
-                ? across / 7.6 * layout.line.y(at: from + across / 2) / 180
-                : across / (isFirst ? 267.8 / 11 : 7.535) * stage.low / 210
-            let isSnow = Falling(spot.hour.condition) == .snow
-            // A cloudburst of fifty millimetres would be a wall.
-            for _ in 0..<Int(((3 + min(spot.hour.precipitationAmount, 12) * 4) * room).rounded()) {
-                let x = from + dice.next() * across
-                let y = dice.next() * (layout.line.y(at: x) - 14)
-                let light = 0.22 + dice.next() * 0.4
-                if isWord(x, y) || isWord(x - 4, y + 16) { continue }
-                if isSnow {
-                    dots.append(Dot(center: CGPoint(x: x, y: y), radius: 0.7 + dice.next() * 1.3, light: light + 0.15))
-                } else {
-                    drops.append(Drop(from: CGPoint(x: x, y: y), length: 9 + dice.next() * 15, light: light))
-                }
-            }
+extension HourWeather {
+    /// The closed or broken cover it has, if any.
+    fileprivate var roof: AirRoof.Kind? {
+        guard day.cloud >= 0.65 || day.fall != .none, day.fog < 0.45 else { return nil }
+        return AirRoof(day, AirMood(day, isDark: true), isDark: true).kind
+    }
+}
+
+extension CGImage {
+    /// More or less of a layer, from the left to the right or from the top down.
+    fileprivate static func mask(_ parts: [Double], isRow: Bool) -> CGImage? {
+        let size = isRow ? CGSize(width: parts.count, height: 1) : CGSize(width: 1, height: parts.count)
+        guard let context = SkyStock.canvas(size), let data = context.data else { return nil }
+        for (index, part) in parts.enumerated() {
+            let pixel = data.advanced(by: isRow ? index * 4 : index * context.bytesPerRow)
+                .assumingMemoryBound(to: UInt8.self)
+            for channel in 0..<4 { pixel[channel] = UInt8((part * 255).rounded()) }
+        }
+        return context.makeImage()
+    }
+}
+
+/// The picture of it over the strip. Until it is painted only the colours of the sky are there, or what stood there
+/// for the weather before.
+struct SkyMarksView: View {
+    let marks: SkyMarks
+
+    @State private var painted: (frame: CGRect, image: CGImage)?
+
+    var body: some View {
+        let picture = marks.picture
+        let ready = SkyStock.shared.ready(picture)
+        let image = ready ?? painted.flatMap { $0.frame == marks.frame ? $0.image : nil }
+        ZStack {
+            if let image { Image(decorative: image, scale: marks.scale) }
+        }
+        .frame(width: marks.frame.width, height: marks.frame.height)
+        .task(id: picture.name) {
+            guard let image = await SkyStock.shared.image(picture), !Task.isCancelled else { return }
+            withAnimation(ready == nil ? .easeOut(duration: 0.3) : nil) { painted = (marks.frame, image) }
         }
     }
 }

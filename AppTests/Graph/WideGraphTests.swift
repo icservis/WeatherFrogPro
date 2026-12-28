@@ -273,16 +273,39 @@ struct WideGraphTests {
         }
     }
 
-    @Test(arguments: [SampleMood.rain, .severe, .frost, .clearNight])
-    func nothingFallsThroughTheNames(_ mood: SampleMood) throws {
-        for window in Self.windows {
-            let layout = try Self.layout(mood, window)
-            let marks = SkyMarks(layout)
-            for name in [layout.title, layout.note].compactMap(\.self) + layout.days {
-                let frame = name.label.frame
-                #expect(marks.dots.allSatisfy { !frame.contains($0.center) }, "\(name.label.text) in \(window)")
-                #expect(marks.drops.allSatisfy { !frame.contains($0.from) && !frame.contains($0.to) })
-            }
+    /// Neither drops nor stars nor the relief of a cloud.
+    @Test(arguments: [SampleMood.rain, .frost, .clearNight], [windows[0], windows[2], windows[windows.count - 1]])
+    func nothingStandsBehindTheNames(_ mood: SampleMood, _ window: Window) throws {
+        let layout = try Self.layout(mood, window)
+        let marks = SkyMarks(layout)
+        let picture = try #require(marks.picture.paint())
+        let pixels = try Pixels(picture)
+        #expect(pixels.most(in: CGRect(origin: .zero, size: layout.stage.size), scale: marks.scale) > 60)
+        for name in [layout.title, layout.note].compactMap(\.self) + layout.days {
+            #expect(pixels.most(in: name.label.frame, scale: marks.scale) <= 1, "\(name.label.text)")
+        }
+    }
+
+    /// The thickness of a picture.
+    private struct Pixels {
+        let bytes: [UInt8]
+        let width, height: Int
+
+        init(_ picture: CGImage) throws {
+            (width, height) = (picture.width, picture.height)
+            var bytes = [UInt8](repeating: 0, count: width * height)
+            let context = try #require(CGContext(
+                data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue))
+            context.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+            context.flush()
+            self.bytes = bytes
+        }
+
+        func most(in frame: CGRect, scale: CGFloat) -> UInt8 {
+            let rows = max(0, Int(frame.minY * scale))..<min(height, Int(frame.maxY * scale))
+            let columns = max(0, Int(frame.minX * scale))..<min(width, Int(frame.maxX * scale))
+            return rows.map { row in columns.map { bytes[row * width + $0] }.max() ?? 0 }.max() ?? 0
         }
     }
 

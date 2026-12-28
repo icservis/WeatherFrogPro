@@ -20,6 +20,8 @@ public struct WidgetWeather: Sendable, Hashable {
     private static let mostDays = 5
 
     public let condition: WeatherCondition
+    /// The same as on the page of the place.
+    public let sky: SkyWeather
     public let scenery: Scenery
     public let temperature: String
     public let spokenTemperature: String
@@ -38,14 +40,15 @@ public struct WidgetWeather: Sendable, Hashable {
     public init?(forecast: Forecast, now: Date, timeZone: TimeZone, format: WeatherFormat) {
         guard let forecast = forecast.unexpired(at: now)?.holdingHeadline(at: now, timeZone: timeZone),
               let hours = forecast.hours?.value,
-              let headline = forecast.headline(at: now)
+              let headline = forecast.headline(at: now),
+              let sky = forecast.skyWeather(at: now, timeZone: timeZone, format: format)
         else { return nil }
         let calendar = LocalHours.calendar(timeZone)
         let days = forecast.signedDays(at: now, timeZone: timeZone, format: format)
 
         condition = headline.condition
-        scenery = Scenery(
-            condition: headline.condition, temperature: headline.temperature, isDaylight: headline.isDaylight)
+        self.sky = sky
+        scenery = Scenery(sky)
         temperature = format.temperature(headline.temperature)
         spokenTemperature = format.spokenTemperature(headline.temperature)
         let today = days.first { calendar.isDate($0.date, inSameDayAs: now) }
