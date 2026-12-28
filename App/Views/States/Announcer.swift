@@ -7,7 +7,10 @@ enum Spoken {
         [place, temperature, condition].compactMap(\.self).joined(separator: ", ")
     }
 
-    @MainActor static func announce(_ text: String) {
+    /// - Parameter isUrgent: also while VoiceOver is about to say where it stands now.
+    @MainActor static func announce(_ text: String, isUrgent: Bool = false) {
+        var text = AttributedString(text)
+        if isUrgent { text.accessibilitySpeechAnnouncementPriority = .high }
         AccessibilityNotification.Announcement(text).post()
     }
 }

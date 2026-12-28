@@ -309,7 +309,7 @@ private struct WideTools: View {
         if let cover {
             return [FloatingCapsule.Item(title: Text("Close"), symbol: "xmark") { window.close(cover) }]
         }
-        let places = FloatingCapsule.Item(title: Text("Places"), symbol: "list.bullet") { window.togglePlaces() }
+        let places = FloatingCapsule.Item(title: Text("Places"), symbol: "list.bullet") { window.openPlaces() }
         let chart = FloatingCapsule.Item(
             title: Text("Chart"), symbol: "chart.xyaxis.line", isEnabled: hasChart
         ) { window.page = .chart }

@@ -9,14 +9,10 @@ struct FootBar: View {
     let find: FloatingCapsule.Item
     let palette: Palette
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     var body: some View {
         if #available(iOS 26, macOS 26, *) {
-            GlassEffectContainer(spacing: 0) { pieces }
-                // Where nothing lies under it, light glass on light paper would hardly be seen. On each piece the
-                // container would swallow it.
-                .shadow(color: .black.opacity(reduceTransparency ? 0 : 0.14), radius: 14, y: 8)
+            // On each piece the container would swallow the shadow.
+            GlassEffectContainer(spacing: 0) { pieces }.modifier(FootShadow())
         } else {
             pieces
         }
@@ -35,7 +31,7 @@ struct FootBar: View {
         .foregroundStyle(Color(palette.ink))
     }
 
-    private var ground: FootGround { FootGround(palette: palette) }
+    private var ground: FootGround<Capsule> { FootGround(palette: palette, shape: .capsule) }
 }
 
 /// Puts the two pieces where `FootStand` says.
@@ -54,7 +50,7 @@ private struct FootRow: Layout {
     }
 }
 
-private struct FootButton: View {
+struct FootButton: View {
     let item: FloatingCapsule.Item
     var hasWord = false
 
@@ -99,15 +95,16 @@ private struct FootButton: View {
 
 /// Glass from iOS 26 and macOS 26 on, a material with a lit edge before, plain paper for those who
 /// want nothing to shine through.
-private struct FootGround: ViewModifier {
+struct FootGround<Ground: InsettableShape>: ViewModifier {
     let palette: Palette
+    let shape: Ground
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         if reduceTransparency {
             content
-                .background(Color(palette.paper), in: .capsule)
+                .background(Color(palette.paper), in: shape)
                 .overlay { edge(palette.outline ?? palette.ink2) }
                 .shadow(color: .black.opacity(0.14), radius: 14, y: 9)
         } else if #available(iOS 26, macOS 26, *) {
@@ -117,14 +114,14 @@ private struct FootGround: ViewModifier {
                 .overlay { palette.outline.map(edge) }
                 .glassEffect(
                     .regular.tint(palette.isDark ? Color(palette.paper).opacity(0.4) : nil).interactive(),
-                    in: .capsule)
+                    in: shape)
         } else {
             content
                 // By itself the material is grey on every paper.
-                .background(Color(palette.paper).opacity(palette.isDark ? 0.4 : 0.92), in: .capsule)
-                .background(.regularMaterial, in: .capsule)
+                .background(Color(palette.paper).opacity(palette.isDark ? 0.4 : 0.92), in: shape)
+                .background(.regularMaterial, in: shape)
                 .overlay { litEdge }
-                .overlay { Capsule().stroke(.black.opacity(0.08), lineWidth: 0.5).allowsHitTesting(false) }
+                .overlay { shape.stroke(.black.opacity(0.08), lineWidth: 0.5).allowsHitTesting(false) }
                 .overlay { palette.outline.map(edge) }
                 .shadow(color: .black.opacity(0.14), radius: 15, y: 10)
                 .shadow(color: .black.opacity(0.08), radius: 3, y: 2)
@@ -132,13 +129,27 @@ private struct FootGround: ViewModifier {
     }
 
     private func edge(_ color: LinearColor) -> some View {
-        Capsule().strokeBorder(Color(color), lineWidth: 1.5).allowsHitTesting(false)
+        shape.strokeBorder(Color(color), lineWidth: 1.5).allowsHitTesting(false)
     }
 
     private var litEdge: some View {
         let light = [Color.white.opacity(palette.isDark ? 0.3 : 0.95), .white.opacity(palette.isDark ? 0.06 : 0.4)]
-        return Capsule()
+        return shape
             .strokeBorder(LinearGradient(colors: light, startPoint: .top, endPoint: .bottom), lineWidth: 1)
             .allowsHitTesting(false)
+    }
+}
+
+/// Of the glass, where nothing lies under it: light glass on light paper would hardly be seen. The other grounds have
+/// one of their own.
+struct FootShadow: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            content.shadow(color: .black.opacity(reduceTransparency ? 0 : 0.14), radius: 14, y: 8)
+        } else {
+            content
+        }
     }
 }

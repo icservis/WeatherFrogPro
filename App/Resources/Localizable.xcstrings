@@ -22,6 +22,17 @@
         }
       }
     },
+    "%@ removed" : {
+      "comment" : "Over the end of the list of places, beside Undo. The value is the name of a place.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Místo odebráno: %@"
+          }
+        }
+      }
+    },
     "%@, %@, %@, amount %@, wind %@ from %@" : {
       "comment" : "Spoken for one time of the chart: time, condition, temperature, rain amount, wind speed and the direction it comes from.",
       "localizations" : {
@@ -2315,6 +2326,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zkusit znovu"
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "comment" : "Brings back the place that was just removed.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vrátit"
           }
         }
       }

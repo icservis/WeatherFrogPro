@@ -32,6 +32,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var window = window
         content
+            .modifier(StandsFirst(window: window))
             .tint(Color(.leaf))
             #if os(iOS)
             // A phone-sized window has a page of its own for them.
@@ -80,7 +81,7 @@ struct RootView: View {
             .onAppear { window.hidesPlaces = hidesPlaces }
             .onChange(of: window.hidesPlaces) { hidesPlaces = window.hidesPlaces }
             .onChange(of: window.hasPlacesOpen, initial: true) { mark() }
-            // Without a place there is no list to stand on, whichever way it got empty.
+            // Without a place there is no list to stand on, whichever way it got empty, once none can come back.
             .onChange(of: isListGone, initial: true) {
                 guard isListGone else { return }
                 // There is no strip any more that could grow.
@@ -164,7 +165,7 @@ struct RootView: View {
         return PageLayout(
             width: space.size.width, height: space.size.height + insets.top + insets.bottom,
             hasLargeText: typeSize.isAccessibilitySize)
-            .arranged(hasPlaces: !services.places.all.isEmpty)
+            .arranged(hasPlaces: services.places.hasPage(in: window))
     }
 
     /// For a sheet of a wide window: one that closes because the window became a phone's says nothing. By then the
@@ -195,7 +196,7 @@ struct RootView: View {
     /// Only where the list takes the place of the page.
     private var isListGone: Bool {
         window.page == .places && window.layout == .phone
-            && services.places.isLoaded && services.places.all.isEmpty
+            && services.places.isLoaded && !services.places.hasPage(in: window)
     }
 
     private var isSearchingHere: Bool { wantsHere && services.places.book.here == nil }

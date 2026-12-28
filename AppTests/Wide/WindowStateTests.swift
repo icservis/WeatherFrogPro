@@ -417,4 +417,76 @@ import WeatherFrogKit
         #expect(window.rowsRest(for: oslo).day == nil)
         #expect(window.rowsRest(for: prague).day == nil)
     }
+
+    // MARK: What comes to the front
+
+    @Test func everyPageAndSheetOfAPhoneArrives() {
+        let window = WindowState()
+        let ways: [(Double, (WindowState) -> Void)] = [
+            (0.56, { $0.page = .places }), (0.56, { $0.isShowingSettings = true }),
+            (0.42, { $0.isShowingSettings = false }), (0.56, { $0.isShowingMap = true }), (0.56, { $0.page = .today }),
+            (0.42, { $0.isShowingMap = false }), (0.4, { $0.page = .chart }), (0.4, { $0.page = .today }),
+            (0.56, { $0.isShowingWarnings = true }), (0.56, { $0.isFinding = true }),
+        ]
+        for (time, way) in ways {
+            let old = window.front
+            way(window)
+            #expect(window.front != old)
+            #expect(window.front.arrival(after: old, isPhone: window.layout == .phone) == time)
+        }
+    }
+
+    /// The field lies on the page that stands there already.
+    @Test func aSearchOnThePlacesBringsNoPage() {
+        for layout in [PageLayout.phone, .column, .places] {
+            let window = WindowState()
+            window.arrange(layout)
+            if !window.showsPlaces { window.togglePlaces() }
+            let old = window.front
+            window.isFinding = true
+            #expect(window.front == old)
+        }
+    }
+
+    @Test func inAWideWindowTheListTakesLongerThanWhatFades() {
+        let window = WindowState()
+        window.arrange(.column)
+        var old = window.front
+        window.togglePlaces()
+        #expect(window.front.arrival(after: old, isPhone: window.layout == .phone) == 0.38)
+        window.togglePlaces()
+        old = window.front
+        window.page = .chart
+        #expect(window.front.arrival(after: old, isPhone: window.layout == .phone) == 0.3)
+    }
+
+    @Test func noFingerPressesAPageThatHasYetToArrive() {
+        let window = WindowState()
+        var shield = Shield()
+        shield.end(shield.begin(), at: window.front)
+        #expect(shield.isDown(at: window.front))
+        // At once, before anybody was told of the change.
+        window.isShowingSettings = true
+        #expect(!shield.isDown(at: window.front))
+        let opened = shield.begin()
+        window.isShowingSettings = false
+        let closed = shield.begin()
+        // The end of the first one is not that of the second.
+        shield.end(opened, at: window.front)
+        #expect(!shield.isDown(at: window.front))
+        shield.end(closed, at: window.front)
+        #expect(shield.isDown(at: window.front))
+    }
+
+    @Test(arguments: [PageLayout.chart, .column, .places])
+    func pressedTwiceTheListStaysOpenOrClosed(_ layout: PageLayout) {
+        let window = WindowState()
+        window.arrange(layout)
+        window.closePlaces()
+        window.closePlaces()
+        #expect(!window.showsPlaces)
+        window.openPlaces()
+        window.openPlaces()
+        #expect(window.showsPlaces)
+    }
 }

@@ -245,6 +245,7 @@ targets:
           - Motion.swift
           - RimStop.swift
           - SheetMotion.swift
+          - StandsFirst.swift
       - path: App/Views/Phone
         includes: [PhonePage.swift, FootStand.swift]
       - path: App/Views/Places

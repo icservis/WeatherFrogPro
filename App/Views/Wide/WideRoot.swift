@@ -28,8 +28,8 @@ struct WideRoot: View {
             .accessibilityHidden(true, isEnabled: stage.isPushed && stage.hasLargeText)
             .overlay { if stage.isPushed { back(stage) } }
             #if os(iOS)
-            // On its side a phone's map reaches that edge, and a finger there moves the map.
-            .overlay(alignment: .leading) { if !window.showsPlaces, !(stage.isLow && window.isShowingMap) { edge } }
+            // The map reaches that edge, and a finger there moves the map.
+            .overlay(alignment: .leading) { if !window.showsPlaces, !window.isShowingMap { edge } }
             #endif
             // More than the system's bar at the foot. The page stays, what lies on the map goes up with it.
             .environment(\.keyboardOnSheet, space.safeAreaInsets.bottom > 40 ? space.safeAreaInsets.bottom : 0)

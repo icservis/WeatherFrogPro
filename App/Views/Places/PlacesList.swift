@@ -9,6 +9,8 @@ struct PlacesList: View {
     let safeTop: CGFloat
     /// What the low sheet covers.
     let foot: CGFloat
+    /// What the capsule over that covers of it, which brings back a place.
+    var undo: CGFloat = 0
     /// From the safe area down to the first edge.
     @Binding var headHeight: CGFloat
     let credit: CreditModel.Credit
@@ -61,6 +63,7 @@ struct PlacesList: View {
                     .accessibilityHidden(true, isEnabled: !isUnderSearch)
             }
         }
+        .contentMargins(.bottom, column == nil ? 0 : undo, for: .scrollContent)
         .scrollPosition($position)
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.immediately)
@@ -242,7 +245,7 @@ struct PlacesList: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Stage.margin)
         .padding(.top, 14)
-        .padding(.bottom, foot + 20)
+        .padding(.bottom, foot + undo + 20)
         // Longer than the page, so that its end stays out of sight when that is pulled.
         .background { PaperSheet(palette: look.palette).padding(.bottom, -600) }
         .onTapGesture(perform: tapBeside)

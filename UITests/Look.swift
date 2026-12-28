@@ -28,6 +28,7 @@ enum Word {
     case expanded, collapsed, sources, warningDetails, warning, middleOfMap, showWeather, pin, ownName, mapLegal
     case rename, retry, loading, offline, welcome, useLocation, pinned, sampleNote, mark, localTime
     case feelsLike, pressure, humidity, uvIndex, visibility, dewPoint
+    case undo, remove
 
     func text(_ look: Look) -> String { look.isCzech ? both.czech : both.english }
 
@@ -80,6 +81,8 @@ enum Word {
         case .uvIndex: ("UV index", "UV index")
         case .visibility: ("Visibility", "Dohlednost")
         case .dewPoint: ("Dew point", "Rosný bod")
+        case .undo: ("Undo", "Vrátit")
+        case .remove: ("Remove", "Odebrat")
         }
     }
 }

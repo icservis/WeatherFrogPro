@@ -47,7 +47,7 @@ struct ColumnHead: View {
     private var toggle: some View {
         let title = PlacesToggleTitle(isShown: true).title
         return FloatingCapsule(
-            items: [FloatingCapsule.Item(title: title, symbol: "list.bullet") { window.togglePlaces() }],
+            items: [FloatingCapsule.Item(title: title, symbol: "list.bullet") { window.closePlaces() }],
             palette: palette,
             size: FloatingCapsule.Size(
                 button: CGSize(width: 44, height: 44), sides: (column.toggle.height - 44) / 2, ends: 0,

@@ -62,6 +62,7 @@ private struct WidePlacesColumn: View {
     @State private var marked: Place.ID?
     @State private var stripsHeight: CGFloat?
     @State private var lowHeight: CGFloat?
+    @State private var undoHeight = FootStand.height
 
     @State private var search: TownSearch
     @State private var answer: TownAnswer?
@@ -118,6 +119,14 @@ private struct WidePlacesColumn: View {
                     .offset(y: column.floor)
                     .transition(.opacity)
                     .accessibilitySortPriority(1)
+                UndoCapsule(
+                    places: services.places, window: window, palette: look.palette, height: $undoHeight)
+                    // Not on the frame, which would hide the low sheet from VoiceOver's finger.
+                    .accessibilitySortPriority(1.5)
+                    .padding(.leading, column.lead)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, column.undo(undoHeight).foot)
+                    .frame(width: column.size.width, height: column.size.height, alignment: .bottom)
             }
             ColumnHead(
                 window: window, column: column, palette: look.palette, ink: glassInk,
@@ -218,7 +227,9 @@ private struct WidePlacesColumn: View {
     private func strips(_ plan: PlacesPlan, _ column: PlacesColumn) -> some View {
         PlacesList(
             plan: plan, look: look, size: CGSize(width: column.size.width, height: column.listHeight), safeTop: 0,
-            foot: PlacesPlan.lap, headHeight: .constant(0), credit: .none, sounds: services.sounds, window: window,
+            foot: PlacesPlan.lap,
+            undo: services.places.removed(in: window) == nil ? 0 : column.undo(undoHeight).covers,
+            headHeight: .constant(0), credit: .none, sounds: services.sounds, window: window,
             desk: desk, column: column, marked: focus == .list ? marked : nil, isEditing: editing, open: open,
             act: act, move: { id, change in
                 services.places.movePinned(fromOffsets: [change.from], toOffset: change.to)
@@ -305,11 +316,9 @@ private struct WidePlacesColumn: View {
 
     private func act(_ action: PlaceAction, _ place: Place) {
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
-            switch action {
-            case .rename: renaming = place
-            case .remove: services.places.remove(place, undo: undoManager)
-            case .pin, .unpin: services.places.apply(action, to: place)
-            }
+            // The way back stands where the form for a name does.
+            if action == .rename { renaming = place } else if action == .remove { renaming = nil }
+            services.places.apply(action, to: place, in: window, undo: undoManager)
         }
     }
 

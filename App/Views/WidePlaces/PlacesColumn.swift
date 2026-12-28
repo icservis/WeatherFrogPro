@@ -101,6 +101,14 @@ struct PlacesColumn: Sendable, Hashable {
         return min(isLow ? max(edge, first + stripHeight) : edge, first + content)
     }
 
+    /// How far over the window's end the capsule ends that brings back a place: under the buttons of the low sheet
+    /// where there is room for it, else over the last strip, which then scrolls free of it.
+    func undo(_ height: CGFloat) -> (foot: CGFloat, covers: CGFloat) {
+        let free = size.height - keyboard - floor - (lowHeight ?? plannedLow)
+        return free >= height + FootStand.margin
+            ? (keyboard + FootStand.margin, 0) : (size.height - floor + FootStand.gap, height + FootStand.gap)
+    }
+
     // MARK: Scrolling
 
     /// The list with the corner of its last strip, which goes on under the low sheet.

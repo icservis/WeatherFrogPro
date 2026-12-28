@@ -376,4 +376,25 @@ struct PlacesColumnTests {
         #expect(PlacesColumn.next(-1, from: "gone", in: ids) == "c")
         #expect(PlacesColumn.next(1, from: nil, in: [String]()) == nil)
     }
+
+    /// Never over the buttons of the low sheet, nor under the keyboard.
+    @Test(arguments: columns, 0...20)
+    func theWayBackStandsUnderTheButtonsOrOverTheLastStrip(_ column: PlacesColumn, strips: Int) {
+        var column = column
+        (column.strips, column.bands) = (strips, strips > 3 ? 1 : 0)
+        let low: CGFloat = 170
+        column.lowHeight = low
+        for keyboard in [0, 313] as [CGFloat] where column.size.height > 600 {
+            column.keyboard = keyboard
+            let height: CGFloat = 80
+            let (foot, covers) = column.undo(height)
+            let end = column.size.height - foot
+            #expect(end <= column.size.height - keyboard)
+            if covers == 0 {
+                #expect(end - height >= column.floor + low)
+            } else {
+                #expect(end < column.floor && abs(column.floor - (end - height) - covers) < 0.01)
+            }
+        }
+    }
 }

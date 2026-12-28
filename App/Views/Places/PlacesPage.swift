@@ -1,18 +1,6 @@
 import SwiftUI
 import WeatherFrogKit
 
-extension PlacesModel {
-    /// A new name has to be asked for first.
-    func apply(_ action: PlaceAction, to place: Place) {
-        switch action {
-        case .rename: break
-        case .pin: pin(place)
-        case .unpin: unpin(place)
-        case .remove: remove(place)
-        }
-    }
-}
-
 /// The places of a phone-sized window, each a strip of its own sky, and on the low sheet the search among all
 /// towns, which `window.isFinding` starts.
 struct PlacesPage: View {
@@ -35,10 +23,12 @@ struct PlacesPage: View {
     @State private var footHeight: CGFloat = 152
     /// From the safe area down to the first edge, with large text further than planned.
     @State private var headHeight: CGFloat = 94
+    @State private var undoHeight = FootStand.height
     @State private var desk = PlaceDesk()
     /// The page as it was when a place was opened. That place has its own colours and stands elsewhere in the
     /// list at once, but not on a page that goes.
     @State private var held: (plan: PlacesPlan, look: PhoneLook)?
+    @Environment(\.undoManager) private var undoManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -51,14 +41,20 @@ struct PlacesPage: View {
             let size = CGSize(width: space.size.width, height: space.size.height + insets.top + insets.bottom)
             // On its side a phone would show a single word of the largest texts, and nothing over the keyboard.
             let isLow = size.height < 480
+            let foot = footHeight + (plan.isFrogBelow ? PlacesPlan.frogRise : 0)
             ZStack {
                 PlacesList(
                     plan: plan, look: look, size: size, safeTop: insets.top,
-                    foot: footHeight + (plan.isFrogBelow ? PlacesPlan.frogRise : 0), headHeight: $headHeight,
-                    credit: services.credit.credit, sounds: services.sounds, window: window, desk: desk,
-                    hasSettings: hasSettings, close: close, isEditing: $window.isEditingPlaces, open: open, act: act,
-                    move: move)
+                    foot: foot, undo: services.places.removed(in: window) == nil ? 0 : undoHeight + FootStand.gap,
+                    headHeight: $headHeight, credit: services.credit.credit, sounds: services.sounds, window: window,
+                    desk: desk, hasSettings: hasSettings, close: close, isEditing: $window.isEditingPlaces, open: open,
+                    act: act, move: move)
                     .dynamicTypeSize(...(isLow ? DynamicTypeSize.accessibility2 : .accessibility5))
+                UndoCapsule(places: services.places, window: window, palette: look.palette, height: $undoHeight)
+                    .dynamicTypeSize(...(isLow ? DynamicTypeSize.xxxLarge : .accessibility2))
+                    .padding(.horizontal, FootStand.margin)
+                    .padding(.bottom, foot + FootStand.gap)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
                 PlacesFoot(
                     services: services, window: window, look: look, size: size, safeTop: insets.top,
                     headHeight: headHeight, inset: insets.bottom, hasHere: services.places.book.here != nil,
@@ -137,7 +133,9 @@ struct PlacesPage: View {
 
     private func act(_ action: PlaceAction, _ place: Place) {
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
-            if action == .rename { window.renaming = place } else { services.places.apply(action, to: place) }
+            // The way back stands where the form for a name does.
+            if action == .rename { window.renaming = place } else if action == .remove { window.renaming = nil }
+            services.places.apply(action, to: place, in: window, undo: undoManager)
         }
     }
 

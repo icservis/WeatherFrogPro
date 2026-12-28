@@ -164,6 +164,80 @@ final class WalkTests: XCTestCase {
         try isOnToday(walk)
     }
 
+    /// The button on the list brings back the place that is open, and leaves the page with it.
+    func testRemovedPlaceComesBack() throws {
+        let walk = Walk(.light)
+        try walk.openPlaces()
+        try walk.tap(walk.button(from: "Oslo"))
+        try isOnToday(walk)
+        try walk.edit()
+        let minus = walk.button(from: "\(Word.remove.text(walk.look)): Oslo")
+        try walk.tap(minus)
+        try walk.leave(minus)
+        try walk.tap(walk.button(.undo))
+        try walk.arrive(minus)
+        XCTAssertFalse(walk.button(.undo).exists)
+        // Without a tap it goes by itself, and the place stays away.
+        try walk.tap(minus)
+        try walk.arrive(walk.button(.undo))
+        try walk.leave(walk.button(.undo))
+        XCTAssertFalse(minus.exists)
+        try walk.tap(walk.button(.done))
+        try walk.tap(walk.button(from: "Praha"))
+        try isOnToday(walk)
+    }
+
+    /// With its only place gone the list stays while it offers the way back, and then the app begins anew.
+    func testTheOnlyPlaceComesBack() throws {
+        let walk = Walk(.light, ["-samplePlaces", "none"])
+        try walk.arrive(walk.words(.welcome))
+        try walk.search("Praha")
+        try walk.tap(walk.button(from: "Praha"))
+        try isOnToday(walk)
+        try walk.openPlaces()
+        let place = walk.button(from: "Praha")
+        for brings in [true, false] {
+            try walk.hold(place, for: 1.2)
+            try walk.tap(walk.button(.remove))
+            try walk.arrive(walk.button(.undo))
+            try hasOneFrog(walk, "list without a place")
+            if brings {
+                try walk.tap(walk.button(.undo))
+                try walk.reach(place)
+                try walk.leave(walk.button(.undo))
+                try hasOneFrog(walk, "list with its place again")
+            }
+        }
+        try walk.arrive(walk.words(.welcome))
+        XCTAssertFalse(walk.button(.undo).exists)
+        try hasOneFrog(walk, "start without a place")
+    }
+
+    /// The second of two quick taps presses nothing that a page brings under the finger. These two are so quick that it
+    /// comes before the page: that a page on its way takes none either is held by `Shield` and its tests.
+    func testDoubleTaps() throws {
+        for word in [Word.places, .chart, .find] {
+            let walk = Walk(.light)
+            try walk.reach(walk.button(word))
+            walk.button(word).doubleTap()
+            switch word {
+            case .chart: try walk.reach(walk.button(.close))
+            case .find: try walk.arrive(walk.app.keyboards.firstMatch)
+            default:
+                try isOnPlaces(walk)
+                XCTAssertTrue(walk.button(.useLocation).isEnabled)
+                for (word, title) in [(Word.settings, Word.settings), (.map, .map)] {
+                    walk.button(word).doubleTap()
+                    try walk.arrive(walk.words(title))
+                    try walk.reach(walk.button(.close))
+                    if word == .map { XCTAssertFalse(walk.button(.showWeather).isEnabled) }
+                    walk.button(.close).doubleTap()
+                    try isOnPlaces(walk)
+                }
+            }
+        }
+    }
+
     // MARK: Turned on its side
 
     func testTurnedWithTheList() throws {

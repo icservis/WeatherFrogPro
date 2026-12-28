@@ -44,7 +44,7 @@ private struct PhonePages: View {
                 weather: weather, credit: services.credit.credit, now: context.date + AppClock.offset)
             let hasPlaces = !services.places.all.isEmpty
             let page = PhonePage(
-                window: window.page, isFinding: window.isFinding, hasPlaces: hasPlaces,
+                window: window.page, isFinding: window.isFinding, hasPlaces: services.places.hasPage(in: window),
                 isSearchingHere: isSearchingHere, hasWeather: moment != nil)
             let look = look(moment, isStart: page == .start || !hasPlaces)
             ZStack {

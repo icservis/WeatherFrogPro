@@ -77,6 +77,7 @@ final class WindowState {
             guard page != oldValue else { return }
             leavePage()
             if page == .places, !isFinding { beginPlaces() }
+            if !showsPlaces { removed = nil }
             guard isWide else { return }
             // One thing stands in the place of the page, and the list that moves it aside has the page beside it.
             if page != .today { isShowingMap = false }
@@ -90,6 +91,7 @@ final class WindowState {
             leavePage()
             guard isFinding else { return findWords = "" }
             searches += 1
+            removed = nil
             if page != .places { beginPlaces() }
             // They would lie over the search, which then takes the keys unseen.
             isShowingSettings = false
@@ -110,6 +112,8 @@ final class WindowState {
     }
     /// What was typed for it.
     @ObservationIgnored var newName: String?
+    /// The place that was taken off the list last, until that is left or a while has passed. See `UndoCapsule`.
+    var removed: RemovedPlace?
     /// The order of that list is being changed.
     var isEditingPlaces = false
     var isShowingSettings = false {
@@ -134,7 +138,9 @@ final class WindowState {
     var attention = Attention.hidden
     var layout = PageLayout.phone
     /// The person closed the list that stands beside the page in a large window.
-    var hidesPlaces = false
+    var hidesPlaces = false {
+        didSet { if !showsPlaces { removed = nil } }
+    }
     /// The list beside or over the page has a search, a new name or a change of its order under way, which Escape ends
     /// first.
     var isListBusy = false
@@ -249,6 +255,11 @@ final class WindowState {
         page == .places && !isFinding && renaming == nil && !isShowingMap && !isShowingSettings
     }
 
+    /// As often as it is called: the second of two quick taps may come before the list is drawn.
+    func openPlaces() {
+        if !showsPlaces { togglePlaces() }
+    }
+
     /// As often as it is called: a finger that swipes the page back may press it as well.
     func closePlaces() {
         if showsPlaces { togglePlaces() }
@@ -259,6 +270,7 @@ final class WindowState {
         guard new != layout else { return }
         layout = new
         if new == .places, page == .places { page = .today }
+        if !showsPlaces { removed = nil }
         guard isWide else { return }
         if isShowingMap {
             page = .today

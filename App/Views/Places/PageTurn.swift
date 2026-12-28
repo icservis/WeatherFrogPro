@@ -67,7 +67,6 @@ struct PageTurn<Page: View>: View {
                 }
             }
         }
-        .allowsHitTesting(!window.isTurning)
         .onDisappear { if window.isTurning { land() } }
     }
 
