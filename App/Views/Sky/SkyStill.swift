@@ -54,9 +54,11 @@ extension SkyPicture {
     ///   - veils: from the back to the front.
     ///   - size: of the whole sky.
     ///   - view: the part of it that is painted.
+    ///   - rows: so many pixels of its height are painted at a time. It takes longer, but each veil needs a canvas of
+    ///     its own only for these, and one as large as the whole picture is too much for a widget.
     static func paint(
         _ fields: [SkyField], land: CGFloat, _ veils: [SkyVeil], size: CGSize, view: CGRect, scale: CGFloat,
-        moment: TimeInterval = 0
+        moment: TimeInterval = 0, rows: CGFloat = .infinity
     ) -> CGImage? {
         let pixels = CGSize(width: (view.width * scale).rounded(), height: (view.height * scale).rounded())
         guard let context = SkyStock.canvas(pixels) else { return nil }
@@ -69,19 +71,28 @@ extension SkyPicture {
             context.draw(ground, upright: CGRect(x: 0, y: 0, width: size.width, height: size.height).union(
                 CGRect(x: view.minX, y: 0, width: view.width, height: 1)))
         }
+        let bands = rows < pixels.height ? stride(from: 0, to: pixels.height, by: rows).map { row in
+            CGRect(
+                x: view.minX, y: view.minY + row / scale, width: view.width,
+                height: min(rows, pixels.height - row) / scale)
+        } : [view]
         for veil in veils where !veil.drifts.isEmpty {
-            context.saveGState()
-            context.beginTransparencyLayer(auxiliaryInfo: nil)
-            for drift in veil.drifts {
-                // Or the pictures of a whole sky would be unpacked at once.
-                autoreleasepool { drift.draw(in: context, size: size, view: view, moment: moment) }
+            let mask = SkyCalm(quiet: veil.quiet, calm: veil.calm, reach: veil.reach).mask(size)
+            for band in bands {
+                context.saveGState()
+                if bands.count > 1 { context.clip(to: band) }
+                context.beginTransparencyLayer(auxiliaryInfo: nil)
+                for drift in veil.drifts {
+                    // Or the pictures of a whole sky would be unpacked at once.
+                    autoreleasepool { drift.draw(in: context, size: size, view: band, moment: moment) }
+                }
+                if let mask {
+                    context.setBlendMode(.destinationIn)
+                    context.draw(mask, upright: CGRect(origin: .zero, size: SkyCalm.size(of: mask)))
+                }
+                context.endTransparencyLayer()
+                context.restoreGState()
             }
-            if let mask = SkyCalm(quiet: veil.quiet, calm: veil.calm, reach: veil.reach).mask(size) {
-                context.setBlendMode(.destinationIn)
-                context.draw(mask, upright: CGRect(origin: .zero, size: SkyCalm.size(of: mask)))
-            }
-            context.endTransparencyLayer()
-            context.restoreGState()
         }
         return context.makeImage()
     }

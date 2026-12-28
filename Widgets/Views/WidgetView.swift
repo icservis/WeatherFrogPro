@@ -28,7 +28,7 @@ struct WidgetGround: View {
             if look.style == .full, family != .rectangular {
                 if let weather = content.weather?.sky,
                    let sky = SmallSky(widget: plan, family: family, weather: weather, look: look),
-                   let image = SkyStock.shared.now(sky.picture(scale: scale)) {
+                   let image = SkyStock.shared.now(sky.picture(scale: scale, rows: 256)) {
                     Image(decorative: image, scale: scale).resizable()
                 } else {
                     // Without weather there is nothing to be told of it.

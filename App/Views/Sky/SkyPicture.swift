@@ -67,6 +67,7 @@ extension LinearColor {
 @MainActor
 final class SkyStock {
     static let shared = SkyStock()
+    nonisolated static let isWidget = Bundle.main.bundleURL.pathExtension == "appex"
 
     private let painted = NSCache<NSString, CGImage>()
     /// Of its own, or the layers of the page would push out the strips of the list, which lies under it.
@@ -75,9 +76,9 @@ final class SkyStock {
     private var turn: Task<Void, Never>?
 
     private init() {
-        // As much as all the layers of one phone's sky may take. A widget is stopped by the system at 30 in all.
+        // As much as all the layers of one phone's sky may take.
         small.totalCostLimit = 20 << 20
-        painted.totalCostLimit = Bundle.main.bundleURL.pathExtension == "appex" ? 6 << 20 : 40 << 20
+        painted.totalCostLimit = 40 << 20
     }
 
     /// What is painted already, at once.
@@ -124,11 +125,11 @@ final class SkyStock {
         return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
     }
 
-    /// For what is drawn only once and cannot wait, as in a widget.
+    /// For what cannot wait, as in a widget, which has no room to keep it, see `CanvasFile`.
     func now(_ picture: SkyPicture) -> CGImage? {
         if let image = ready(picture) { return image }
         let image = picture.paint()
-        if let image { keep(image, picture, in: painted) }
+        if let image, !Self.isWidget { keep(image, picture, in: painted) }
         return image
     }
 
@@ -139,12 +140,19 @@ final class SkyStock {
     @concurrent nonisolated private static func painted(_ picture: SkyPicture) async -> CGImage? { picture.paint() }
 
     /// The layout that screens take without another copy.
-    nonisolated static func canvas(_ pixels: CGSize) -> CGContext? {
-        CGColorSpace(name: CGColorSpace.sRGB).flatMap {
+    /// - Parameter isInFile: see `CanvasFile`.
+    nonisolated static func canvas(_ pixels: CGSize, isInFile: Bool = isWidget) -> CGContext? {
+        let width = max(1, Int(pixels.width)), height = max(1, Int(pixels.height))
+        let row = (width * 4 + 63) & ~63
+        // A file takes longer, so small ones are not worth it.
+        let file = isInFile && height * row > 1 << 20 ? CanvasFile(length: height * row) : nil
+        return CGColorSpace(name: CGColorSpace.sRGB).flatMap {
             CGContext(
-                data: nil, width: max(1, Int(pixels.width)), height: max(1, Int(pixels.height)), bitsPerComponent: 8,
-                bytesPerRow: 0, space: $0,
-                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+                data: file?.bytes, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: file == nil ? 0 : row, space: $0,
+                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue,
+                releaseCallback: { file, _ in file.map { Unmanaged<CanvasFile>.fromOpaque($0).release() } },
+                releaseInfo: file.map { Unmanaged.passRetained($0).toOpaque() })
         }
     }
 

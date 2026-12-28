@@ -76,13 +76,14 @@ struct SmallSky: Sendable, Hashable {
     }
 
     /// One picture as large as the frame.
-    func picture(scale: CGFloat) -> SkyPicture {
+    /// - Parameter rows: see `SkyPicture.paint`. They make no other picture.
+    func picture(scale: CGFloat, rows: CGFloat = .infinity) -> SkyPicture {
         SkyPicture(name: "small \(self) \(scale)") {
             let sky = sky
             return SkyPicture.paint(
                 sky.fields, land: horizon ?? room.rim, veils(of: sky), size: room.size,
                 view: CGRect(x: 0, y: top, width: size.width / share, height: size.height / share),
-                scale: scale * share)
+                scale: scale * share, rows: rows)
         }
     }
 }
