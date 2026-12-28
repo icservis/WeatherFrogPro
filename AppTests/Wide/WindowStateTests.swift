@@ -13,6 +13,18 @@ import WeatherFrogKit
         #expect(window.hasPlacesOpen)
     }
 
+    /// Beside a chart it takes the arrow keys only when somebody asked for it.
+    @Test func theListKnowsWhetherItCameWithTheWidth() {
+        let window = WindowState()
+        window.arrange(.column)
+        window.page = .chart
+        window.arrange(.places)
+        #expect(window.showsPlaces && window.page == .chart && window.isListFromWidth)
+        window.togglePlaces()
+        window.togglePlaces()
+        #expect(window.showsPlaces && !window.isListFromWidth)
+    }
+
     @Test func inAColumnTheListMovesThePageAside() {
         let window = WindowState()
         window.arrange(.column)

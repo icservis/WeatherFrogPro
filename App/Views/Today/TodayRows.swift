@@ -75,7 +75,7 @@ struct TodayRows: View {
     private func hours(isUnderWarning: Bool) -> some View {
         let next = UpcomingPart.next(hours: moment.hours, timeZone: moment.timeZone, now: moment.now)
         let run = HourRun(
-            hours: moment.measuredHours, timeZone: moment.timeZone, now: moment.now, textScale: textScale,
+            hours: moment.signedHours(format), timeZone: moment.timeZone, now: moment.now, textScale: textScale,
             isUnderWarning: isUnderWarning, hasDayLine: next.first?.day != next.last?.day
         ) { format.temperature($0.temperature) }
         return HoursSection(

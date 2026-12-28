@@ -39,6 +39,13 @@ struct HourWalk: Sendable, Hashable {
     }
 
     mutating func read(_ hour: Int) { self.hour = hour }
+
+    /// On a page where nothing rolls the hours are already where they were going.
+    mutating func arrive() {
+        if let aim { hour = aim }
+        aim = nil
+    }
+
     mutating func takeWish() -> Wish? {
         defer { wish = nil }
         return wish

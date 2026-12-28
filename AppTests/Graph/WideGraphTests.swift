@@ -341,6 +341,27 @@ struct WideGraphTests {
         }
     }
 
+    /// In the widest windows two hours are a long way, and beside a steep side it goes far down.
+    @Test(arguments: [SampleMood.rain, .frost, .sun, .fog], [1366, 1700, 1920, 2560] as [CGFloat])
+    func everyFigureStandsCloseToItsLineAndOnce(_ mood: SampleMood, _ width: CGFloat) throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: GraphLayoutTests.towns[mood.townKey]?.zone ?? ""))
+        let layout = try Self.layout(mood, Window(width: width, height: 1050, isMac: true))
+        for figure in layout.figures {
+            let foot = layout.line.lowest(figure.frame.minX...figure.frame.maxX)
+            #expect(figure.frame.minY - foot <= 14.5, "\(figure.text) \(figure.frame.minY - foot) under the line")
+        }
+        for (one, next) in zip(layout.figures, layout.figures.dropFirst()) where one.text == next.text {
+            let between = layout.spots.filter { (one.frame.midX - 3...next.frame.midX + 3).contains($0.point.x) }
+            let values = between.map(\.hour.temperature)
+            // The night parts two days, each with its own.
+            let days = Set(between.map { calendar.startOfDay(for: $0.hour.date) })
+            #expect(
+                days.count > 1 || (values.max() ?? 0) - (values.min() ?? 0) > 1,
+                "\(one.text) twice")
+        }
+    }
+
     /// Also in the afternoon, when no name fits between now and the night. It may begin a little before its day.
     @Test(arguments: windows)
     func theRunningDayKeepsItsName(_ window: Window) throws {

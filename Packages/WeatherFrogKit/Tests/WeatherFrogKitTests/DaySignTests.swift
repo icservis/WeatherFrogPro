@@ -52,6 +52,16 @@ struct DaySignTests {
         #expect(day.precipitationChance == 0.51 && day.precipitationAmount == 0.01 && day.high == 12)
     }
 
+    /// Hours of drizzle that is written as zero say their clouds, and the day says the same. Only the running one
+    /// keeps its sign, as the headline does.
+    @Test(arguments: [WeatherCondition.drizzle, .lightSnow])
+    func aDaySaysWhatItsHoursSay(_ condition: WeatherCondition) throws {
+        let day = try signed(condition, hours: madeHours(from: start, count: 15) { _, date in
+            madeHour(date, condition: condition, symbol: "own", kind: .rain, amount: 0.001)
+        })
+        #expect(day.condition == .partlyCloudy && day.symbolName == "cloud.sun")
+    }
+
     @Test func withoutHoursItIsMostlyCloudy() throws {
         let day = try signed(hours: [])
         #expect(day.condition == .mostlyCloudy && day.symbolName == "cloud")

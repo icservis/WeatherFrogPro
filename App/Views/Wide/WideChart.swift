@@ -36,7 +36,8 @@ struct WideChart: View {
             GraphPage(
                 placeName: moment.placeName, forecast: moment.forecast, timeZone: moment.timeZone, now: moment.now,
                 format: format, credit: moment.credit, localTimeNote: moment.localTimeNote,
-                pinned: GraphPage.askedHour, hasClose: false, wide: stage, close: close)
+                pinned: GraphPage.askedHour, hasClose: false, wide: stage,
+                rest: window.hourRest(for: moment.place.id), close: close)
                 // One that still fades would come back with the numbers of the place before.
                 .id(moment.place.id)
                 .accessibilityAction(.escape, close)

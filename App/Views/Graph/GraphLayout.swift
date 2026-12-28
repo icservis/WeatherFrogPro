@@ -462,12 +462,24 @@ struct GraphLayout: Sendable, Hashable {
         let dot = spots.first.map { CGRect(x: $0.point.x - 11, y: $0.point.y - 11, width: 22, height: 22) } ?? .null
         var kept: [Label] = []
         var said: Set<Int> = []
+        var told: [(index: Int, text: String)] = []
+        /// The same number stands on this day already, on the same hill: a dip of one degree does not make two of it.
+        /// Where all of the hours are seen at once, once is enough.
+        func isTold(_ text: String, at index: Int) -> Bool {
+            stage.kind == .wide && told.contains { other in
+                other.text == text
+                    && calendar.isDate(spots[other.index].hour.date, inSameDayAs: spots[index].hour.date)
+                    && spots[min(other.index, index)...max(other.index, index)]
+                        .allSatisfy { abs($0.hour.temperature - spots[index].hour.temperature) <= 1 }
+            }
+        }
         for turn in stage.kind == .stacked ? extremes : turns + extremes where !said.contains(turn.start) {
             let values = near(turn.index, -2...2).map(\.hour.temperature)
             let value = (turn.isHill ? values.max() : values.min()) ?? 0
             let index = stage.kind == .wide ? own(value, by: turn.index) : turn.index
             let center = spots[index].point.x + 2
             let text = format.temperature(value)
+            if isTold(text, at: index) { continue }
             let width = stage.type.nameFont.width(text)
             let least: CGFloat = stage.isMoving ? 52 : 44
             func isFree(_ middle: CGFloat) -> Bool {
@@ -488,12 +500,15 @@ struct GraphLayout: Sendable, Hashable {
                 let middle = center + shift
                 // Under the line for its whole width, however steep that is.
                 let edge = line.lowest(middle - width / 2...middle + width / 2)
+                // Beside a steep side the hours of a large window lie far below the figure's own line.
+                let deep = stage.kind == .wide ? min(beside + 8, edge + 14) : beside + 8
                 let label = centered(
-                    text, stage.type.nameFont, at: middle, y: max(beside + 8, edge + (gaps.isEmpty ? 4 : 10)),
+                    text, stage.type.nameFont, at: middle, y: max(deep, edge + (gaps.isEmpty ? 4 : 10)),
                     height: stage.type.figureLine)
                 if !label.frame.intersects(dot) {
                     kept.append(label)
                     said.insert(turn.start)
+                    told.append((index, text))
                     break
                 }
             }

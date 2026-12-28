@@ -57,7 +57,8 @@ public struct WidgetWeather: Sendable, Hashable {
         sentences = Outlook(hours: hours, days: days, headline: headline, now: now, timeZone: timeZone)?
             .sentences(format) ?? []
         self.hours = WidgetHours(
-            hours: hours, headline: headline, now: now, timeZone: timeZone, count: Self.mostColumns, format: format)
+            hours: forecast.signedHours(at: now, format: format), headline: headline, now: now, timeZone: timeZone,
+            count: Self.mostColumns, format: format)
 
         let tomorrow = LocalHours.day(of: now, in: calendar).end
         self.days = days.filter { $0.date >= tomorrow }.sorted { $0.date < $1.date }.prefix(Self.mostDays).map { day in

@@ -20,7 +20,7 @@ struct HourSide: View, Equatable {
                 let stage = HourStage(
                     window: size, safe: safe, typeSize: page.typeSize, last: GraphLayout.lastSlot(meteogram),
                     hasNote: page.localTimeNote != nil, isMirrored: isMirrored,
-                    isDry: GraphLayout.isDry(meteogram, format: page.format))
+                    isDry: GraphLayout.isDry(meteogram, format: page.format), sight: page.sight)
                 let layout = page.layout(meteogram, forecast, stage: stage.graph)
                 let bar = HourBar(page: page, stage: stage, first: layout.hours.first?.text ?? "")
                 let parts = GraphParts(

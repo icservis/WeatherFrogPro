@@ -225,6 +225,16 @@ struct HourNamesTests {
         #expect(window.hourRest(for: "oslo").walk.hour == 0)
     }
 
+    /// The window got wide while the hours rolled. There nothing rolls.
+    @Test func onAPageThatDoesNotRollTheHoursAreThere() {
+        var walk = HourWalk(at: 4)
+        walk.aim = 30
+        walk.arrive()
+        #expect(walk.hour == 30 && walk.aim == nil)
+        walk.arrive()
+        #expect(walk.hour == 30)
+    }
+
     @Test func nowStaysNow() {
         var walk = HourWalk()
         walk.begin(at: Self.start)

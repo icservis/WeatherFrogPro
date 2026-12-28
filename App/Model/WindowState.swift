@@ -145,6 +145,8 @@ final class WindowState {
     /// The list beside or over the page has a search, a new name or a change of its order under way, which Escape ends
     /// first.
     var isListBusy = false
+    /// The list that is on show came with another width of the window. Nobody asked for it, so a chart keeps the keys.
+    @ObservationIgnored private(set) var isListFromWidth = false
     /// Where the words of that list stand on the sky, for what falls there.
     private(set) var listWords: (list: UUID, places: [CGRect])?
     /// Somebody asked for new weather with a command, and it is on its way.
@@ -215,6 +217,7 @@ final class WindowState {
     }
 
     func togglePlaces() {
+        isListFromWidth = false
         // They would lie over what changes.
         isShowingSettings = false
         if layout == .places {
@@ -285,6 +288,7 @@ final class WindowState {
     func arrange(_ new: PageLayout) {
         guard new != layout else { return }
         layout = new
+        isListFromWidth = true
         if new == .places, page == .places {
             if isListBusy { hidesPlaces = false }
             page = .today

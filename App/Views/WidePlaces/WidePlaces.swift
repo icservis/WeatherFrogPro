@@ -357,7 +357,7 @@ private struct WidePlacesColumn: View {
         } else {
             search.text = ""
             isHereToFind = false
-            focus = .list
+            if isNew || window.page != .chart || !window.isListFromWidth { focus = .list }
         }
     }
 

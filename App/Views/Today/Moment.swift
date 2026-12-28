@@ -17,7 +17,7 @@ struct Moment {
     var hours: [HourForecast] { forecast.hours?.value ?? [] }
 
     /// For everything that says "Now" under an hour.
-    var measuredHours: [HourForecast] { forecast.measuredHours(at: now) }
+    func signedHours(_ format: WeatherFormat) -> [HourForecast] { forecast.signedHours(at: now, format: format) }
 
     /// Today at least, so that current weather or a warning still has a place when the days and
     /// hours are missing.

@@ -117,6 +117,8 @@ struct PlacesPage: View {
         }
         let sky = plan.strips.first { $0.id == id }?.sky(format)
         window.strip = desk.frameInWindow(id).map { ($0, sky, SmallSky.aside(of: id)) }
+        // The page that waits for its weather goes on with the sky that grew, and not with that of the place before.
+        window.lastSky = sky.map { .weather($0.backdrop) }
         held = (plan, look)
         window.isFinding = false
         selection = id

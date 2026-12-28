@@ -4,15 +4,15 @@ extension Forecast {
     /// The days with the sign and the name they are shown with, everywhere the same.
     ///
     /// The service calls a day drizzle for water that is written as zero. Such a day looks like most of its hours
-    /// still to come instead.
+    /// still to come instead, with the signs these are shown with.
     public func signedDays(at now: Date, timeZone: TimeZone, format: WeatherFormat) -> [DayForecast] {
         let days = days?.value ?? []
         // A warning names neither its kind nor its days, so with any the days stay as they came.
         if let warnings, !warnings.isExpired(at: now), !warnings.value.warnings.isEmpty { return days }
+        let hours = signedHours(at: now, format: format)
         return days.map { day in
             guard day.condition.mayBeNothing, !format.showsRain(day.precipitationAmount) else { return day }
-            return day.looking(
-                like: DayPart.hours(of: day.date, in: hours?.value ?? [], timeZone: timeZone, now: now))
+            return day.looking(like: DayPart.hours(of: day.date, in: hours, timeZone: timeZone, now: now))
         }
     }
 }

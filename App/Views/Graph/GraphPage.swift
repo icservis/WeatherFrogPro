@@ -76,12 +76,19 @@ struct GraphPage: View {
                         safe: HourStage.Safe(
                             top: wide.wordsTop - 4, bottom: wide.isMac ? 12 : 22,
                             sides: PageSides(leading: wide.margin, trailing: wide.margin))),
-                    close: close)
+                    walk: $walk, close: close)
                     .equatable()
             } else if let room {
-                filling(room)
+                filling(room, sides: PageSides(room.insets))
             } else {
-                GeometryReader { filling(Room(size: $0.size, insets: $0.safeAreaInsets)).ignoresSafeArea() }
+                GeometryReader { space in
+                    // Read here, inside, they are always from left to right.
+                    let sides = PageSides(space.safeAreaInsets)
+                    filling(
+                        Room(size: space.size, insets: space.safeAreaInsets),
+                        sides: direction == .rightToLeft ? sides.mirrored : sides)
+                        .ignoresSafeArea()
+                }
             }
         }
         .modifier(HourMemory(walk: $walk, rest: rest))
@@ -91,10 +98,10 @@ struct GraphPage: View {
     }
 
     /// Arranged by the room there is.
-    private func filling(_ room: Room) -> some View {
+    /// - Parameter sides: the page is laid out from the left. In a language that begins at the right its beginning lies
+    ///   there.
+    private func filling(_ room: Room, sides: PageSides) -> some View {
         let insets = room.insets
-        // The page is laid out from the left. In a language that begins at the right its beginning lies there.
-        let sides = direction == .rightToLeft ? PageSides(insets).mirrored : PageSides(insets)
         let size = CGSize(
             width: room.size.width + insets.leading + insets.trailing,
             height: room.size.height + insets.top + insets.bottom)
@@ -112,7 +119,7 @@ struct GraphPage: View {
                     .id(size.width > size.height)
                     .transition(.identity)
             case .column, .places:
-                GraphSide(page: subject, close: close).equatable()
+                GraphSide(page: subject, walk: $walk, close: close).equatable()
             }
         }
         .frame(width: size.width, height: size.height)
@@ -149,7 +156,7 @@ extension GraphSubject {
 
     func meteogram(_ forecast: Forecast) -> Meteogram? {
         Meteogram(
-            hours: forecast.measuredHours(at: now), days: forecast.days?.value ?? [], timeZone: timeZone,
+            hours: forecast.signedHours(at: now, format: format), days: forecast.days?.value ?? [], timeZone: timeZone,
             now: now)
     }
 
@@ -175,6 +182,7 @@ extension GraphSubject {
 /// All of the hours at once.
 private struct GraphSide: View, Equatable {
     let page: GraphSubject
+    @Binding var walk: HourWalk
     let close: () -> Void
 
     /// Every way out of a page leads to the same place, so an older one is as good.
@@ -192,16 +200,20 @@ private struct GraphSide: View, Equatable {
                 let parts = GraphParts(
                     page: page, forecast: forecast, meteogram: meteogram, layout: layout, palette: palette,
                     close: close)
-                if stage.kind == .stacked {
-                    HeldStack(
-                        parts: parts,
-                        headline: GraphHeadline(
-                            layout.spots.compactMap(parts.reading), width: room.width - 2 * stage.margin,
-                            isLow: size.height < 480, type: stage.type),
-                        size: room, margin: stage.margin, top: page.safe.top)
-                } else {
-                    GraphFull(parts: parts)
+                Group {
+                    if stage.kind == .stacked {
+                        HeldStack(
+                            parts: parts, walk: $walk,
+                            headline: GraphHeadline(
+                                layout.spots.compactMap(parts.reading), width: room.width - 2 * stage.margin,
+                                isLow: size.height < 480, type: stage.type),
+                            size: room, margin: stage.margin, top: page.safe.top)
+                    } else {
+                        GraphFull(parts: parts, walk: $walk)
+                    }
                 }
+                .onAppear { walk.arrive() }
+                .onChange(of: meteogram.start, initial: true) { walk.begin(at: meteogram.start) }
             } else {
                 GraphMissing(
                     page: page, palette: palette, size: room, margin: page.safe.sides.atLeast(28), top: page.safe.top,
@@ -286,6 +298,11 @@ struct GraphParts {
                 format: page.format)
     }
 
+    /// The hour asked for. The first one is what the page says anyway.
+    func selected(_ walk: HourWalk) -> GraphLayout.Spot? {
+        walk.hour == 0 ? nil : layout.spots.first { $0.slot == walk.hour }
+    }
+
     var pinned: GraphLayout.Spot? {
         page.pinned.flatMap { slot in layout.spots.first { $0.slot == slot } }
     }
@@ -295,15 +312,15 @@ struct GraphParts {
 
 private struct GraphFull: View {
     let parts: GraphParts
-
-    @State private var selected: GraphLayout.Spot?
+    @Binding var walk: HourWalk
 
     var body: some View {
         let (layout, palette) = (parts.layout, parts.palette)
+        let selected = parts.selected(walk)
         let stage = layout.stage
         ZStack(alignment: .topLeading) {
             GraphChart(layout: layout, palette: palette)
-            GraphReader(parts: parts, isHeldFirst: false, selected: $selected)
+            GraphReader(parts: parts, isHeldFirst: false, walk: $walk)
             spoken(layout.title, parts.page.placeName)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilitySortPriority(4)
@@ -530,25 +547,24 @@ struct GraphStack<Chart: View, Foot: View>: View {
 /// All of the hours, read with a finger that rests.
 private struct HeldStack: View {
     let parts: GraphParts
+    @Binding var walk: HourWalk
     let headline: GraphHeadline
     let size: CGSize
     let margin: CGFloat
     let top: CGFloat
-
-    @State private var selected: GraphLayout.Spot?
 
     var body: some View {
         let wide = parts.page.wide
         VStack(alignment: .leading, spacing: 0) {
             if let wide { name(wide) }
             GraphStack(
-                parts: parts, reading: parts.reading(selected ?? parts.pinned), headline: headline, size: size,
-                margin: PageSides(leading: margin, trailing: margin), top: wide == nil ? top : 0,
+                parts: parts, reading: parts.reading(parts.selected(walk) ?? parts.pinned), headline: headline,
+                size: size, margin: PageSides(leading: margin, trailing: margin), top: wide == nil ? top : 0,
                 isReadingSpoken: false
             ) {
                 ZStack(alignment: .topLeading) {
                     GraphChart(layout: parts.layout, palette: parts.palette)
-                    GraphReader(parts: parts, isHeldFirst: true, selected: $selected)
+                    GraphReader(parts: parts, isHeldFirst: true, walk: $walk)
                 }
             } foot: {
             }
@@ -628,9 +644,10 @@ private struct GraphReader: View {
     let parts: GraphParts
     /// The page scrolls, so a finger has to rest before it reads.
     let isHeldFirst: Bool
-    @Binding var selected: GraphLayout.Spot?
+    @Binding var walk: HourWalk
 
     @FocusState private var isFocused: Bool
+    private var selected: GraphLayout.Spot? { parts.selected(walk) }
 
     var body: some View {
         let layout = parts.layout
@@ -638,7 +655,10 @@ private struct GraphReader: View {
         GraphWords(layout: layout, palette: parts.palette, selected: selected ?? parts.pinned)
             .frame(width: stage.size.width, height: stage.size.height)
             .contentShape(.rect)
-            .modifier(GraphTouch(isHeldFirst: isHeldFirst) { x in read(x) })
+            .modifier(GraphTouch(isHeldFirst: isHeldFirst) { x in
+                if x != nil { isFocused = true }
+                read(x)
+            })
             .onContinuousHover { phase in
                 switch phase {
                 case .active(let place): read(place.x)
@@ -654,10 +674,6 @@ private struct GraphReader: View {
                 return .handled
             }
             .onAppear { isFocused = true }
-            // In a window of another shape the same hour stands elsewhere. With another place's numbers it is gone.
-            .onChange(of: layout) { _, new in
-                selected = selected.flatMap { old in new.spots.dropFirst().first { $0.hour == old.hour } }
-            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: parts.summary))
             .accessibilityValue(Text(verbatim: spoken))
@@ -689,15 +705,13 @@ private struct GraphReader: View {
     }
 
     private func walk(_ hours: Int) {
-        let next = parts.layout.spot(hours, from: selected?.slot)
-        selected = next?.slot == 0 ? nil : next
+        walk.read(parts.layout.spot(hours, from: selected?.slot)?.slot ?? 0)
     }
 
     private func read(_ x: CGFloat?) {
         let spot = x.flatMap { parts.layout.spot(at: parts.layout.x($0)) }
-        // The first hour is what the page says anyway.
-        let next = spot?.slot == 0 ? nil : spot
-        if next != selected { selected = next }
+        let hour = spot?.slot ?? 0
+        if hour != walk.hour { walk.read(hour) }
     }
 }
 

@@ -76,9 +76,10 @@ struct HourStage: Sendable, Hashable {
     ///   - last: the last hour, counted from the first.
     ///   - hasNote: a line under the place's name.
     ///   - isDry: no hour has rain, so its row gives its room to the line.
+    ///   - sight: where the page ends for the eye beside a list, 16 before the window or its camera.
     init(
         window: CGSize, safe: Safe, typeSize: DynamicTypeSize, last: Int, hasNote: Bool = false,
-        isMirrored: Bool = false, hasLabel: Bool = Self.isSample, isDry: Bool = false
+        isMirrored: Bool = false, hasLabel: Bool = Self.isSample, isDry: Bool = false, sight: CGFloat? = nil
     ) {
         let type = GraphType(typeSize)
         var plan = Plan(
@@ -99,7 +100,9 @@ struct HourStage: Sendable, Hashable {
         label = plan.label
         creditHeight = plan.creditHeight
         clear = plan.names + type.nameLine + 2
-        glass = plan.glass
+        glass = PageSides(
+            leading: plan.glass.leading,
+            trailing: max(plan.glass.trailing, sight.map { window.width - $0 - 11 } ?? 0))
         shelf = plan.shelf
         frog = plan.frog
     }

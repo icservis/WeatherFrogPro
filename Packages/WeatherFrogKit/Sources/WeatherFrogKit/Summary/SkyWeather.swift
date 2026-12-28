@@ -157,7 +157,7 @@ public struct SkyWeather: Sendable, Hashable {
 
 extension WeatherFormat {
     /// The app writes this amount as zero. One that is not known is not written at all.
-    fileprivate func isZero(_ millimeters: Double) -> Bool { millimeters.isFinite && !showsRain(millimeters) }
+    func isZero(_ millimeters: Double) -> Bool { millimeters.isFinite && !showsRain(millimeters) }
 }
 
 extension Forecast {

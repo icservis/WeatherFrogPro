@@ -152,7 +152,7 @@ struct SheetContent {
                 note: moment.hasWarnings || note.isEmpty ? nil : note.width(type), mark: 191 * type.scale),
             words: DayWidths(tales.compactMap(\.self), type: type))
         hours = WideHours(
-            hours: moment.hours, measured: moment.measuredHours, days: known, timeZone: timeZone, now: now,
+            hours: moment.hours, measured: moment.signedHours(format), days: known, timeZone: timeZone, now: now,
             page: stage.page, margin: stage.margin, line: plan.hoursLine, type: type, format: format)
     }
 }
@@ -214,8 +214,8 @@ private struct SheetRest: View {
         .preference(key: WideSheetFits.self, value: plan.stage.isPushed ? nil : plan.height <= plan.stage.rest + 0.5)
         // However it was opened or closed.
         .onChange(of: openDay) { aim = SheetAim(isFoot: openDay != nil) }
-        // A day that is over is not open any more.
-        .onChange(of: open == nil) { if open == nil, openDay != nil { openDay = nil } }
+        // A day that is over is not open any more, also when it was open before this sheet came.
+        .onChange(of: open == nil, initial: true) { if open == nil, openDay != nil { openDay = nil } }
     }
 
     private func height(_ open: Int?) -> CGFloat {
@@ -246,7 +246,7 @@ private struct SheetList: View {
 
     var body: some View {
         let (forecast, timeZone, now) = (moment.forecast, moment.timeZone, moment.now)
-        let run = HourRun(hours: moment.measuredHours, timeZone: timeZone, now: now) {
+        let run = HourRun(hours: moment.signedHours(format), timeZone: timeZone, now: now) {
             format.temperature($0.temperature)
         }
         VStack(alignment: .leading, spacing: 48) {

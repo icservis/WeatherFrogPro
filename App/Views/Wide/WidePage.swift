@@ -84,7 +84,7 @@ struct WidePage: View {
         .animation(hold.isTurning() && !reduceMotion ? .arrives : nil, value: [wordsHeight, warningsHeight])
         .frame(width: stage.size.width, height: stage.size.height, alignment: .topLeading)
         .background(alignment: .topLeading) { WideRangeRuler(range: range, format: format, sizes: $ranges) }
-        .background { escape(stage, cover) }
+        .background { escape(stage, cover, hasWeather: moment != nil) }
         .background(Color(palette.paper))
         .clipped()
         .animation(reduceMotion ? nil : .placesSlide, value: stage.isPushed)
@@ -102,6 +102,10 @@ struct WidePage: View {
             if let id = weather.place?.id { window.rowsRest(for: id).day = day }
         }
         .onChange(of: window.followed) { openDay = nil }
+        // As in a window as narrow as a phone: opened anew the chart begins at Now.
+        .onChange(of: window.page == .chart || window.layout == .chart, initial: true) { _, isOpen in
+            if !isOpen { window.forgetHour() }
+        }
         .onChange(of: stage.isPushed) { if stage.isPushed { openDay = nil } }
         // For the list, which has no sky of its own.
         .onChange(of: sky, initial: true) { window.pageSky = sky }
@@ -284,15 +288,17 @@ struct WidePage: View {
     }
 
     /// Escape closes what stands in the place of the page, then the day, then the list.
-    private func escape(_ stage: WideStage, _ cover: WideCover?) -> some View {
+    private func escape(_ stage: WideStage, _ cover: WideCover?, hasWeather: Bool) -> some View {
         let cover = cover.flatMap { window.canClose($0) ? $0 : nil }
         return Button {
-            if let cover {
+            // Asked now: after the window got another width the key can still have the button from before, when the
+            // list was pushed in and no map was open.
+            if let cover = window.wideCover(hasWeather: hasWeather), window.canClose(cover) {
                 window.close(cover)
             } else if openDay != nil {
                 withAnimation(reduceMotion ? nil : .dayOpens) { openDay = nil }
-            } else {
-                window.togglePlaces()
+            } else if !window.hasPlacesOpen {
+                window.closePlaces()
             }
         } label: {
             Text(verbatim: "")

@@ -244,6 +244,8 @@ struct RootView: View {
         services.launchPlaceID = nil
         services.places.use(place)
         placeID = place.id
+        // The page that waits for its weather must not go on with the sky of the place before.
+        if place.id != weather.place?.id { window.lastSky = nil }
         weather.show(place)
         selection = place.id
         window.isFinding = false

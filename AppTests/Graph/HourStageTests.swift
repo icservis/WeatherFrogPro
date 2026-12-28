@@ -100,6 +100,20 @@ struct HourStageTests {
         }
     }
 
+    /// Beside the list the page goes on beyond the window. Its words end where the page ends for the eye.
+    @Test func besideTheListWordsEndBeforeTheCamera() {
+        for bar in [0, 84] as [CGFloat] {
+            let list = WideStage(
+                size: CGSize(width: 678, height: 466), hasPlacesOpen: false, isMac: false, bar: bar, isPushed: true)
+            let stage = HourStage(
+                window: list.size, safe: HourStage.Safe(sides: PageSides(trailing: bar)), typeSize: .large, last: 71,
+                sight: list.sight)
+            // From the page's edge to the window's, less the camera.
+            #expect(list.size.width - stage.glass.trailing == list.size.width - list.push - bar - 5)
+            #expect(stage.glass.leading == 5)
+        }
+    }
+
     /// On its side the bars come in only behind the words that say the rain.
     @Test(arguments: Window.all, [DynamicTypeSize.large, .xxxLarge])
     func theBarsKeepClearOfTheReadout(_ window: Window, _ type: DynamicTypeSize) {
