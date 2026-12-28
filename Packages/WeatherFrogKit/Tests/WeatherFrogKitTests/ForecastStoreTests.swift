@@ -234,6 +234,8 @@ import Testing
         let asked = try #require(
             try FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date)
         #expect(abs(asked.timeIntervalSince(saved)) < 1)
+        // Fetched while the clock was ahead of time.
+        #expect(await store.lastForecast(around: place, at: saved - 60) == nil)
     }
 
     /// The app's own folder has no widgets that need them.

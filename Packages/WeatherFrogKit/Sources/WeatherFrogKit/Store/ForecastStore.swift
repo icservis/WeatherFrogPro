@@ -46,10 +46,12 @@ public actor ForecastStore {
         return rest
     }
 
-    /// The newest that is kept with hours in one of the cells around that of a place.
+    /// The newest that is kept with hours in one of the cells around that of a place. One that a clock ahead of time
+    /// has dated in the future would be the newest for as long.
     func lastForecast(around place: Coordinate, at date: Date) -> Forecast? {
         // Nobody asks for these places, so none of them is noted.
-        Forecast.newestWithHours(of: place.neighbours.compactMap { prune(file(for: $0), at: date, keep: keep) })
+        let near = place.neighbours.compactMap { prune(file(for: $0), at: date, keep: keep) }
+        return Forecast.newestWithHours(of: near.filter { $0.fetchedAt <= date })
     }
 
     /// Failing to write is ignored: the store only saves calls, the app works without it.

@@ -73,7 +73,7 @@ extension SkyPicture {
         }
         let bands = rows < pixels.height ? stride(from: 0, to: pixels.height, by: rows).map { row in
             CGRect(
-                x: view.minX, y: view.minY + row / scale, width: view.width,
+                x: view.minX, y: view.minY + row / scale, width: pixels.width / scale,
                 height: min(rows, pixels.height - row) / scale)
         } : [view]
         for veil in veils where !veil.drifts.isEmpty {
