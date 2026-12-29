@@ -69,6 +69,11 @@
     display: block;
     border-radius: 3rem;
   }
+  /* It lies half on the sky and half on the sheet, so the ring has a light and a dark line. */
+  .frog-button:focus-visible {
+    outline: 3px solid #fff;
+    box-shadow: 0 0 0 9px #0c1016;
+  }
 
   .button,
   .soon {
