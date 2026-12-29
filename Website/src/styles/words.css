@@ -1,0 +1,47 @@
+/* Long texts, made from Markdown. */
+.words > * + * {
+  margin-top: 1rem;
+}
+.words ul {
+  display: grid;
+  gap: 0.7rem;
+}
+.words li {
+  position: relative;
+  padding-left: 1.5rem;
+}
+.words li::before {
+  content: "";
+  position: absolute;
+  left: 0.15rem;
+  top: 0.62em;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--leaf);
+}
+.words strong {
+  font-weight: 700;
+}
+.words a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+}
+.words a:hover {
+  text-decoration-thickness: 0.14em;
+}
+.words-intro p:last-child {
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+  line-height: 1.5;
+}
+/* A gap that nobody has filled yet. */
+.words mark {
+  padding: 0.1em 0.4em;
+  border-radius: 0.4em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  background: light-dark(#ffd86b, #6d5200);
+  color: var(--ink);
+}

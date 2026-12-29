@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@import "@fontsource-variable/nunito";
+@import "@fontsource-variable/figtree";
+@import "./styles/colors.css";
+@import "./styles/sky.css";
+@import "./styles/frog.css";
+@import "./styles/pieces.css";
+@import "./styles/line.css";
+@import "./styles/road.css";
+@import "./styles/story.css";
+@import "./styles/words.css";
+
+@theme inline {
+  --font-display: "Nunito Variable", ui-rounded, sans-serif;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+
+  --color-paper: var(--paper);
+  --color-lit: var(--lit);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-link: var(--blue);
+  --color-leaf: var(--leaf);
+  --color-words: var(--words);
+  --color-well: var(--well);
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    background: var(--paper);
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1.125rem;
+    line-height: 1.6;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  a,
+  button,
+  label {
+    touch-action: manipulation;
+  }
+  button,
+  label {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus, var(--blue));
+    outline-offset: 3px;
+  }
+}

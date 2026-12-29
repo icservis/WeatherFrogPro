@@ -1,0 +1,145 @@
+import type { Content } from "./en";
+import { en } from "./en";
+
+const { skies } = en.hero;
+
+export const cs: Content = {
+  meta: {
+    home: {
+      title: "WeatherFrog: počasí pro iPhone, iPad a Mac",
+      description:
+        "Počasí zdarma: jedno velké číslo, obloha podle počasí a původní žába z roku 2012. 72 hodin, 10 dní, počasí na cestě a widgety.",
+    },
+    privacy: {
+      title: "Zásady ochrany soukromí | WeatherFrog",
+      description:
+        "WeatherFrog nemá účty, reklamy ani sledování. Na co se aplikace ptá společnosti Apple a co zůstává ve vašem zařízení.",
+    },
+    support: {
+      title: "Podpora | WeatherFrog",
+      description: "Pomoc s aplikací WeatherFrog: místa, upozornění, widgety, počasí na cestě, poloha a jednotky.",
+    },
+    notFound: { title: "Stránka nenalezena | WeatherFrog", description: "Na této adrese žádná stránka není." },
+    ogAlt: "Zelená žába WeatherFrog se drží okraje krémové stránky pod modrou oblohou, vedle velkých 23°.",
+  },
+  skip: "Přejít k obsahu",
+  contents: "Na této stránce",
+  nav: {
+    home: "WeatherFrog, úvodní stránka",
+    label: "Hlavní",
+    privacy: "Soukromí",
+    support: "Podpora",
+    language: "Jazyk",
+  },
+  store: { soon: "Již brzy v App Storu", get: "Stáhnout z App Storu" },
+  hero: {
+    title: "Žába je zpátky.",
+    text: "Jedno velké číslo, obloha podle počasí a původní žába z roku 2012. Zdarma, pro iPhone, iPad a Mac.",
+    choose: "Zkuste jinou oblohu",
+    pause: "Zastavit pohyb",
+    play: "Spustit pohyb",
+    frog: "Žába. Po klepnutí mrkne a zakváká.",
+    example: "Ukázkové počasí",
+    spoken: ({ temperature, high, low, outlook }) =>
+      `Ukázkové počasí: ${temperature} stupňů, nejvíce ${high}, nejméně ${low}. ${outlook}`,
+    now: "Teď",
+    skies: {
+      sun: { ...skies.sun, name: "Slunce", outlook: "Beze srážek do neděle. Nejtepleji v\u00a016:00." },
+      rain: { ...skies.rain, name: "Déšť", outlook: "Ustane v\u00a018:00. O\u00a0půlnoci 10°." },
+      night: { ...skies.night, name: "Noc", outlook: "Beze srážek do neděle. Zítra až 24°." },
+      frost: { ...skies.frost, name: "Mráz", outlook: "Ustane v\u00a019:00. O\u00a0půlnoci \u22128°." },
+    },
+  },
+  today: {
+    title: "Dnešek na\u00a0jeden pohled",
+    text: "Aplikace začíná tím, co chcete vědět: jak je teplo a co přijde, jednou prostou větou.",
+    sentences: ["Beze srážek do\u00a0neděle.", "Ustane v\u00a018:00.", "Nejtepleji v\u00a016:00."],
+    points: [
+      ["Příští hodiny", "Teplota, déšť a sníh hodinu po hodině."],
+      ["Až 10 dní", "Otevřete den a uvidíte jeho ráno, den a večer."],
+      ["Slunce", "Východ, západ a délka dne."],
+      ["Podrobnosti", "Pocitová teplota, vítr, tlak, vlhkost, UV index, dohlednost a rosný bod."],
+    ],
+    source: "Na obrázcích je skutečné počasí z Apple Weather.",
+    sources: "Další zdroje dat",
+  },
+  line: {
+    title: "Příštích 72 hodin v\u00a0jedné čáře",
+    text: "Posouvejte po ní prstem. Žába jede s vámi a řekne, jak bude teplo, jestli bude pršet a jak silný bude vítr.",
+    hint: "Táhněte po čáře, nebo použijte šipky na klávesnici.",
+    slider: "Hodina ukázkové předpovědi",
+    days: ["Čtvrtek", "Pátek", "Sobota", "Neděle"],
+    daysShort: ["Čt", "Pá", "So", "Ne"],
+    rain: "Srážky",
+    dry: "Bez srážek",
+    wind: "Vítr",
+    rainUnit: "mm",
+    windUnit: "km/h",
+  },
+  road: {
+    title: "Počasí tam, kde zrovna budete",
+    text: "Vyberte, kam jedete a kdy vyrazíte. WeatherFrog ukáže předpověď podél cesty, vždy na dobu, kdy budete na každé zastávce.",
+    leave: "Odjezd v",
+    note: "Ukázka. Časy v aplikaci jsou odhad pro auto. Není to navigace.",
+    stops: ["Praha", "Tábor", "České Budějovice", "Linec", "Salcburk"],
+    summaries: ["Déšť od 8:30 do 10:35 a sníh od 11:55 do 12:40.", "Déšť od 13:30 do 15:40.", "Celou cestu sucho."],
+    weather: { sun: "slunečno", partly: "polojasno", cloud: "zataženo", rain: "déšť", snow: "sníh" },
+  },
+  places: {
+    title: "Doma, vedle i\u00a0na druhém konci světa",
+    text: "Hledejte ve více než 170\u00a0000 místech, i bez připojení. Nebo klepněte na místo na mapě a pojmenujte si ho.",
+    warnings: "Oficiální výstrahy před počasím najdete přímo u předpovědi, tam, kde jsou dostupné.",
+  },
+  alerts: {
+    title: "Umí dát vědět, že bude\u00a0pršet",
+    text: "Zapněte upozornění a aplikace bude na pozadí kontrolovat předpověď. Může vám dát vědět, když se blíží déšť, sníh, bouřka nebo silný vítr. Jak často smí kontrolovat, určuje vaše zařízení.",
+    sampleTitle: "WeatherFrog",
+    sample: "Déšť od 16:00, asi 3\u00a0mm.",
+  },
+  devices: {
+    title: "Na každé obrazovce, kterou máte",
+    text: "WeatherFrog je pro iPhone, iPad a Mac, na výšku i na šířku, ve světlém i tmavém vzhledu, česky a anglicky.",
+    points: [
+      ["Widgety na iPhonu a iPadu", "Tři velikosti na plochu a jedna na zamčenou obrazovku, všechny se žábou."],
+      ["Pro každého", "Funguje s VoiceOverem, velkým písmem i omezeným pohybem. Jednotky si zvolíte sami."],
+    ],
+  },
+  quiet: {
+    title: "Žádný účet. Žádné reklamy. Žádné sledování.",
+    text: "Na počasí se vaše zařízení ptá přímo společnosti Apple. Aplikace nám nic neposílá.",
+    link: "Přečíst zásady ochrany soukromí",
+  },
+  story: {
+    title: "Na tohle čekala",
+    text: [
+      "V roce 2012 začala lidem hlásit počasí zelená žába. Potom musela čekat.",
+      "Celá aplikace je teď nová, ale žába zůstala ta původní. Drží se okraje stránky, mrká, dýchá a zvedá prst. Když na ni klepnete, tiše zakváká.",
+    ],
+    then: "2012",
+    now: "Dnes",
+    alt: "Původní žába se opírá o velké stopky a podpírá si bradu.",
+  },
+  closing: { title: "Žába vstává brzy.", text: "WeatherFrog je zdarma, pro iPhone, iPad a Mac." },
+  footer: {
+    links: "Stránky",
+    note: "WeatherFrog není určen pro nouzové situace. Řiďte se prosím oficiálními výstrahami a pokyny úřadů.",
+    credits:
+      "Počasí v aplikaci pochází z Apple Weather, mapy a cesty z Map Apple. Počasí nakreslené na této stránce je jen ukázka.",
+    towns: ["Seznam měst z ", ", licence ", ", upraveno."],
+    marks: "Apple, iPhone, iPad, Mac a App Store jsou ochranné známky společnosti Apple Inc.",
+  },
+  pictures: {
+    today: "První stránka aplikace na iPhonu: velká teplota na obloze, žába na okraji listu a příští hodiny jako čára.",
+    day: "Tatáž stránka o kus níž: dráha slunce, vítr a podrobnosti, třeba tlak a vlhkost.",
+    otherLook: "První stránka aplikace v druhém vzhledu, tmavá vedle světlé.",
+    places: "Seznam míst. Každé má vlastní pruh s oblohou a teplotou.",
+    ipad: "WeatherFrog na iPadu.",
+    mac: "WeatherFrog na Macu.",
+  },
+  notFound: {
+    title: "Tuhle stránku žába neviděla.",
+    text: "Na této adrese nic není.",
+    back: "Přejít na úvodní stránku",
+  },
+  open: "Zatím otevřené",
+};

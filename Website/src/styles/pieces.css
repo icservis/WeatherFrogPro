@@ -1,0 +1,166 @@
+@layer components {
+  .page {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
+  }
+  @media (min-width: 48rem) {
+    .page {
+      padding-inline: 2.5rem;
+    }
+  }
+
+  /* The sheet that the frog holds. */
+  .sheet {
+    position: relative;
+    border-radius: 1.9rem 1.9rem 0 0;
+    background: linear-gradient(var(--lit), var(--paper) 9rem);
+  }
+  @media (min-width: 48rem) {
+    .sheet {
+      border-radius: 2.75rem 2.75rem 0 0;
+    }
+  }
+
+  /* The frog lays his chin on the edge: 73% of his picture stand above it. */
+  .on-edge {
+    position: absolute;
+    top: 0;
+    z-index: 1;
+    transform: translateY(-73.05%);
+    filter: drop-shadow(0.4rem 0.6rem 0.35rem var(--cast));
+  }
+  .frog-button {
+    display: block;
+    border-radius: 3rem;
+  }
+
+  /* The big temperature: lit from above, with the ring hanging from the cap line. */
+  .figure {
+    display: inline-flex;
+    align-items: flex-start;
+    font-family: var(--font-display);
+    font-weight: 650;
+    font-size: var(--size);
+    line-height: 0.74;
+    letter-spacing: -0.055em;
+    font-variant-numeric: lining-nums;
+    color: transparent;
+    background: linear-gradient(var(--figure-1) 5%, var(--figure-2) 60%, var(--figure-3) 98%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    padding: 0.04em 0.09em 0.04em 0;
+    margin-right: -0.05em;
+    filter: drop-shadow(0 0.05em 0.07em var(--figure-shade));
+  }
+  .figure .ring {
+    font-size: 0.42em;
+    font-weight: 800;
+    line-height: 0.74;
+    margin-left: 0.1em;
+  }
+  .figure .minus {
+    font-size: 0.62em;
+    font-weight: 900;
+    line-height: 1.12;
+    margin-right: 0.06em;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    padding: 0.7rem 1.6rem;
+    border-radius: 99rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.25;
+  }
+  a.button {
+    transition: transform 160ms ease;
+  }
+  a.button:hover {
+    transform: translateY(-2px);
+  }
+  /* Nothing can be pressed yet, so it does not look like something to press. */
+  .button.is-soon {
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+
+  .capsule {
+    display: inline-flex;
+    padding: 0.25rem;
+    border-radius: 99rem;
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--ink);
+  }
+  .capsule :is(label, a, button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding-inline: 1.05rem;
+    border-radius: 99rem;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1;
+    transition: background-color 160ms ease;
+  }
+  .capsule :is(label, a, button):hover {
+    background: var(--well);
+  }
+  .capsule :is(label:has(:checked), [aria-current]) {
+    background: light-dark(#fff, rgb(255 255 255 / 0.2));
+    box-shadow: 0 1px 5px rgb(10 30 60 / 0.16);
+  }
+  .capsule label:has(:focus-visible) {
+    outline: 3px solid var(--focus, var(--blue));
+    outline-offset: 2px;
+  }
+
+  .link {
+    color: var(--blue);
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.2em;
+  }
+  .link:hover {
+    text-decoration-thickness: 0.14em;
+  }
+}
+
+.skip {
+  position: fixed;
+  z-index: 50;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 99rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
+
+/* On the night the button of the store is white. */
+.closing .button {
+  background: #fff;
+  color: #0c1537;
+}
+.closing .button.is-soon {
+  background: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 2px #fff;
+}

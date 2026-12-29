@@ -1,0 +1,67 @@
+/* The colours of the app's pages. Paper, words and number follow the sky; ink stays. */
+:root {
+  --ink: light-dark(#0d1a26, #f3f6f8);
+  --ink-2: light-dark(#4d5b68, #a9b5c0);
+  --blue: light-dark(#085bb5, #6fbcff);
+  --leaf: light-dark(#26803b, #4cc65f);
+  --well: light-dark(rgb(13 26 38 / 0.075), rgb(255 255 255 / 0.09));
+  --hairline: light-dark(rgb(13 26 38 / 0.14), rgb(255 255 255 / 0.16));
+  --line: light-dark(#f07d0a, #ff9f38);
+
+  --sun: light-dark(#f9ab00, #ffc531);
+  --cloud: light-dark(#8ba9c6, #c4d3e2);
+  --drop: light-dark(#1f8bea, #5ab6ff);
+  --moon: light-dark(#6c7ce0, #d4dbff);
+
+  --paper: light-dark(#fffcf5, #0b1420);
+  --lit: light-dark(#ffefd2, #1f2f42);
+  --cast: light-dark(rgb(122 63 0 / 0.34), rgb(0 0 0 / 0.8));
+  --words: light-dark(#062a52, #ffffff);
+  --figure-1: light-dark(#0a3a92, #ffffff);
+  --figure-2: light-dark(#1257bd, #fff5dc);
+  --figure-3: light-dark(#1c67cf, #ffe8b8);
+  --figure-shade: rgb(10 42 99 / 0.32);
+  --glass: light-dark(rgb(255 255 255 / 0.66), rgb(8 24 44 / 0.5));
+}
+
+:root[data-sky="rain"] {
+  --paper: light-dark(#f2f6f5, #0c1413);
+  --lit: light-dark(#d5e0dd, #22302e);
+  --cast: light-dark(rgb(16 48 44 / 0.34), rgb(0 0 0 / 0.8));
+  --words: #ffffff;
+  --figure-1: #ffffff;
+  --figure-2: #eef8f5;
+  --figure-3: #d3e8e3;
+  --figure-shade: rgb(13 38 34 / 0.45);
+}
+:root[data-sky="night"] {
+  --paper: light-dark(#f3f2f9, #090c17);
+  --lit: light-dark(#e6dade, #2a1f27);
+  --cast: light-dark(rgb(42 26 60 / 0.34), rgb(0 0 0 / 0.8));
+  --words: #ffffff;
+  --figure-1: #ffffff;
+  --figure-2: #e9e6ff;
+  --figure-3: #c9c0f2;
+  --figure-shade: rgb(3 6 24 / 0.5);
+}
+:root[data-sky="frost"] {
+  --paper: light-dark(#f3f5fb, #0b101a);
+  --lit: light-dark(#e6e2ee, #292638);
+  --cast: light-dark(rgb(40 30 60 / 0.34), rgb(0 0 0 / 0.8));
+  --words: #ffffff;
+  --figure-1: #ffffff;
+  --figure-2: light-dark(#f5f7ff, #eef3ff);
+  --figure-3: light-dark(#eef1ff, #cfd6f5);
+  --figure-shade: rgb(10 20 50 / 0.45);
+}
+
+/* The version for each sky: see BySky.tsx. */
+.by-sky {
+  display: none;
+}
+:root[data-sky="sun"] .by-sun,
+:root[data-sky="rain"] .by-rain,
+:root[data-sky="night"] .by-night,
+:root[data-sky="frost"] .by-frost {
+  display: contents;
+}

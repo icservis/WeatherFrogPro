@@ -1,0 +1,108 @@
+/* A road of our own drawing: no map stands here. */
+.road {
+  --rock: light-dark(#a9bdd6, #33486a);
+  --snow: light-dark(#ffffff, #aebfd8);
+  --hill-far: light-dark(#a9cfae, #27493f);
+  --hill-mid: light-dark(#86c07f, #22503a);
+  --hill-near: light-dark(#66ae5f, #1f5a35);
+  --meadow: light-dark(#4f9f4c, #1d6332);
+  --verge: light-dark(#d9e7c0, #2f6e40);
+  --road: light-dark(#5d6b7a, #35424f);
+  --dash: light-dark(#fff6e0, #d9cda8);
+  --tree: light-dark(#23793a, #124426);
+  --trunk: light-dark(#7a5a3a, #3f3022);
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  aspect-ratio: 560 / 700;
+  border-radius: 2.25rem;
+  overflow: hidden;
+  background: linear-gradient(light-dark(#5ba5ea, #123f7c), light-dark(#cfe8fa, #2f6ca4) 30%);
+}
+.road-stop {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.road-stop::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  translate: -50% -50%;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: light-dark(#fff, #0b1420);
+  border: 4px solid var(--line);
+}
+.road-sign {
+  position: absolute;
+  z-index: 3;
+  bottom: -0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: max-content;
+  padding: 0.5rem 0.95rem 0.5rem 0.65rem;
+  border-radius: 1.15rem;
+  background: light-dark(rgb(255 252 245 / 0.96), rgb(11 20 32 / 0.94));
+  box-shadow: 0 0.4rem 1.2rem rgb(6 30 20 / 0.24);
+}
+.road-sign.is-right {
+  left: 1.1rem;
+}
+.road-sign.is-left {
+  right: 1.1rem;
+}
+.road-shower {
+  position: absolute;
+  width: 40cqi;
+  height: 35cqi;
+  left: -20cqi;
+  bottom: -1cqi;
+  opacity: 0;
+  transition: opacity 500ms ease;
+  overflow: hidden;
+}
+.road-shower::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../assets/sky/day-wide.webp") center top / 100% auto no-repeat;
+  filter: grayscale(0.55) brightness(0.78);
+}
+@media (prefers-color-scheme: dark) {
+  .road-shower::before {
+    filter: grayscale(0.4) brightness(0.45);
+  }
+}
+.road-shower.is-wet {
+  opacity: 1;
+}
+.road-shower i {
+  position: absolute;
+  inset: 14cqi 14% 0;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+.road-shower i::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--tile)) 0 0;
+  --tile: 260px;
+  background: url("../assets/sky/rain-mid.svg") 0 0 / auto var(--tile);
+  animation: fall 0.55s linear infinite;
+}
+.road-shower.is-snow i::before {
+  --tile: 420px;
+  background-image: url("../assets/sky/snow-mid.svg");
+  animation-duration: 14s;
+}
+:root[data-still] .road-shower i::before {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .road-shower i::before {
+    animation: none;
+  }
+}

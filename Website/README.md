@@ -1,0 +1,49 @@
+# WeatherFrog, the website
+
+Three pages in English and Czech: the home page, the privacy policy and support. Vite, React, TypeScript and Tailwind CSS.
+The folder needs nothing from outside, so it can move into a repository of its own as it is.
+
+```bash
+npm install
+npm run dev        # while working
+npm run build      # finished pages in dist/
+npm run preview    # looks at dist/ as a web host would show it
+npm run ready      # builds, and says what is still missing before the site may be published
+```
+
+## Addresses
+
+|          | English     | Czech          |
+| -------- | ----------- | -------------- |
+| Home     | `/`         | `/cs/`         |
+| Privacy  | `/privacy/` | `/cs/privacy/` |
+| Support  | `/support/` | `/cs/support/` |
+
+`dist/` is plain files, so any static host will do. The host should show `404.html` for an unknown address.
+Every page is written out at build time. Only the two home pages carry a script; the others have none.
+
+## Where to change what
+
+| What                                                   | Where                                                                     |
+| ------------------------------------------------------ | ------------------------------------------------------------------------- |
+| The address of the site, the App Store link            | `src/lib/site.ts`. While `STORE_URL` is `null`, the button says "Coming soon" |
+| E-mail, postal address, dates and names in the texts   | `src/lib/facts.ts`. What is `null` shows as a yellow gap on the page       |
+| Words of the privacy policy and support                | `src/content/words/*.md`, copies of `Store/Texts` in the repository of the app |
+| All other words                                        | `src/content/en.ts` and `cs.ts`                                           |
+| Pictures of the app                                    | `uv run scripts/pictures.py <folder>`, which writes `src/assets/app`       |
+| Pictures that a shared link shows                      | `npm run sharing`                                                         |
+| The frog, the clouds, the icons                        | `uv run scripts/art.py`, from the originals in `raw/`                      |
+| The frog's blinking, breathing and fingers             | `node scripts/motion.mjs`, with the timing of the app                      |
+| Rain, snow and stars                                   | `node scripts/weather.mjs`                                                |
+
+## Rules
+
+- No cookies, no tracking, and nothing loaded from another server. The privacy policy says so.
+- No picture with Apple's map in it, because the repository is public. The road on the home page is our own drawing.
+- Where a picture shows real weather, the words "Apple Weather" and the link to its other sources stay beside it.
+- No Apple logo and no SF Symbols. The weather signs in `WeatherIcon.tsx` are our own.
+- The frog is only the original one from 2012. It is never redrawn.
+- Alerts depend on the device, so no text may promise that one arrives, or when.
+- Everything that moves stops for people who asked their system for less motion.
+
+The frog, the icon and all texts belong to IC Servis, s.r.o. The fonts are Nunito and Figtree (SIL Open Font License).
