@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Phone } from "../components/Device";
 import { MotionButton } from "../components/MotionButton";
+import { Source } from "../components/Source";
 import { Title } from "../components/Title";
 import { content } from "../content";
 import type { Lang } from "../lib/site";
-
-/** Where Apple's weather is shown, its other sources have to be one step away. */
-export const SOURCES = "https://weatherkit.apple.com/legal-attribution.html";
 
 const LIGHT = { today: "stage-noon", days: "stage-evening", places: "stage-night" } as const;
 const ALL = -1;
@@ -22,14 +20,23 @@ export function Today({ lang }: { lang: Lang }) {
   const [chosen, setChosen] = useState(0);
   const last = today.pages.length - 1;
 
+  /** Where the way begins on which the pane stands still, from the top of the window, and how long it is. */
+  function stay() {
+    const box = track.current!.getBoundingClientRect();
+    return {
+      start: box.top - parseFloat(getComputedStyle(pane.current!).top),
+      length: box.height - pane.current!.offsetHeight,
+    };
+  }
+
   useEffect(() => {
     const layers = [...pane.current!.querySelectorAll<HTMLElement>(".show-layer")];
     let frame = 0;
     function draw() {
       frame = 0;
       if (getComputedStyle(pane.current!).position !== "sticky") return setChosen(ALL);
-      const box = track.current!.getBoundingClientRect();
-      const way = Math.min(1, Math.max(0, -box.top / (box.height - pane.current!.offsetHeight))) * last;
+      const { start, length } = stay();
+      const way = Math.min(1, Math.max(0, -start / length)) * last;
       layers.forEach((layer, i) => {
         // Each page rests a while before the next one comes.
         const share = Math.min(1, Math.max(0, (way - i + 0.8) / 0.6));
@@ -51,9 +58,8 @@ export function Today({ lang }: { lang: Lang }) {
   }, [last]);
 
   function goTo(page: number) {
-    const box = track.current!.getBoundingClientRect();
-    const way = box.height - pane.current!.offsetHeight;
-    window.scrollTo({ top: window.scrollY + box.top + (way * page) / last, behavior: "smooth" });
+    const { start, length } = stay();
+    window.scrollTo({ top: window.scrollY + start + (length * page) / last, behavior: "smooth" });
   }
 
   return (
@@ -87,15 +93,10 @@ export function Today({ lang }: { lang: Lang }) {
                 </div>
               ))}
             </div>
+            <Source lang={lang} className="show-source" />
           </div>
         </div>
       </div>
-      <p className="page small show-source">
-        {today.source}{" "}
-        <a href={SOURCES} className="link">
-          {today.sources}
-        </a>
-      </p>
     </section>
   );
 }

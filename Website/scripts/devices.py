@@ -23,6 +23,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 OUT = Path(__file__).parent.parent / "src/assets/app"
+if len(sys.argv) < 3:
+    sys.exit(__doc__)
 STORE, FILMS = Path(sys.argv[1]), Path(sys.argv[2])
 WANTED = sys.argv[3:]
 LANGS = ("en", "cs")

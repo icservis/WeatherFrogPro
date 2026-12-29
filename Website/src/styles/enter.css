@@ -115,6 +115,21 @@
     }
   }
 }
+/* Once the reader has pressed "pause", things do not come in any more. They are simply there. */
+:root.moves[data-still]
+  :is(
+    [data-enter],
+    [data-enter="title"] > span,
+    [data-enter="line"] :is(.line-curve, .line-turn, .line-rain),
+    [data-enter="road"] :is(.road, .road > li),
+    .hero-words > *,
+    .figure,
+    .hero-frog,
+    .hours > li
+  ) {
+  animation: none !important;
+  transition: none !important;
+}
 @keyframes drive {
   from {
     --go: 0;

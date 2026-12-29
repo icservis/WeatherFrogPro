@@ -16,7 +16,8 @@ function SkyChooser({ text, onChoose }: { text: Content["hero"]; onChoose: () =>
   const sky = useSky();
   return (
     <div className="flex items-center gap-1.5">
-      <fieldset className="needs-script choice">
+      {/* Nothing may change under the hands of someone who is choosing with the keys. */}
+      <fieldset className="needs-script choice" onFocus={onChoose}>
         <legend className="sr-only">{text.choose}</legend>
         {SKIES.map((name) => (
           <label key={name}>

@@ -3,6 +3,7 @@ import { Pad, Phone } from "../components/Device";
 import { SleepyFrog, WaitingFrog } from "../components/Frog";
 import { MotionButton } from "../components/MotionButton";
 import { FixedSky } from "../components/Sky";
+import { Source } from "../components/Source";
 import { StoreButton } from "../components/StoreButton";
 import { Title } from "../components/Title";
 import { content } from "../content";
@@ -55,10 +56,13 @@ export function More({ lang }: { lang: Lang }) {
             ))}
           </dl>
         </div>
-        <div className="stage stage-night relative py-10 lg:sticky lg:top-8 lg:py-14">
-          <span className="stars" aria-hidden="true" />
-          <Phone film="night" lang={lang} alt={pictures.night} className="w-[17rem] lg:w-[19rem]" />
-          <MotionButton text={hero} className="absolute right-3 bottom-3 bg-white/12 text-white" />
+        <div className="lg:sticky lg:top-8">
+          <div className="stage stage-night relative py-10 lg:py-14">
+            <span className="stars" aria-hidden="true" />
+            <Phone film="night" lang={lang} alt={pictures.night} className="w-[17rem] lg:w-[19rem]" />
+            <MotionButton text={hero} className="absolute right-3 bottom-3 bg-white/12 text-white" />
+          </div>
+          <Source lang={lang} className="mt-4" />
         </div>
       </div>
     </section>

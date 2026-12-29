@@ -80,7 +80,11 @@ export function Line({ lang }: { lang: Lang }) {
         if (!entry.isIntersecting) return place(0);
         watcher.disconnect();
         if (document.documentElement.hasAttribute("data-still")) return place(FIRST);
-        stop.current = animate(WALK, (share) => place(FIRST * easeInOut(share)));
+        stop.current = animate(WALK, (share) => {
+          if (!document.documentElement.hasAttribute("data-still")) return place(FIRST * easeInOut(share));
+          stop.current?.();
+          place(FIRST);
+        });
       },
       { rootMargin: "0px 0px -25% 0px" },
     );

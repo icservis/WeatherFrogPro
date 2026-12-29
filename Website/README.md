@@ -56,6 +56,7 @@ every motion says something: the weather changes, the line is drawn, the car get
 
 - When one arrives, the number rises and the frog climbs onto the edge. The weather above changes until one chooses.
 - "Today" stays in place while one scrolls, and the next sky with the next page of the app rises over the last one.
+  On a phone the headline goes out at the top first, so that the iPhone gets its room.
 - The screens of the phones are recordings of the real app. A film plays only while it is seen.
 - Headlines and rows come in once, from `data-enter` (`enter.css`). What goes on for ever is in `alive.css`.
 - What is hidden before it comes in is only hidden while `html.moves` is set. A script in the head sets it, and takes it
@@ -66,7 +67,7 @@ every motion says something: the weather changes, the line is drawn, the car get
 
 - No cookies, no tracking, and nothing loaded from another server. The privacy policy says so.
 - No picture with Apple's map in it, because the repository is public. The road on the home page is our own drawing.
-- Where a picture shows real weather, the words "Apple Weather" and the link to its other sources stay beside it.
+- Where a picture shows real weather, the words "Apple Weather" and the link to its other sources stay beside it (`Source.tsx`).
 - Apple's devices come from Apple's own "Product Bezels" and stay as they are: whole, upright, no shadow, nothing on top,
   never moving. The bare frames stay out of the repository. A drawn or turning iPhone of our own is not allowed.
 - No Apple logo and no SF Symbols. The weather signs in `WeatherIcon.tsx` are our own.

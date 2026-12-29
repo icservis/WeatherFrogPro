@@ -46,7 +46,9 @@
   display: none;
 }
 .show-source {
-  margin-top: 3rem;
+  grid-column: 1 / -1;
+  order: 9;
+  margin-top: 1.5rem;
 }
 @media (min-width: 48rem) {
   .show {
@@ -68,27 +70,32 @@
   }
 }
 
-/* With motion: the pane stays for a while, and the pages rise over each other. */
-@media (min-height: 36rem) and (prefers-reduced-motion: no-preference) {
+/*
+ * With motion: the pane stays for a while, and the pages rise over each other. On a narrow window the headline first
+ * goes out at the top (`--out`), so that the iPhone gets its room. Safari's own bars leave little of it.
+ */
+@media (prefers-reduced-motion: no-preference) and ((min-height: 36rem) or ((min-height: 30rem) and (max-width: 63.99rem))) {
   :root.moves {
     .show {
       padding-block: 2rem 0;
     }
     .show-track {
-      height: calc(100svh + 2 * 80svh);
+      --out: 10.5rem;
+      height: calc(100svh + var(--out) + 2 * 80svh);
     }
     .show-pane {
       position: sticky;
-      top: 0;
-      height: 100svh;
+      top: calc(var(--out) * -1);
+      height: calc(100svh + var(--out));
     }
     .show-grid {
-      grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+      grid-template: calc(var(--out) - 1.25rem) minmax(0, 1fr) auto auto / minmax(0, 1fr);
       gap: 1.25rem;
       height: 100%;
-      padding-block: 1.5rem;
+      padding-block: 1rem;
     }
     .show-grid .title {
+      align-self: end;
       margin-bottom: 0;
     }
     .show-stage {
@@ -140,10 +147,13 @@
       pointer-events: none;
     }
     .show-source {
-      margin-top: 1.5rem;
+      margin-top: 0;
     }
 
     @media (min-width: 64rem) {
+      .show-track {
+        --out: 0rem;
+      }
       .show-grid {
         grid-template: 1fr auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
         gap: 0 3rem;
@@ -151,6 +161,7 @@
       }
       .show-grid .title {
         grid-area: 2 / 1;
+        align-self: auto;
         font-size: clamp(2.4rem, 3.7vw, 3.5rem);
       }
       .show-stage {
@@ -159,6 +170,10 @@
       .show-words {
         grid-area: 3 / 1;
         margin-top: 3rem;
+      }
+      .show-source {
+        grid-area: 4 / 1;
+        align-self: end;
       }
       /* All three names stay in sight, and the present one says more. */
       .show-word {
@@ -169,7 +184,7 @@
         transition: border-color 400ms ease;
       }
       .show-word h3 {
-        color: var(--ink-3);
+        color: var(--ink-2);
         transition: color 400ms ease;
       }
       .show-word > div {
