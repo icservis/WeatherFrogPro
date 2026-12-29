@@ -4,7 +4,9 @@ Prepared from the code on 2026-12-29. The owner gives them, nobody else.
 
 ## App privacy
 - Do you or your partners collect data from this app? **No.** The app sends us nothing and holds no code of others. Apple says that what Apple itself collects need not be declared. The crash reports and statistics that Apple shows us are only looked at, not kept by us. If that changes, this answer must be checked again.
-- Privacy policy: address of the website, page Privacy, in English and Czech.
+- Privacy policy: `https://weatherfrog.sebthe.dev/privacy/`, Czech `https://weatherfrog.sebthe.dev/cs/privacy/`.
+- Support: `https://weatherfrog.sebthe.dev/support/`, Czech `https://weatherfrog.sebthe.dev/cs/support/`.
+- The pages have to be online before the app goes to the review. The app itself leads to the same four.
 
 ## Age rating
 - In-app controls (parental controls, age assurance): **no**.

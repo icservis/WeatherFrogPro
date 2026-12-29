@@ -36,8 +36,13 @@ struct AboutContent: View {
                 Link(destination: credit.credit.legalPageURL) {
                     Text("Weather data sources").sheetText(.body, .medium)
                 }
-                .buttonStyle(RowButtonStyle(palette: palette, trailing: "arrow.up.right"))
+                ForEach(SitePage.allCases, id: \.self) { page in
+                    Link(destination: page.url) {
+                        Text(page.title).sheetText(.body, .medium)
+                    }
+                }
             }
+            .buttonStyle(RowButtonStyle(palette: palette, trailing: "arrow.up.right"))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -73,7 +78,7 @@ struct AboutView: View {
 
     var body: some View {
         let palette = Palette(.sun, isDark: colorScheme == .dark, hasIncreasedContrast: contrast == .increased)
-        PanelWindow(size: CGSize(width: 340, height: 480), rim: 176, frog: 270, palette: palette) {
+        PanelWindow(size: CGSize(width: 340, height: 568), rim: 176, frog: 270, palette: palette) {
             VStack(alignment: .leading, spacing: 0) {
                 PanelTitle(text: Text(verbatim: "WeatherFrog"))
                     .padding(.bottom, 4)

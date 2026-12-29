@@ -250,6 +250,7 @@ targets:
           - WeatherCondition+Name.swift
           - WarningSeverity+Name.swift
           - SharedGroup.swift
+          - SitePage.swift
           - WeatherFormat+Environment.swift
       - path: App/Alerts
         includes: [AlertLink.swift, AlertScheduler.swift, AlertsModel.swift, BackgroundRefresh.swift]

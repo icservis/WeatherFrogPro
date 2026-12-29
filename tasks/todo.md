@@ -519,8 +519,9 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] Key for the export rules (`ITSAppUsesNonExemptEncryption` is false: only the encryption of the system)
 - [x] Words of the privacy policy and the support page, English and Czech, in `Store/Texts`
 - [ ] Blanks in them filled by the owner: address, e-mail, phone, e-mail provider, how long messages are kept, web host and how long it keeps its records, date
-- [ ] The website itself (its own session, folder `Website`), and the address where it lives
-- [ ] Links to both pages in the app: About and the Help menu of the Mac. Apple asks for the policy inside the app. Waits for the address
+- [x] The address of the website: `weatherfrog.sebthe.dev` (chosen by the owner, 2026-12-29)
+- [ ] The website itself (its own session, folder `Website`), online there before any upload: the app leads to `/privacy/`, `/support/`, `/cs/privacy/` and `/cs/support/`, and until then these links open nothing
+- [x] Links to both pages in the app: About and the Help menu of the Mac, in the language of the app. Apple asks for the policy inside the app
 - [x] Licence page in the app with both notices
 - [ ] Licence agreement for the store: draft in `Store/Texts/eula.en.md`, to be read by the owner
 - [x] Name, subtitle, description, keywords, what is new, notes for the review, in `Store/Texts`. Czech still to be read by a person
