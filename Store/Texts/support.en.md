@@ -20,7 +20,7 @@ Open Places and type the name of a town. You can also open the map there and tap
 - On iPhone and iPad, Background App Refresh must be on. The system decides when an app may check the forecast, so an alert can come late or not at all.
 - On a Mac the app checks only while it is running.
 - Alerts watch one place: the last one found for you. If there is none, or the app may not use your location, it is your first pinned place, and without a pinned one the place you used last.
-- A light shower or an ordinary windy day brings no alert. Alerts are for rain or snow that is likely, thunderstorms, freezing rain, gales and official warnings. You cannot choose the kinds.
+- A little drizzle or an ordinary windy day brings no alert. Alerts are for rain or snow that is likely, thunderstorms, freezing rain, gales and official warnings. You cannot choose the kinds.
 
 Please do not rely on alerts when your safety depends on the weather. Follow the official warnings.
 

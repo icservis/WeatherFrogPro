@@ -23,7 +23,7 @@ Co napíšete do hledání, zůstává ve vašem zařízení. Seznam měst je so
 Sami rozhodujete, jestli WeatherFrog smí používat vaši polohu. Aplikace se zeptá, jen když klepnete na příslušné tlačítko nebo když si chcete prohlédnout cestu, která začíná v místě „Moje poloha“. Všechno ostatní funguje i bez polohy.
 
 - Aplikace žádá o přibližnou polohu. I když povolíte přesnou, hned ji zaokrouhlí asi na jeden kilometr a nic přesnějšího neuchovává.
-- Uchovává poslední nalezené místo a žádný seznam dřívějších. V nedávných předpovědích a v poznámkách o upozorněních může zůstat přibližná poloha, pro kterou vznikly.
+- Uchovává jen poslední nalezené místo, seznam dřívějších si nevede. V nedávných předpovědích a v poznámkách o upozorněních může zůstat přibližná poloha, pro kterou vznikly.
 - Aplikace vaši polohu nezjišťuje na pozadí. Upozornění používají poslední nalezené místo. Widget nastavený na „Moje poloha“ ji může zjistit sám, pokud jste to povolili.
 - Polohu můžete kdykoli vypnout v nastavení svého zařízení. Při příštím otevření pak aplikace poslední nalezené místo odebere z vašich míst.
 
