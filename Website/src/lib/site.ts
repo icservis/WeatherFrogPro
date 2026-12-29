@@ -3,8 +3,10 @@ import type { SkyName } from "./sky";
 // The address is a proposal, not decided yet; everything absolute is made from this one constant.
 export const SITE_URL = "https://weatherfrog.sebthe.dev";
 
-// The App Store address goes here; while it is null the button says "coming soon".
-export const STORE_URL: string | null = null;
+/** The entry of 2012, which the new app updates. It does not open before Apple has approved the update. */
+export const STORE_URL = "https://apps.apple.com/app/id537360236";
+/** Turn it on once the app can be downloaded. Until then the button says "coming soon" and leads nowhere. */
+export const IS_IN_STORE: boolean = false;
 
 export type Lang = "en" | "cs";
 export type PageId = "home" | "privacy" | "support" | "notFound";

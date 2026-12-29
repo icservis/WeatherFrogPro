@@ -84,7 +84,7 @@ export const en: Content = {
     home: {
       title: "WeatherFrog: weather app for iPhone, iPad and Mac",
       description:
-        "A free weather app with one big number, a sky that follows the weather and the original frog from 2012. 72 hours, 10 days, weather on the road and widgets.",
+        "A free weather app with one big number, a sky that follows the weather and the original frog from 2012. 72 hours, up to 10 days, weather on the road and widgets.",
     },
     privacy: {
       title: "Privacy policy | WeatherFrog",
@@ -200,7 +200,7 @@ export const en: Content = {
       {
         shot: "places",
         name: "Here and far away",
-        text: "Search more than 170,000 towns, even without a connection. Or tap a spot on the map.",
+        text: "Search more than 170,000 towns and town districts. Or tap a spot on the map.",
       },
     ],
     source: "In the pictures: real weather from Apple Weather.",
@@ -221,7 +221,7 @@ export const en: Content = {
   },
   road: {
     title: ["The weather where you will be,", "when you will be there."],
-    text: "Choose where you are going and when you leave. WeatherFrog shows the forecast along your drive, for the time you get to each stop.",
+    text: "Choose where you are going and when you leave. WeatherFrog shows the forecast for places along your drive, for the time you get there.",
     leave: "Leave at",
     note: "An example. In the app the times are estimates for a car. This is not navigation.",
     stops: ["Prague", "Tábor", "České Budějovice", "Linz", "Salzburg"],
@@ -230,7 +230,7 @@ export const en: Content = {
   },
   large: {
     title: ["On iPad,", "all of it at\u00a0once."],
-    text: "Your places stay on the left. Beside them stand the hours ahead, the next ten days, and the wind, pressure and humidity.",
+    text: "Your places stay on the left. Beside them stand the hours ahead, up to ten days, and the wind, pressure and humidity.",
   },
   more: {
     title: ["Also in", "the app."],
@@ -238,7 +238,7 @@ export const en: Content = {
       [
         "Alerts",
         "It can tell you when rain is coming.",
-        "Or snow, a storm or strong wind. Turn alerts on and the app checks the forecast in the background. Your device decides how often it may check.",
+        "Or snow, a thunderstorm or a gale. Turn alerts on and the app checks the forecast for one place in the background. Your device decides how often it may check.",
       ],
       ["Warnings", "Official weather warnings.", "They stand beside the forecast, where they are available."],
       [
@@ -273,7 +273,7 @@ export const en: Content = {
     title: ["It has been", "waiting for this."],
     text: [
       "In 2012 a green frog started telling people the weather. Then it had to wait.",
-      "Now the whole app is new, and the frog is still the original one. It holds on to the edge of the page, blinks, breathes and lifts a finger. Tap it and it croaks, quietly.",
+      "Now the whole app is new, and the frog is still the original one. It holds on to the edge of the page, blinks, breathes and lifts a finger. With the sound on, tap it and it croaks quietly.",
     ],
     alt: "The original frog, leaning on a large stopwatch with its chin in its hand.",
   },

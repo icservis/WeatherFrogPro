@@ -8,7 +8,7 @@ export const cs: Content = {
     home: {
       title: "WeatherFrog: počasí pro iPhone, iPad a Mac",
       description:
-        "Počasí zdarma: jedno velké číslo, obloha podle počasí a původní žába z roku 2012. 72 hodin, 10 dní, počasí na cestě a widgety.",
+        "Počasí zdarma: jedno velké číslo, obloha podle počasí a původní žába z roku 2012. 72 hodin, až 10 dní, počasí na cestě a widgety.",
     },
     privacy: {
       title: "Zásady ochrany soukromí | WeatherFrog",
@@ -20,7 +20,7 @@ export const cs: Content = {
       description: "Pomoc s aplikací WeatherFrog: místa, upozornění, widgety, počasí na cestě, poloha a jednotky.",
     },
     notFound: { title: "Stránka nenalezena | WeatherFrog", description: "Na této adrese žádná stránka není." },
-    ogAlt: "Zelená žába WeatherFrog se drží okraje krémové stránky pod modrou oblohou, vedle velkých 23°.",
+    ogAlt: "Zelená žába WeatherFrog se drží okraje světlé stránky pod modrou oblohou, před velkým číslem 23°.",
   },
   skip: "Přejít k obsahu",
   contents: "Na této stránce",
@@ -31,7 +31,7 @@ export const cs: Content = {
     support: "Podpora",
     language: "Jazyk",
   },
-  store: { soon: "Již brzy v App Storu", get: "Stáhnout z App Storu" },
+  store: { soon: "Brzy v App Storu", get: "Stáhnout z App Storu" },
   hero: {
     title: "Žába je\u00a0zpátky.",
     text: "Jedno velké číslo, obloha podle počasí a původní žába z roku 2012. Zdarma, pro iPhone, iPad a Mac.",
@@ -58,7 +58,7 @@ export const cs: Content = {
       {
         shot: "places",
         name: "Doma i daleko",
-        text: "Hledejte ve více než 170\u00a0000 místech, i bez připojení. Nebo klepněte na místo na mapě.",
+        text: "Hledejte v\u00a0seznamu více než 170\u00a0000 měst, obcí a\u00a0jejich částí. Nebo klepněte na místo na mapě.",
       },
     ],
     source: "Na obrázcích je skutečné počasí z Apple Weather.",
@@ -79,7 +79,7 @@ export const cs: Content = {
   },
   road: {
     title: ["Počasí tam, kde budete,", "ve chvíli, kdy tam budete."],
-    text: "Vyberte, kam jedete a kdy vyrazíte. WeatherFrog ukáže předpověď podél cesty, vždy na dobu, kdy budete na každé zastávce.",
+    text: "Vyberte, kam jedete a kdy vyrazíte. WeatherFrog ukáže předpověď pro místa po cestě, vždy na dobu, kdy tam dorazíte.",
     leave: "Odjezd v",
     note: "Ukázka. Časy v aplikaci jsou odhad pro auto. Není to navigace.",
     stops: ["Praha", "Tábor", "České Budějovice", "Linec", "Salcburk"],
@@ -88,7 +88,7 @@ export const cs: Content = {
   },
   large: {
     title: ["Na iPadu", "všechno najednou."],
-    text: "Vaše místa zůstávají vlevo. Vedle nich jsou příští hodiny, dalších deset dní a také vítr, tlak a vlhkost.",
+    text: "Vaše místa zůstávají vlevo. Vedle nich jsou příští hodiny, až deset dní a také vítr, tlak a vlhkost.",
   },
   more: {
     title: ["Co ještě", "v\u00a0aplikaci je."],
@@ -96,7 +96,7 @@ export const cs: Content = {
       [
         "Upozornění",
         "Umí dát vědět, že bude pršet.",
-        "Nebo že se blíží sníh, bouřka či silný vítr. Zapněte upozornění a aplikace bude na pozadí kontrolovat předpověď. Jak často smí kontrolovat, určuje vaše zařízení.",
+        "Nebo že se blíží sníh, bouřka či vichřice. Zapněte upozornění a aplikace bude na pozadí kontrolovat předpověď pro jedno místo. Jak často smí kontrolovat, určuje vaše zařízení.",
       ],
       ["Výstrahy", "Oficiální výstrahy před počasím.", "Najdete je přímo u předpovědi, tam, kde jsou dostupné."],
       ["Widgety", "Žába na vaší ploše.", "Tři velikosti na plochu a jedna na zamčenou obrazovku, na iPhonu a iPadu."],
@@ -127,7 +127,7 @@ export const cs: Content = {
     title: ["Na tohle", "čekala."],
     text: [
       "V roce 2012 začala lidem hlásit počasí zelená žába. Potom musela čekat.",
-      "Celá aplikace je teď nová, ale žába zůstala ta původní. Drží se okraje stránky, mrká, dýchá a zvedá prst. Když na ni klepnete, tiše zakváká.",
+      "Celá aplikace je teď nová, ale žába zůstala ta původní. Drží se okraje stránky, mrká, dýchá a zvedá prst. Když máte zapnutý zvuk a klepnete na ni, tiše zakváká.",
     ],
     alt: "Původní žába se opírá o velké stopky a podpírá si bradu.",
   },

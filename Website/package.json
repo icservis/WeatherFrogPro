@@ -9,6 +9,7 @@
     "typecheck": "tsc -b --noEmit",
     "preview": "vite preview",
     "ready": "npm run build && node scripts/ready.mjs",
+    "words": "node scripts/words.mjs",
     "sharing": "node scripts/sharing.mjs",
     "format": "prettier --write src scripts",
     "format:check": "prettier --check src scripts"
