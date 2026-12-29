@@ -510,7 +510,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 
 - [x] Everything on GitHub (branch `rebirth`), and a signed Release build in Applications on the owner's Mac
 - [x] App ID: the entry of 2012 keeps its own, Apple allows no other. So the app takes it: `com.ic-servis.WeatherFrog`, widgets `com.ic-servis.WeatherFrog.Widgets` (decided by the owner, 2026-12-29). The app group keeps its name with "Pro", so that places on a phone stay
-- [ ] At Apple, each only with the owner's yes: WeatherKit (Capabilities and App Services) and the group for `com.ic-servis.WeatherFrog`; the App ID of the widgets with the same; profiles for iPhone and Mac. No signed build before, it would make them by itself
+- [x] At Apple, with the owner's yes of 2026-12-29: WeatherKit (Capabilities and App Services) and the group for `com.ic-servis.WeatherFrog`; the App ID of the widgets with the same; development profiles for iPhone (app and widgets) and Mac (app). Signed builds for both carry them. Not proven yet: that Apple answers the new ID with real weather
 - [ ] Then on the owner's iPhone: install beside the version with "Pro", look at places, real weather and a widget, switch alerts on, and only then delete the old one. Its folder goes with the last app of the group
 - [ ] On the owner's Mac the places lie in the folder of the version with "Pro" and do not move by themselves
 - [x] Version 3.0, build 1. Every further upload needs a higher build number
