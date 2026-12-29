@@ -9,8 +9,7 @@ export function Today({ lang }: { lang: Lang }) {
   const { today, pictures } = content[lang];
   return (
     <section
-      id="more"
-      className="page grid scroll-mt-8 items-center gap-x-20 gap-y-10 pt-24 md:pt-32 lg:grid-cols-[minmax(0,34rem)_1fr]"
+      className="page grid items-center gap-x-20 gap-y-10 pt-24 md:pt-32 lg:grid-cols-[minmax(0,34rem)_1fr]"
       aria-labelledby="today"
     >
       <div className="lg:self-end">

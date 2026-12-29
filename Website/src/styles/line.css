@@ -64,20 +64,32 @@
   position: absolute;
   top: 1.1rem;
   translate: -50%;
-  color: #fff;
+  color: light-dark(#062a52, #fff);
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1rem;
   white-space: nowrap;
-  text-shadow: 0 1px 6px rgb(0 20 50 / 0.55);
+}
+.line-day:first-of-type {
+  translate: none;
+}
+/* The day on which it rains. */
+.line-day.is-dark {
+  color: #fff;
 }
 .line-turn {
   position: absolute;
-  translate: -50% 0.9rem;
+  translate: -50% 0.7rem;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1rem;
   transition: opacity 160ms ease;
+}
+/* On a narrow screen the line falls so steeply that the number under a top needs more room. */
+@media (max-width: 47.99rem) {
+  .line-turn.is-top {
+    translate: -50% 1.9rem;
+  }
 }
 @media (min-width: 48rem) {
   .line-day {

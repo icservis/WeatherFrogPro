@@ -15,7 +15,7 @@ function LanguageSwitch({ lang, page }: { lang: Lang; page: PageId }) {
           href={pathFor(target, other)}
           hrefLang={other}
           lang={other}
-          aria-label={NAMES[other]}
+          aria-label={`${other.toUpperCase()}, ${NAMES[other]}`}
           aria-current={other === lang ? "true" : undefined}
           className="px-3! text-[0.95rem]! uppercase"
         >
@@ -26,10 +26,11 @@ function LanguageSwitch({ lang, page }: { lang: Lang; page: PageId }) {
   );
 }
 
+/** Lies over the sky of the page, which leaves room for it: `pt-19 md:pt-20`. */
 export function Header({ lang, page }: { lang: Lang; page: PageId }) {
   const { nav } = content[lang];
   return (
-    <header className="page relative z-10 flex items-center gap-2 pt-4 text-words md:pt-7">
+    <header className="page absolute inset-x-0 top-0 z-10 flex items-center gap-2 pt-4 text-words [--focus:var(--words)] md:pt-7">
       <a
         href={pathFor("home", lang)}
         aria-label={nav.home}

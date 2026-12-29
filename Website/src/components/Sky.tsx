@@ -61,10 +61,13 @@ export function LivingSky() {
   );
 }
 
-/** One sky that stays, whatever is chosen above. */
-export function FixedSky({ sky }: { sky: SkyName }) {
+/**
+ * One sky that stays, whatever is chosen above. It stands still on pages without a script, because nothing there
+ * could stop it.
+ */
+export function FixedSky({ sky, isStill = false }: { sky: SkyName; isStill?: boolean }) {
   return (
-    <div className="sky" aria-hidden="true">
+    <div className={`sky ${isStill ? "is-still" : ""}`} aria-hidden="true">
       <div className={`sky-${sky} is-fixed`}>{inside[sky]}</div>
     </div>
   );

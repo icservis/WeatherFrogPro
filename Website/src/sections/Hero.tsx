@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { BigNumber, degrees } from "../components/BigNumber";
 import { BySky } from "../components/BySky";
 import { TappableFrog } from "../components/Frog";
-import { Header } from "../components/Header";
 import { LivingSky } from "../components/Sky";
 import { StoreButton } from "../components/StoreButton";
 import { WeatherIcon } from "../components/WeatherIcon";
@@ -117,11 +116,10 @@ export function Hero({ lang }: { lang: Lang }) {
   const { hero, store } = content[lang];
   return (
     <>
-      <div className="relative flex flex-col text-words [--focus:var(--words)] lg:min-h-[max(38rem,min(100svh-15rem,46rem))]">
+      <div className="relative flex flex-col pt-19 text-words [--focus:var(--words)] md:pt-20 lg:min-h-[max(38rem,min(100svh-15rem,46rem))]">
         <div className="absolute inset-0 -bottom-12">
           <LivingSky />
         </div>
-        <Header lang={lang} page="home" />
         <div className="page relative grid grow grid-cols-[minmax(0,1fr)_auto] content-start gap-x-3 gap-y-7 pt-7 pb-24 lg:content-center lg:gap-x-10 lg:gap-y-10 lg:pt-2 lg:pb-28">
           <div className="max-lg:col-span-2 lg:self-end">
             <h1 className="max-w-[12ch] text-[clamp(2.7rem,12vw,3.4rem)] leading-none lg:text-[clamp(3.9rem,6.1vw,5.75rem)]">
@@ -139,7 +137,7 @@ export function Hero({ lang }: { lang: Lang }) {
                     <div aria-hidden="true">
                       <BigNumber
                         value={sky.temperature}
-                        className="[--size:clamp(9.5rem,54vw,13.5rem)] lg:[--size:clamp(16rem,24vw,22rem)]"
+                        className="[--size:clamp(8.5rem,50vw,13.5rem)] lg:[--size:clamp(16rem,24vw,22rem)]"
                       />
                       <p className="mt-5 text-[1.05rem] leading-snug lg:mt-8 lg:text-xl">
                         <strong className="font-display text-xl font-extrabold lg:text-2xl">

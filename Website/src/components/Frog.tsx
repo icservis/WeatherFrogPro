@@ -23,7 +23,7 @@ function Part({ layer, className }: { layer: Layer; className: string }) {
   );
 }
 
-/** The original frog, made of layers. The styles in `frog.css` let him blink, breathe and lift a finger. */
+/** The original frog, made of layers. The styles in `frog.css` let it blink, breathe and lift a finger. */
 export function Frog({ isAsleep = false, className = "" }: { isAsleep?: boolean; className?: string }) {
   return (
     <span className={`frog ${className}`} aria-hidden="true">
@@ -46,7 +46,7 @@ export function Frog({ isAsleep = false, className = "" }: { isAsleep?: boolean;
   );
 }
 
-/** Tapped, he blinks and croaks quietly, as in the app. */
+/** Tapped, it blinks and croaks quietly, as in the app. */
 export function TappableFrog({ label, className = "" }: { label: string; className?: string }) {
   const [taps, setTaps] = useState(0);
   const sound = useRef<HTMLAudioElement>(null);
@@ -56,7 +56,7 @@ export function TappableFrog({ label, className = "" }: { label: string; classNa
     sound.current ??= new Audio(croak);
     sound.current.volume = 0.4;
     sound.current.currentTime = 0;
-    // A browser may refuse to play. Then he only blinks.
+    // A browser may refuse to play. Then it only blinks.
     void sound.current.play().catch(() => {});
   }
 
@@ -86,7 +86,7 @@ const DRUMMING: readonly { layer: WaitingLayer; x: number; y: number; turn: numb
   { layer: "finger4", x: 311.2, y: 217.9, turn: 0.2 },
 ];
 
-/** The original frog with the stopwatch. He drums on it and blinks. */
+/** The original frog with the stopwatch. It drums on the glass and blinks. */
 export function WaitingFrog({ alt, className = "" }: { alt: string; className?: string }) {
   const { layers, width, height, base } = waitingFrog;
   const box = ({ left, top, width, height }: (typeof layers)[WaitingLayer]) => ({

@@ -9,11 +9,11 @@ import { LANGS, SKY_OF, pathFor, type Lang } from "../lib/site";
 export function NotFound({ lang }: { lang: Lang }) {
   return (
     <div className="flex min-h-svh flex-col">
-      <div className="relative flex grow flex-col text-words [--focus:var(--words)]">
+      <Header lang={lang} page="notFound" />
+      <div className="relative flex grow flex-col pt-19 text-words [--focus:var(--words)] md:pt-20">
         <div className="absolute inset-0 -bottom-12">
-          <FixedSky sky={SKY_OF.notFound} />
+          <FixedSky sky={SKY_OF.notFound} isStill />
         </div>
-        <Header lang={lang} page="notFound" />
         <main className="page relative grid grow content-center gap-x-20 gap-y-14 pt-14 pb-40 md:grid-cols-2 md:pb-52">
           {LANGS.map((other) => {
             const { title, text, back } = content[other].notFound;

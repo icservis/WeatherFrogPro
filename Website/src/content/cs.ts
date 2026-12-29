@@ -130,7 +130,7 @@ export const cs: Content = {
   },
   pictures: {
     today: "První stránka aplikace na iPhonu: velká teplota na obloze, žába na okraji listu a příští hodiny jako čára.",
-    day: "Tatáž stránka o kus níž: dráha slunce, vítr a podrobnosti, třeba tlak a vlhkost.",
+    day: "Deset dní na iPhonu: u každého značka počasí, srážky a barevný pás od nejchladnější po nejteplejší chvíli.",
     otherLook: "První stránka aplikace v druhém vzhledu, tmavá vedle světlé.",
     places: "Seznam míst. Každé má vlastní pruh s oblohou a teplotou.",
     ipad: "WeatherFrog na iPadu.",

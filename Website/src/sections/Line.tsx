@@ -15,13 +15,11 @@ const down = (temperature: number) => 88 - ((temperature - 11) / 16) * 50;
 const line = CURVE.map((temperature, index) => `${across(index).toFixed(2)} ${down(temperature).toFixed(2)}`);
 const path = `M-1 ${down(CURVE[0] - 1).toFixed(2)}L${line.join("L")}L101 ${down(CURVE[LAST]).toFixed(2)}`;
 /** The warmest and the coldest moments carry their number. */
-const TURNS = [2, 15, 26, 39, 50, 63];
+const TOPS = [2, 26, 50];
+const TURNS = [...TOPS, 15, 39, 63];
 
-/** The middle of what one sees of each day. */
-const dayMiddles = [0, 1, 2, 3].map((day) => {
-  const hours = HOURS.filter((hour) => hour.day === day);
-  return across((hours[0].index + hours[hours.length - 1].index) / 2);
-});
+/** The name of a day stands where its sky is bright, about noon. Thursday begins at the edge. */
+const NAMES_AT = [-0.8, 23, 47, 66];
 
 /** The sky over the line: day and night side by side, grey where it rains. */
 const sky = (() => {
@@ -126,7 +124,11 @@ export function Line({ lang }: { lang: Lang }) {
             />
           </svg>
           {text.days.map((day, i) => (
-            <span key={day} className="line-day" style={{ left: `${dayMiddles[i]}%` }}>
+            <span
+              key={day}
+              className={`line-day ${i === text.days.length - 1 ? "is-dark" : ""}`}
+              style={{ left: `${across(NAMES_AT[i])}%` }}
+            >
               <span className="max-md:hidden">{day}</span>
               <span className="md:hidden">{text.daysShort[i]}</span>
             </span>
@@ -134,7 +136,7 @@ export function Line({ lang }: { lang: Lang }) {
           {TURNS.map((turn) => (
             <span
               key={turn}
-              className={`line-turn ${Math.abs(turn - index) < 3 ? "opacity-0" : ""}`}
+              className={`line-turn ${Math.abs(turn - index) < 3 ? "opacity-0" : ""} ${TOPS.includes(turn) ? "is-top" : ""} ${turn < 6 ? "max-md:hidden" : ""}`}
               style={{ left: `${across(turn)}%`, top: `${down(CURVE[turn])}%` }}
             >
               {degrees(HOURS[turn].temperature)}

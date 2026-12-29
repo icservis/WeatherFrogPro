@@ -268,7 +268,7 @@ export const en: Content = {
   pictures: {
     today:
       "The first page of the app on an iPhone: a large temperature in the sky, the frog on the edge of a sheet, and the hours ahead as a line.",
-    day: "The same page further down: the path of the sun, the wind, and details such as pressure and humidity.",
+    day: "The ten days on an iPhone: each with its sign, its rain and a coloured band from the coldest to the warmest moment.",
     otherLook: "The first page of the app in its other look, dark beside light.",
     places: "The list of places. Each one is a strip with its own sky and temperature.",
     ipad: "WeatherFrog on an iPad.",

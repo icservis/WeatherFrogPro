@@ -1,4 +1,5 @@
 import { Footer } from "../components/Footer";
+import { Header } from "../components/Header";
 import { content } from "../content";
 import type { Lang } from "../lib/site";
 import { Hero } from "../sections/Hero";
@@ -11,10 +12,11 @@ import { Today } from "../sections/Today";
 export function Home({ lang }: { lang: Lang }) {
   return (
     <>
-      <a href="#more" className="skip">
+      <a href="#content" className="skip">
         {content[lang].skip}
       </a>
-      <main>
+      <Header lang={lang} page="home" />
+      <main id="content">
         <Hero lang={lang} />
         <Today lang={lang} />
         <Line lang={lang} />

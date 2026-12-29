@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,8 +16,16 @@ await cp(new URL("assets/", ssr), new URL("assets/", dist), {
   if (error.code !== "ENOENT") throw error;
 });
 
+// The two fonts that every page needs at once. Without this the words would jump when they arrive.
+const fonts = (await readdir(new URL("assets/", dist)))
+  .filter((file) => /^(nunito|figtree)-latin-wght-normal.*\.woff2$/.test(file))
+  .map((file) => `<link rel="preload" href="/assets/${file}" as="font" type="font/woff2" crossorigin />\n    `);
+
 // Read once, before the home page is written over it.
-const template = await readFile(new URL("index.html", dist), "utf8");
+const template = (await readFile(new URL("index.html", dist), "utf8")).replace(
+  '<link rel="icon"',
+  `${fonts.join("")}<link rel="icon"`,
+);
 
 for (const route of routes) {
   const page = render(route);
