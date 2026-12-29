@@ -113,6 +113,8 @@ targets:
         WIDGETS_LEFT_OUT_NO: WeatherFrogWidgets.appex
         # The hidden page. A star does not reach into folders.
         WIDGETS_PAGE: $(SRCROOT)/Widgets/* $(SRCROOT)/Widgets/Views/*
+        # The made-up drives. The tests take them too, so a condition in the file would not do.
+        ROAD_SAMPLES: $(SRCROOT)/App/Views/Road/RoadSamples.swift
         EXCLUDED_SOURCE_FILE_NAMES: $(WIDGETS_LEFT_OUT_$(WIDGETS_EMBEDDED))
       configs:
         Debug:
@@ -123,11 +125,11 @@ targets:
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/Sample-macOS.entitlements
           "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/Sample-iOS$(GROUP_FILES).entitlements
         Live:
-          EXCLUDED_SOURCE_FILE_NAMES: $(WIDGETS_LEFT_OUT_$(WIDGETS_EMBEDDED)) $(WIDGETS_PAGE)
+          EXCLUDED_SOURCE_FILE_NAMES: $(WIDGETS_LEFT_OUT_$(WIDGETS_EMBEDDED)) $(WIDGETS_PAGE) $(ROAD_SAMPLES)
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS$(GROUP_FILES).entitlements
           "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS$(GROUP_FILES).entitlements
         Release:
-          EXCLUDED_SOURCE_FILE_NAMES: $(WIDGETS_LEFT_OUT_$(WIDGETS_EMBEDDED)) $(WIDGETS_PAGE)
+          EXCLUDED_SOURCE_FILE_NAMES: $(WIDGETS_LEFT_OUT_$(WIDGETS_EMBEDDED)) $(WIDGETS_PAGE) $(ROAD_SAMPLES)
           "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Entitlements/WeatherKit-macOS$(GROUP_FILES).entitlements
           "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Config/Entitlements/WeatherKit-iOS$(GROUP_FILES).entitlements
 
@@ -229,9 +231,13 @@ targets:
           - WindowOrder.swift
           - LinkPost.swift
           - WidgetTeller.swift
+          - LocationModel.swift
+      - path: App/Model/Road
       - path: App/Support
         includes:
           - AppClock.swift
+          - LastChange.swift
+          - Minutes.swift
           - StoredUnits.swift
           - FormatStyle+Zone.swift
           - PlaceText.swift
@@ -256,6 +262,7 @@ targets:
           - Motion.swift
           - RimStop.swift
           - SheetMotion.swift
+          - PullWays.swift
           - SkyView.swift
           - StageSky.swift
           - LyingSnow.swift
@@ -334,6 +341,44 @@ targets:
           - WarningColumns.swift
       - path: App/Views/WideMap
         includes: [WideMapStage.swift, MapGround.swift]
+      - path: App/Model/Road
+        includes: [RoadDrive.swift]
+      - path: App/Views/Road
+        includes:
+          - RoadStage.swift
+          - RoadSigns.swift
+          - RoadThinning.swift
+          - RoadLine.swift
+          - RoadHours.swift
+          - RoadStretch.swift
+          - RoadLayer.swift
+          - RoadColors.swift
+          - RoadRoute.swift
+          - RoadPageState.swift
+          - RoadPageState+Model.swift
+          - RoadActions.swift
+          - RoadActions+Model.swift
+          - RoadSamples.swift
+          - RoadAim.swift
+          - RoadFit.swift
+          - RoadTrace.swift
+          - RoadCamera.swift
+          - RoadMarks.swift
+          - RoadLength.swift
+          - RoadWayOut.swift
+          - RoadActions.swift
+          - RoadPulling.swift
+          - RoadKnob.swift
+          - RoadTimes.swift
+          - RoadNames.swift
+          - RoadWords.swift
+          - RoadReport.swift
+          - RoadLinePiece.swift
+          - RoadSkyPiece.swift
+          - RoadHourNames.swift
+          - RoadOffers.swift
+          - RoadProblem.swift
+          - RoadWarningList.swift
     dependencies:
       - package: WeatherFrogKit
     settings:

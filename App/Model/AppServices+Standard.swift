@@ -19,6 +19,8 @@ extension AppServices {
         // -sampleFailure offline|notPermitted|unavailable, -sampleLifetime and -sampleDelay in seconds.
         // -sampleFailureAfter 1: so many answers come before the failure.
         // -sampleCurrentLifetime 5: only the current weather runs out so soon, and the hours stand in for it.
+        // -sampleRoadFailure offline|noRoad|tooMany|unavailable, -sampleRoadDelay in seconds: the same for a road.
+        // -showRoad YES -roadTo brno opens the page with it, see `RoadAsked`.
         let arguments = UserDefaults.standard
         let failure: ForecastError? = switch arguments.string(forKey: "sampleFailure") {
         case "offline": .offline
@@ -26,6 +28,14 @@ extension AppServices {
         case "unavailable": .unavailable(detail: "sample: unavailable")
         default: nil
         }
+        let roadFailure: RoadError? = switch arguments.string(forKey: "sampleRoadFailure") {
+        case "offline": .offline
+        case "noRoad": .noRoad
+        case "tooMany": .tooMany
+        case "unavailable": .unavailable(detail: "sample: unavailable")
+        default: nil
+        }
+        let roads = SampleRoadSource(failure: roadFailure, delay: arguments.double(forKey: "sampleRoadDelay"))
         let lifetime = arguments.double(forKey: "sampleLifetime")
         let currentLifetime = arguments.double(forKey: "sampleCurrentLifetime")
         let opened = openedPlaceKey
@@ -38,10 +48,11 @@ extension AppServices {
             moods: SamplePlaces.spots(arguments.string(forKey: "samplePlaces"), opened: opened),
             // Where the person is cannot be listed beforehand, so every unlisted place gets the mood.
             everywhere: opened == "here" ? SamplePlaces.mood : nil, now: { AppClock.now })
-        let source = SkyHandSource(source: FailingLater(
+        let failing = FailingLater(
             source: SampleWarnings(source: sample, count: arguments.integer(forKey: "sampleWarnings")),
             answers: answers > 0 ? answers : .max, failure: failure,
-            currentLifetime: currentLifetime))
+            currentLifetime: currentLifetime)
+        let source = SkyHandSource(source: SampleRoadWeather(source: failing, roads: roads))
         // Folders and files of their own, so that a WeatherKit build never reads made-up things as real.
         // Emptied at launch, so that the arguments above always take effect. The weather of widgets neither fails nor
         // runs out so soon, and in a common folder it would stand in for the app's.
@@ -54,6 +65,7 @@ extension AppServices {
         let credit = CreditModel.Credit.sample
         #else
         let source = WeatherKitSource()
+        let roads = MapRoadSource()
         let own = URL.cachesDirectory.appending(path: "Forecasts", directoryHint: .isDirectory)
         // The widgets go on with old hours, which the app must not wipe from the folder of both.
         let store = shared?.forecasts("Forecasts")
@@ -82,7 +94,8 @@ extension AppServices {
             Task { @MainActor in widgets.hearForecast(at: place) }
         })
         let places = PlacesModel(store: PlaceStore(file: file), sample: book)
-        let services = AppServices(provider: provider, places: places, credit: credit, widgets: widgets)
+        let services = AppServices(
+            provider: provider, source: source, roads: roads, places: places, credit: credit, widgets: widgets)
         #if DEBUG
         if hasPlaceArguments { services.launchPlaceID = places.fallback?.id }
         if UserDefaults.standard.string(forKey: "place") == "here" { services.launchPlaceID = Place.hereID }

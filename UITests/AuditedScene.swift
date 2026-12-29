@@ -9,6 +9,7 @@ enum AuditedPage: String, CustomStringConvertible {
     case chart, chartLater = "chart-later"
     case places, edit, search
     case map, mapPin = "map-pin", warnings, settings, settingsFoot = "settings-foot", about, licence, credits
+    case road, drive, driveUp = "drive-up"
     case start, loading, offline
 
     var description: String { rawValue }
@@ -17,6 +18,8 @@ enum AuditedPage: String, CustomStringConvertible {
     static let scrolled: Set = [days, foot, day]
     /// Sheets that lie over the places.
     static let overPlaces: Set = [map, mapPin, settings, settingsFoot, about, licence, credits]
+    /// The weather on the road, over the places too, with a map of its own.
+    static let onTheRoad: Set = [road, drive, driveUp]
     static let withoutWeather: Set = [start, loading, offline]
 }
 
@@ -59,6 +62,10 @@ struct AuditedScene {
     let title: CGFloat
     /// The upper edge of the low sheet of the places.
     let lowSheet: CGFloat
+    /// The upper edge of the sheet that shows a drive.
+    let driveSheet: CGFloat
+    /// The button with the time of leaving, on that sheet.
+    let leaving: CGRect
     let keyboard: CGRect
 
     @MainActor
@@ -72,6 +79,9 @@ struct AuditedScene {
         // Rows fade in the last points above.
         foot = (frame(walk.button(.places))?.minY ?? picture.size.height) - 60
         lowSheet = (frame(walk.words(.sampleNote))?.minY ?? picture.size.height) - 20
+        // Apple's mark stands right over it.
+        driveSheet = frame(walk.app.links[Word.mapLegal.text(walk.look)].firstMatch)?.maxY ?? 0
+        leaving = frame(walk.button(.dayOfLeaving)) ?? .null
         keyboard = frame(walk.app.keyboards.firstMatch) ?? .null
     }
 

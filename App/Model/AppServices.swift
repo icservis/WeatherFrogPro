@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import WeatherFrogKit
 
@@ -21,8 +22,18 @@ final class AppServices {
     var windows = WindowOrder<WeatherModel>()
 
     @ObservationIgnored private let provider: ForecastProvider
+    @ObservationIgnored private let roads: any RoadSource
+    /// One for all windows, so that they share its answers and its limit.
+    @ObservationIgnored private let roadWeather: RoadWeather
 
-    init(provider: ForecastProvider, places: PlacesModel, credit: CreditModel.Credit, widgets: WidgetTeller? = nil) {
+    /// - Parameter source: the one that the provider asks.
+    init(
+        provider: ForecastProvider, source: any WeatherSource, roads: any RoadSource, places: PlacesModel,
+        credit: CreditModel.Credit, widgets: WidgetTeller? = nil
+    ) {
+        self.roads = roads
+        roadWeather = RoadWeather(
+            source: source, known: { await provider.storedForecast(at: $0, noting: false) }, now: { Date() })
         self.provider = provider
         self.places = places
         self.widgets = widgets
@@ -41,5 +52,11 @@ final class AppServices {
 
     func makeWeatherModel() -> WeatherModel {
         WeatherModel(provider: provider, credit: credit)
+    }
+
+    func makeRoadModel() -> RoadModel {
+        RoadModel(
+            roads: roads, weather: roadWeather, towns: towns, credit: credit,
+            locate: { [location] in await location.find() })
     }
 }

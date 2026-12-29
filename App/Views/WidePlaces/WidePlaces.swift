@@ -76,6 +76,8 @@ private struct WidePlacesColumn: View {
     /// "Use my location" was pressed here, so its weather opens once it is found.
     @State private var isAskingHere = false
     @FocusState private var focus: ColumnFocus?
+    /// The list had the keys when the road came over it.
+    @State private var hadFocus = false
 
     @ScaledMetric(relativeTo: .subheadline) private var scale = 1
     @Environment(\.undoManager) private var undoManager
@@ -103,7 +105,7 @@ private struct WidePlacesColumn: View {
             if window.isFinding {
                 ColumnAnswers(
                     answer: answer, marked: markedHit, pinned: Set(services.places.book.pinned.map(\.id)),
-                    column: column, palette: look.palette, ways: ways(way, hasSettings: false),
+                    column: column, palette: look.palette, ways: ways(way, isFoot: false),
                     choose: choose, pin: { services.places.pin($0) })
                     .offset(y: column.answersTop)
                     .transition(.opacity)
@@ -112,9 +114,10 @@ private struct WidePlacesColumn: View {
                 strips(plan, column).transition(.opacity).accessibilitySortPriority(2)
                 ColumnFoot(
                     services: services, column: column, palette: look.palette,
-                    ways: ways(footWay, hasSettings: !stage.isMac),
+                    ways: ways(footWay, isFoot: true),
                     renaming: Binding { renaming } set: { renaming = $0 }, typed: stage.isLow ? window.newName : nil,
-                    isCovered: window.isShowingSettings, remember: { if stage.isLow { window.newName = $0 } },
+                    isCovered: window.isShowingSettings || window.isShowingRoad,
+                    remember: { if stage.isLow { window.newName = $0 } },
                     measure: { lowHeight = $0 })
                     .offset(y: column.floor)
                     .transition(.opacity)
@@ -204,6 +207,15 @@ private struct WidePlacesColumn: View {
             markedHit = hits.first?.id
             if search.outcome != .nothing, townReturn.answer(to: search.text) { openMarkedHit() }
         }
+        // The keys belong to what lies over the list, and then to the list again, unless something else ended the road
+        // and takes them.
+        .onChange(of: window.isShowingRoad) { _, isCovered in
+            if isCovered {
+                (hadFocus, focus) = (focus == .list, nil)
+            } else if hadFocus, focus == nil, !window.isFinding, window.page != .chart {
+                focus = .list
+            }
+        }
         .onChange(of: focus) { old, _ in
             guard old == .field, focus == nil, window.isFinding else { return }
             if knownSearch != window.searches {
@@ -216,7 +228,7 @@ private struct WidePlacesColumn: View {
             }
         }
         .onChange(of: services.places.book.here != nil) { _, hasHere in
-            if hasHere, isAskingHere {
+            if hasHere, isAskingHere, !window.isShowingRoad {
                 window.isFinding = false
                 open(Place.hereID)
             }
@@ -271,7 +283,8 @@ private struct WidePlacesColumn: View {
             size: CGSize(width: stage.placesWidth, height: stage.size.height), isMac: stage.isMac,
             lead: stage.lead, safeTop: stage.safeTop, keyboard: stage.keyboard, strips: strips,
             bands: plan.items.count - strips,
-            ways: (footWay.map { $0.button == nil ? 1 : 2 } ?? 0) + (stage.isMac ? 0 : 1), scale: scale,
+            ways: (footWay.map { $0.button == nil ? 1 : 2 } ?? 0) + (stage.isMac ? 0 : 1), hasRoad: footWay != nil,
+            scale: scale,
             stripsHeight: plan.items.isEmpty ? 0 : stripsHeight, lowHeight: lowHeight, isRenaming: renaming != nil)
     }
 
@@ -357,6 +370,7 @@ private struct WidePlacesColumn: View {
         } else {
             search.text = ""
             isHereToFind = false
+            guard !window.isShowingRoad else { return }
             if isNew || window.page != .chart || !window.isListFromWidth { focus = .list }
         }
     }
@@ -393,13 +407,16 @@ private struct WidePlacesColumn: View {
         return stage.hasWaysInList(isSearchingHere: isSearchingHere) ? way : nil
     }
 
-    private func ways(_ way: LocationWay?, hasSettings: Bool) -> ColumnWays {
+    /// - Parameter isFoot: under the strips, not in a search.
+    private func ways(_ way: LocationWay?, isFoot: Bool) -> ColumnWays {
         ColumnWays(
-            way: way, palette: look.palette, settings: hasSettings ? { window.isShowingSettings = true } : nil,
+            way: way, palette: look.palette,
+            settings: isFoot && !stage.isMac ? { window.isShowingSettings = true } : nil,
             ask: {
                 isAskingHere = true
                 services.location.ask()
-            }, showMap: { window.isShowingMap = true })
+            }, showMap: { window.isShowingMap = true },
+            showRoad: isFoot ? { window.isShowingRoad = true } : nil, isLow: stage.isLow)
     }
 
     // MARK: Escape
@@ -423,7 +440,7 @@ private struct WidePlacesColumn: View {
         Button(action: leave) { Text(verbatim: "") }
             .keyboardShortcut(.cancelAction)
             // The form for a name has a button of its own for it.
-            .disabled(!isBusy || renaming != nil)
+            .disabled(!isBusy || renaming != nil || window.isShowingRoad)
             .opacity(0)
             .accessibilityHidden(true)
     }

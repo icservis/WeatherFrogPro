@@ -22,6 +22,17 @@
         }
       }
     },
+    "%@ an hour" : {
+      "comment" : "Weather on the road: rain or snow at a stop. The argument is an amount with its unit, e.g. 1.6 mm.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ za hodinu"
+          }
+        }
+      }
+    },
     "%@ removed" : {
       "comment" : "Over the end of the list of places, beside Undo. The value is the name of a place.",
       "localizations" : {
@@ -137,6 +148,17 @@
         }
       }
     },
+    "%lld h" : {
+      "comment" : "A length of time in hours.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h"
+          }
+        }
+      }
+    },
     "%lld h %lld min" : {
       "comment" : "A length of time: hours, then minutes.",
       "localizations" : {
@@ -150,6 +172,87 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld h %2$lld min"
+          }
+        }
+      }
+    },
+    "%lld min" : {
+      "comment" : "A length of time in minutes.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "%lld official warnings on the way" : {
+      "comment" : "A button on the page about a drive that opens all of them.",
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld oficiální výstraha na cestě"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld oficiální výstrahy na cestě"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld oficiální výstrahy na cestě"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld oficiálních výstrah na cestě"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld official warning on the way"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld official warnings on the way"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "About %@, %@" : {
+      "comment" : "How long a drive takes and how far it is, as in: About 4 h 55 min, 440 km",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asi %1$@, %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %1$@, %2$@"
           }
         }
       }
@@ -354,6 +457,17 @@
         }
       }
     },
+    "Choose another drive" : {
+      "comment" : "Hint for the button with the destination over the map with the road.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrat jinou cestu"
+          }
+        }
+      }
+    },
     "Choose on a map" : {
       "comment" : "Link and title of the screen for marking a place on a map.",
       "localizations" : {
@@ -372,6 +486,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jasno"
+          }
+        }
+      }
+    },
+    "Clear the text" : {
+      "comment" : "Spoken for the cross in a text field that empties it.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vymazat text"
           }
         }
       }
@@ -585,6 +710,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Přes den"
+          }
+        }
+      }
+    },
+    "Day and time of leaving" : {
+      "comment" : "Weather on the road: title of the date picker; also read by VoiceOver.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den a čas odjezdu"
           }
         }
       }
@@ -808,6 +944,17 @@
         }
       }
     },
+    "From" : {
+      "comment" : "Before the place where a drive starts.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odkud"
+          }
+        }
+      }
+    },
     "GeoNames website" : {
       "comment" : "Spoken name of the link geonames.org.",
       "localizations" : {
@@ -815,6 +962,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Web GeoNames"
+          }
+        }
+      }
+    },
+    "Given for: %@" : {
+      "comment" : "Under an official warning. The value is a list of towns on a road.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platí pro: %@"
           }
         }
       }
@@ -907,6 +1065,17 @@
         }
       }
     },
+    "Hide the drive" : {
+      "comment" : "VoiceOver: the grabber, which folds the sheet again.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt průběh cesty"
+          }
+        }
+      }
+    },
     "Hour by hour" : {
       "comment" : "Spoken heading over the list of hours.",
       "localizations" : {
@@ -972,6 +1141,17 @@
         }
       }
     },
+    "Leave" : {
+      "comment" : "Weather on the road: before the day and time of leaving. A noun in Czech.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odjezd"
+          }
+        }
+      }
+    },
     "Licence CC BY 4.0" : {
       "comment" : "Link to the Creative Commons licence.",
       "localizations" : {
@@ -1012,6 +1192,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Polohové služby jsou vypnuté."
+          }
+        }
+      }
+    },
+    "Looking for the road…" : {
+      "comment" : "While a map service looks for a road.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledá se cesta…"
           }
         }
       }
@@ -1630,6 +1821,17 @@
         }
       }
     },
+    "No road leads there." : {
+      "comment" : "Instead of a road that was looked for.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žádná silnice tam nevede."
+          }
+        }
+      }
+    },
     "No town found. Very small villages are not in the list." : {
       "comment" : "Result of the town search.",
       "localizations" : {
@@ -1637,6 +1839,68 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Žádné město nenalezeno. Nejmenší vesnice v seznamu nejsou."
+          }
+        }
+      }
+    },
+    "No weather for %lld of %lld places." : {
+      "comment" : "Weather on the road: the first number is how many stops could not be loaded, the second is how many there are. In Czech the second decides between z and ze.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počasí chybí na %1$lld %#@places@."
+          },
+          "substitutions" : {
+            "places" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "ze %arg míst"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "z %arg míst"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "z %arg místa"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "z %arg míst"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No weather for %1$lld of %2$lld places."
+          }
+        }
+      }
+    },
+    "No weather for this place" : {
+      "comment" : "Weather on the road: stands where the detail of a stop would, when its weather could not be loaded.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počasí pro toto místo chybí"
           }
         }
       }
@@ -1692,6 +1956,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oficiální výstrahy naposledy ověřeny: %@"
+          }
+        }
+      }
+    },
+    "On the road" : {
+      "comment" : "A button under the list of places that opens the weather on a drive.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na cestě"
+          }
+        }
+      }
+    },
+    "On the way" : {
+      "comment" : "Stands for the name of a place on a road that no town is near.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na cestě"
           }
         }
       }
@@ -2038,6 +2324,17 @@
         }
       }
     },
+    "Show the drive" : {
+      "comment" : "VoiceOver: the grabber, which pulls the sheet up.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit průběh cesty"
+          }
+        }
+      }
+    },
     "Show weather" : {
       "comment" : "Button that shows the weather of the marked place.",
       "localizations" : {
@@ -2198,6 +2495,61 @@
         }
       }
     },
+    "That town is already the other end of the road." : {
+      "comment" : "Instead of a list of towns, when the only one found is the other end of the drive.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto město už je na druhém konci cesty."
+          }
+        }
+      }
+    },
+    "The drive" : {
+      "comment" : "VoiceOver: name of the adjustable line of the drive.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Průběh cesty"
+          }
+        }
+      }
+    },
+    "The forecast does not reach that far." : {
+      "comment" : "Said of a place on a road that one reaches after the last hour of the forecast.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tak daleko předpověď nesahá."
+          }
+        }
+      }
+    },
+    "The map service can't be reached. Check your internet connection." : {
+      "comment" : "Instead of a road that was looked for.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapová služba není dostupná. Zkontrolujte připojení k internetu."
+          }
+        }
+      }
+    },
+    "The road could not be found." : {
+      "comment" : "Instead of a road that was looked for, for any other reason.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cestu se nepodařilo najít."
+          }
+        }
+      }
+    },
     "The sun does not rise." : {
       "comment" : "A sentence about today, during the polar night.",
       "localizations" : {
@@ -2297,6 +2649,17 @@
         }
       }
     },
+    "To" : {
+      "comment" : "Before the place where a drive ends.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kam"
+          }
+        }
+      }
+    },
     "Today" : {
       "comment" : "Over the hours of the running day.",
       "localizations" : {
@@ -2315,6 +2678,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zítra"
+          }
+        }
+      }
+    },
+    "Too many roads at once. Try again in a minute." : {
+      "comment" : "Instead of a road that was looked for.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Příliš mnoho cest najednou. Zkuste to znovu za minutu."
           }
         }
       }
@@ -2489,6 +2863,28 @@
         }
       }
     },
+    "Weather on the road" : {
+      "comment" : "Title of the page about a drive.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počasí na cestě"
+          }
+        }
+      }
+    },
+    "Weather on the Road…" : {
+      "comment" : "Menu command that opens the weather on a drive.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počasí na cestě…"
+          }
+        }
+      }
+    },
     "WeatherFrog is not allowed to use your location." : {
       "comment" : "WeatherFrog is the name of the app.",
       "localizations" : {
@@ -2507,6 +2903,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WeatherKit tuto aplikaci odmítl. Možná pro ni není zapnutý."
+          }
+        }
+      }
+    },
+    "Where are you going?" : {
+      "comment" : "In the empty field for the destination of a drive.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kam jedete?"
+          }
+        }
+      }
+    },
+    "Where do you start?" : {
+      "comment" : "In the empty field for the start of a drive.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odkud vyjíždíte?"
           }
         }
       }
@@ -2594,6 +3012,17 @@
         }
       }
     },
+    "You see about %@" : {
+      "comment" : "Weather on the road: how far one sees in fog. The argument is a distance with its unit, e.g. 300 m.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dohlednost asi %@"
+          }
+        }
+      }
+    },
     "Your location could not be found." : {
       "comment" : "Why the position cannot be found.",
       "localizations" : {
@@ -2612,6 +3041,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vlastní název"
+          }
+        }
+      }
+    },
+    "Your places" : {
+      "comment" : "Over the places of the person, which can be a destination.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše místa"
           }
         }
       }
@@ -2649,6 +3089,17 @@
         }
       }
     },
+    "Start from a town" : {
+      "comment" : "A button. The device's location is not known.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrat místo odjezdu"
+          }
+        }
+      }
+    },
     "Add a place to get alerts." : {
       "comment" : "Under the switch for weather alerts.",
       "localizations" : {
@@ -2656,6 +3107,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pro upozornění přidejte místo."
+          }
+        }
+      }
+    },
+    "Arrive" : {
+      "comment" : "Weather on the road: before the time of arriving. A noun in Czech.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Příjezd"
           }
         }
       }

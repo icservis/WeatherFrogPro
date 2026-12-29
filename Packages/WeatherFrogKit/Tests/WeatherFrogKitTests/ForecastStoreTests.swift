@@ -220,6 +220,21 @@ import Testing
         #expect(await store.forecast(for: place, at: clock.now) == rest.unexpired(at: clock.now))
     }
 
+    /// A road must not leave the time at which it passed a place.
+    @Test func whoDoesNotWantToBeNotedIsNot() async throws {
+        defer { remove() }
+        let store = store()
+        let saved = forecast(at: try Places.prague(), date: clock.now)
+        await store.save(saved, at: clock.now)
+        clock.advance(by: 60)
+        #expect(await store.forecast(for: saved.place, at: clock.now, noting: false) == saved)
+        let file = try #require(try FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil).first)
+        let asked = try #require(
+            try FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date)
+        #expect(abs(asked.timeIntervalSince(saved.fetchedAt)) < 1)
+    }
+
     /// To look around for the current location is not to ask for the places there, which may go before the others.
     @Test func whoLooksAroundAsksForNone() async throws {
         defer { remove() }

@@ -146,7 +146,9 @@ struct PlacesPage: View {
     private var escape: some View {
         Button(action: leave) { Text(verbatim: "") }
             .keyboardShortcut(.cancelAction)
-            .disabled(isLeft || window.isShowingSettings || window.isShowingMap || window.renaming != nil)
+            .disabled(
+                isLeft || window.isShowingSettings || window.isShowingMap || window.isShowingRoad
+                    || window.renaming != nil)
             .opacity(0)
             .accessibilityHidden(true)
     }

@@ -39,6 +39,9 @@ final class DeviceLocation: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Whether the person has said yes, so that the system has nothing to ask.
+    static var isAllowed: Bool { isAllowedOrUnasked && CLLocationManager().authorizationStatus != .notDetermined }
+
     /// - Parameter mayAsk: whether the system may put its question to the person.
     func coordinate(mayAsk: Bool) async throws(LocationFailure) -> (latitude: Double, longitude: Double) {
         if manager.authorizationStatus == .notDetermined {

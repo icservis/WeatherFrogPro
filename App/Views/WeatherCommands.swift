@@ -28,7 +28,7 @@ struct WeatherCommands: Commands {
         }
         #endif
         CommandGroup(replacing: .sidebar) {
-            Button { window?.togglePlaces() } label: { PlacesToggleTitle(isShown: window?.showsPlaces == true) }
+            Button { window?.togglePlaces() } label: { PlacesToggleTitle(isShown: isShowingPlaces) }
                 .keyboardShortcut("s", modifiers: [.command, .control])
                 .disabled(window == nil)
             Button { window?.toggleChart() } label: { chartTitle }
@@ -43,8 +43,16 @@ struct WeatherCommands: Commands {
             Button("Find a Town…") { window?.isFinding = true }
                 .keyboardShortcut("f")
                 .disabled(window == nil)
+            Button { window?.isShowingRoad = true } label: {
+                Text("Weather on the Road…", comment: "Menu command that opens the weather on a drive.")
+            }
+                .keyboardShortcut("r", modifiers: [.command, .control])
+                .disabled(window == nil)
         }
     }
+
+    /// Under the road it cannot be seen, and the command brings it out.
+    private var isShowingPlaces: Bool { window?.showsPlaces == true && window?.isShowingRoad == false }
 
     private var chartTitle: Text {
         window?.page == .chart

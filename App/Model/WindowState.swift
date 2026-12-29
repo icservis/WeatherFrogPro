@@ -77,6 +77,8 @@ final class WindowState {
         didSet {
             guard page != oldValue else { return }
             leavePage()
+            // Other pages also change under the road, where one comes back to them.
+            if page == .chart { isShowingRoad = false }
             if page == .places, !isFinding { beginPlaces() }
             if !showsPlaces { removed = nil }
             guard isWide else { return }
@@ -95,7 +97,7 @@ final class WindowState {
             removed = nil
             if page != .places { beginPlaces() }
             // They would lie over the search, which then takes the keys unseen.
-            isShowingSettings = false
+            (isShowingSettings, isShowingRoad) = (false, false)
             if layout == .column { page = .places }
             guard !isWide else { return }
             // So would these on a phone.
@@ -119,12 +121,16 @@ final class WindowState {
     var isEditingPlaces = false
     var isShowingSettings = false {
         // Not when they close: the page is still on the sheet while that goes down.
-        didSet { if isShowingSettings, !oldValue { settingsStep = .settings } }
+        didSet {
+            guard isShowingSettings else { return }
+            if !oldValue { settingsStep = .settings }
+            isShowingRoad = false
+        }
     }
     var settingsStep = SettingsStep.settings
     var isShowingMap = false {
         didSet {
-            if !isShowingMap { (pin, mapSight) = (nil, nil) }
+            if isShowingMap { isShowingRoad = false } else { (pin, mapSight) = (nil, nil) }
             guard isShowingMap, isWide else { return }
             page = .today
             isFinding = false
@@ -135,8 +141,21 @@ final class WindowState {
     /// `nil` until somebody moves the map.
     @ObservationIgnored var mapSight: MapSight?
     /// Only on a phone.
-    var isShowingWarnings = false
+    var isShowingWarnings = false {
+        didSet { if isShowingWarnings { isShowingRoad = false } }
+    }
+    /// The page "Weather on the road" lies over all of the window, whatever its size. The page below stays as it is,
+    /// also the list with what is under way in it. What has a place over that page goes, or it would come back later.
+    var isShowingRoad = false {
+        didSet {
+            guard isShowingRoad, !oldValue else { return }
+            (isFinding, isShowingSettings, isShowingMap, isShowingWarnings) = (false, false, false, false)
+            if page == .chart { page = .today }
+        }
+    }
     var attention = Attention.hidden
+    /// How often the computer woke up. What has run out meanwhile is asked for again.
+    var wakes = 0
     var layout = PageLayout.phone
     /// The person closed the list that stands beside the page in a large window.
     var hidesPlaces = false {
@@ -218,6 +237,11 @@ final class WindowState {
 
     func togglePlaces() {
         isListFromWidth = false
+        if isShowingRoad {
+            isShowingRoad = false
+            // It could not be seen under the road, so it is the list that is asked for.
+            if showsPlaces { return }
+        }
         // They would lie over what changes.
         isShowingSettings = false
         if layout == .places {
@@ -235,6 +259,7 @@ final class WindowState {
     func toggleChart() {
         guard page != .chart else { return page = .today }
         (isFinding, isShowingSettings, isShowingMap, isShowingWarnings) = (false, false, false, false)
+        // The road goes with it.
         page = .chart
     }
 
@@ -242,7 +267,7 @@ final class WindowState {
     /// goes on with that place.
     func showWeather() {
         if !hasPlacesOpen || page != .chart { page = .today }
-        isShowingMap = false
+        (isShowingMap, isShowingRoad) = (false, false)
     }
 
     /// A chart waits through a short gap, as when another place is chosen beside it. Once the page tells why there is
@@ -263,14 +288,14 @@ final class WindowState {
         strip = nil
         isFinding = false
         beginPlaces()
-        (isShowingSettings, isShowingMap) = (false, false)
+        (isShowingSettings, isShowingMap, isShowingRoad) = (false, false, false)
         if !keepsWarnings { isShowingWarnings = false }
         page = .today
     }
 
     /// The list of a phone stands there with nothing under way in it and nothing over it.
     var isListAtRest: Bool {
-        page == .places && !isFinding && renaming == nil && !isShowingMap && !isShowingSettings
+        page == .places && !isFinding && renaming == nil && !isShowingMap && !isShowingSettings && !isShowingRoad
     }
 
     /// As often as it is called: the second of two quick taps may come before the list is drawn.
@@ -337,7 +362,7 @@ final class WindowState {
 
     /// The same for a page without weather: over that one there is no chart, even if the window comes back to it.
     var isSceneCovered: Bool {
-        isFinding || isShowingSettings || isShowingMap || isShowingWarnings || page == .places
+        isFinding || isShowingSettings || isShowingMap || isShowingWarnings || isShowingRoad || page == .places
     }
 
     private func leavePage() { lastFrog = pageFrog }
@@ -364,12 +389,15 @@ final class WindowState {
 
     /// `-showMap YES`, `-showPage settings|about|licence|credits` on a phone and `-showChart YES` in a wide window, once
     /// the window has its size. `-showPlaces YES` opens the list where it is not beside the page, `-findTown kol` the
-    /// search in it, `-editPlaces YES` and `-renamePlace YES` what changes it.
+    /// search in it, `-editPlaces YES` and `-renamePlace YES` what changes it. `-showRoad YES` opens the weather on the
+    /// road, see `RoadAsked` for what goes with it.
     func openAsked(isPhone: Bool) {
         guard !hasOpened else { return }
         hasOpened = true
         let asked = UserDefaults.standard
-        if asked.bool(forKey: "showMap") {
+        if asked.bool(forKey: "showRoad") {
+            isShowingRoad = true
+        } else if asked.bool(forKey: "showMap") {
             isShowingMap = true
         } else if !isPhone, asked.bool(forKey: "showChart") {
             page = .chart

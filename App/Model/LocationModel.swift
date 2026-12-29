@@ -8,6 +8,8 @@ final class LocationModel {
     private(set) var isLocating = false
     /// Why the last try brought nothing.
     private(set) var problem: LocationFailure?
+    /// How often the way was barred and the person has opened it in the system's settings.
+    private(set) var openings = 0
 
     @ObservationIgnored private let places: PlacesModel
     @ObservationIgnored private let towns: TownList?
@@ -31,6 +33,17 @@ final class LocationModel {
         if places.book.isHereOld(at: .now) { start(mayAsk: false) }
     }
 
+    /// Where the person is, for something that they asked for. One found a few minutes ago is good enough.
+    func find() async -> Result<Place, LocationFailure> {
+        if let here = places.book.here, !places.book.isHereOld(at: .now) { return .success(here.place) }
+        ask()
+        // Another one may take over in the meantime.
+        while let task { await task.value }
+        if let problem { return .failure(problem) }
+        guard let here = places.book.here, !places.book.isHereOld(at: .now) else { return .failure(.cancelled) }
+        return .success(here.place)
+    }
+
     func cancel() {
         generation += 1
         task?.cancel()
@@ -49,6 +62,7 @@ final class LocationModel {
                 problem = nil
                 // The tap that found the way barred is answered now.
                 start(mayAsk: false)
+                openings += 1
             }
         default: break
         }

@@ -62,6 +62,13 @@ struct Walk {
         try arrive(button(.middleOfMap))
     }
 
+    func openRoad() throws {
+        try openPlaces()
+        try tap(button(.road))
+        try arrive(button(.close))
+        try arrive(words(.roadTitle))
+    }
+
     func openChart() throws {
         try tap(button(.chart))
         try arrive(button(.close))

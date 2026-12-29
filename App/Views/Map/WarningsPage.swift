@@ -45,7 +45,7 @@ struct WarningsOverPage: ViewModifier {
 
 extension Palette {
     /// Dark words on orange, by day and by night.
-    fileprivate var onWarning: Palette {
+    var onWarning: Palette {
         var palette = self
         palette.paper = WarningColor.paper
         palette.lit = WarningColor.paper
@@ -58,8 +58,10 @@ extension Palette {
 }
 
 /// Every warning with all its words, each on a sheet of its own.
-private struct WarningsPage: View {
+struct WarningsPage: View {
     let warnings: [OfficialWarning]
+    /// The places each is given for, where there is more than one that it could be.
+    var places: [OfficialWarning: String] = [:]
     let credit: CreditModel.Credit
     let palette: Palette
     let close: () -> Void
@@ -78,7 +80,7 @@ private struct WarningsPage: View {
             }
             VStack(alignment: .leading, spacing: 20) {
                 ForEach(Array(warnings.enumerated()), id: \.element.id) { index, warning in
-                    FullWarning(warning: warning, index: index, spoken: $spoken)
+                    FullWarning(warning: warning, places: places[warning], index: index, spoken: $spoken)
                         .padding(.horizontal, Stage.margin)
                         .padding(.top, index == 0 ? 38 : 26)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -116,6 +118,7 @@ private struct WarningsPage: View {
 
 private struct FullWarning: View {
     let warning: OfficialWarning
+    let places: String?
     let index: Int
     let spoken: AccessibilityFocusState<Int?>.Binding
 
@@ -135,6 +138,12 @@ private struct FullWarning: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused(spoken, equals: index)
             if let region = warning.region { Text(verbatim: region).wholeLines() }
+            if let places {
+                Text(
+                    "Given for: \(places)",
+                    comment: "Under an official warning. The value is a list of towns on a road.")
+                    .wholeLines()
+            }
             Text(verbatim: warning.severityText).wholeLines()
             Text(verbatim: warning.agency).wholeLines()
             WarningLink(warning: warning, hasArrow: true)

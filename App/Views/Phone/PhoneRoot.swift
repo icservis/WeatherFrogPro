@@ -18,6 +18,7 @@ struct PhoneRoot: View {
         PhonePages(
             services: services, weather: weather, window: window, isSearchingHere: isSearchingHere,
             isOnSide: isOnSide, selection: $selection, choose: choose)
+            .leavesClock(isCovered: window.isShowingRoad)
             .modifier(OwnAppearance())
     }
 }

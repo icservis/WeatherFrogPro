@@ -31,6 +31,23 @@ struct OwnAppearance: ViewModifier {
     #endif
 }
 
+/// The appearance of the device for what lies over the whole window. It leaves the window alone: with two that set it,
+/// the one that goes would undo what the one below has set. That one lets go of the window meanwhile, see
+/// `leavesClock`.
+struct DeviceColors: ViewModifier {
+    #if os(iOS)
+    @State private var device = DeviceAppearance.current
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.colorScheme, device)
+            .background { DeviceAppearance(scheme: $device) }
+    }
+    #else
+    func body(content: Content) -> some View { content }
+    #endif
+}
+
 extension View {
     /// The appearance whose clock can be read over this view, inside `OwnAppearance`.
     func clockScheme(_ scheme: ColorScheme) -> some View {

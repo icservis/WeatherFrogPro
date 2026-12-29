@@ -38,10 +38,10 @@ struct WrongAlarm: Sendable {
             because: "The line for the word Tomorrow, kept free over the other parts of the day. It is empty."
         ) { element, _ in element.label.allSatisfy(\.isWhitespace) },
         WrongAlarm(
-            kind: .contrast, pages: AuditedPage.overPlaces,
+            kind: .contrast, pages: AuditedPage.overPlaces.union(AuditedPage.onTheRoad),
             because: "It lies on the low sheet of the places, which the raised sheet covers."
         ) { element, scene in
-            words(.sampleNote, .find, .useLocation, .map)(element, scene)
+            words(.sampleNote, .find, .useLocation, .map, .road)(element, scene)
                 && element.frame.minY > scene.picture.size.height / 2
         },
         WrongAlarm(
@@ -62,14 +62,21 @@ struct WrongAlarm: Sendable {
             because: "It cannot be used before there is a pin. WCAG asks no contrast of such controls.",
             isMeant: words(.showWeather, .pin, .ownName)),
         WrongAlarm(
-            kind: .contrast, pages: [.map, .mapPin], because: "Belongs to Apple's map.", isMeant: words(.mapLegal)),
+            kind: .contrast, pages: withMap, because: "Belongs to Apple's map.", isMeant: words(.mapLegal)),
+        WrongAlarm(
+            kind: .contrast, pages: [.drive, .driveUp],
+            because: "An hour that is over. Nobody can leave then, and WCAG asks no contrast of what cannot be chosen."
+        ) { element, scene in
+            // The sunny sample begins before noon.
+            isHour(element, scene) && Int(element.label).map { $0 < 12 } == true
+        },
     ]
 
     // MARK: Size of what is touched
 
     private static let hitRegion: [WrongAlarm] = [
         WrongAlarm(
-            kind: .hitRegion, pages: [.map, .mapPin], because: "Belongs to Apple's map.", isMeant: words(.mapLegal)),
+            kind: .hitRegion, pages: withMap, because: "Belongs to Apple's map.", isMeant: words(.mapLegal)),
         WrongAlarm(
             kind: .hitRegion, because: "Only the sample weather has this note, and it is no control.",
             isMeant: words(.sampleNote)),
@@ -95,10 +102,11 @@ struct WrongAlarm: Sendable {
             because: "The name of the next day over its first hour, which says it with its own words.", unnamed: 1),
         WrongAlarm(
             kind: .elementDetection, pages: [.sun, .days],
-            because: "Hours of the largest text that are half behind something. Each row on the picture has its element.",
+            because: "Hours of the largest text that are half behind something. Each row on the picture has its "
+                + "element.",
             unnamed: 3),
         WrongAlarm(
-            kind: .elementDetection, pages: AuditedPage.overPlaces,
+            kind: .elementDetection, pages: AuditedPage.overPlaces.union(AuditedPage.onTheRoad),
             because: "The words of the page below, which is hidden while a sheet lies over it.", unnamed: 3),
     ]
 
@@ -117,13 +125,33 @@ struct WrongAlarm: Sendable {
                 + "number and the first rows stay on the screen.",
             isMeant: isHeader),
         WrongAlarm(
-            kind: .dynamicType, pages: AuditedPage.overPlaces.union([.places, .edit, .search]),
-            because: "The two ways on the low sheet stop at 1.8 times their size, so that places stay in sight.",
-            isMeant: words(.useLocation, .map)),
+            kind: .dynamicType,
+            pages: AuditedPage.overPlaces.union(AuditedPage.onTheRoad).union([.places, .edit, .search]),
+            because: "The three ways on the low sheet stop at 1.8 times their size, so that places stay in sight.",
+            isMeant: words(.useLocation, .map, .road)),
         WrongAlarm(
             kind: .dynamicType, pages: [.map, .mapPin],
             because: "The name and the degrees at a pin stop at 1.6 times their size, or they would cover the map."
         ) { element, _ in ["Praha", "Prague", "Oslo", "21°", "4°"].contains(element.label) },
+        WrongAlarm(
+            kind: .dynamicType, pages: [.drive, .driveUp],
+            because: "What lies on the map stops at 1.4 times its size and the name over it at 1.8 times, or they "
+                + "would cover the road. The sheet says each stop in any size, and a finger that stays shows the name "
+                + "large."
+        ) { $0.type == .staticText && $0.frame.minY < $1.driveSheet },
+        WrongAlarm(
+            kind: .dynamicType, pages: [.driveUp],
+            because: "The words along the line stop at 1.2 times their size, side by side in a height that stays. What "
+                + "is read of them stands over it in any size."
+        ) { $0.type == .staticText && $1.driveSheet + 220 < $0.frame.minY && $0.frame.height < 20 },
+        WrongAlarm(
+            kind: .dynamicType, pages: [.drive, .driveUp],
+            because: "Nine hours stand beside each other under the slider. The time that is chosen stands over them.",
+            isMeant: isHour),
+        WrongAlarm(
+            kind: .dynamicType, pages: [.drive, .driveUp],
+            because: "Leaving and arriving go under each other when the text grows, to three times their size."
+        ) { $0.type == .staticText && abs($0.frame.midY - $1.leaving.midY) < 2 },
         WrongAlarm(
             kind: .dynamicType,
             because: "They grow to three times their size, measured in the largest text.",
@@ -145,9 +173,10 @@ struct WrongAlarm: Sendable {
             kind: .textClipped, pages: [.settingsFoot],
             because: "The units stand in rows and no more in columns when the text grows.", unnamed: 2),
         WrongAlarm(
-            kind: .textClipped, pages: AuditedPage.overPlaces.union([.places, .edit, .search]),
-            because: "The two ways stand under each other when they do not fit side by side.",
-            isMeant: words(.useLocation, .map)),
+            kind: .textClipped,
+            pages: AuditedPage.overPlaces.union(AuditedPage.onTheRoad).union([.places, .edit, .search]),
+            because: "The three ways stand under each other when they do not fit side by side.",
+            isMeant: words(.useLocation, .map, .road)),
         WrongAlarm(
             kind: .textClipped, because: "The link goes under the mark when it does not fit beside it.",
             isMeant: words(.sources)),
@@ -159,6 +188,13 @@ struct WrongAlarm: Sendable {
             kind: .textClipped, pages: [.warnings], because: "The title of a warning takes the lines it needs."
         ) { element, _ in element.label.contains("Sample: ") },
     ]
+
+    private static let withMap = AuditedPage.onTheRoad.union([.map, .mapPin])
+
+    /// Under the slider for the time of leaving.
+    @Sendable private static func isHour(_ element: AuditedElement, _ scene: AuditedScene) -> Bool {
+        Int(element.label) != nil && element.frame.minY > scene.picture.size.height * 0.8
+    }
 
     /// The words over the frog: the place, its weather and the sentences.
     @Sendable private static func isHeader(_ element: AuditedElement, _ scene: AuditedScene) -> Bool {

@@ -20,7 +20,7 @@ public struct PlaceBook: Sendable, Hashable, Codable {
     }
 
     /// How old the current location may be before it is asked for again.
-    private static let hereLifetime: TimeInterval = 15 * 60
+    public static let hereLifetime: TimeInterval = 15 * 60
 
     /// A recent place is kept this long after it was last used.
     private static let recentLifetime: TimeInterval = 48 * 60 * 60

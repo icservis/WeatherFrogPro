@@ -33,6 +33,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var window = window
         content
+            .modifier(UnderRoad(services: services, window: window))
             .modifier(ClearOfWindowButtons())
             .modifier(StandsFirst(window: window))
             .tint(Color(.leaf))
@@ -64,7 +65,9 @@ struct RootView: View {
                     // First, or the page that comes would be built for the place before.
                     if let place = services.places.book.place(withID: selection) { open(place) }
                     // Beside the page the list also marks the place that is already there, which chooses nothing.
-                    if !window.hasPlacesOpen || selection != placeID { window.showWeather() }
+                    // Nor does the next one that comes for a place that another window has removed end the road.
+                    let isOnlyNext = window.isShowingRoad && selection == highlighted
+                    if !isOnlyNext, !window.hasPlacesOpen || selection != placeID { window.showWeather() }
                     placeID = selection
                     if selection == Place.hereID, selection != highlighted,
                        services.places.book.isHereOld(at: .now) {
@@ -242,6 +245,7 @@ struct RootView: View {
     /// else the words of the place before go first, or both could be read at once.
     private func open(_ place: Place?) {
         let isFromList = window.layout == .phone && window.page == .places && !window.isShowingMap
+            && !window.isShowingRoad
         weather.show(place, known: isFromList ? place.flatMap(services.listWeather.forecast) : nil)
     }
 
@@ -269,6 +273,7 @@ struct RootView: View {
     private func attend(_ attention: Attention, isWake: Bool) {
         guard attention != window.attention || isWake else { return }
         window.attention = attention
+        if isWake { window.wakes += 1 }
         weather.attend(attention)
         if attention == .front {
             services.places.reloadIfUnread()

@@ -63,6 +63,20 @@ struct MapLayoutTests {
     }
 
     /// iPhones of 667 and 693 points, with and without a row of suggestions, and a tall one.
+    @Test func applesMarkGoesUpWithTheFormWhereItHasRoom() {
+        func mark(_ stand: MapFormStand) -> CGRect { stand.applesMark(width: 402, isRightToLeft: false) }
+        let rest = MapFormStand(content: 272, sheet: 724, keyboard: 0, hasLargeText: false)
+        let typing = MapFormStand(content: 272, sheet: 724, keyboard: 336, hasLargeText: false)
+        #expect(rest.rise == 0 && typing.rise == 262)
+        #expect(mark(typing).maxY < 724 - typing.lift - typing.height && mark(typing).minY > MapFormStand.head)
+        #expect(rest.roomMiddle == rest.middle(width: 402).y)
+        #expect(rest.top == MapFormStand.head && typing.top == 81)
+        // Nothing is seen of the map.
+        let low = MapFormStand(content: 272, sheet: 517, keyboard: 260, hasLargeText: false)
+        #expect(low.lift > 0 && low.rise == 0 && mark(low) == mark(MapFormStand(
+            content: 272, sheet: 517, keyboard: 0, hasLargeText: false)))
+    }
+
     @Test(arguments: [(517.0, 260.0), (517, 304), (543, 336), (806, 336)])
     func theFieldIsNeverUnderTheTitleOrTheKeyboard(sheet: CGFloat, keyboard: CGFloat) {
         let stand = MapFormStand(content: 272, sheet: sheet, keyboard: keyboard, hasLargeText: false)

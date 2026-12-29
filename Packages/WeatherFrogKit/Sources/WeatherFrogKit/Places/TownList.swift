@@ -14,8 +14,18 @@ public actor TownList {
     /// 0.35 km for 1,000 people, 12 km for a million.
     private static let cityRadius = 0.35
     private static let earthRadius = 6371.0
+    /// In km. A town on the road counts as much as one twice as large that lies so far beside it.
+    private static let nearness = 4.0
     private static let exactMatchWeight = 40
     private static let ownNameWeight = 20
+    /// In km, added to the way from the start to a town. Without it the villages next to the start would come before
+    /// every city.
+    private static let startNearness = 100.0
+    /// With a start, a part of a city counts so many times less, as its weather is that of the city. So does whatever
+    /// lies within `ownCity` km of the start: the districts there, many of which the list has as towns, would else fill
+    /// the first places, and so short a drive needs no weather.
+    private static let partOfCityShare = 5.0
+    private static let ownCity = 15.0
     /// So many towns are read at once in a search. Nearly always the first page is enough.
     private static let pageSize = 100
 
@@ -39,32 +49,45 @@ public actor TownList {
     /// exactly that counts as much bigger, and one that begins so only in some other language as much smaller:
     /// East Jerusalem is "Östra Jerusalem" in Swedish, and a person who types "Ostr" means Ostrava.
     /// Of two that count the same, a whole town comes first.
-    public func towns(matching text: String, limit: Int = 20) throws(TownListError) -> [Town] {
+    /// - Parameter start: where a drive begins. The farther a town lies from there, the less it counts.
+    public func towns(
+        matching text: String, near start: Coordinate? = nil, limit: Int = 20
+    ) throws(TownListError) -> [Town] {
         let key = NameKey.fold(text)
         guard !key.isEmpty, limit > 0 else { return [] }
+        func size(of town: Town) -> Double {
+            Self.size(town.population, town.latitude, town.longitude, isPartOfCity: town.isPartOfCity, from: start)
+        }
 
         // A town can reach the top by its size or by an exact match, so each is looked up on its own.
-        var found: [Int: (town: Town, score: Int)] = [:]
+        var found: [Int: (town: Town, score: Double)] = [:]
         let exact = try towns("\(Self.columns) WHERE t.id IN (SELECT town FROM keys WHERE key = ?1)", [.text(key)])
         for town in exact where !Self.isOnlyLaterWord(key, of: town) {
-            found[town.id] = (town, town.population * Self.exactMatchWeight * Self.ownNameWeight)
+            found[town.id] = (town, size(of: town) * Double(Self.exactMatchWeight * Self.ownNameWeight))
         }
-        // The keys do not tell their language, so the names are looked at, from the biggest town on, until
+        // The keys do not tell their language, so the names are looked at, from the first town on, until
         // enough of them begin so: all that follow count less.
+        let order = try start.map { start throws(TownListError) in try towns(beginning: key, from: start) }
         var page: [Town] = []
         var (read, own) = (0, 0)
         repeat {
-            page = try towns(
-                """
-                \(Self.columns) WHERE t.id IN (
-                    SELECT id FROM towns WHERE id IN (SELECT town FROM keys WHERE key >= ?1 AND key < ?2)
-                    ORDER BY population DESC, id LIMIT ?3 OFFSET ?4)
-                """,
-                [.text(key), .text(Self.upperBound(of: key)), .number(Self.pageSize), .number(read)])
+            if let order {
+                let ids = order[read...].prefix(Self.pageSize).map(String.init).joined(separator: ",")
+                page = try towns(
+                    "\(Self.columns) WHERE t.id IN (SELECT value FROM json_each(?1))", [.text("[\(ids)]")])
+            } else {
+                page = try towns(
+                    """
+                    \(Self.columns) WHERE t.id IN (
+                        SELECT id FROM towns WHERE id IN (SELECT town FROM keys WHERE key >= ?1 AND key < ?2)
+                        ORDER BY population DESC, id LIMIT ?3 OFFSET ?4)
+                    """,
+                    [.text(key), .text(Self.upperBound(of: key)), .number(Self.pageSize), .number(read)])
+            }
             for town in page where found[town.id] == nil {
                 let isOwn = Self.hasOwnName(key, town)
                 own += isOwn ? 1 : 0
-                found[town.id] = (town, town.population * (isOwn ? Self.ownNameWeight : 1))
+                found[town.id] = (town, size(of: town) * Double(isOwn ? Self.ownNameWeight : 1))
             }
             read += page.count
         } while own < limit && page.count == Self.pageSize
@@ -89,7 +112,7 @@ public actor TownList {
         let angle = min(kilometers / Self.earthRadius, .pi)
         let height = angle * 180 / .pi
         let south = latitude - height, north = latitude + height
-        for (west, east) in Self.longitudeRanges(latitude: latitude, longitude: longitude, angle: angle) {
+        for (west, east) in Self.longitudeRanges(latitude: latitude, longitudes: longitude...longitude, angle: angle) {
             try database.query(
                 """
                 SELECT id, lat, lon, population FROM towns
@@ -111,6 +134,59 @@ public actor TownList {
         return try towns("\(Self.columns) WHERE t.id = ?1", [.number(best.id)]).first
     }
 
+    /// The whole town that is largest for its distance from a piece of road, and the point where the road is nearest
+    /// to it. `nil` when none is within reach.
+    /// - Parameter road: places so close together that the distance to the nearest is that to the road.
+    func biggestTown(
+        along road: [RoadPoint], within kilometers: Double, besides taken: Set<Int>
+    ) throws(TownListError) -> (town: Town, nearest: RoadPoint, score: Double)? {
+        guard let first = road.first else { return nil }
+        // Counted on from the first place, so that a road over the date line stays in one piece.
+        let easts = road.map { ($0.longitude - first.longitude).remainder(dividingBy: 360) }
+        let latitudes = road.map(\.latitude)
+        guard let south = latitudes.min(), let north = latitudes.max(), let west = easts.min(), let east = easts.max()
+        else { return nil }
+
+        var best: (id: Int, score: Double, nearest: Int)?
+        let angle = kilometers / Self.earthRadius
+        let height = angle * 180 / .pi
+        let ranges = Self.longitudeRanges(
+            latitude: max(abs(south), abs(north)), longitudes: first.longitude + west...first.longitude + east,
+            angle: angle)
+        for (west, east) in ranges {
+            try database.query(
+                """
+                SELECT id, lat, lon, population FROM towns
+                WHERE lat BETWEEN ?1 AND ?2 AND lon BETWEEN ?3 AND ?4 AND kind = 0
+                """,
+                [.number(Self.stored(south - height, .down)), .number(Self.stored(north + height, .up)),
+                 .number(Self.stored(west, .down)), .number(Self.stored(east, .up))]
+            ) { row in
+                let population = Double(row.number(3))
+                // Most towns are too small wherever they lie, which saves the look at all the places.
+                if let best, population / Self.nearness <= best.score { return }
+                guard !taken.contains(row.number(0)) else { return }
+                let latitude = Double(row.number(1)) / 10_000, longitude = Double(row.number(2)) / 10_000
+                // So near, the Earth is flat enough.
+                let shrink = cos(latitude * .pi / 180)
+                let townEast = (longitude - first.longitude).remainder(dividingBy: 360)
+                var nearest = (index: 0, square: Double.infinity)
+                for index in road.indices {
+                    let up = latitudes[index] - latitude, across = (easts[index] - townEast) * shrink
+                    let square = up * up + across * across
+                    if square < nearest.square { nearest = (index, square) }
+                }
+                let distance = nearest.square.squareRoot() * .pi / 180 * Self.earthRadius
+                let score = population / (Self.nearness + distance)
+                guard distance <= kilometers, score > best?.score ?? -1 else { return }
+                best = (row.number(0), score, nearest.index)
+            }
+        }
+        guard let best, let town = try towns("\(Self.columns) WHERE t.id = ?1", [.number(best.id)]).first
+        else { return nil }
+        return (town, road[best.nearest], best.score)
+    }
+
     /// For tests.
     func biggestTowns(_ count: Int) throws(TownListError) -> [Town] {
         try towns("\(Self.columns) ORDER BY t.population DESC, t.id LIMIT ?1", [.number(count)])
@@ -127,6 +203,35 @@ public actor TownList {
                 isPartOfCity: row.number(10) != 0))
         }
         return towns
+    }
+
+    /// What a town counts before its name is looked at: its people, or with a start its people for the square of the
+    /// way there. For the way alone, Kolkata would come before Kolín for someone who drives from Prague.
+    private static func size(
+        _ population: Int, _ latitude: Double, _ longitude: Double, isPartOfCity: Bool, from start: Coordinate?
+    ) -> Double {
+        guard let start else { return Double(population) }
+        let distance = distance(start.latitude, start.longitude, latitude, longitude)
+        let way = startNearness + distance
+        return Double(population) / (way * way * (isPartOfCity || distance < ownCity ? partOfCityShare : 1))
+    }
+
+    /// The towns that begin so, largest for their distance from the start first. All are put in order before any is
+    /// read whole, as a small town near the start comes before most larger ones.
+    private func towns(beginning key: String, from start: Coordinate) throws(TownListError) -> [Int] {
+        var found: [(id: Int, size: Double)] = []
+        try database.query(
+            """
+            SELECT id, lat, lon, population, kind FROM towns
+            WHERE id IN (SELECT town FROM keys WHERE key >= ?1 AND key < ?2)
+            """,
+            [.text(key), .text(Self.upperBound(of: key))]
+        ) { row in
+            let latitude = Double(row.number(1)) / 10_000, longitude = Double(row.number(2)) / 10_000
+            let size = Self.size(row.number(3), latitude, longitude, isPartOfCity: row.number(4) != 0, from: start)
+            found.append((row.number(0), size))
+        }
+        return found.sorted { ($1.size, $0.id) < ($0.size, $1.id) }.map(\.id)
     }
 
     /// The first text after every text that starts with `prefix`, in the byte order SQLite compares in.
@@ -151,11 +256,13 @@ public actor TownList {
     }
 
     /// The longitudes within reach, split in two where they cross the date line.
-    private static func longitudeRanges(latitude: Double, longitude: Double, angle: Double) -> [(Double, Double)] {
+    private static func longitudeRanges(
+        latitude: Double, longitudes: ClosedRange<Double>, angle: Double
+    ) -> [(Double, Double)] {
         // Reaching a pole means reaching every longitude.
         guard abs(latitude) * .pi / 180 + angle < .pi / 2 else { return [(-180, 180)] }
         let width = asin(sin(angle) / cos(latitude * .pi / 180)) * 180 / .pi
-        let west = longitude - width, east = longitude + width
+        let west = longitudes.lowerBound - width, east = longitudes.upperBound + width
         if west < -180 { return [(-180, east), (west + 360, 180)] }
         if east > 180 { return [(west, 180), (-180, east - 360)] }
         return [(west, east)]
@@ -166,7 +273,7 @@ public actor TownList {
     }
 
     /// Great-circle distance in km.
-    private static func distance(_ latitude: Double, _ longitude: Double, _ other: Double, _ otherLongitude: Double) -> Double {
+    static func distance(_ latitude: Double, _ longitude: Double, _ other: Double, _ otherLongitude: Double) -> Double {
         let radians = Double.pi / 180
         let a = pow(sin((other - latitude) * radians / 2), 2)
             + cos(latitude * radians) * cos(other * radians) * pow(sin((otherLongitude - longitude) * radians / 2), 2)

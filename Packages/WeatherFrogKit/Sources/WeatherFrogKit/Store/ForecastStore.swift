@@ -33,16 +33,17 @@ public actor ForecastStore {
     }
 
     /// The unexpired parts for a place, whatever else is kept. A missing or damaged file is a miss.
-    func forecast(for place: Coordinate, at date: Date) -> Forecast? {
-        lastForecast(for: place, at: date)?.unexpired(at: date)
+    /// - Parameter noting: whether the file remembers that somebody asked.
+    func forecast(for place: Coordinate, at date: Date, noting: Bool = true) -> Forecast? {
+        lastForecast(for: place, at: date, noting: noting)?.unexpired(at: date)
     }
 
     /// The same with the hours and days that are kept after their expiry. Each part says itself when it has expired.
-    func lastForecast(for place: Coordinate, at date: Date) -> Forecast? {
+    func lastForecast(for place: Coordinate, at date: Date, noting: Bool = true) -> Forecast? {
         takeOver(at: date)
         let file = file(for: place)
         guard let rest = prune(file, at: date, keep: keep) else { return nil }
-        note(date, on: file)
+        if noting { note(date, on: file) }
         return rest
     }
 

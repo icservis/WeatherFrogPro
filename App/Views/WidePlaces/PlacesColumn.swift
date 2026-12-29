@@ -17,8 +17,10 @@ struct PlacesColumn: Sendable, Hashable {
     var strips = 0
     /// Titles of groups on paper. The first one stands on the sky.
     var bands = 0
-    /// Buttons on the low sheet.
+    /// Buttons on the low sheet, without the one of the road.
     var ways = 3
+    /// The strips do not get lower for it as long as there is room.
+    var hasRoad = false
     /// Text size over the usual one.
     var scale: CGFloat = 1
     /// As they are drawn: all strips with the titles between them, and the low sheet. Longer words make them higher.
@@ -71,7 +73,7 @@ struct PlacesColumn: Sendable, Hashable {
     var stripHeight: CGFloat {
         let words = Self.words * scale
         let room = size.height - first - plannedLow
-        let shared = (room - bandHeight) / 6
+        let shared = (room + road - bandHeight) / 6
         let own = strips == 0 ? shared : (room - bandHeight * CGFloat(bands)) / CGFloat(strips)
         return max(Self.leastStrip, words + 2 * 9.5, min(shared, own))
     }
@@ -89,7 +91,9 @@ struct PlacesColumn: Sendable, Hashable {
     static let lowFoot: CGFloat = 22
     static let wayHeight: CGFloat = 44
 
-    private var plannedLow: CGFloat { Self.lowTop + Self.lowFoot + CGFloat(ways) * Self.wayHeight }
+    /// On a phone on its side it stands beside the settings.
+    private var road: CGFloat { hasRoad && !isLow ? Self.wayHeight : 0 }
+    private var plannedLow: CGFloat { Self.lowTop + Self.lowFoot + CGFloat(ways) * Self.wayHeight + road }
 
     /// Over the keyboard of a phone on its side there is room for the new name alone, without the head and the list.
     var hasFormAlone: Bool { isLow && isRenaming && keyboard > 0 }

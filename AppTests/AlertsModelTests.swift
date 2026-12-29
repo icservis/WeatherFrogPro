@@ -560,12 +560,3 @@ extension AlertsModelTests {
         Self.place(name, id: id, latitude: latitude)
     }
 }
-
-@MainActor
-private func until(_ isTrue: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
-    let end = ContinuousClock.now + .seconds(5)
-    while !isTrue() {
-        try #require(ContinuousClock.now < end, "It never happened", sourceLocation: sourceLocation)
-        try await Task.sleep(for: .milliseconds(5))
-    }
-}

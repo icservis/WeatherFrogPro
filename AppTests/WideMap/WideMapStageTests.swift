@@ -160,20 +160,34 @@ struct WideMapStageTests {
 
     // MARK: The keyboard
 
-    /// Upright and on its side, with the least heights that iPads have, and an open Duo.
+    /// With the credit upright, without it on its side and on an open Duo.
     @Test(arguments: [
-        (CGSize(width: 1194, height: 834), 398.0), (CGSize(width: 834, height: 1194), 313),
-        (CGSize(width: 1133, height: 744), 398), (CGSize(width: 951, height: 669), 290),
-    ] as [(CGSize, CGFloat)])
-    func thePanelStandsOnTheKeyboardAndTheMapStays(size: CGSize, keyboard: CGFloat) {
+        (CGSize(width: 834, height: 1194), 313.0, 313.0), (CGSize(width: 744, height: 1133), 313, 313),
+        (CGSize(width: 1194, height: 834), 404, 330), (CGSize(width: 951, height: 669), 290, 216),
+    ])
+    func thePanelStandsOnTheKeyboardAndTheMapStays(size: CGSize, keyboard: CGFloat, lift: CGFloat) {
         let map = WideMapStage(stage: WideStage(size: size, hasPlacesOpen: size.width >= 1000, isMac: false))
         let rest = stand(map)
         let typing = stand(map, keyboard: keyboard)
         #expect(typing.covered == rest.covered)
         #expect(typing.middle(width: 700) == rest.middle(width: 700))
-        #expect(typing.height == 192 && typing.lift == keyboard)
-        // Under the rim, so that the frog holds what he held before.
-        #expect(map.sheet - typing.lift - typing.height >= 0)
+        #expect(typing.height == 192 && typing.lift == lift)
+        // The rows with the name end 110 under the edge of the panel.
+        #expect(lift + 192 - 110 >= keyboard + 8)
+    }
+
+    /// Whatever height the window has: MapKit draws its mark only where enough of the map is free.
+    @Test(arguments: [290.0, 313, 398, 404], [false, true])
+    func theMapIsSeenWithApplesMarkOrNotAtAll(keyboard: CGFloat, hasLargeText: Bool) {
+        for height in stride(from: 480.0, through: 1366, by: 3) {
+            var stage = WideStage(size: CGSize(width: 1000, height: height), hasPlacesOpen: false, isMac: false)
+            stage.hasLargeText = hasLargeText
+            let map = WideMapStage(stage: stage)
+            let typing = stand(map, keyboard: keyboard)
+            let seen = map.sheet - typing.lift - typing.height
+            #expect(seen == 0 || seen >= 112 + 18 || map.sheet < keyboard, "\(height)")
+            #expect(seen <= 0 || typing.rise == typing.lift + typing.height - typing.covered, "\(height)")
+        }
     }
 
     @Test func whereTheKeyboardLeavesLessThePanelScrolls() {

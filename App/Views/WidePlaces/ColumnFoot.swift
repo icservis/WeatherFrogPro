@@ -10,6 +10,10 @@ struct ColumnWays: View {
     var settings: (() -> Void)?
     let ask: () -> Void
     let showMap: () -> Void
+    /// Not beside a search.
+    var showRoad: (() -> Void)?
+    /// On a phone on its side the two shortest share a row, or no second place could be seen over them.
+    var isLow = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -25,11 +29,23 @@ struct ColumnWays: View {
                 LocationWayButton(way: way, ask: ask)
                 MapWayButton(action: showMap)
             }
-            if let settings { Button("Settings", systemImage: "gearshape.fill", action: settings) }
+            if isLow {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 24) { roadAndSettings }
+                    VStack(alignment: .leading, spacing: 0) { roadAndSettings }
+                }
+            } else {
+                roadAndSettings
+            }
         }
         .buttonStyle(WayButtonStyle(palette: palette, symbolWidth: 19, font: .wide(.body).weight(.medium)))
         .padding(.horizontal, PlacesColumn.margin)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var roadAndSettings: some View {
+        if way != nil, let showRoad { RoadWayButton(action: showRoad) }
+        if let settings { Button("Settings", systemImage: "gearshape.fill", action: settings) }
     }
 }
 
@@ -42,7 +58,7 @@ struct ColumnFoot: View {
     @Binding var renaming: Place?
     /// What was typed for it before a phone was turned.
     let typed: String?
-    /// A sheet lies over the window.
+    /// Something lies over the window.
     let isCovered: Bool
     let remember: (String) -> Void
     let measure: (CGFloat) -> Void

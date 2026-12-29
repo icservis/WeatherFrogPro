@@ -262,7 +262,9 @@ struct WidePage: View {
     }
 
     /// Nobody sees the sky then.
-    private var isCovered: Bool { window.isShowingSettings || window.attention == .hidden }
+    private var isCovered: Bool {
+        window.isShowingSettings || window.isShowingRoad || window.attention == .hidden
+    }
 
     /// What the sky is composed for. The page moves aside for the list, and the sky does not.
     private func room(_ stage: WideStage, _ words: [CGRect], _ number: WideNumber, hasRange: Bool) -> WideSkyRoom {
@@ -331,7 +333,8 @@ struct WidePage: View {
             Text(verbatim: "")
         }
         .keyboardShortcut(.cancelAction)
-        .disabled(window.isListBusy || cover == nil && openDay == nil && !stage.isPushed)
+        .disabled(
+            window.isListBusy || window.isShowingRoad || cover == nil && openDay == nil && !stage.isPushed)
         .opacity(0)
         .accessibilityHidden(true)
     }

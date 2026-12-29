@@ -13,12 +13,17 @@ struct MapFormStand: Hashable {
     /// What the largest text leaves of the map under the title, for a pin and Apple's mark. MapKit drops the mark
     /// where less than about 100 is free of padding.
     private static let leastMap: CGFloat = 120
+    private static let leastRoom: CGFloat = 100
+    /// The same over the keyboard of a wide window, with a little to spare.
+    private static let leastSeen: CGFloat = 112
 
     /// Of the map, from below, whatever the keyboard does.
     let covered: CGFloat
     let height: CGFloat
     /// How far it has gone up for the keyboard.
     let lift: CGFloat
+    /// How far Apple's mark goes up with it, or over the keyboard. Where nothing is seen of the map it stays.
+    let rise: CGFloat
     private let sheet: CGFloat
     private let head: CGFloat
 
@@ -31,7 +36,7 @@ struct MapFormStand: Hashable {
         let most = hasLargeText ? max(sheet / 3, sheet - head - Self.leastMap) : sheet
         covered = min(content, sheet * 2 / 3, most)
         guard keyboard > 0 else {
-            (height, lift) = (covered, 0)
+            (height, lift, rise) = (covered, 0, 0)
             return
         }
         // A title that reaches further down goes while a name is typed, see `isOverTitle`.
@@ -43,7 +48,18 @@ struct MapFormStand: Hashable {
             // On a low screen the buttons go behind the keyboard too, rather than the field under the title.
             (height, lift) = (covered, max(0, min(keyboard - Self.foot, sheet - Self.head - covered)))
         }
+        rise = Self.rise(height + lift - covered, over: covered, in: sheet - head)
     }
+
+    private static func rise(_ rise: CGFloat, over covered: CGFloat, in map: CGFloat) -> CGFloat {
+        map - covered - rise < 40 ? 0 : max(0, rise)
+    }
+
+    /// Kept free of the map from above: the title, but for what MapKit needs to draw its mark.
+    var top: CGFloat { rise > 0 ? max(Self.air, min(head, sheet - covered - rise - Self.air - Self.leastRoom)) : head }
+
+    /// Of the room that the map is left, from above.
+    var roomMiddle: CGFloat { (top + sheet - covered - rise - Self.air) / 2 }
 
     /// Over the foot of a wide window's map, whose title stands on the sky. The panel is as high from the start as it
     /// stays: if it came with the pin, the map would shrink under the finger.
@@ -52,13 +68,25 @@ struct MapFormStand: Hashable {
         guard !map.isBeside else {
             covered = WideMapStage.foot
             (height, lift) = (max(0, sheet - keyboard), keyboard)
+            rise = Self.rise(keyboard - covered, over: covered, in: sheet - head)
             return
         }
         covered = map.hasRows
             ? map.panelHeight
             : min(content, map.stage.height / 2, max(sheet / 3, sheet - Self.air - Self.leastMap))
-        // All of it stands on the keyboard, with the credit. Where it has no room it scrolls.
-        (height, lift) = (min(covered, max(0, sheet - keyboard)), keyboard)
+        let free = max(0, sheet - keyboard)
+        // Of the map, between its margins, over a form as high as it is drawn.
+        let seen = free - covered - 2 * Self.air
+        if keyboard <= 0 || seen >= Self.leastSeen {
+            // All of it stands on the keyboard, with the credit.
+            (height, lift) = (covered, keyboard)
+        } else if map.hasRows, keyboard > Self.foot, seen + Self.foot >= Self.leastSeen {
+            (height, lift) = (covered, keyboard - Self.foot)
+        } else {
+            // Either the map is seen with Apple's mark, or nothing of it. What has no room scrolls.
+            (height, lift) = (free, keyboard)
+        }
+        rise = Self.rise(height + lift - covered, over: covered, in: sheet - head)
     }
 
     /// The form has gone up over the last lines of the title.
@@ -74,7 +102,9 @@ struct MapFormStand: Hashable {
 
     /// With its legal text, which is longest in Czech.
     func applesMark(width: CGFloat, lead: CGFloat = 0, isRightToLeft: Bool) -> CGRect {
-        CGRect(x: isRightToLeft ? width - lead - 118 : lead + 16, y: sheet - covered - 34, width: 102, height: 20)
+        CGRect(
+            x: isRightToLeft ? width - lead - 118 : lead + 16, y: sheet - covered - rise - 34, width: 102,
+            height: 20)
     }
 
     func roundButton(width: CGFloat, isRightToLeft: Bool) -> CGRect {

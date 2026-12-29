@@ -72,6 +72,26 @@ struct PlacesColumnTests {
         #expect(column.answersTop == 104)
     }
 
+    @Test func theButtonOfTheRoadTakesNothingFromAFewPlaces() {
+        for strips in 1...12 {
+            let plain = column(strips: strips, bands: 1)
+            var road = plain
+            road.hasRoad = true
+            #expect(strips > 5 || road.stripHeight == plain.stripHeight)
+            // Nor do more of them scroll before their words would touch.
+            #expect(road.stripHeight == PlacesColumn.leastStrip
+                || road.first + road.stripHeight * CGFloat(strips) + road.bandHeight <= road.floor + 0.01)
+        }
+    }
+
+    /// There it stands beside the settings.
+    @Test func onAPhoneOnItsSideTheRoadTakesNoRow() {
+        var column = PlacesColumn(size: CGSize(width: 350, height: 402), strips: 4)
+        let plain = column.floor
+        column.hasRoad = true
+        #expect(column.floor == plain)
+    }
+
     @Test func aHigherStatusBarMovesTheColumnDown() {
         let column = PlacesColumn(size: CGSize(width: 288, height: 1000), safeTop: 44)
         #expect(column.toggle.minY == 48)

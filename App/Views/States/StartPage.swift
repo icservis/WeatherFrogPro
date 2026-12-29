@@ -35,7 +35,7 @@ struct StartPage: View {
             }
         }
         // The first sentence is read with the page. What comes of a tap is news.
-        .onChange(of: sentence) { Spoken.announce(sentence) }
+        .onChange(of: sentence) { if !window.isShowingRoad { Spoken.announce(sentence) } }
     }
 }
 

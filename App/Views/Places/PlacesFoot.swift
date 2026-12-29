@@ -86,7 +86,7 @@ struct PlacesFoot: View {
         }
         .task {
             await ScreenTurn.end()
-            if window.isFinding, !window.isTurning, !window.isShowingMap { isTyping = true }
+            if window.isFinding, !window.isTurning, !window.isShowingMap, !window.isShowingRoad { isTyping = true }
         }
         .onAppear { if window.isFinding { search.text = window.findWords } }
         .onChange(of: search.text) { if window.isFinding { window.findWords = search.text } }
@@ -126,7 +126,8 @@ struct PlacesFoot: View {
                 FootScroll(room: size.height - limit - own, last: 0) {
                     RenameForm(
                         pin: renaming, places: services.places, palette: look.palette, typed: window.newName,
-                        isCovered: window.isShowingSettings, remember: { window.newName = $0 }
+                        isCovered: window.isShowingSettings || window.isShowingRoad,
+                        remember: { window.newName = $0 }
                     ) { window.renaming = nil }
                 }
                 .id(renaming.id)
@@ -212,18 +213,33 @@ struct PlacesFoot: View {
     private var ways: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
+                if way.button != nil {
+                    locationWay
+                    Spacer(minLength: 0)
+                }
+                mapAndRoad
+            }
+            VStack(alignment: .leading, spacing: 0) {
                 locationWay
-                Spacer(minLength: 0)
-                MapWayButton(action: showMap)
+                HStack(spacing: 12) { mapAndRoad }
             }
             VStack(alignment: .leading, spacing: 0) {
                 locationWay
                 MapWayButton(action: showMap)
+                roadWay
             }
         }
         .buttonStyle(WayButtonStyle(palette: look.palette))
         .dynamicTypeSize(...Self.largestSize)
     }
+
+    @ViewBuilder private var mapAndRoad: some View {
+        MapWayButton(action: showMap)
+        Spacer(minLength: 0)
+        roadWay
+    }
+
+    private var roadWay: some View { RoadWayButton { window.isShowingRoad = true } }
 
     private var locationWay: some View {
         LocationWayButton(way: way) {
@@ -241,7 +257,7 @@ struct PlacesFoot: View {
     private var frog: some View {
         let height = SheetMotion.frogWidth * Stage.frogPicture.height / Stage.frogPicture.width
         return LivingFrog(
-            mood: look.mood, isResting: window.isFinding,
+            mood: look.mood, isResting: window.isFinding || window.isShowingRoad,
             size: CGSize(width: SheetMotion.frogWidth, height: height), sounds: services.sounds)
             .pageFrog(window)
             .padding(.trailing, 12)
@@ -273,6 +289,22 @@ struct MapWayButton: View {
     let action: () -> Void
 
     var body: some View { Button("Choose on a map", systemImage: "map.fill", action: action) }
+}
+
+/// Opens the page "Weather on the road".
+struct RoadWayButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label {
+                Text("On the road", comment: "A button under the list of places that opens the weather on a drive.")
+            } icon: {
+                // Wider than the other symbols, whose words it has to stand in line with.
+                Image(systemName: "road.lanes").padding(.horizontal, -2)
+            }
+        }
+    }
 }
 
 private struct LocationSettingsButton: View {
@@ -389,7 +421,9 @@ struct RenameForm: View {
 
     @ViewBuilder private var buttons: some View {
         Group {
-            Button("Cancel", action: close).keyboardShortcut(.cancelAction)
+            Button("Cancel", action: close)
+                // What lies over it has a button of its own for the key.
+                .keyboardShortcut(isCovered ? nil : .cancelAction)
             Button("Rename", action: rename)
         }
         // One word each, which would break anywhere.

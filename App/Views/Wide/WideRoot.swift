@@ -29,7 +29,7 @@ struct WideRoot: View {
             .overlay { if stage.isPushed { back(stage) } }
             #if os(iOS)
             // The map reaches that edge, and a finger there moves the map.
-            .overlay(alignment: .leading) { if !window.showsPlaces, !window.isShowingMap { edge } }
+            .overlay(alignment: .leading) { if hasEdge { edge } }
             #endif
             // More than the system's bar at the foot. The page stays, what lies on the map goes up with it.
             .environment(\.keyboardOnSheet, space.safeAreaInsets.bottom > 40 ? space.safeAreaInsets.bottom : 0)
@@ -47,6 +47,7 @@ struct WideRoot: View {
             .animation(reduceMotion ? .easeOut(duration: 0.2) : .placesSlide, value: window.showsPlaces)
             .ignoresSafeArea(.all, edges: stage.hasLargeText ? [] : .all)
         }
+        .leavesClock(isCovered: window.isShowingRoad)
         .modifier(OwnAppearance())
         #if DEBUG
         // `-flatGlass YES`: a picture that the app draws of itself has no glass in it.
@@ -115,6 +116,8 @@ struct WideRoot: View {
     }
 
     #if os(iOS)
+    private var hasEdge: Bool { !window.showsPlaces && !window.isShowingMap && !window.isShowingRoad }
+
     /// From the edge the list can be pulled in, as beside every list of the system.
     private var edge: some View {
         Color.clear

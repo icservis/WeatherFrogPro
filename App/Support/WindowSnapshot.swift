@@ -6,6 +6,8 @@ import AppKit
 /// prints it as base64 and quits. While it runs the window counts as in front, or a locked
 /// screen would make it hidden and nothing would be asked for.
 ///
+/// `-snapshotBare YES` leaves the title bar out, and then the picture may be higher than the screen.
+///
 /// Not in such a picture: glass, menus, and anything in another window.
 @MainActor
 enum WindowSnapshot {
@@ -20,6 +22,9 @@ enum WindowSnapshot {
         window.setFrameAutosaveName("")
         let arguments = UserDefaults.standard
         let size = arguments.string(forKey: "snapshotSize")?.split(separator: "x").compactMap { Double($0) }
+        if arguments.bool(forKey: "snapshotBare") {
+            window.styleMask = .borderless
+        }
         if let size, size.count == 2 {
             window.setContentSize(NSSize(width: size[0], height: size[1]))
         }

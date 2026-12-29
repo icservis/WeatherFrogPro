@@ -367,13 +367,3 @@ private func place(_ name: String, latitude: Double, longitude: Double) -> Place
 private func blockMainActor(milliseconds: UInt32) {
     usleep(milliseconds * 1000)
 }
-
-/// Waits for something that happens soon.
-@MainActor
-private func until(_ isTrue: () async -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
-    let end = ContinuousClock.now + .seconds(5)
-    while await !isTrue() {
-        try #require(ContinuousClock.now < end, "It never happened", sourceLocation: sourceLocation)
-        try await Task.sleep(for: .milliseconds(10))
-    }
-}

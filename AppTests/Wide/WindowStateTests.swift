@@ -483,6 +483,112 @@ import WeatherFrogKit
         }
     }
 
+    // MARK: The weather on the road
+
+    @Test(arguments: [PageLayout.phone, .chart, .column, .places])
+    func theRoadEndsWhatWouldLieUnderIt(_ layout: PageLayout) {
+        let ways: [(WindowState) -> Void] = [
+            { $0.isFinding = true }, { $0.isShowingSettings = true }, { $0.isShowingMap = true },
+            { $0.isShowingWarnings = true }, { $0.page = .chart },
+        ]
+        for way in ways {
+            let window = WindowState()
+            window.arrange(layout)
+            way(window)
+            window.isShowingRoad = true
+            #expect(window.isShowingRoad && window.page != .chart)
+            #expect(!window.isFinding && !window.isShowingSettings && !window.isShowingMap && !window.isShowingWarnings)
+        }
+    }
+
+    @Test(arguments: [PageLayout.phone, .chart, .column, .places])
+    func whatIsOpenedFromAMenuEndsTheRoad(_ layout: PageLayout) {
+        let ways: [(WindowState) -> Void] = [
+            { $0.isFinding = true }, { $0.isShowingSettings = true }, { $0.isShowingMap = true },
+            { $0.isShowingWarnings = true }, { $0.toggleChart() }, { $0.togglePlaces() }, { $0.showWeather() },
+            { $0.closeAll(keepsWarnings: false) }, { $0.closeAll(keepsWarnings: true) },
+        ]
+        for way in ways {
+            let window = WindowState()
+            window.arrange(layout)
+            window.isShowingRoad = true
+            way(window)
+            #expect(!window.isShowingRoad)
+        }
+    }
+
+    @Test func theChartComesOutFromUnderTheRoad() {
+        let window = WindowState()
+        window.page = .chart
+        window.isShowingRoad = true
+        window.toggleChart()
+        #expect(window.page == .chart && !window.isShowingRoad)
+    }
+
+    /// The command says "Show Places" then.
+    @Test(arguments: [PageLayout.phone, .chart, .column, .places], [false, true])
+    func theListComesOutFromUnderTheRoad(_ layout: PageLayout, wasOpen: Bool) {
+        let window = WindowState()
+        window.arrange(layout)
+        if window.showsPlaces != wasOpen { window.togglePlaces() }
+        window.isShowingRoad = true
+        window.togglePlaces()
+        #expect(window.showsPlaces && !window.isShowingRoad)
+    }
+
+    @Test func afterTheRoadTheListIsAsItWas() throws {
+        let window = WindowState()
+        window.page = .places
+        (window.renaming, window.newName, window.isEditingPlaces) = (try pin(), "Cottage", true)
+        window.isShowingRoad = true
+        window.isShowingRoad = false
+        #expect(window.page == .places && window.renaming != nil && window.newName == "Cottage")
+        #expect(window.isEditingPlaces)
+    }
+
+    @Test func theListRestsUnderTheRoad() {
+        let window = WindowState()
+        window.page = .places
+        #expect(window.isListAtRest)
+        window.isShowingRoad = true
+        #expect(!window.isListAtRest)
+    }
+
+    @Test func thePageRestsUnderTheRoad() {
+        let window = WindowState()
+        #expect(!window.isCovered && !window.isSceneCovered)
+        window.isShowingRoad = true
+        #expect(window.isCovered && window.isSceneCovered)
+        window.isShowingRoad = false
+        #expect(!window.isCovered && !window.isSceneCovered)
+    }
+
+    @Test func theRoadStaysInEveryWidth() {
+        let window = WindowState()
+        window.page = .places
+        window.isShowingRoad = true
+        for layout in [PageLayout.chart, .column, .places, .column, .phone] {
+            window.arrange(layout)
+            #expect(window.isShowingRoad)
+        }
+    }
+
+    @Test(arguments: [PageLayout.phone, .chart, .column, .places])
+    func theRoadArrivesInEveryWindow(_ layout: PageLayout) {
+        let window = WindowState()
+        window.arrange(layout)
+        let isPhone = layout == .phone
+        for isShown in [true, false] {
+            let old = window.front
+            window.isShowingRoad = isShown
+            #expect(window.front != old && window.front.arrival(after: old, isPhone: isPhone) == 0.4)
+        }
+        window.isShowingSettings = true
+        let old = window.front
+        window.isShowingRoad = true
+        #expect(window.front.arrival(after: old, isPhone: isPhone) == (isPhone ? 0.42 : 0.4))
+    }
+
     /// The field lies on the page that stands there already.
     @Test func aSearchOnThePlacesBringsNoPage() {
         for layout in [PageLayout.phone, .column, .places] {

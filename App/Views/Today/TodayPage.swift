@@ -191,7 +191,7 @@ private struct TodayScreen: View {
         .onDisappear { window.arriving.remove(id) }
         .task {
             guard let arrival else { return }
-            if arrival.from.sign != nil { Spoken.announce(moment.spokenArrival(format)) }
+            if arrival.from.sign != nil, !window.isShowingRoad { Spoken.announce(moment.spokenArrival(format)) }
             await Arrival.isLaidOut()
             withAnimation(.arrives) { hasArrived = true } completion: {
                 self.arrival = nil
@@ -199,7 +199,7 @@ private struct TodayScreen: View {
             }
         }
         .onChange(of: weather.trouble) { _, trouble in
-            if let trouble { Spoken.announce(String(localized: trouble.sentence)) }
+            if let trouble, !window.isShowingRoad { Spoken.announce(String(localized: trouble.sentence)) }
         }
     }
 

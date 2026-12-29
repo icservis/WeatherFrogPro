@@ -136,7 +136,7 @@ struct PlacesList: View {
                     let frame = space[strip]
                     let height = SheetMotion.frogWidth * Stage.frogPicture.height / Stage.frogPicture.width
                     LivingFrog(
-                        mood: look.mood, isResting: window.isFinding,
+                        mood: look.mood, isResting: window.isFinding || window.isShowingRoad,
                         size: CGSize(width: SheetMotion.frogWidth, height: height), sounds: sounds)
                         .pageFrog(window)
                         .offset(

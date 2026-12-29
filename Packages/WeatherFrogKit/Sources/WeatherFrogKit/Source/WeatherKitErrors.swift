@@ -7,8 +7,8 @@ extension ForecastError {
         .timedOut, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff,
     ]
 
-    /// Sorts any error into the few cases the app can act on.
-    static func classify(_ error: any Error) -> ForecastError {
+    /// Sorts any error into the few cases the app can act on. For the errors of the map service too.
+    public static func classify(_ error: any Error) -> ForecastError {
         // The real reason is often wrapped, so follow the chain. The limit guards against a loop.
         var next: (any Error)? = error
         for _ in 0..<8 {

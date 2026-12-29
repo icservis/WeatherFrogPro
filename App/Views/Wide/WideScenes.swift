@@ -35,15 +35,15 @@ struct WideScenes: ViewModifier {
                 hadSign = true
                 // The first sentence of the start is read with the page. What comes of a tap is news.
                 if case .find = scene?.way, old == new { return }
-                Spoken.announce(new)
+                if !window.isShowingRoad { Spoken.announce(new) }
             }
             .onChange(of: scene == nil) {
                 guard let moment, hadSign else { return }
                 hadSign = false
-                Spoken.announce(moment.spokenArrival(format))
+                if !window.isShowingRoad { Spoken.announce(moment.spokenArrival(format)) }
             }
             .onChange(of: weather.trouble) { _, trouble in
-                if let trouble { Spoken.announce(String(localized: trouble.sentence)) }
+                if let trouble, !window.isShowingRoad { Spoken.announce(String(localized: trouble.sentence)) }
             }
     }
 

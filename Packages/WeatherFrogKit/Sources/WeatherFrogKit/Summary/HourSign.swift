@@ -17,7 +17,8 @@ extension Forecast {
 }
 
 extension HourForecast {
-    fileprivate var lookingDry: HourForecast {
+    /// With the sign and the name of its clouds.
+    var lookingDry: HourForecast {
         let (condition, symbol): (WeatherCondition, String) = switch SkyWeather.Cover(cloudCover) {
         // One that is not known is no clear sky.
         case _ where !cloudCover.isFinite: (.cloudy, "cloud")

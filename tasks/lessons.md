@@ -13,3 +13,32 @@
 - **Ask the app before believing a film.** Words seemed to jump onto a page in one step, now and then, in old and new versions alike. The app's own notes had every step of the fade, and so had the film: the recorder of the simulator had fallen behind and squeezed forty pictures into a tenth of a second. A film shows what is there, but its clock is not proof of when.
 - **After a change ask who else goes that way.** Weather that was handed over early mended the list of the phone, and on the iPad, which opens places through the same lines, the words of two towns lay over each other for a moment.
 - **Right-looking animation code may never run.** The edge, the frog and the number were told to glide, the code compiled, and a reviewer had asked for exactly that. A film of a warning that ended showed them jumping: SwiftUI never asks an `offset` for an animation of its own. A small program that prints the position five times a second said so in a minute. Every movement that is changed gets filmed in the case it was changed for.
+- **Try the slow answer, not only the instant one.** Samples answer at once, so for hours nobody saw that a road whose weather came a second later was drawn half under its own light line. Sample answers now have a delay for such checks (`-sampleDelay`, `-sampleRoadDelay`).
+- **Start the app many times, not once.** One start in four showed the map of an older state. Eight starts side by side in one picture showed it at a glance, and proved the repair.
+- **`onChange` may lose the last change.** When a value changes more than twice in one frame, SwiftUI says so in the log and drops the rest. Whatever must end up right hears of it through `onLastChange`. A `ViewModifier` that only hands on its content is never run at all.
+- **Apple's mark needs room, and nobody says how much.** MapKit takes its mark away when less than about 106 points of the map are free, without a word. Every page with a map is looked at with the keyboard up, in the lowest window.
+- **The simulator's tools do not hear what VoiceOver hears.** They listed buttons under a covering page and found the map where the cross is. The app's own `accessibilityHitTest` and its list of elements were right both times.
+
+## A map in a window that gets another size
+- Looking at a page upright and on its side is not looking at it while it turns. Opened on its side the road stood right,
+  turned with the drive open it came out half as large, and turned back its ends were cut off.
+- While a window turns, `MKMapView` takes another scale by itself, also after it had the right one. So what it shows is
+  compared once it rests, and it is asked again.
+- SwiftUI's `Map` does nothing when it is asked for the same position twice, also when the map has left it meanwhile.
+  The second time it has to be a hair different.
+- Margins that are part of a fit must not have an animation, or the map is fitted between where they are just then.
+- A number without a limit in a line that only writes a log can stop the app: an empty map has no scale.
+- Where a map lies on the screen says nothing about what it shows while its page is still on its way up. Points asked of a
+  `MapProxy` then were off by that way, the map was asked again for nothing and left showing the sea. What
+  `onMapCameraChange` tells (`context.rect`) is the part of the world between the margins, wherever the page is.
+- `onMapCameraChange(.onEnd)` also comes right after the map was sent somewhere, with what it showed before. Whoever
+  judges it then gives up on a flight that is about to arrive. Wait until nothing has moved for a moment.
+- A page opened by a launch argument is not a page opened by a person. Every picture of the road was right, and after
+  typing a town on an iPad it was wrong each time. Go the way of the finger at least once on every device.
+- Opening a page once, at one size of text, is not trying it. This one failed in two of three openings, and most with
+  larger text, where everything takes a moment longer.
+
+## Tests that wait
+- Eight tests that failed together twice were put down to a busy Mac. They failed again on a quiet one: tests beside them
+  held the main actor for minutes, so ten seconds went by with hardly a look. The same failure twice has a cause.
+- Wait by time and by the number of looks (`AppTests/Support/Until.swift`), and have one such helper, not six.

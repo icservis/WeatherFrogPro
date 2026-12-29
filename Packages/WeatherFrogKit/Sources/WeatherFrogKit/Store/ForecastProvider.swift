@@ -123,8 +123,9 @@ public actor ForecastProvider {
     }
 
     /// The unexpired parts already stored for a place, or of what came for it a moment ago. Never asks the service.
-    public func storedForecast(at place: Coordinate) async -> Forecast? {
-        let stored = await store.forecast(for: place, at: now())
+    /// - Parameter noting: `false` for a place on a road, which must leave no trace on the disk.
+    public func storedForecast(at place: Coordinate, noting: Bool = true) async -> Forecast? {
+        let stored = await store.forecast(for: place, at: now(), noting: noting)
         guard let held = heldForecast(at: place) else { return stored }
         // An older file is still there when the disk has refused the new one.
         if let stored, stored.fetchedAt >= held.fetchedAt { return stored }

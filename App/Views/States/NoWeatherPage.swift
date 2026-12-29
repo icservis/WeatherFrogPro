@@ -84,7 +84,7 @@ private struct WaitingPage: View {
             isQuiet = false
         }
         .onChange(of: sentence, initial: true) {
-            if let sentence { Spoken.announce(sentence) }
+            if let sentence, !window.isShowingRoad { Spoken.announce(sentence) }
         }
     }
 }

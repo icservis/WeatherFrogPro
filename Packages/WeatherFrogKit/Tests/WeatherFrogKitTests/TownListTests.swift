@@ -6,6 +6,11 @@ import Testing
 private let czech = Locale.Language(identifier: "cs-CZ")
 private let english = Locale.Language(identifier: "en-GB")
 
+private let prague = Coordinate(latitude: 50.09, longitude: 14.42)!
+private let toronto = Coordinate(latitude: 43.65, longitude: -79.38)!
+private let sydney = Coordinate(latitude: -33.87, longitude: 151.21)!
+private let fiji = Coordinate(latitude: -18.14, longitude: 178.44)!
+
 struct NameKeyTests {
     @Test(arguments: [
         ("Praha", "praha"),
@@ -191,6 +196,74 @@ struct TownSearchTests {
         let copy = directory.appending(path: "Towns.sqlite")
         try FileManager.default.copyItem(at: try bundledFile(), to: copy)
         #expect(try await TownList(url: copy).towns(matching: "praha").first?.name == "Prague")
+    }
+}
+
+/// Whoever plans a drive and types "br" in Prague means Brno, not Brisbane.
+struct TownsNearAStartTests {
+    let list: TownList
+
+    init() throws {
+        list = try TownList()
+    }
+
+    @Test(arguments: [
+        ("br", prague, "Brno", "CZ"), ("vid", prague, "Vienna", "AT"), ("praha", prague, "Prague", "CZ"),
+        ("london", prague, "London", "GB"), ("london", toronto, "London", "CA"), ("br", sydney, "Brisbane", "AU"),
+    ])
+    func findsFirst(text: String, start: Coordinate, name: String, country: String) async throws {
+        let found = try await list.towns(matching: text, near: start)
+        #expect(found.first?.name == name, "\(found.prefix(5).map(\.name))")
+        #expect(found.first?.countryCode == country)
+    }
+
+    @Test func theTownsAroundComeBeforeTheOtherEndOfTheEarth() async throws {
+        let found = try await list.towns(matching: "br", near: prague, limit: 100).map(\.name)
+        let brisbane = found.firstIndex(of: "Brisbane") ?? found.endIndex
+        for name in ["Brno", "Bratislava", "Bremen", "Brussels"] {
+            #expect(try #require(found.firstIndex(of: name)) < brisbane, "\(name)")
+        }
+    }
+
+    @Test func aBigCityStaysBesideASmallTownThatIsNearer() async throws {
+        let kol = try await list.towns(matching: "kol", near: prague)
+        #expect(["Köln", "Cologne", "Kolín"].contains(kol.first?.name), "\(kol.prefix(5).map(\.name))")
+        let spl = try await list.towns(matching: "spl", near: prague)
+        #expect(spl.prefix(5).contains { $0.name == "Split" })
+    }
+
+    @Test(arguments: [("kol", "Kolín", "Kolkata"), ("be", "Berlin", "Beijing"), ("mi", "Milan", "Miami")])
+    func nobodyDrivesOverTheSea(text: String, near: String, far: String) async throws {
+        let found = try await list.towns(matching: text, near: prague, limit: 100).map(\.name)
+        #expect(try #require(found.firstIndex(of: near)) < found.firstIndex(of: far) ?? found.endIndex)
+    }
+
+    @Test func theDistrictsAroundTheStartDoNotFillTheList() async throws {
+        let found = try await list.towns(matching: "s", near: prague).prefix(5).map(\.name)
+        #expect(found.contains("Stuttgart") && !found.contains("Smíchov"), "\(found)")
+        // Asked for by its name it is there all the same.
+        #expect(try await list.towns(matching: "smíchov", near: prague).first?.name == "Smíchov")
+    }
+
+    /// Samoa lies beyond the date line. Both other towns are larger, and on the far side of the Earth or of the sea.
+    @Test func overTheDateLineIsNear() async throws {
+        let found = try await list.towns(matching: "ap", near: fiji).map(\.name)
+        let apia = try #require(found.firstIndex(of: "Apia"))
+        for name in ["San Fernando de Apure", "Apalit"] {
+            #expect(apia < found.firstIndex(of: name) ?? found.endIndex, "\(found)")
+        }
+    }
+
+    /// Hundreds of towns that begin so are larger than Pardubice, so by size it stands on a late page.
+    @Test func aSmallTownNearTheStartIsFoundByOneLetter() async throws {
+        let found = try await list.towns(matching: "p", near: prague)
+        #expect(found.contains { $0.name == "Pardubice" }, "\(found.map(\.name))")
+        #expect(Set(found.map(\.id)).count == 20)
+    }
+
+    @Test(arguments: ["", "%"])
+    func nothingToSearchForFindsNothing(text: String) async throws {
+        #expect(try await list.towns(matching: text, near: prague).isEmpty)
     }
 }
 

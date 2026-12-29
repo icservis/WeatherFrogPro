@@ -27,9 +27,12 @@ struct PinMap: View {
     @State private var sides: [Place.ID: LabelSide] = [:]
     @State private var isPinHidden = false
     @State private var id = UUID()
-    /// Only a wide window moves the map by itself: with the arrow keys, and on a Mac with a place that is dragged.
-    @State private var position: MapCameraPosition
+    /// The map is moved by itself in a wide window, with the arrow keys and on a Mac with a place that is dragged.
+    /// Elsewhere it only learns with it that it stays, see `make(room:)`.
+    @State private var position: MapCameraPosition?
     @State private var camera: MapCamera?
+    /// `MapFormStand.rise` and `top` as the map knows them, while the mark is up.
+    @State private var risen: (rise: CGFloat, top: CGFloat)?
     /// Where the last arrow key brings the middle of the map, and when it was pressed.
     @State private var lastKey: (goal: CLLocationCoordinate2D, time: ContinuousClock.Instant)?
     /// Where the place that is dragged was at first.
@@ -46,7 +49,7 @@ struct PinMap: View {
     /// About Europe across a phone. With less of them Apple's map shows no towns.
     private static let pointsPerDegree = 6.1
     /// Kept free at the sides and under the title. A `MapProxy` counts its points from inside of it.
-    private var air: CGSize { CGSize(width: 9, height: head) }
+    private var air: CGSize { CGSize(width: 9, height: risen?.top ?? head) }
     /// The title of a wide window is on the sky.
     private var head: CGFloat { wide == nil ? titleHead : MapFormStand.air }
     /// Covered at the end by the system's own bar and by a form that stands there.
@@ -77,7 +80,7 @@ struct PinMap: View {
             // So few of latitude that the width alone decides on the scale.
             return .region(MKCoordinateRegion(center: start, span: MKCoordinateSpan(
                 latitudeDelta: 1, longitudeDelta: (map.mapWidth - 18) / WideMapStage.pointsPerDegree)))
-        } ?? .automatic)
+        })
         let model = window.pin ?? PinModel(places: services.places, towns: services.towns)
         #if DEBUG
         // `-pinAt 48.21,16.37` for pictures, where the map cannot be tapped.
@@ -100,7 +103,8 @@ struct PinMap: View {
                 width: size.width, lead: lead, bar: bar, isRightToLeft: direction == .rightToLeft)
             MapReader { proxy in
                 map(proxy, stand: stand, middle: middle, width: size.width)
-                    .frame(width: size.width, height: size.height)
+                    // In its group the map hears of other margins only with another size.
+                    .frame(width: size.width, height: size.height + (risen == nil ? 0 : 1))
                     .modifier(HeldStill())
                     // The map hides the light of the sheet it lies on.
                     .overlay { SheetEdge(palette: palette).accessibilityHidden(true) }
@@ -131,7 +135,8 @@ struct PinMap: View {
                             .animation(wide != nil && reduceMotion ? nil : .smooth(duration: 0.38), value: stand.lift)
                             .modifier(ReadFirst(isOn: wide != nil))
                     }
-                    .onChange(of: arrangement(stand.covered, width: size.width), initial: true) {
+                    .onChange(of: stand.rise) { make(room: stand, proxy, width: size.width) }
+                    .onChange(of: arrangement(stand.covered + stand.rise, width: size.width), initial: true) {
                         arrange(proxy, stand: stand, width: size.width)
                     }
                     .onChange(of: stand.isOverTitle, initial: true) { isOverTitle = stand.isOverTitle }
@@ -155,21 +160,11 @@ struct PinMap: View {
     }
 
     private func map(_ proxy: MapProxy, stand: MapFormStand, middle: CGPoint, width: CGFloat) -> some View {
-        Group {
-            if wide == nil {
-                // Only read once: told again, the map would set itself anew and jump.
-                let region = scale.map { Self.region(around: start, width: width, scale: $0) } ?? MKCoordinateRegion(
-                    center: start,
-                    span: MKCoordinateSpan(latitudeDelta: 10, longitudeDelta: width / Self.pointsPerDegree))
-                Map(initialPosition: .region(region)) { marks(proxy, middle) }
-            } else {
-                Map(position: $position) { marks(proxy, middle) }
-            }
-        }
+        Map(position: Binding { position ?? .region(first(width)) } set: { position = $0 }) { marks(proxy, middle) }
         .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
         // Apple's mark and its legal text stand over the form, the compass under the round button.
         .safeAreaPadding(.top, air.height)
-        .safeAreaPadding(.bottom, stand.covered + MapFormStand.air)
+        .safeAreaPadding(.bottom, stand.covered + (risen?.rise ?? 0) + MapFormStand.air)
         .safeAreaPadding(.horizontal, air.width)
         .safeAreaPadding(.leading, lead)
         .safeAreaPadding(.trailing, bar)
@@ -183,7 +178,7 @@ struct PinMap: View {
             mark(point, proxy)
         }
         .onMapCameraChange(frequency: .onEnd) { context in
-            if wide != nil { camera = context.camera }
+            camera = context.camera
             arrange(proxy, stand: stand, width: width)
             keepSight(proxy, middle: middle, width: width)
         }
@@ -299,18 +294,40 @@ struct PinMap: View {
         return length > 0 ? MapSight(middle: place, pointsPerDegree: 100 / (length / world * 360)) : nil
     }
 
+    /// Where nothing else is known, before anybody has moved it.
+    private func first(_ width: CGFloat) -> MKCoordinateRegion {
+        scale.map { Self.region(around: start, width: width, scale: $0) } ?? MKCoordinateRegion(
+            center: start, span: MKCoordinateSpan(latitudeDelta: 10, longitudeDelta: width / Self.pointsPerDegree))
+    }
+
     // MARK: Moving the map
+
+    /// Apple's mark goes over a form that has come up, and the map stays: what lies in the middle of the new room is
+    /// told to be there. With new margins alone it would bring what it showed into them.
+    private func make(room stand: MapFormStand, _ proxy: MapProxy, width: CGFloat) {
+        let middle = stand.middle(width: width, lead: lead, bar: bar, isRightToLeft: direction == .rightToLeft)
+        let goal = spot(at: CGPoint(x: middle.x, y: stand.roomMiddle), proxy)
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            risen = stand.rise > 0 ? (stand.rise, stand.top) : nil
+            if let goal, let camera { position = .camera(Self.camera(camera, over: goal)) }
+        }
+    }
+
+    /// The same scale at another latitude.
+    private static func camera(_ camera: MapCamera, over goal: CLLocationCoordinate2D) -> MapCamera {
+        let distance = MapStep.distance(camera.distance, from: camera.centerCoordinate.latitude, to: goal.latitude)
+        return MapCamera(centerCoordinate: goal, distance: distance, heading: camera.heading, pitch: camera.pitch)
+    }
 
     /// Brings what lies at a point to the middle, in the scale the map has.
     @discardableResult
     private func move(_ point: CGPoint, _ proxy: MapProxy, isSoft: Bool) -> CLLocationCoordinate2D? {
         guard var goal = spot(at: point, proxy), let camera else { return nil }
         goal.latitude = MapStep.latitude(goal.latitude)
-        let distance = MapStep.distance(
-            camera.distance, from: camera.centerCoordinate.latitude, to: goal.latitude)
         withAnimation(isSoft && !reduceMotion ? .easeOut(duration: MapStep.duration) : nil) {
-            position = .camera(MapCamera(
-                centerCoordinate: goal, distance: distance, heading: camera.heading, pitch: camera.pitch))
+            position = .camera(Self.camera(camera, over: goal))
         }
         return goal
     }
@@ -450,7 +467,7 @@ private struct ReadFirst: ViewModifier {
 /// Keeps the map in its place in the window while the sheet comes, goes or is pulled, which only uncovers it.
 /// MapKit counts what lies past the window's foot as covered, and a map that moved there would change its scale. In a
 /// group of its own, or the way of the sheet would leave it only the room between its margins.
-private struct HeldStill: ViewModifier {
+struct HeldStill: ViewModifier {
     @Environment(\.sheetDrop) private var drop
 
     func body(content: Content) -> some View { content.geometryGroup().offset(y: -drop) }

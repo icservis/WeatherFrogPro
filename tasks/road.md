@@ -27,9 +27,9 @@ map goes along. A slider and a day choose when one leaves, and everything follow
    between two points. Share by true distance on the ground.
 2. `RoadStop`: see the signatures. `coordinate` is the point ON the road (the weather of the road, not of the town centre).
    `Road.stops(...)` async: number of parts = duration / 55 min rounded, at least 1 (under 40 min) else 2, at most 11.
-   Between the ends: for each middle stop look in a window of +-32 % of a part around its even place, take the town that is largest
+   Between the ends: for each middle stop look in a window of half a part to both sides of its even place (+-32 % left big towns out), a third of a part from the next stop at least, take the town that is largest
    for its distance (population / (4 km + distance), within 12 km of the road, whole towns only), the stop stands where the road is
-   nearest to it; no town: stop at the even place, named after `nearestTown`. No town twice, and none that is the start or the end. Order of shares kept. The ends
+   nearest to it; no town: stop at the even place, named after `nearestTown` within 30 km (its time zone within 150 km). No town twice, and none that is the start or the end. Order of shares kept. The ends
    are named by the app, after what the person chose.
    `TownList` gets ONE new query for this. Sampling the road: enough points, not all 11,000. Measure: a road of 1,000 km in under 0.3 s.
 3. `RoadTrip`: road, stops, `leaving: Date`. `arrival(at share)` = leaving + share * duration. Changing `leaving` is cheap and asks
@@ -39,11 +39,11 @@ map goes along. A slider and a day choose when one leaves, and everything follow
    `RoadHazard`: one kind per stop for the colour of the road, which changes halfway between two stops. Take the thresholds and words
    that the app already has (`AlertRules`, `HourSign`, `WetSpell`), do not invent new ones where there is one. Name in the report those you had to invent.
 5. `RoadSummary`, from the stops only, a stretch reaching halfway to the next stop, with text: one short sentence for the whole drive in the language of the format's locale.
-   "Dry all the way." / "Snow, 08:40 to 09:25." / "Fog, snow and rain, 08:35 to 11:20." / with a dry gap of an hour or more two parts:
-   "Rain, 08:35 to 09:20, and snow, 12:00 to 13:10." At most two parts, the worst ones, in the order of the road. Times of the clock at the place, rounded to 5 min.
-   When a stop has no weather, say nothing about it and do not claim "all the way". Good Czech, not word for word.
+   "Dry all the way." / "Snow, 08:40 to 09:25." / "Fog, snow and rain, 08:35 to 11:20." / with a dry gap of 40 minutes or more two parts, each with its worst kind only:
+   "Rain, 08:35 to 09:20, and snow, 12:00 to 13:10." At most two parts, in the order of the road: of more, the two neighbours with the shortest dry gap become one until two are left, never across a stop without weather; if more than two are left then, the two worst are told. Times of the clock at the place, rounded to 5 min; where the clocks go back on the way the earlier one goes on, and a time a day or more after the one before names its day.
+   When a stop has no weather, say nothing about it and do not claim "all the way"; if nothing bad is known then, there is no sentence at all. Good Czech, not word for word.
 6. `RoadWeather` (actor): asks a `WeatherSource` for stops, 3 at a time, tells each as it comes (AsyncStream or callback). First what
-   the app already has unexpired (`known: @Sendable (Coordinate) async -> Forecast?`), then its own memory until the hours expire. Failures: that stop alone is
+   the app already has unexpired (`known: @Sendable (Coordinate) async -> Forecast?`), then its own memory until the hours expire. When only the warnings have expired (after 5 minutes) it asks again, and the hours stay the answer if that fails. A question ends after 45 seconds. Failures: that stop alone is
    missing; offline or notPermitted stops the rest at once; a pause of a minute after a refusal, unless a person asks again. Never touches `ForecastStore` or the pause of
    `ForecastProvider`. Cancelling stops asking. The same coordinate is never asked twice at once.
 7. `RoadSource` protocol: `road(from:to:leaving:) async throws(RoadError) -> Road`. `RoadError`: offline, noRoad, tooMany, cancelled, unavailable(detail).
@@ -94,7 +94,7 @@ public actor RoadWeather {
    from the distance. Launch arguments beside the others in `AppServices+Standard.swift`: `-sampleRoadFailure offline|noRoad|tooMany|unavailable`, `-sampleRoadDelay`.
    Different weather along the way for pictures: fog, snow, rain, partly cloudy, clear (`SampleMood` has moods; coordinates on the road get one by order).
 3. `RoadDrive`, `RoadEnd` and `RoadSearch` (written already, `RoadDrive.swift`): everything the page tells, as one plain value. The page is drawn from it alone, so it can be built and tested without the model.
-   `RoadSummary` and `RoadWarning` are `Sendable, Hashable` for it. Expired weather is never `known`: it is `onItsWay` while it is asked for again, else `failed`.
+   `RoadSummary` and `RoadWarning` are `Sendable, Hashable` for it. Warnings that have run out are asked for again at once while the page is in front, where there was one (no stop twice within a minute), and at the other stops when a person comes back to the page. A page that is only visible behind another window asks for them every half an hour at most, as Today does, and until then their row goes. A stop that failed is tried again when a person comes back, and each minute while only the network is missing: its failure stays on screen meanwhile. `isRenewingWarnings` is true while an answer that may bring them back is awaited, so that the page can keep their row; it ends with a failure, and the later tries do not set it again. Expired weather is never `known`: it is `onItsWay` while it is asked for again, else `failed`.
    `RoadModel` makes it. Signatures, fixed:
 ```swift
 @MainActor @Observable final class RoadModel {
@@ -102,7 +102,7 @@ public actor RoadWeather {
     var to: RoadEnd?          // both set: the road is looked for by itself. The ends of the drive that is there already: nothing is asked
     private(set) var search: RoadSearch   // in RoadDrive.swift
     private(set) var drive: RoadDrive?   // stays while other ends are chosen, until another road has been found
-    var isWatched: Bool       // somebody can see the page. Only then hours that expire are asked for again
+    var attention: Attention  // how closely somebody looks at the page. Hidden, nothing that expires is asked for again
     func findAgain()          // "Try again" after `noLocation` and `failed`. A person asked, so no pause
     func askAgain()           // the same for the stops without weather
     func read(_ stop: RoadStop.ID)

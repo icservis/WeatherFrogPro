@@ -66,10 +66,11 @@ struct SkyHand: Sendable, Hashable {
     /// Whether the forecast itself is another one.
     var changesForecast: Bool { word != nil || numbers["degrees"] != nil || numbers["amount"] != nil }
 
-    func applied(to forecast: Forecast) -> Forecast {
+    /// - Parameter hours: so many of them get the word, from the running one on.
+    func applied(to forecast: Forecast, hours count: Double = 4) -> Forecast {
         guard changesForecast, let running = forecast.hours?.value.first else { return forecast }
         let warmer = numbers["degrees"].map { $0 - (forecast.current?.value.temperature ?? running.temperature) } ?? 0
-        let changed = running.date.addingTimeInterval(4 * 3600)
+        let changed = running.date.addingTimeInterval(count * 3600)
         return Forecast(
             place: forecast.place, fetchedAt: forecast.fetchedAt,
             current: forecast.current.map { Expiring(applied(to: $0.value, warmer: warmer), expires: $0.expires) },

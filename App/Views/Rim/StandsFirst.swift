@@ -3,11 +3,17 @@ import SwiftUI
 extension WindowState {
     /// What lies in front. When it changes a page comes, or goes and leaves the one below.
     struct Front: Hashable {
-        var hasPlaces, hasChart, hasSettings, hasMap, hasWarnings: Bool
+        var hasPlaces, hasChart, hasSettings, hasMap, hasWarnings, hasRoad: Bool
 
         /// How long that takes, in seconds: as long as `PageTurn`, `raisedSheet` and the chart move, or in any window
         /// but a phone's the list and what fades in the place of the page.
         func arrival(after old: Front, isPhone: Bool) -> Double {
+            let below = arrivalBelow(after: old, isPhone: isPhone)
+            // The road is as fast in every window. What it comes over or goes from may take longer.
+            return hasRoad == old.hasRoad ? below : max(0.4, below)
+        }
+
+        private func arrivalBelow(after old: Front, isPhone: Bool) -> Double {
             if !isPhone { return hasPlaces == old.hasPlaces ? 0.3 : 0.38 }
             if hasPlaces != old.hasPlaces || sheets > old.sheets { return 0.56 }
             return sheets < old.sheets ? 0.42 : 0.4
@@ -19,7 +25,8 @@ extension WindowState {
     var front: Front {
         Front(
             hasPlaces: showsPlaces || isFinding && layout == .phone, hasChart: page == .chart,
-            hasSettings: isShowingSettings, hasMap: isShowingMap, hasWarnings: isShowingWarnings)
+            hasSettings: isShowingSettings, hasMap: isShowingMap, hasWarnings: isShowingWarnings,
+            hasRoad: isShowingRoad)
     }
 }
 

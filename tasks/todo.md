@@ -471,22 +471,36 @@ Rules found (2026-12-29, Apple's licence agreement and the SDK of iOS 27.3):
 - MapKit gives one time for the whole road and none for its parts
 
 Measured on this Mac:
-- Prague to Zell am See: 451 km, 293 minutes, answered in 3 seconds. Prague to Split: 1,035 km, 590 minutes, 4 seconds. Prague to Brno: 210 km, 133 minutes, 1 second
-- Another time of leaving changed the answer by 6 minutes at most (290 to 296)
+- Three drives of about 2, 5 and 10 hours were answered in 1 to 4 seconds. Their lengths and times are Apple's and are not kept here
+- Another time of leaving changed the answer by a few minutes at most
 - The time at a place reckoned from its share of the road was off by 1 to 17 minutes. Good enough for a forecast by the hour: times are shown rounded to 5 minutes and called estimates, or put right with a few more questions
 - The names come from the app's own list of towns: the largest town near the road, evenly spaced. It found sensible ones on both drives tried
 
 Steps:
 - [x] Three drawings on the phone, light and dark, tried with a drive of 2, 5 and 10 hours (2026-12-29): A the road as a line under the sky, B a sky for every stop, C a large map with signs
 - [x] The owner chose (2026-12-29): C, and the sheet pulled up unfolds the line of A, while the map keeps its weather signs. Drawn as one page: one enters the destination on the same sheet, the sheet reads one stop, a finger on the line goes from stop to stop, and the dot on the map with it. Drives of 5 and 10 hours, light and dark
-- [ ] Still to draw before building the page: the day one leaves (the forecast covers 10 days), a wide window, Czech, the largest text. Default for the way in: a row "Weather on the road" beside "Choose on a map" on Places, since the owner likes the bar as it is
-- [ ] Core, described in `road.md`: stops along a road with names, times and weather, tested without a network. The number is always that of a stop, never a blend between two (decided 2026-12-29: across a mountain it would be wrong, and Apple asks for a notice where its data were changed). Night, midnight and another time zone on the way
-- [ ] Asking: three at a time, each until it expires. One failure must not pause the rest of the app
-- [ ] Official warnings on the way, word for word with agency and link
-- [ ] A sentence for the whole drive ("Fog, snow and rain, 08:35 to 11:20."), and a time of leaving that changes everything at once
-- [ ] No road found, no network, over the sea, longer than the forecast reaches, no permission for the location
-- [ ] The frog never sits on the road or on the mark of the map
-- [ ] VoiceOver, more contrast, less motion, audits, tests, pictures; then onto the owner's iPhone and Mac
+- [x] The owner said "build it as drawn" (2026-12-29), the iPhone first, then iPad and Mac. The page is described in `road-page.md`. Way in: the button "On the road" beside "Choose on a map" on Places; the bar stays as it is. One leaves at any time the forecast covers
+- [x] Core, described in `road.md`: stops along a road with names, times and weather, tested without a network. The number is always that of a stop, never a blend between two (across a mountain it would be wrong, and Apple asks for a notice where its data were changed). Night, midnight and another time zone on the way
+- [x] Asking: three at a time, each until it expires. One failure does not pause the rest of the app
+- [x] Official warnings on the way, word for word with agency and link
+- [x] A sentence for the whole drive ("Fog, snow and rain, 08:35 to 11:20."), and a time of leaving that changes everything at once
+- [x] No road found, no network, over the sea, longer than the forecast reaches, no permission for the location
+- [x] The frog never sits on the road or on the mark of the map
+- [x] Tried in the simulator on Apple's real map with sample weather: iPhone upright and on its side, iPad both ways and in a small window, light, dark, English, Czech, the largest text, mirrored, warnings, failures. Every place that VoiceOver gets was asked from inside the app
+- [x] Found on the way and mended on "Choose on a map" too: Apple's mark went away while a pin got its name
+- [ ] The reason that is shown when the app asks for the location does not name the road, though the place goes to Apple Maps as its start. The owner's words
+- [ ] On the road for real: a drive on the owner's iPhone, and VoiceOver by ear
+
+### Review of phase 7, 2026-12-29
+
+- Found by trying it, not by reading: the map sometimes opened over the sea and stayed there, most often with large text. It asked where things were on the screen while the page was still on its way up. Now it goes by the part of the world that the map shows
+- After a town was typed, the map could stay zoomed out over Europe with the road as a dot, on an iPad every time. It was judged while it was still on its way. Now it is judged once it no longer moves
+- A phone on its side: the row "On the road" covered the second place of the list. It shares a row with the settings now
+- The interface tests audit the page like every other one, light, dark and with the largest text, and pull the sheet up
+- Seen in the simulator with Apple's real map, and with real roads and sample weather. Real weather on a real road was never seen together before the owner's iPhone
+- Pictures that the Mac app draws of itself have no live map, so the page on the Mac was judged on a drawn ground
+- Not tried by a finger: the large sign on a long press, weather that arrives while the map is held, the taps one feels, less motion while the window turns
+- Accepted: on a phone on its side the line of the drive has to be scrolled, with the largest text the pulled-up map has room for one sign only, and two places a few metres apart are told as "The road could not be found."
 
 ## Release
 

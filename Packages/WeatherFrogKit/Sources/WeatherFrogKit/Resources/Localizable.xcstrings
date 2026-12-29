@@ -946,6 +946,193 @@
         }
       }
     },
+    "road.allDry" : {
+      "comment" : "A drive: no rain, snow or fog at any stop.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dry all the way."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celou cestu sucho."
+          }
+        }
+      }
+    },
+    "road.fog" : {
+      "comment" : "A kind of weather on a drive, in small letters.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fog"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mlha"
+          }
+        }
+      }
+    },
+    "road.ice" : {
+      "comment" : "A kind of weather on a drive, in small letters.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "freezing rain"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mrznoucí déšť"
+          }
+        }
+      }
+    },
+    "road.part" : {
+      "comment" : "A drive: the kinds of weather, then from when to when one drives through them.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ to %3$@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ od %2$@ do %3$@."
+          }
+        }
+      }
+    },
+    "road.partTwice" : {
+      "comment" : "A drive: the kinds of weather, then the two times when one drives through them.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ to %3$@ and %4$@ to %5$@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ od %2$@ do %3$@ a od %4$@ do %5$@."
+          }
+        }
+      }
+    },
+    "road.parts" : {
+      "comment" : "A drive: kinds of weather with their times, then other kinds later on the way with theirs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ to %3$@, and %4$@, %5$@ to %6$@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ od %2$@ do %3$@, pak %4$@ od %5$@ do %6$@."
+          }
+        }
+      }
+    },
+    "road.rain" : {
+      "comment" : "A kind of weather on a drive, in small letters.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rain"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "déšť"
+          }
+        }
+      }
+    },
+    "road.snow" : {
+      "comment" : "A kind of weather on a drive, in small letters.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "snow"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sníh"
+          }
+        }
+      }
+    },
+    "road.storm" : {
+      "comment" : "A drive: thunderstorms, hail, tropical storms or hurricanes, in small letters.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "storms"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bouře"
+          }
+        }
+      }
+    },
+    "road.three" : {
+      "comment" : "Three kinds of weather on a drive.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ and %3$@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ a %3$@"
+          }
+        }
+      }
+    },
+    "road.two" : {
+      "comment" : "Two kinds of weather on a drive.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %2$@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a %2$@"
+          }
+        }
+      }
+    },
     "widget.madeAt" : {
       "comment" : "On a widget that shows an old forecast: when it was made.",
       "localizations" : {

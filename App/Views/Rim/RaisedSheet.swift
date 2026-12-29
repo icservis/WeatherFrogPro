@@ -170,14 +170,6 @@ private struct RaisedSheet<Page: View>: ViewModifier {
         window.isFrogOnSheet = false
     }
 
-    private func putKeysAway() {
-        #if os(iOS)
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        #else
-        NSApp.keyWindow?.makeFirstResponder(nil)
-        #endif
-    }
-
     private func pull(_ motion: SheetMotion) -> SheetPull {
         SheetPull(room: room, motion: motion) { points in
             if isPresented { pulled = points }
@@ -279,6 +271,15 @@ private struct RaisedLayer<Page: View>: View {
     }
 }
 
+/// Whatever field is typed in lets go of the keys.
+@MainActor func putKeysAway() {
+    #if os(iOS)
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    #else
+    NSApp.keyWindow?.makeFirstResponder(nil)
+    #endif
+}
+
 /// What follows the sheet on another way than its own, and so has to be asked in every frame.
 private struct Carried: ViewModifier, Animatable {
     var rise: CGFloat
@@ -320,7 +321,7 @@ extension SheetMotion {
 
 /// What VoiceOver stood on before the sheet came, so that it can go back there.
 @MainActor
-private final class SpokenPlace {
+final class SpokenPlace {
     #if os(iOS)
     private weak var element: AnyObject?
 

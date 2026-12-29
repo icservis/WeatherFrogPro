@@ -85,6 +85,23 @@ class PageAudits: XCTestCase {
         try audit(walk, .mapPin)
     }
 
+    func testRoad() throws {
+        let walk = Walk(look, ["-sampleMood", "sun", "-sampleLocation", "prague"])
+        try walk.openRoad()
+        try audit(walk, .road)
+        try walk.tap(walk.button(from: "Oslo"))
+        if look == .largestText {
+            // The sheet has all of it at once then, and scrolls.
+            try walk.arrive(walk.button(.dayOfLeaving))
+            return try audit(walk, .drive)
+        }
+        try walk.arrive(walk.button(.showDrive))
+        try audit(walk, .drive)
+        try walk.tap(walk.button(.showDrive))
+        try walk.arrive(walk.button(.hideDrive))
+        try audit(walk, .driveUp)
+    }
+
     func testWarningsInFull() throws {
         // An alert left on by an earlier walk would lay the system's banner over the page.
         let walk = Walk(look, ["-sampleMood", "rain", "-sampleWarnings", "3", "-sample.alertsOn", "NO"])
