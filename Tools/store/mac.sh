@@ -1,8 +1,9 @@
 #!/bin/zsh
 # One picture of the Mac app's window: mac.sh <app> <out.png> <zone> <en|cs> <light|dark> [launch arguments]
 # OPENS THE WINDOW ON THIS MAC for some ten seconds, so ask first. Only that window is in the picture. The app must be a
-# signed build of `WeatherFrog Live`. Sample towns only: `-place sydney -samplePlaces moods`; a person's own list, the
-# place of the window and its size stay as they were.
+# signed build of `WeatherFrog Live`. It shares its folder with an installed WeatherFrog, so ALWAYS name sample towns:
+# `-place sydney -samplePlaces moods`. Without them the picture shows the person's own places. With them the app keeps to
+# a list of its own, `SamplePlaces.json`. `dark` sets nothing and needs a Mac that is in the dark look.
 set -e
 app=${1:A} out=$2 zone=$3 language=$4 look=$5; shift 5
 work=$(mktemp -d); trap 'rm -rf $work' EXIT
