@@ -29,7 +29,8 @@ Prepared from the code on 2026-12-29. The owner gives them, nobody else.
 - To be checked in the entry.
 
 ## Still open
-- What stands in double braces in the texts: address, e-mail, phone, how long messages are kept, the e-mail provider, the web host and how long it keeps its records. If the provider or the host keeps data outside the EEA, the privacy policy must name the country and the safeguard.
+- What stands in double braces in the texts: address, e-mail, phone and date. The owner gave them on 2026-12-29; they lie in `Store/Texts/facts.local.md`, which is not in git, and go in when the website goes online. The date is that day.
+- The privacy policy names iCloud Mail and GitHub Pages, chosen by the owner on 2026-12-29. If the mailbox or the web host changes, both languages change with it: company, country and safeguard.
 - Licence agreement: the text in `eula.en.md`, once the owner has read it.
 - Widgets on the Mac: need a profile of their own. The texts say that widgets are on iPhone and iPad.
 - Adding the Mac to the entry cannot be undone once both versions are approved.

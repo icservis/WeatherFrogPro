@@ -518,7 +518,8 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [ ] Certificate and profiles for the App Store; for the widgets on the Mac a profile of their own
 - [x] Key for the export rules (`ITSAppUsesNonExemptEncryption` is false: only the encryption of the system)
 - [x] Words of the privacy policy and the support page, English and Czech, in `Store/Texts`
-- [ ] Blanks in them filled by the owner: address, e-mail, phone, e-mail provider, how long messages are kept, web host and how long it keeps its records, date
+- [x] Facts for their blanks given by the owner, 2026-12-29. iCloud Mail, GitHub Pages and 12 months stand in the privacy policy, checked against what Apple and GitHub say themselves
+- [ ] Address, e-mail and date put in on the day the website goes online, the phone into the licence for the store. Until then they lie in `Store/Texts/facts.local.md`, not in git
 - [x] The address of the website: `weatherfrog.sebthe.dev` (chosen by the owner, 2026-12-29)
 - [ ] The website itself (its own session, folder `Website`), online there before any upload: the app leads to `/privacy/`, `/support/`, `/cs/privacy/` and `/cs/support/`, and until then these links open nothing
 - [x] Links to both pages in the app: About and the Help menu of the Mac, in the language of the app. Apple asks for the policy inside the app
