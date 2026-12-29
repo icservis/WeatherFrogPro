@@ -13,7 +13,7 @@ protocol BackgroundRefresh: AnyObject {
 
 enum BackgroundCheck {
     /// Also in Info.plist, under BGTaskSchedulerPermittedIdentifiers.
-    nonisolated static let identifier = "com.ic-servis.WeatherFrogPro.refresh"
+    nonisolated static let identifier = "com.ic-servis.WeatherFrog.refresh"
     nonisolated static let interval: TimeInterval = 60 * 60
     /// iOS gives a run up to 30 seconds.
     nonisolated static let limit: Duration = .seconds(25)
