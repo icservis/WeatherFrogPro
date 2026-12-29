@@ -1,6 +1,6 @@
 import type { SkyName } from "./sky";
 
-// The address is a proposal, not decided yet; everything absolute is made from this one constant.
+/** Decided by the owner on 2026-12-29. Everything absolute is made from this one constant. */
 export const SITE_URL = "https://weatherfrog.sebthe.dev";
 
 /** The entry of 2012, which the new app updates. It does not open before Apple has approved the update. */
@@ -22,6 +22,7 @@ export interface Route {
 
 export const LANGS: readonly Lang[] = ["en", "cs"];
 
+/** The app links to privacy and support in both languages, so these paths stay as they are, with the slash at the end. */
 const SLUGS: Record<Exclude<PageId, "notFound">, string> = { home: "", privacy: "privacy/", support: "support/" };
 
 // There is one 404 page for the whole site, in English.

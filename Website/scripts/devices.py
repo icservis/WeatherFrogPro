@@ -12,6 +12,9 @@ screen moves. No picture with Apple's map belongs here.
 
 A film is a recording of the app in the iOS simulator (`xcrun simctl io <device> recordVideo --mask=ignored`) named
 `today-en.mov`, `night-cs.mov` and so on. `CUTS` says which seconds of it are used, so a new film needs new numbers.
+
+The page says that the weather on the screens is real. The iPad pictures now in `Store/Pictures/Clean` show made-up weather,
+so `ipad` is only made when it is asked for, and then with real ones.
 """
 
 import subprocess
@@ -126,5 +129,5 @@ with ThreadPoolExecutor(3) as pool:
             if not WANTED or name in WANTED:
                 pool.submit(phone, name, lang).add_done_callback(lambda job: job.result())
         for name in PAD_PAGES:
-            if not WANTED or "ipad" in WANTED:
+            if "ipad" in WANTED:
                 pool.submit(pad, name, lang).add_done_callback(lambda job: job.result())
