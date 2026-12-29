@@ -28,7 +28,6 @@ Prepared from the code on 2026-12-29. The owner gives them, nobody else.
 
 ## Still open
 - What stands in double braces in the texts: address, e-mail, phone, how long messages are kept, the e-mail provider, the web host and how long it keeps its records. If the provider or the host keeps data outside the EEA, the privacy policy must name the country and the safeguard.
-- Bundle ID: Apple says it cannot change once a build was uploaded. Only saving it shows whether the entry takes the new one.
 - Licence agreement: the text in `eula.en.md`, once the owner has read it.
 - Widgets on the Mac: need a profile of their own. The texts say that widgets are on iPhone and iPad.
 - Adding the Mac to the entry cannot be undone once both versions are approved.

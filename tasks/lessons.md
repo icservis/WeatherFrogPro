@@ -55,3 +55,10 @@
   two mistakes in Czech, all in the corrected sentences.
 - A test with a stand-in does not show the way that a person's phone takes. The refused location was tried with the real
   build, a stored place and the system's own answer.
+
+## The ID of an app
+- An entry in the App Store keeps the bundle ID of its first upload for good. The menu there still offers others, and only
+  saving fails. An app that shall be an update of an old one takes the old ID, from its first day.
+- Data in the app group outlive a change of the ID, data in the app's own folder do not. Alerts, sound, permissions and
+  placed widgets start anew.
+- A count of passed tests that differs by one: look for a line of the log that was cut in two before anything else.

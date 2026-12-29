@@ -27,7 +27,7 @@ Goal: a native app for macOS, iPhone and iPad with widgets, showing Apple Weathe
 - [x] Licence: replace GPLv3 with all rights reserved (decided by the user, 2026-12-24). Text in `LICENSE`, holder IC Servis, s.r.o.
 - [x] Rights: all code, graphics and other resources belong to IC Servis, s.r.o. (confirmed by the user, 2026-12-24)
 - [x] Apple developer account: available (user, 2026-12-24)
-- [x] App ID: `com.ic-servis.WeatherFrogPro` (decided by the user, 2026-12-24)
+- [x] App ID: `com.ic-servis.WeatherFrogPro` (decided by the user, 2026-12-24). Since 2026-12-29 `com.ic-servis.WeatherFrog`, see "Release"
 - [x] Price: free (decided by the user, 2026-12-24)
 - [x] WeatherKit switched on for the app ID, under both Capabilities and App Services (2026-12-24, the user signed in; page reloaded and both still on)
 
@@ -509,7 +509,10 @@ Steps:
 Decided by the owner (2026-12-29): an update of the entry from 2012, with new screenshots, after phase 7. Nothing at Apple is changed without their yes.
 
 - [x] Everything on GitHub (branch `rebirth`), and a signed Release build in Applications on the owner's Mac
-- [ ] App ID: the entry must take `com.ic-servis.WeatherFrogPro`. Saving it has not been tried. Final once a build is uploaded. If it refuses, the ID in `project.yml` changes, four places
+- [x] App ID: the entry of 2012 keeps its own, Apple allows no other. So the app takes it: `com.ic-servis.WeatherFrog`, widgets `com.ic-servis.WeatherFrog.Widgets` (decided by the owner, 2026-12-29). The app group keeps its name with "Pro", so that places on a phone stay
+- [ ] At Apple, each only with the owner's yes: WeatherKit (Capabilities and App Services) and the group for `com.ic-servis.WeatherFrog`; the App ID of the widgets with the same; profiles for iPhone and Mac. No signed build before, it would make them by itself
+- [ ] Then on the owner's iPhone: install beside the version with "Pro", look at places, real weather and a widget, switch alerts on, and only then delete the old one. Its folder goes with the last app of the group
+- [ ] On the owner's Mac the places lie in the folder of the version with "Pro" and do not move by themselves
 - [x] Version 3.0, build 1. Every further upload needs a higher build number
 - [ ] Certificate and profiles for the App Store; for the widgets on the Mac a profile of their own
 - [x] Key for the export rules (`ITSAppUsesNonExemptEncryption` is false: only the encryption of the system)
