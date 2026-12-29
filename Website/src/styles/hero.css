@@ -1,0 +1,111 @@
+/*
+ * The first page of the app, as large as the window: words, one number, and the frog that holds the sheet in front
+ * of it. The number stands behind the edge of the sheet, the frog before it.
+ */
+@layer components {
+  .hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    color: var(--words);
+    --focus: var(--words);
+  }
+  .hero-sky {
+    position: absolute;
+    inset: 0 0 -3rem;
+  }
+  .hero-page {
+    position: relative;
+    display: grid;
+    flex-grow: 1;
+    row-gap: 2.5rem;
+    padding-top: 7rem;
+  }
+  .hero-weather {
+    --size: clamp(11.5rem, 62vw, 19rem);
+    margin-right: calc(var(--size) * 0.12);
+    position: relative;
+    align-self: end;
+    justify-self: center;
+  }
+  .hero-frog {
+    position: absolute;
+    z-index: 2;
+    bottom: 0;
+    left: 50%;
+    width: calc(var(--size) * 1.02);
+    /* 27% of its picture hang over the edge. */
+    transform: translate(-50%, 26.95%);
+    --focus: var(--ink);
+  }
+  .hero .title {
+    font-size: clamp(3rem, 13.2vw, 4.25rem);
+    line-height: 0.98;
+    letter-spacing: -0.05em;
+  }
+
+  /* The temperature. Its feet are behind the sheet. */
+  .figure {
+    display: flex;
+    justify-content: center;
+    font-size: var(--size);
+    font-weight: 600;
+    line-height: 0.72;
+    letter-spacing: -0.065em;
+    font-variant-numeric: lining-nums;
+    color: var(--figure);
+    margin-bottom: -0.02em;
+  }
+  .figure .degree {
+    width: 0;
+    font-size: 0.5em;
+    line-height: 0.72;
+    margin-left: 0.09em;
+  }
+  .figure .minus {
+    width: 0.36em;
+    height: 0.1em;
+    margin: 0.36em 0.05em 0 0;
+    border-radius: 0.02em;
+    background: currentColor;
+  }
+
+  @media (min-width: 64rem) {
+    .hero-first {
+      min-height: clamp(34rem, 100svh - 13.25rem, 46rem);
+    }
+    .hero-page {
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 1.5rem;
+      padding-top: 0;
+    }
+    .hero-words {
+      align-self: center;
+      padding-block: 6rem 4rem;
+    }
+    .hero-weather {
+      --size: clamp(23rem, 35vw, 32rem);
+      padding-top: 6rem;
+      margin-right: calc(var(--size) * 0.2);
+    }
+    .hero-frog {
+      width: calc(var(--size) * 0.86);
+    }
+    .hero .title {
+      font-size: clamp(3.75rem, 5.7vw, 5.25rem);
+    }
+  }
+
+  /* The next hours on the sheet. */
+  .hours {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  .hours > li {
+    display: grid;
+    justify-items: center;
+    gap: 0.55rem;
+    font-variant-numeric: tabular-nums;
+  }
+}

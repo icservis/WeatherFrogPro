@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pillow", "numpy", "pillow-heif"]
+# dependencies = ["pillow", "numpy"]
 # ///
 """Rebuilds every picture of the website from `raw/`: `uv run scripts/art.py`.
 
@@ -14,10 +14,7 @@ import re
 from pathlib import Path
 
 import numpy as np
-import pillow_heif
 from PIL import Image, ImageCms, ImageDraw, ImageFilter
-
-pillow_heif.register_heif_opener()
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "raw"
@@ -290,75 +287,6 @@ def layers_ts(edge: tuple[dict, tuple[int, int]], waiting: tuple[dict, tuple[int
     (ASSETS / "frog" / "layers.ts").write_text(head + "\n" + "\n\n".join(blocks) + "\n")
 
 
-# MARK: Clouds
-
-
-def lit(source: str, lights: tuple[int, int, int, int], width: int | None, wraps: bool = False) -> Image.Image:
-    """`rgb = base + R*sun + G*open + B*back` on straight sRGB values, alpha unchanged."""
-    pixels = np.array(load(f"sky/{source}.heic")).astype(np.float64)
-    base, sun, opened, back = (np.array([c >> 16, c >> 8 & 255, c & 255], np.float64) for c in lights)
-    light = pixels[..., :3] / 255
-    colour = base + light[..., :1] * sun + light[..., 1:2] * opened + light[..., 2:] * back
-    pixels[..., :3] = np.clip(colour, 0, 255)
-    image = Image.fromarray(np.rint(pixels).astype(np.uint8))
-    if width is None or width == image.width:
-        return image
-    height = round(image.height * width / image.width)
-    if not wraps:
-        return image.resize((width, height), Image.LANCZOS)
-    # One that repeats sideways is scaled with its other end beside it, or a line would show where they meet.
-    pad = 16
-    wide = np.pad(np.array(image), ((0, 0), (pad, pad), (0, 0)), mode="wrap")
-    return Image.fromarray(wide).resize((width, height), Image.LANCZOS, box=(pad, 0, pad + image.width, image.height))
-
-
-def cloud(image: Image.Image, name: str, step: int = 1) -> None:
-    """With `step` the alpha is rounded to multiples of it, which is off by 1 at most for 3."""
-    if step > 1:
-        image.putalpha(image.getchannel("A").point(lambda a: min(255, (a + step // 2) // step * step)))
-    save(image, ASSETS / "sky" / f"{name}.webp", quality=80, alpha_quality=100, method=4)
-
-
-def clouds() -> None:
-    near = {
-        "night": (0x0F1730, 0x2A3654, 0x12141C, 0x101624),
-        "dim": (0x2E608E, 0x25272C, 0x0A0C12, 0x000000),
-        "day": (0x9EBADB, 0x585040, 0x141618, 0x5A4C34),
-    }
-    middle = {
-        "night": (0x151B38, 0x222C48, 0x10121A, 0x0C1018),
-        "dim": (0x2E608E, 0x25272C, 0x0A0C12, 0x8C6C40),
-        "day": (0xA4C0DE, 0x443A2C, 0x101214, 0x241E14),
-    }
-    far = {
-        "night": (0x241F38, 0x262640, 0x18141C, 0x080810),
-        "dim": (0x3F74A4, 0x24262A, 0x080A0C, 0x000000),
-        "day": (0xB3CDE6, 0x3C342A, 0x0C0C0C, 0x100C08),
-    }
-    ice = {"night": (0x5A688C, 0, 0, 0), "dim": (0x9CC0E0, 0, 0, 0), "day": (0xFFFFFF, 0, 0, 0)}
-    kinds = [
-        ("great", "SkyAirCumulus", near, 900),
-        ("wide", "SkyAirCumulusWide", middle, 900),
-        ("small", "SkyAirCumulusSmall", middle, 540),
-        ("far", "SkyAirCumuliFar", far, 1200),
-        ("ice", "SkyAirCirrus", ice, 900),
-    ]
-    for mood in ["day", "dim", "night"]:
-        for name, source, tones, width in kinds:
-            cloud(lit(source, tones[mood], width), f"{mood}-{name}")
-    covers = {
-        "rain": ((0x1A2629, 0x2A3132, 0x0A0E0E, 0x0A1010), (0x4C6160, 0x0E1210, 0x060808, 0x040404)),
-        "frost": ((0x232F47, 0x262B33, 0x0C1016, 0x0E121A), (0x4A5677, 0x121114, 0x0C0C10, 0x040404)),
-    }
-    for weather, (roof, mist) in covers.items():
-        for suffix, share in [("", 1), ("-dark", 0.78)]:
-            def dimmed(lights):
-                return tuple(sum(int((c >> s & 255) * share + 0.5) << s for s in (16, 8, 0)) for c in lights)
-
-            cloud(lit("SkyAirStormLarge", dimmed(roof), 1600, wraps=True), f"{weather}-roof{suffix}")
-            cloud(lit("SkyAirFog", dimmed(mist), 1600, wraps=True), f"{weather}-mist{suffix}", step=3)
-
-
 # MARK: Icons
 
 
@@ -410,17 +338,11 @@ def icons() -> None:
     small = rounded(icon.resize((256, 256), Image.LANCZOS))
     save(small, ASSETS / "icon.webp", quality=92, alpha_quality=100, method=6, icc_profile=p3)
 
-    old = Image.open(RAW / "icon/iTunesArtwork-512.png")
-    adobe = old.info["icc_profile"]
-    old = rounded(old.convert("RGB").resize((256, 256), Image.LANCZOS))
-    save(old, ASSETS / "icon-2012.webp", quality=92, alpha_quality=100, method=6, icc_profile=adobe)
-
 
 def main() -> None:
     edge = edge_frog()
     waiting = waiting_frog()
     layers_ts(edge, waiting)
-    clouds()
     icons()
     total = 0
     for path in sorted([*ASSETS.rglob("*.webp"), *ASSETS.rglob("layers.ts"), *PUBLIC.glob("*.png")]):

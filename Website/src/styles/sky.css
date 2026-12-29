@@ -1,6 +1,6 @@
 /*
- * The four skies of the first screen. `html[data-sky]` says which one is seen; the others are
- * `display: none`, so their pictures are not even loaded. Colours and clouds are the app's own.
+ * The four skies: one clean gradient each, and only what falls or shines in it. `html[data-sky]` says which one is
+ * seen; the others are `display: none`.
  */
 .sky,
 .sky > div {
@@ -8,12 +8,10 @@
   inset: 0;
   overflow: hidden;
 }
-
 .sky > div {
   display: none;
   opacity: 0;
 }
-
 :root[data-sky="sun"] .sky-sun,
 :root[data-sky="rain"] .sky-rain,
 :root[data-sky="night"] .sky-night,
@@ -26,8 +24,8 @@
 /* One sky passes into the next, but only once somebody has chosen: never on the first paint. */
 :root[data-changed] .sky > div {
   transition:
-    opacity 900ms ease,
-    display 900ms allow-discrete;
+    opacity 700ms ease,
+    display 700ms allow-discrete;
 }
 @starting-style {
   :root[data-changed][data-sky="sun"] .sky-sun,
@@ -40,157 +38,30 @@
 
 .sky-sun {
   background:
-    radial-gradient(34% 34% at 0% 2%, light-dark(#7dbdf3, #155aa8), transparent),
-    radial-gradient(74% 78% at 100% 0%, light-dark(#3d93e4, #0c418c), transparent),
-    radial-gradient(60% 62% at 45% 42%, light-dark(#c4e1f6, #1c66b2), transparent),
-    radial-gradient(58% 60% at 105% 55%, light-dark(#8cc8f4, #1d68b4), transparent),
-    radial-gradient(46% 40% at -5% 88%, light-dark(#ffd08a, #3674a9), transparent),
-    radial-gradient(70% 34% at 45% 104%, light-dark(#fff0d6, #5a9ccc), transparent), light-dark(#a3cff5, #184f94);
+    radial-gradient(60rem 40rem at 88% -12%, light-dark(rgb(255 255 255 / 0.75), rgb(140 195 255 / 0.3)), transparent),
+    linear-gradient(
+      light-dark(#7fb9f6, #0c3f85),
+      light-dark(#a8d0f9, #1b5ba8) 45%,
+      light-dark(#dcebfa, #3f80bd) 84%,
+      light-dark(#f7f4ee, #7f9fb5)
+    );
 }
-
 .sky-rain {
-  background:
-    radial-gradient(80% 60% at 0% 0%, light-dark(#27403f, #152625), transparent),
-    radial-gradient(70% 60% at 100% 5%, light-dark(#3a5557, #203536), transparent), light-dark(#415c5b, #263d3c);
+  background: linear-gradient(
+    light-dark(#334650, #1d2a30),
+    light-dark(#4b606a, #2f4048) 55%,
+    light-dark(#82969d, #4c6067)
+  );
 }
-
 .sky-night {
-  background:
-    radial-gradient(80% 28% at 10% 108%, light-dark(#d27a3e, #b0602c), transparent),
-    radial-gradient(80% 24% at 85% 110%, light-dark(#7a4650, #663944), transparent),
-    radial-gradient(80% 80% at 0% 0%, light-dark(#050819, #04061a), transparent),
-    radial-gradient(60% 60% at 90% 80%, light-dark(#1b2452, #171e48), transparent), light-dark(#0f1a40, #0c1537);
+  background: linear-gradient(#060a1c, #111a42 55%, #2b2d5f 86%, #5c4668);
 }
-
 .sky-frost {
-  background:
-    radial-gradient(84% 30% at 10% 106%, light-dark(#d08f9f, #a86a7c), transparent),
-    radial-gradient(84% 28% at 90% 108%, light-dark(#b58aa8, #8d6a88), transparent),
-    radial-gradient(80% 76% at 0% 0%, light-dark(#152846, #0e1c38), transparent),
-    radial-gradient(70% 70% at 100% 0%, light-dark(#26436c, #1a3153), transparent), light-dark(#415f8c, #2d466f);
-}
-
-/* ---- Clouds ---- */
-
-.cloud {
-  position: absolute;
-  background: center / contain no-repeat;
-  animation: sway var(--time, 60s) ease-in-out infinite alternate;
-}
-
-@keyframes sway {
-  from {
-    transform: translate3d(calc(var(--way, 3%) * -1), 0, 0);
-  }
-  to {
-    transform: translate3d(var(--way, 3%), 0, 0);
-  }
-}
-
-.cloud-ice {
-  aspect-ratio: 1040 / 416;
-  width: clamp(26rem, 54vw, 62rem);
-  right: -6%;
-  top: 1%;
-  opacity: 0.8;
-  --time: 90s;
-  --way: 2%;
-}
-.cloud-small {
-  aspect-ratio: 540 / 367;
-  width: clamp(9rem, 17vw, 19rem);
-  left: 41%;
-  top: 9%;
-  opacity: 0.8;
-  --time: 70s;
-  --way: 8%;
-}
-.cloud-great {
-  aspect-ratio: 1000 / 720;
-  width: clamp(27rem, 54vw, 60rem);
-  right: -6%;
-  bottom: -4%;
-  --time: 80s;
-  --way: 2.5%;
-}
-.cloud-wide {
-  aspect-ratio: 1080 / 600;
-  width: clamp(18rem, 36vw, 42rem);
-  left: -10%;
-  bottom: -1%;
-  opacity: 0.94;
-  --time: 64s;
-  --way: 5%;
-}
-
-.sky-sun .cloud-ice {
-  background-image: url("../assets/sky/day-ice.webp");
-}
-.sky-sun .cloud-small {
-  background-image: url("../assets/sky/day-small.webp");
-}
-.sky-sun .cloud-great {
-  background-image: url("../assets/sky/day-great.webp");
-}
-.sky-sun .cloud-wide {
-  background-image: url("../assets/sky/day-wide.webp");
-}
-.sky-night .cloud-great {
-  background-image: url("../assets/sky/night-great.webp");
-}
-.sky-night .cloud-wide {
-  background-image: url("../assets/sky/night-wide.webp");
-}
-
-@media (prefers-color-scheme: dark) {
-  .sky-sun .cloud-ice {
-    background-image: url("../assets/sky/dim-ice.webp");
-    opacity: 0.4;
-  }
-  .sky-sun .cloud-small {
-    background-image: url("../assets/sky/dim-small.webp");
-  }
-  .sky-sun .cloud-great {
-    background-image: url("../assets/sky/dim-great.webp");
-    opacity: 0.6;
-  }
-  .sky-sun .cloud-wide {
-    background-image: url("../assets/sky/dim-wide.webp");
-    opacity: 0.7;
-  }
-}
-
-/* The low cover of rain and snow, and the bright air under it. */
-.roof {
-  position: absolute;
-  inset: 0 -4% 18%;
-  background: center top / cover no-repeat;
-  mask-image: linear-gradient(#000 45%, transparent);
-  animation: sway 110s ease-in-out infinite alternate;
-  --way: 2%;
-}
-.sky-rain .roof {
-  background-image: url("../assets/sky/rain-roof.webp");
-}
-.sky-frost .roof {
-  opacity: 0.75;
-  background-image: url("../assets/sky/frost-roof.webp");
-}
-.haze {
-  position: absolute;
-  inset: 40% 0 0;
-  background: linear-gradient(transparent, var(--haze));
-}
-.sky-rain .haze {
-  --haze: light-dark(rgb(98 122 113 / 0.75), rgb(74 96 87 / 0.6));
-}
-.sky-frost .haze {
-  --haze: light-dark(rgb(160 112 138 / 0.62), rgb(130 95 121 / 0.5));
-}
-@media (prefers-color-scheme: dark) {
-  .roof {
-    filter: brightness(0.78);
-  }
+  background: linear-gradient(
+    light-dark(#22395f, #12213c),
+    light-dark(#436492, #29446c) 55%,
+    light-dark(#9db3d2, #5a7298)
+  );
 }
 
 /* ---- What falls ---- */
@@ -213,7 +84,7 @@
 }
 /* Not so bright that a word above is hard to read. */
 .fall:not(.snow) {
-  opacity: 0.8;
+  opacity: 0.6;
 }
 .rain-far {
   --tile: 300px;
@@ -225,22 +96,18 @@
   --time: 0.5s;
   background-image: url("../assets/sky/rain-mid.svg") !important;
 }
-.rain-near {
-  --tile: 560px;
-  --time: 0.45s;
-  background-image: url("../assets/sky/rain-near.svg") !important;
-}
 
+/* Flakes pass behind the words, so they stay faint. */
 .snow {
   rotate: 0deg;
-}
-/* Flakes pass behind the words, so they stay faint, and on a small screen the near ones are left out. */
-.snow {
   opacity: 0.75;
 }
-@media (max-width: 47.99rem) {
-  .snow .snow-near {
-    display: none;
+@keyframes sway {
+  from {
+    transform: translate3d(calc(var(--way) * -1), 0, 0);
+  }
+  to {
+    transform: translate3d(var(--way), 0, 0);
   }
 }
 .snow span {
@@ -263,49 +130,14 @@
   --time: 24s;
   background-image: url("../assets/sky/snow-mid.svg") !important;
 }
-.snow-near {
-  --tile: 880px;
-  --time: 18s;
-  background-image: url("../assets/sky/snow-near.svg") !important;
-}
 
 /* ---- What shines ---- */
 
-.glow {
+.stars {
   position: absolute;
-  width: 70rem;
-  aspect-ratio: 1;
-  right: 2%;
-  top: -34rem;
-  background: radial-gradient(
-    closest-side,
-    light-dark(rgb(255 255 255 / 0.85), rgb(255 236 200 / 0.5)),
-    light-dark(rgb(255 255 255 / 0.28), rgb(184 220 248 / 0.16)) 38%,
-    transparent
-  );
-}
-
-.stars i {
-  position: absolute;
-  inset: 0 0 22%;
+  inset: 0 0 18%;
   background: url("../assets/sky/stars-a.svg") repeat;
   mask-image: linear-gradient(#000 40%, transparent);
-}
-.stars i + i {
-  background-image: url("../assets/sky/stars-b.svg");
-  background-position: 190px 70px;
-  animation: twinkle 7s ease-in-out infinite;
-}
-@keyframes twinkle {
-  30% {
-    opacity: 0.45;
-  }
-  45% {
-    opacity: 0.95;
-  }
-  70% {
-    opacity: 0.35;
-  }
 }
 
 /* ---- Rest ---- */

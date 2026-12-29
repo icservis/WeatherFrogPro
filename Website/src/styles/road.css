@@ -1,108 +1,96 @@
-/* A road of our own drawing: no map stands here. */
+/* A drive as one line: standing on a narrow screen, lying on a wide one. */
 .road {
-  --rock: light-dark(#a9bdd6, #33486a);
-  --snow: light-dark(#ffffff, #aebfd8);
-  --hill-far: light-dark(#a9cfae, #27493f);
-  --hill-mid: light-dark(#86c07f, #22503a);
-  --hill-near: light-dark(#66ae5f, #1f5a35);
-  --meadow: light-dark(#4f9f4c, #1d6332);
-  --verge: light-dark(#d9e7c0, #2f6e40);
-  --road: light-dark(#5d6b7a, #35424f);
-  --dash: light-dark(#fff6e0, #d9cda8);
-  --tree: light-dark(#23793a, #124426);
-  --trunk: light-dark(#7a5a3a, #3f3022);
   position: relative;
-  isolation: isolate;
-  container-type: inline-size;
-  aspect-ratio: 560 / 700;
-  border-radius: 2.25rem;
-  overflow: hidden;
-  background: linear-gradient(light-dark(#5ba5ea, #123f7c), light-dark(#cfe8fa, #2f6ca4) 30%);
+  display: grid;
+  gap: 2.25rem;
+  margin-top: 3rem;
+  padding-left: 2.25rem;
 }
-.road-stop {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-.road-stop::before {
+.road::before {
   content: "";
   position: absolute;
-  z-index: 2;
-  translate: -50% -50%;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 50%;
-  background: light-dark(#fff, #0b1420);
-  border: 4px solid var(--line);
+  inset: 1.25rem auto 1.25rem 0.3rem;
+  width: 4px;
+  border-radius: 4px;
+  background: linear-gradient(var(--colours));
 }
-.road-sign {
-  position: absolute;
-  z-index: 3;
-  bottom: -0.4rem;
+.road li {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  width: max-content;
-  padding: 0.5rem 0.95rem 0.5rem 0.65rem;
-  border-radius: 1.15rem;
-  background: light-dark(rgb(255 252 245 / 0.96), rgb(11 20 32 / 0.94));
-  box-shadow: 0 0.4rem 1.2rem rgb(6 30 20 / 0.24);
+  justify-content: space-between;
 }
-.road-sign.is-right {
-  left: 1.1rem;
-}
-.road-sign.is-left {
-  right: 1.1rem;
-}
-.road-shower {
-  position: absolute;
-  width: 40cqi;
-  height: 35cqi;
-  left: -20cqi;
-  bottom: -1cqi;
-  opacity: 0;
-  transition: opacity 500ms ease;
-  overflow: hidden;
-}
-.road-shower::before {
+.road li::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: url("../assets/sky/day-wide.webp") center top / 100% auto no-repeat;
-  filter: grayscale(0.55) brightness(0.78);
+  left: -2.375rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25);
 }
-@media (prefers-color-scheme: dark) {
-  .road-shower::before {
-    filter: grayscale(0.4) brightness(0.45);
+.road-weather {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  order: 1;
+}
+.road-weather strong {
+  min-width: 2.4ch;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.road-stop {
+  display: grid;
+  gap: 0.1rem;
+}
+
+@media (min-width: 64rem) {
+  .road {
+    display: block;
+    height: 13.5rem;
+    margin-top: 4.5rem;
+    padding: 0;
   }
-}
-.road-shower.is-wet {
-  opacity: 1;
-}
-.road-shower i {
-  position: absolute;
-  inset: 14cqi 14% 0;
-  overflow: hidden;
-  mask-image: linear-gradient(#000 60%, transparent);
-}
-.road-shower i::before {
-  content: "";
-  position: absolute;
-  inset: calc(-1 * var(--tile)) 0 0;
-  --tile: 260px;
-  background: url("../assets/sky/rain-mid.svg") 0 0 / auto var(--tile);
-  animation: fall 0.55s linear infinite;
-}
-.road-shower.is-snow i::before {
-  --tile: 420px;
-  background-image: url("../assets/sky/snow-mid.svg");
-  animation-duration: 14s;
-}
-:root[data-still] .road-shower i::before {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .road-shower i::before {
-    animation: none;
+  .road::before {
+    inset: 7.25rem 13% auto 0;
+    width: auto;
+    height: 4px;
+    background: linear-gradient(90deg, var(--colours));
+  }
+  .road li {
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--way) * 87%);
+    display: block;
+  }
+  .road li::before {
+    top: 7.375rem;
+    left: -0.2rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    transform: translateY(-50%);
+  }
+  .road-weather {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.8rem;
+  }
+  .road-weather strong {
+    min-width: 0;
+    font-size: 3.25rem;
+    line-height: 0.8;
+    text-align: left;
+  }
+  .road-stop {
+    position: absolute;
+    top: 8.9rem;
+    white-space: nowrap;
   }
 }

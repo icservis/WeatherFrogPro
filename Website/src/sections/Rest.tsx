@@ -1,54 +1,76 @@
-import icon2012 from "../assets/icon-2012.webp";
-import icon from "../assets/icon.webp";
 import { AppPicture } from "../components/AppPicture";
 import { Frog, WaitingFrog } from "../components/Frog";
 import { FixedSky } from "../components/Sky";
 import { StoreButton } from "../components/StoreButton";
+import { Title } from "../components/Title";
 import { content } from "../content";
 import { pathFor, type Lang } from "../lib/site";
 
-const HEADING = "text-[clamp(2.1rem,5vw,3.6rem)]";
-
-export function Devices({ lang }: { lang: Lang }) {
-  const { devices, pictures } = content[lang];
+/** The iPad has room for the places and the whole day at once. It is shown to its foot, with Apple's mark. */
+export function Large({ lang }: { lang: Lang }) {
+  const { large, pictures } = content[lang];
   return (
-    <section className="page pt-24 md:pt-40" aria-labelledby="devices">
-      <div className="grid items-center gap-x-20 gap-y-12 md:grid-cols-[1fr_17rem] lg:grid-cols-[1fr_19rem] lg:pr-[9%]">
+    <section className="page part" aria-labelledby="large">
+      <div className="grid items-center gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_34rem] xl:grid-cols-[minmax(0,1fr)_36rem]">
         <div>
-          <h2 id="devices" className={HEADING}>
-            {devices.title}
-          </h2>
-          <p className="mt-5 max-w-[46ch] text-ink-2">{devices.text}</p>
-          <dl className="mt-9 grid gap-x-10 gap-y-6 xl:grid-cols-2">
-            {devices.points.map(([name, text]) => (
-              <div key={name}>
-                <dt className="font-display text-xl font-extrabold">{name}</dt>
-                <dd className="mt-1 max-w-[46ch] text-ink-2">{text}</dd>
+          <Title id="large" text={large.title} />
+          <p className="lede mt-6 max-w-[34ch]">{large.text}</p>
+        </div>
+        <AppPicture shot="ipad" lang={lang} alt={pictures.ipad} className="tablet" />
+      </div>
+      <AppPicture shot="mac" lang={lang} alt={pictures.mac} className="mt-16 block" />
+    </section>
+  );
+}
+
+/** Everything else the app does, as a list, beside the app in its other look. */
+export function More({ lang }: { lang: Lang }) {
+  const { more, pictures } = content[lang];
+  return (
+    <section className="page part" aria-labelledby="more">
+      <div className="grid items-start gap-x-20 gap-y-14 lg:grid-cols-[minmax(0,1fr)_26rem]">
+        <div>
+          <Title id="more" text={more.title} />
+          <dl className="rows mt-10 md:mt-14">
+            {more.rows.map(([name, point, text]) => (
+              <div key={name} className="grid gap-x-8 gap-y-2 py-6 sm:grid-cols-[8.5rem_1fr] md:py-7">
+                <dt className="small pt-[0.28rem]">{name}</dt>
+                <dd>
+                  <p className="text-[1.35rem] leading-tight font-semibold tracking-[-0.03em]">{point}</p>
+                  <p className="mt-2 max-w-[50ch] text-ink-2">{text}</p>
+                </dd>
               </div>
             ))}
           </dl>
         </div>
-        <AppPicture shot="today" isSwapped lang={lang} alt={pictures.otherLook} className="phone max-md:mx-auto" />
-      </div>
-      <div className="mt-14 grid gap-14 empty:hidden md:mt-24 md:gap-20">
-        <AppPicture shot="mac" lang={lang} alt={pictures.mac} className="w-full rounded-2xl" />
-        <AppPicture shot="ipad" lang={lang} alt={pictures.ipad} className="mx-auto w-full max-w-4xl rounded-[1.4rem]" />
+        <div className="stage stage-night h-[32rem] pt-14 lg:sticky lg:top-8 lg:h-[44rem] lg:pt-20">
+          <AppPicture shot="today" isSwapped lang={lang} alt={pictures.otherLook} className="phone max-w-[19rem]" />
+        </div>
       </div>
     </section>
   );
 }
 
-export function Quiet({ lang }: { lang: Lang }) {
-  const { quiet } = content[lang];
+export function Facts({ lang }: { lang: Lang }) {
+  const { facts } = content[lang];
   return (
-    <section className="page pt-28 text-center md:pt-48" aria-labelledby="quiet">
-      <h2 id="quiet" className="mx-auto max-w-[16ch] text-[clamp(2.5rem,7vw,5.2rem)]">
-        {quiet.title}
-      </h2>
-      <p className="mx-auto mt-6 max-w-[42ch] text-ink-2">{quiet.text}</p>
-      <a href={pathFor("privacy", lang)} className="link mt-3 inline-flex min-h-11 items-center">
-        {quiet.link}
-      </a>
+    <section className="page part" aria-labelledby="facts">
+      <div className="grid gap-x-20 gap-y-12 lg:grid-cols-2">
+        <div>
+          <Title id="facts" text={facts.title} className="max-w-[9ch]" />
+          <a href={pathFor("privacy", lang)} className="link mt-6 inline-flex min-h-11 items-center">
+            {facts.link}
+          </a>
+        </div>
+        <dl className="rows">
+          {facts.rows.map(([name, value]) => (
+            <div key={name} className="grid grid-cols-[7rem_1fr] gap-x-6 py-4 sm:grid-cols-[8.5rem_1fr]">
+              <dt className="small pt-px">{name}</dt>
+              <dd className="text-[1.1rem] leading-snug font-medium tracking-[-0.015em]">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </section>
   );
 }
@@ -56,31 +78,17 @@ export function Quiet({ lang }: { lang: Lang }) {
 export function Story({ lang }: { lang: Lang }) {
   const { story } = content[lang];
   return (
-    <section
-      className="page grid items-center gap-x-24 gap-y-12 pt-28 pb-28 md:grid-cols-[minmax(0,1fr)_1.25fr] md:pt-44 md:pb-44"
-      aria-labelledby="story"
-    >
-      <WaitingFrog alt={story.alt} className="mx-auto w-full max-w-[17rem] md:max-w-[23rem]" />
-      <div>
-        <h2 id="story" className={HEADING}>
-          {story.title}
-        </h2>
-        {story.text.map((paragraph) => (
-          <p key={paragraph} className="mt-5 max-w-[46ch] text-ink-2">
-            {paragraph}
-          </p>
-        ))}
-        <ul className="mt-9 flex items-end gap-5">
-          {[
-            { src: icon2012, name: story.then },
-            { src: icon, name: story.now },
-          ].map(({ src, name }) => (
-            <li key={name} className="grid justify-items-center gap-2 text-base font-semibold">
-              <img src={src} alt="" width="96" height="96" loading="lazy" className="size-24" />
-              {name}
-            </li>
+    <section className="page part" aria-labelledby="story">
+      <div className="grid items-center gap-x-20 gap-y-14 lg:grid-cols-2">
+        <div>
+          <Title id="story" text={story.title} />
+          {story.text.map((paragraph) => (
+            <p key={paragraph} className="lede mt-6 max-w-[42ch]">
+              {paragraph}
+            </p>
           ))}
-        </ul>
+        </div>
+        <WaitingFrog alt={story.alt} className="mx-auto w-full max-w-[15rem] md:max-w-[19rem]" />
       </div>
     </section>
   );
@@ -92,12 +100,11 @@ export function Closing({ lang }: { lang: Lang }) {
   return (
     <section className="closing" aria-labelledby="closing">
       <FixedSky sky="night" />
-      <div className="closing-top" />
-      <div className="page pt-20 pb-44 text-center md:pt-28 md:pb-60">
-        <h2 id="closing" className="text-[clamp(2.4rem,6vw,4.4rem)]">
+      <div className="page pt-28 pb-44 text-center md:pt-40 md:pb-64">
+        <h2 id="closing" className="title">
           {closing.title}
         </h2>
-        <p className="mx-auto mt-5 max-w-[40ch] text-[1.2rem]">{closing.text}</p>
+        <p className="mt-5 text-[1.15rem] text-balance text-white/80">{closing.text}</p>
         <StoreButton text={store} className="mt-8" />
       </div>
     </section>
@@ -105,5 +112,5 @@ export function Closing({ lang }: { lang: Lang }) {
 }
 
 export function SleepingFrog() {
-  return <Frog isAsleep className="on-edge left-1/2 w-[17.5rem] -translate-x-1/2 md:w-[26rem]" />;
+  return <Frog isAsleep className="on-edge left-1/2 w-[17rem] -translate-x-1/2 md:w-[24rem]" />;
 }

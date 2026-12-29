@@ -1,50 +1,39 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { degrees } from "../components/BigNumber";
 import { Frog } from "../components/Frog";
+import { Title } from "../components/Title";
 import { content } from "../content";
-import { CURVE, HOURS, SUNRISE, SUNSET, type Hour } from "../lib/example";
+import { CURVE, FIRST_HOUR, HOURS, SUNRISE, SUNSET, type Hour } from "../lib/example";
 import type { Lang } from "../lib/site";
 
 const LAST = HOURS.length - 1;
-/** Air on both sides, in percent of the width, so that the first and the last hour can be reached. */
-const EDGE = 3;
-const across = (index: number) => EDGE + (index / LAST) * (100 - 2 * EDGE);
+const across = (index: number) => (index / LAST) * 100;
 /** Where a temperature stands, in percent of the height of the drawing. */
-const down = (temperature: number) => 88 - ((temperature - 11) / 16) * 50;
+const down = (temperature: number) => 66 - ((temperature - 13) / 13) * 52;
+/** The hours joined by curves, so that no corner shows at the warmest moment. */
+const POINTS = CURVE.map((temperature, index) => [across(index), down(temperature)] as const);
+const path = POINTS.slice(1).reduce(
+  (drawn, [x, y], i) => {
+    const [x0, y0] = POINTS[i];
+    const [xBefore, yBefore] = POINTS[i - 1] ?? POINTS[i];
+    const [xAfter, yAfter] = POINTS[i + 2] ?? POINTS[i + 1];
+    const curve = [x0 + (x - xBefore) / 6, y0 + (y - yBefore) / 6, x - (xAfter - x0) / 6, y - (yAfter - y0) / 6, x, y];
+    return `${drawn}C${curve.map((value) => value.toFixed(2)).join(" ")}`;
+  },
+  `M${POINTS[0].map((value) => value.toFixed(2)).join(" ")}`,
+);
 
-const line = CURVE.map((temperature, index) => `${across(index).toFixed(2)} ${down(temperature).toFixed(2)}`);
-const path = `M-1 ${down(CURVE[0] - 1).toFixed(2)}L${line.join("L")}L101 ${down(CURVE[LAST]).toFixed(2)}`;
 /** The warmest and the coldest moments carry their number. */
 const TOPS = [2, 26, 50];
 const TURNS = [...TOPS, 15, 39, 63];
-
-/** The name of a day stands where its sky is bright, about noon. Thursday begins at the edge. */
-const NAMES_AT = [-0.8, 23, 47, 66];
-
-/** The sky over the line: day and night side by side, grey where it rains. */
-const sky = (() => {
-  const stops: string[] = [];
-  const add = (index: number, color: string) => stops.push(`${color} ${across(index).toFixed(1)}%`);
-  for (const { index, hour, rain } of HOURS) {
-    const isWet = rain > 0;
-    if (index === 0) add(0, "var(--day)");
-    if (hour === SUNSET - 3) add(index, isWet ? "var(--wet)" : "var(--day)");
-    if (hour === SUNSET - 1) add(index, "var(--dusk)");
-    if (hour === SUNSET + 1) add(index, "var(--dark)");
-    if (hour === SUNRISE - 1) add(index, isWet ? "var(--wet-dark)" : "var(--dark)");
-    if (hour === SUNRISE + 1 && !isWet) add(index, "var(--dawn)");
-    if (hour === SUNRISE + 4) add(index, isWet ? "var(--wet)" : "var(--day)");
-  }
-  add(LAST, "var(--wet)");
-  return `linear-gradient(90deg, ${stops.join(", ")})`;
-})();
-
-const nights = [0, 1, 2].map((day) => ({
-  left: across(SUNSET + 1 + 24 * day - 14),
-  width: across(8) - across(0),
+const MIDNIGHTS = [0, 1, 2].map((day) => 24 * (day + 1) - FIRST_HOUR);
+const NIGHTS = MIDNIGHTS.map((midnight) => ({
+  from: across(midnight - (24 - SUNSET)),
+  width: across(24 - SUNSET + SUNRISE),
 }));
-const wet = HOURS.filter(({ rain }) => rain > 0);
-const wetFrom = across(wet[0].index - 0.5);
+/** The name of a day stands at its beginning. */
+const DAYS = [0, ...MIDNIGHTS];
+const TICKS = HOURS.filter(({ index, hour }) => index > 0 && index < LAST && hour % 6 === 0);
 
 export function Line({ lang }: { lang: Lang }) {
   const text = content[lang].line;
@@ -61,21 +50,29 @@ export function Line({ lang }: { lang: Lang }) {
   function follow(event: PointerEvent) {
     const box = area.current?.getBoundingClientRect();
     if (!box) return;
-    const share = ((event.clientX - box.left) / box.width) * 100;
-    setIndex(Math.min(LAST, Math.max(0, Math.round(((share - EDGE) / (100 - 2 * EDGE)) * LAST))));
+    const share = (event.clientX - box.left) / box.width;
+    setIndex(Math.min(LAST, Math.max(0, Math.round(share * LAST))));
   }
 
   return (
-    <section className="pt-24 md:pt-36" aria-labelledby="line">
-      <div className="page grid items-end gap-x-16 gap-y-5 md:grid-cols-[1.1fr_1fr]">
-        <h2 id="line" className="text-[clamp(2.1rem,5vw,3.6rem)]">
-          {text.title}
-        </h2>
-        <p className="max-w-[46ch] text-ink-2">{text.text}</p>
+    <section className="page part" aria-labelledby="line">
+      <Title id="line" text={text.title} />
+      <p className="lede mt-6 max-w-[46ch]">{text.text}</p>
+
+      <div className="mt-14 flex flex-wrap items-end gap-x-6 gap-y-3 md:mt-20" aria-hidden="true">
+        <strong className="line-now">{degrees(hour.temperature)}</strong>
+        <span className="grid gap-0.5 pb-0.5">
+          <span className="text-[1.15rem] font-semibold tracking-[-0.02em]">{when}</span>
+          <span className="text-ink-2 tabular-nums">
+            {fall} · {wind}
+          </span>
+        </span>
       </div>
+
       <div
         ref={area}
-        className="line-area relative mt-10 cursor-ew-resize touch-pan-y select-none md:mt-14"
+        className="line"
+        style={{ "--x": `${across(index)}%`, "--y": `${down(CURVE[index])}%` } as CSSProperties}
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           follow(event);
@@ -84,74 +81,36 @@ export function Line({ lang }: { lang: Lang }) {
           if (event.buttons > 0) follow(event);
         }}
       >
-        <div className="relative h-[17rem] overflow-hidden md:h-[23rem]" style={{ backgroundImage: sky }}>
-          {nights.map(({ left, width }) => (
-            <div key={left} className="line-stars" style={{ left: `${left}%`, width: `${width}%` }} />
+        <div className="line-drawing" aria-hidden="true">
+          {NIGHTS.map(({ from, width }) => (
+            <i key={from} className="line-night" style={{ left: `${from}%`, width: `${width}%` }} />
           ))}
-          <div className="line-cloud line-cloud-a" />
-          <div className="line-cloud line-cloud-b" />
-          <div className="line-wet" style={{ left: `${wetFrom - 5}%` }}>
-            <i />
-            <b />
-          </div>
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 size-full"
-            aria-hidden="true"
-          >
+          {HOURS.filter(({ rain }) => rain > 0).map(({ index, rain }) => (
+            <i key={index} className="line-rain" style={{ left: `${across(index)}%`, height: `${4 + rain * 7}%` }} />
+          ))}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
             <defs>
               <linearGradient id="line-warmth" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={down(26)} y2={down(13)}>
                 <stop offset="0" stopColor="var(--hot)" />
-                <stop offset="0.55" stopColor="var(--warm)" />
-                <stop offset="1" stopColor="var(--mild)" />
-              </linearGradient>
-              <linearGradient id="line-glow" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={down(26)} y2="100">
-                <stop offset="0" stopColor="var(--hot)" stopOpacity="0.3" />
-                <stop offset="0.6" stopColor="var(--mild)" stopOpacity="0.16" />
-                <stop offset="1" stopColor="var(--mild)" stopOpacity="0" />
+                <stop offset="1" stopColor="var(--cool)" />
               </linearGradient>
             </defs>
-            <path d={`${path}V101H-1Z`} fill="var(--paper)" />
-            <path d={`${path}V101H-1Z`} fill="url(#line-glow)" />
-            <path
-              d={path}
-              fill="none"
-              stroke="url(#line-warmth)"
-              strokeWidth="6"
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
+            <path d={path} fill="none" stroke="url(#line-warmth)" strokeWidth="4" vectorEffect="non-scaling-stroke" />
           </svg>
-          {text.days.map((day, i) => (
-            <span
-              key={day}
-              className={`line-day ${i === text.days.length - 1 ? "is-dark" : ""}`}
-              style={{ left: `${across(NAMES_AT[i])}%` }}
-            >
-              <span className="max-md:hidden">{day}</span>
-              <span className="md:hidden">{text.daysShort[i]}</span>
-            </span>
-          ))}
           {TURNS.map((turn) => (
             <span
               key={turn}
-              className={`line-turn ${Math.abs(turn - index) < 3 ? "opacity-0" : ""} ${TOPS.includes(turn) ? "is-top" : ""} ${turn < 6 ? "max-md:hidden" : ""}`}
+              className={`line-turn ${turn < 6 ? "max-md:hidden" : ""} ${TOPS.includes(turn) ? "is-top" : ""} ${Math.abs(turn - index) < 3 ? "opacity-0" : ""}`}
               style={{ left: `${across(turn)}%`, top: `${down(CURVE[turn])}%` }}
             >
               {degrees(HOURS[turn].temperature)}
             </span>
           ))}
-        </div>
-        <div
-          className="line-reading"
-          style={{ "--x": `${across(index)}%`, "--y": `${down(CURVE[index])}%` } as React.CSSProperties}
-        >
           <i className="line-hair" />
           <i className="line-dot" />
         </div>
-        <div className="line-card" style={{ "--x": across(index) / 100 } as React.CSSProperties}>
-          <Frog className="on-edge left-1/2 w-40 -translate-x-1/2" />
+        <div className="line-frog">
+          <Frog className="on-edge inset-x-0" />
           <input
             type="range"
             min={0}
@@ -162,17 +121,22 @@ export function Line({ lang }: { lang: Lang }) {
             aria-valuetext={`${when}, ${degrees(hour.temperature)}, ${fall}, ${wind}`}
             className="line-slider"
           />
-          <div className="line-paper" aria-hidden="true">
-            <span className="text-base text-ink-2">{when}</span>
-            <strong className="font-display text-[2.6rem] leading-none font-extrabold tabular-nums">
-              {degrees(hour.temperature)}
-            </strong>
-            <span className="text-base whitespace-nowrap">{fall}</span>
-            <span className="text-base whitespace-nowrap text-ink-2">{wind}</span>
-          </div>
         </div>
-        <p className="needs-script page pt-4 text-center text-base text-ink-2">{text.hint}</p>
+        <div className="line-time" aria-hidden="true">
+          {TICKS.map(({ index, hour }) => (
+            <span key={index} className={hour % 12 ? "max-md:hidden" : ""} style={{ left: `${across(index)}%` }}>
+              {hour}
+            </span>
+          ))}
+          {DAYS.map((from, i) => (
+            <strong key={from} style={{ left: `${across(from)}%` }}>
+              <span className="max-md:hidden">{text.days[i]}</span>
+              <span className="md:hidden">{text.daysShort[i]}</span>
+            </strong>
+          ))}
+        </div>
       </div>
+      <p className="needs-script small mt-8">{text.hint}</p>
     </section>
   );
 }

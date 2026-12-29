@@ -1,50 +1,41 @@
 import { AppPicture } from "../components/AppPicture";
+import { Title } from "../components/Title";
 import { content } from "../content";
 import type { Lang } from "../lib/site";
 
 /** Where Apple's weather is shown, its other sources have to be one step away. */
 export const SOURCES = "https://weatherkit.apple.com/legal-attribution.html";
 
+const LIGHT = { today: "stage-noon", day: "stage-evening", places: "stage-night" } as const;
+
+/** Three real pictures of the app, each in the light of another time of the day. */
 export function Today({ lang }: { lang: Lang }) {
   const { today, pictures } = content[lang];
   return (
-    <section
-      className="page grid items-center gap-x-20 gap-y-10 pt-24 md:pt-32 lg:grid-cols-[minmax(0,34rem)_1fr]"
-      aria-labelledby="today"
-    >
-      <div className="lg:self-end">
-        <h2 id="today" className="text-[clamp(2.1rem,5vw,3.6rem)]">
-          {today.title}
-        </h2>
-        <p className="mt-5 max-w-[44ch] text-ink-2">{today.text}</p>
-        <p className="mt-7 font-display text-[clamp(1.6rem,3vw,2.2rem)] leading-[1.22] font-extrabold tracking-tight text-link">
-          {today.sentences.map((sentence) => (
-            <span key={sentence} className="block">
-              {sentence}
-            </span>
-          ))}
-        </p>
-      </div>
-      <figure className="lg:order-first lg:row-span-2">
-        <div className="phones">
-          <AppPicture shot="today" lang={lang} alt={pictures.today} className="phone" />
-          <AppPicture shot="day" lang={lang} alt={pictures.day} className="phone md:mt-20" />
-        </div>
-        <figcaption className="mt-6 text-center text-base text-ink-2">
-          {today.source}{" "}
-          <a href={SOURCES} className="link">
-            {today.sources}
-          </a>
-        </figcaption>
-      </figure>
-      <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:self-start">
-        {today.points.map(([name, text]) => (
-          <div key={name}>
-            <dt className="font-display text-xl font-extrabold">{name}</dt>
-            <dd className="mt-1 text-ink-2">{text}</dd>
-          </div>
+    <section className="page part" aria-labelledby="today">
+      <Title id="today" text={today.title} />
+      <ul className="mt-12 grid gap-x-5 gap-y-12 md:mt-20 md:grid-cols-3">
+        {today.pages.map(({ shot, name, text }) => (
+          <li key={shot}>
+            <div className={`stage ${LIGHT[shot]} h-[30rem] pt-12 lg:h-[34rem] lg:pt-14`}>
+              <AppPicture
+                shot={shot}
+                lang={lang}
+                alt={pictures[shot]}
+                className="phone max-w-[17.5rem] px-[2.6%] max-lg:w-[84%]"
+              />
+            </div>
+            <h3 className="mt-6 text-[1.3rem] tracking-[-0.025em]">{name}</h3>
+            <p className="mt-1.5 max-w-[34ch] text-ink-2">{text}</p>
+          </li>
         ))}
-      </dl>
+      </ul>
+      <p className="small mt-12">
+        {today.source}{" "}
+        <a href={SOURCES} className="link">
+          {today.sources}
+        </a>
+      </p>
     </section>
   );
 }

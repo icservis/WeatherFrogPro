@@ -20,13 +20,11 @@ for (const [lang, path] of [
   await page.goto(`http://localhost:5198${path}`, { waitUntil: "networkidle" });
   await page.addStyleTag({
     content: `
-      header nav, .needs-script, .skip { display: none !important }
-      main > div:first-child { min-height: 0 !important; height: 500px }
-      main > div:first-child > .page:not(header) { align-content: center !important; padding-block: 0 3.5rem !important }
-      main > div:first-child .figure + p { display: none }
-      main > div:first-child .figure { --size: 23rem !important }
-      main > .sheet > .page { visibility: hidden }
-      main > .sheet > .on-edge { width: 33rem; right: 2.5rem }
+      header nav, .soon, .sheet > .page, .skip { display: none !important }
+      .hero-first { min-height: 0 !important; height: 535px }
+      .hero-first .hero-words { padding-block: 5rem 0 }
+      .hero-first .hero-weather { --size: 30rem !important }
+      .sheet { height: 95px }
     `,
   });
   await page.evaluate(() => document.fonts.ready);

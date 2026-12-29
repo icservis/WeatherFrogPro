@@ -16,9 +16,9 @@ await cp(new URL("assets/", ssr), new URL("assets/", dist), {
   if (error.code !== "ENOENT") throw error;
 });
 
-// The two fonts that every page needs at once. Without this the words would jump when they arrive.
+// The font that every page needs at once. Without this the words would jump when they arrive.
 const fonts = (await readdir(new URL("assets/", dist)))
-  .filter((file) => /^(nunito|figtree)-latin-wght-normal.*\.woff2$/.test(file))
+  .filter((file) => /^geist-latin-wght-normal.*\.woff2$/.test(file))
   .map((file) => `<link rel="preload" href="/assets/${file}" as="font" type="font/woff2" crossorigin />\n    `);
 
 // Read once, before the home page is written over it.

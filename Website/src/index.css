@@ -1,27 +1,25 @@
 @import "tailwindcss";
-@import "@fontsource-variable/nunito";
-@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/geist";
 @import "./styles/colors.css";
 @import "./styles/sky.css";
 @import "./styles/frog.css";
 @import "./styles/pieces.css";
+@import "./styles/hero.css";
 @import "./styles/line.css";
 @import "./styles/road.css";
-@import "./styles/story.css";
 @import "./styles/words.css";
 
+/* One typeface, set tight; one column; one distance between sections. Colour belongs to the weather. */
 @theme inline {
-  --font-display: "Nunito Variable", ui-rounded, sans-serif;
-  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-sans: "Geist Variable", system-ui, sans-serif;
 
   --color-paper: var(--paper);
-  --color-lit: var(--lit);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
   --color-link: var(--blue);
-  --color-leaf: var(--leaf);
   --color-words: var(--words);
-  --color-well: var(--well);
 }
 
 @layer base {
@@ -35,21 +33,21 @@
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 1.125rem;
-    line-height: 1.6;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    letter-spacing: -0.006em;
     overflow-x: clip;
+    text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.06;
+    font-weight: 600;
     text-wrap: balance;
   }
-  p {
+  p,
+  dd {
     text-wrap: pretty;
   }
   a,

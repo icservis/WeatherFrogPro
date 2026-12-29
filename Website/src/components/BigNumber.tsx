@@ -1,10 +1,10 @@
-/** The lit temperature of the app. `size` is a CSS length. Say it in words beside it: it is hidden from screen readers. */
-export function BigNumber({ value, className = "" }: { value: number; className?: string }) {
+/** The large temperature of the app. Say it in words beside it: it is hidden from screen readers. */
+export function BigNumber({ value }: { value: number }) {
   return (
-    <span className={`figure ${className}`} aria-hidden="true">
-      {value < 0 && <span className="minus">{"\u2212"}</span>}
+    <span className="figure" aria-hidden="true">
+      {value < 0 && <span className="minus" />}
       {Math.abs(value)}
-      <span className="ring">°</span>
+      <span className="degree">°</span>
     </span>
   );
 }

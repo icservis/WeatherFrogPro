@@ -5,8 +5,8 @@ export function Footer({ lang, page }: { lang: Lang; page: PageId }) {
   const { footer, nav } = content[lang];
   const target = page === "notFound" ? "home" : page;
   return (
-    <footer className="page grid gap-x-16 gap-y-8 pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-base text-ink-2 md:grid-cols-[1fr_auto]">
-      <div className="grid max-w-2xl gap-3">
+    <footer className="page small grid gap-x-16 gap-y-10 pt-16 pb-[max(3rem,env(safe-area-inset-bottom))] md:grid-cols-[1fr_auto]">
+      <div className="grid max-w-[62ch] gap-3">
         <p>{footer.note}</p>
         <p>
           {page === "home" && `${footer.credits} `}
@@ -16,7 +16,7 @@ export function Footer({ lang, page }: { lang: Lang; page: PageId }) {
           </a>
           {footer.towns[1]}
           <a href="https://creativecommons.org/licenses/by/4.0/" className="link">
-            CC BY 4.0
+            CC&nbsp;BY&nbsp;4.0
           </a>
           {footer.towns[2]}
         </p>
@@ -27,7 +27,7 @@ export function Footer({ lang, page }: { lang: Lang; page: PageId }) {
         {(["home", "privacy", "support"] as const)
           .filter((other) => other !== page)
           .map((other) => (
-            <a key={other} href={pathFor(other, lang)} className="link flex min-h-11 items-center">
+            <a key={other} href={pathFor(other, lang)} className="flex min-h-10 items-center text-ink hover:underline">
               {other === "home" ? "WeatherFrog" : nav[other]}
             </a>
           ))}
@@ -37,7 +37,7 @@ export function Footer({ lang, page }: { lang: Lang; page: PageId }) {
             href={pathFor(target, other)}
             hrefLang={other}
             lang={other}
-            className="link flex min-h-11 items-center"
+            className="flex min-h-10 items-center text-ink hover:underline"
           >
             {other === "en" ? "English" : "Česky"}
           </a>

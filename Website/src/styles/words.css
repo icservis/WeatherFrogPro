@@ -14,27 +14,29 @@
   content: "";
   position: absolute;
   left: 0.15rem;
-  top: 0.62em;
-  width: 0.5rem;
-  height: 0.5rem;
+  top: 0.66em;
+  width: 0.32rem;
+  height: 0.32rem;
   border-radius: 50%;
-  background: var(--leaf);
+  background: var(--ink-3);
 }
 .words strong {
-  font-weight: 700;
+  font-weight: 600;
 }
 .words a {
   color: var(--blue);
   text-decoration: underline;
-  text-decoration-thickness: 0.08em;
-  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.24em;
 }
 .words a:hover {
-  text-decoration-thickness: 0.14em;
+  text-decoration-color: currentColor;
 }
 .words-intro p:last-child {
-  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
-  line-height: 1.5;
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  line-height: 1.42;
+  letter-spacing: -0.02em;
 }
 /* A gap that nobody has filled yet. */
 .words mark {

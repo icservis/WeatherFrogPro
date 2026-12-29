@@ -33,7 +33,7 @@ export const cs: Content = {
   },
   store: { soon: "Již brzy v App Storu", get: "Stáhnout z App Storu" },
   hero: {
-    title: "Žába je zpátky.",
+    title: "Žába je\u00a0zpátky.",
     text: "Jedno velké číslo, obloha podle počasí a původní žába z roku 2012. Zdarma, pro iPhone, iPad a Mac.",
     choose: "Zkuste jinou oblohu",
     pause: "Zastavit pohyb",
@@ -51,20 +51,21 @@ export const cs: Content = {
     },
   },
   today: {
-    title: "Dnešek na\u00a0jeden pohled",
-    text: "Aplikace začíná tím, co chcete vědět: jak je teplo a co přijde, jednou prostou větou.",
-    sentences: ["Beze srážek do\u00a0neděle.", "Ustane v\u00a018:00.", "Nejtepleji v\u00a016:00."],
-    points: [
-      ["Příští hodiny", "Teplota, déšť a sníh hodinu po hodině."],
-      ["Až 10 dní", "Otevřete den a uvidíte jeho ráno, den a večer."],
-      ["Slunce", "Východ, západ a délka dne."],
-      ["Podrobnosti", "Pocitová teplota, vítr, tlak, vlhkost, UV index, dohlednost a rosný bod."],
+    title: ["Jedno číslo, jedna věta.", "Pak všechno ostatní."],
+    pages: [
+      { shot: "today", name: "Dnešek", text: "Jak je teplo a co přijde. Potom déšť, sníh a teplota hodinu po hodině." },
+      { shot: "day", name: "Až 10 dní", text: "Otevřete den a uvidíte jeho ráno, den a večer." },
+      {
+        shot: "places",
+        name: "Doma i daleko",
+        text: "Hledejte ve více než 170\u00a0000 místech, i bez připojení. Nebo klepněte na místo na mapě.",
+      },
     ],
     source: "Na obrázcích je skutečné počasí z Apple Weather.",
     sources: "Další zdroje dat",
   },
   line: {
-    title: "Příštích 72 hodin v\u00a0jedné čáře",
+    title: ["Příštích 72 hodin", "v\u00a0jedné čáře."],
     text: "Posouvejte po ní prstem. Žába jede s vámi a řekne, jak bude teplo, jestli bude pršet a jak silný bude vítr.",
     hint: "Táhněte po čáře, nebo použijte šipky na klávesnici.",
     slider: "Hodina ukázkové předpovědi",
@@ -77,7 +78,7 @@ export const cs: Content = {
     windUnit: "km/h",
   },
   road: {
-    title: "Počasí tam, kde zrovna budete",
+    title: ["Počasí tam, kde budete,", "ve chvíli, kdy tam budete."],
     text: "Vyberte, kam jedete a kdy vyrazíte. WeatherFrog ukáže předpověď podél cesty, vždy na dobu, kdy budete na každé zastávce.",
     leave: "Odjezd v",
     note: "Ukázka. Časy v aplikaci jsou odhad pro auto. Není to navigace.",
@@ -85,38 +86,49 @@ export const cs: Content = {
     summaries: ["Déšť od 8:30 do 10:35 a sníh od 11:55 do 12:40.", "Déšť od 13:30 do 15:40.", "Celou cestu sucho."],
     weather: { sun: "slunečno", partly: "polojasno", cloud: "zataženo", rain: "déšť", snow: "sníh" },
   },
-  places: {
-    title: "Doma, vedle i\u00a0na druhém konci světa",
-    text: "Hledejte ve více než 170\u00a0000 místech, i bez připojení. Nebo klepněte na místo na mapě a pojmenujte si ho.",
-    warnings: "Oficiální výstrahy před počasím najdete přímo u předpovědi, tam, kde jsou dostupné.",
+  large: {
+    title: ["Na iPadu", "všechno najednou."],
+    text: "Vaše místa zůstávají vlevo. Vedle nich jsou příští hodiny, dalších deset dní a také vítr, tlak a vlhkost.",
   },
-  alerts: {
-    title: "Umí dát vědět, že bude\u00a0pršet",
-    text: "Zapněte upozornění a aplikace bude na pozadí kontrolovat předpověď. Může vám dát vědět, když se blíží déšť, sníh, bouřka nebo silný vítr. Jak často smí kontrolovat, určuje vaše zařízení.",
-    sampleTitle: "WeatherFrog",
-    sample: "Déšť od 16:00, asi 3\u00a0mm.",
-  },
-  devices: {
-    title: "Na každé obrazovce, kterou máte",
-    text: "WeatherFrog je pro iPhone, iPad a Mac, na výšku i na šířku, ve světlém i tmavém vzhledu, česky a anglicky.",
-    points: [
-      ["Widgety na iPhonu a iPadu", "Tři velikosti na plochu a jedna na zamčenou obrazovku, všechny se žábou."],
-      ["Pro každého", "Funguje s VoiceOverem, velkým písmem i omezeným pohybem. Jednotky si zvolíte sami."],
+  more: {
+    title: ["Co ještě", "v\u00a0aplikaci je."],
+    rows: [
+      [
+        "Upozornění",
+        "Umí dát vědět, že bude pršet.",
+        "Nebo že se blíží sníh, bouřka či silný vítr. Zapněte upozornění a aplikace bude na pozadí kontrolovat předpověď. Jak často smí kontrolovat, určuje vaše zařízení.",
+      ],
+      ["Výstrahy", "Oficiální výstrahy před počasím.", "Najdete je přímo u předpovědi, tam, kde jsou dostupné."],
+      ["Widgety", "Žába na vaší ploše.", "Tři velikosti na plochu a jedna na zamčenou obrazovku, na iPhonu a iPadu."],
+      [
+        "Podrobnosti",
+        "Vítr, tlak, vlhkost, slunce.",
+        "Také pocitová teplota, UV index, dohlednost, rosný bod, východ a západ slunce a délka dne.",
+      ],
+      [
+        "Pro každého",
+        "VoiceOver, velké písmo, omezený pohyb.",
+        "Ve světlém i tmavém vzhledu, česky a anglicky. Jednotky si zvolíte sami.",
+      ],
     ],
   },
-  quiet: {
-    title: "Žádný účet. Žádné reklamy. Žádné sledování.",
-    text: "Na počasí se vaše zařízení ptá přímo společnosti Apple. Aplikace nám nic neposílá.",
+  facts: {
+    title: ["Žádný\u00a0účet. Žádné\u00a0reklamy.", "Žádné\u00a0sledování."],
     link: "Přečíst zásady ochrany soukromí",
+    rows: [
+      ["Cena", "Zdarma"],
+      ["Účet", "Žádný"],
+      ["Reklamy", "Žádné"],
+      ["Počasí", "Vaše zařízení se ptá přímo společnosti Apple. Aplikace nám nic neposílá."],
+      ["Potřebujete", "iOS 18, iPadOS 18 nebo macOS 15, případně novější"],
+    ],
   },
   story: {
-    title: "Na tohle čekala",
+    title: ["Na tohle", "čekala."],
     text: [
       "V roce 2012 začala lidem hlásit počasí zelená žába. Potom musela čekat.",
       "Celá aplikace je teď nová, ale žába zůstala ta původní. Drží se okraje stránky, mrká, dýchá a zvedá prst. Když na ni klepnete, tiše zakváká.",
     ],
-    then: "2012",
-    now: "Dnes",
     alt: "Původní žába se opírá o velké stopky a podpírá si bradu.",
   },
   closing: { title: "Žába vstává brzy.", text: "WeatherFrog je zdarma, pro iPhone, iPad a Mac." },
@@ -133,7 +145,7 @@ export const cs: Content = {
     day: "Deset dní na iPhonu: u každého značka počasí, srážky a barevný pás od nejchladnější po nejteplejší chvíli.",
     otherLook: "První stránka aplikace v druhém vzhledu, tmavá vedle světlé.",
     places: "Seznam míst. Každé má vlastní pruh s oblohou a teplotou.",
-    ipad: "WeatherFrog na iPadu.",
+    ipad: "Aplikace na iPadu: vlevo seznam míst, vedle něj velká teplota se žábou, příští hodiny, deset dní a podrobnosti.",
     mac: "WeatherFrog na Macu.",
   },
   notFound: {

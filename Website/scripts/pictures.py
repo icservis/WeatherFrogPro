@@ -24,8 +24,8 @@ SHOTS = {
     "day-{}-dark": ("iphone-days-dark-{}", 804),
     "places-{}-light": ("iphone-places-light-{}", 804),
     "places-{}-dark": ("iphone-places-dark-{}", 804),
-    "ipad-{}-light": ("ipad-today-light-{}", 1600),
-    "ipad-{}-dark": ("ipad-today-dark-{}", 1600),
+    "ipad-{}-light": ("ipad-today-light-{}", 1200),
+    "ipad-{}-dark": ("ipad-today-dark-{}", 1200),
     "mac-{}-light": ("mac-today-light-{}", 2000),
     "mac-{}-dark": ("mac-today-dark-{}", 2000),
 }

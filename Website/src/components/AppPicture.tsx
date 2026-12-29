@@ -8,12 +8,12 @@ export const SHOTS = {
   today: [804, 1748],
   day: [804, 1748],
   places: [804, 1748],
-  ipad: [1600, 1200],
+  ipad: [1200, 1600],
   mac: [2000, 1250],
 } as const;
 type Shot = keyof typeof SHOTS;
 
-/** While one works on the site, a missing picture shows its place. The built page goes without it. */
+/** A picture that is still missing leaves no gap; `npm run ready` names it. */
 export function AppPicture({
   shot,
   lang,
@@ -31,20 +31,10 @@ export function AppPicture({
   const [width, height] = SHOTS[shot];
   const light = find(`${shot}-${lang}-light`) ?? find(`${shot}-${lang}-dark`);
   const dark = find(`${shot}-${lang}-dark`) ?? light;
-  if (!light) {
-    if (!import.meta.env.DEV) return null;
-    return (
-      <div
-        className={`grid place-items-center border-2 border-dashed border-ink-2/60 p-6 text-center text-base text-ink-2 ${className}`}
-        style={{ aspectRatio: `${width} / ${height}` }}
-      >
-        [{shot}] {alt}
-      </div>
-    );
-  }
+  if (!light) return null;
   const [usual, atNight] = isSwapped ? [dark, light] : [light, dark];
   return (
-    <picture className={`app-picture ${className}`}>
+    <picture className={className}>
       {atNight !== usual && <source media="(prefers-color-scheme: dark)" srcSet={atNight} />}
       <img src={usual} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
     </picture>

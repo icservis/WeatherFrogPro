@@ -1,6 +1,6 @@
 // Draws what falls and what shines as small tiles that repeat without a seam:
-// three depths of rain, three of snow, and two groups of stars.
-// Sizes and counts follow the app. Run: npm run weather
+// two depths of rain, two of snow, and the stars.
+// Sizes and counts follow the app. Run: node scripts/weather.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -77,7 +77,6 @@ const unique = (value, index, all) => all.indexOf(value) === index;
 
 rain("rain-far", { width: 220, height: 300, count: 130, length: [10, 22], stroke: 0.7, light: [0.16, 0.36], seed: 7 });
 rain("rain-mid", { width: 290, height: 400, count: 52, length: [28, 58], stroke: 1.15, light: [0.22, 0.5], seed: 8 });
-rain("rain-near", { width: 390, height: 560, count: 11, length: [80, 150], stroke: 2.4, light: [0.1, 0.22], seed: 9 });
 
 dots("snow-far", {
   width: 240,
@@ -98,17 +97,6 @@ dots("snow-mid", {
   seed: 12,
   soft: true,
 });
-dots("snow-near", {
-  width: 940,
-  height: 880,
-  count: 54,
-  radius: [4, 8],
-  light: [0.4, 0.8],
-  color: "#fff",
-  seed: 13,
-  soft: true,
-});
-
 dots("stars-a", {
   width: 560,
   height: 520,
@@ -118,14 +106,4 @@ dots("stars-a", {
   color: "#f4f2ff",
   seed: 21,
   fall: 1.3,
-});
-dots("stars-b", {
-  width: 560,
-  height: 520,
-  count: 18,
-  radius: [0.8, 1.7],
-  light: [0.6, 1],
-  color: "#fff",
-  seed: 22,
-  fall: 1.4,
 });
