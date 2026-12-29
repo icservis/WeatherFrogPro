@@ -3,11 +3,12 @@
 
     capture.py places <udid> <town> [<town> ...]     the app's list of places, as GeoNames numbers or English names
     capture.py shot <udid> <out.png> [--zone Europe/Prague] [--look light|dark] [--lang en|cs] [--wait 7]
-                    [--swipe x,y,x,y ...] [--tap x,y ...] [-- launch arguments]
+                    [--clock [2023-04-14T]9:41] [--swipe x,y,x,y ...] [--tap x,y ...] [-- launch arguments]
     capture.py shot <udid> <out.png> --there [--zone Europe/Prague]     what is on the screen, as the Home Screen
 
-The clock in the status bar shows the time in `--zone`, so that it agrees with the hours of the page. An iPad shows the
-date too, which simctl sets wrong: there `--clock own` leaves the clock alone, and the simulator starts in the zone.
+The clock in the status bar shows the time in `--zone`, so that it agrees with the hours of the page, or for made-up
+weather the time that `--clock` names. An iPad shows the date too, with the weekday it had in 2023: there made-up weather
+needs a day of that year, and with real weather `--clock own` leaves the clock alone, and the simulator starts in the zone.
 The picture has no transparency and is in sRGB, as the App Store wants it.
 """
 import argparse
@@ -20,7 +21,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 APP = "com.ic-servis.WeatherFrogPro"
@@ -82,7 +83,7 @@ def has_pill(picture):
 
 def set_clock(device, moment):
     # simctl takes the time only in this one form, and shows it in the zone of the Mac.
-    stamp = moment.replace(tzinfo=timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    stamp = moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     simctl("status_bar", device, "override", "--time", stamp, "--dataNetwork", "wifi", "--wifiMode", "active",
            "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--operatorName", "",
            "--batteryState", "discharging", "--batteryLevel", "100")
@@ -94,11 +95,13 @@ def shot(asked):
         simctl("terminate", device, APP, check=False)
         simctl("ui", device, "appearance", asked.look)
     there = datetime.now(ZoneInfo(asked.zone)).replace(tzinfo=None)
-    here = datetime.now().astimezone().utcoffset() or timedelta()
+    if ":" in asked.clock:
+        day, _, clock = asked.clock.rpartition("T")
+        there = datetime.fromisoformat(f"{day or there.date()}T{clock.zfill(5)}")
     if asked.clock == "own":
         simctl("status_bar", device, "clear")
     else:
-        set_clock(device, there - here)
+        set_clock(device, there)
     language = ["-AppleLanguages", "(cs)", "-AppleLocale", "cs_CZ"] if asked.lang == "cs" else \
         ["-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB"]
     # As for a person who lives there. Otherwise the page says that it shows the local time of another zone.
@@ -161,7 +164,7 @@ def main():
     two.add_argument("--lang", default="en", choices=["en", "cs"])
     two.add_argument("--wait", type=float, default=7)
     two.add_argument("--there", action="store_true")
-    two.add_argument("--clock", default="set", choices=["set", "own"])
+    two.add_argument("--clock", default="set")
     two.add_argument("--tap", action=Move, default=[], dest="moves")
     two.add_argument("--swipe", action=Move, dest="moves")
     asked = parser.parse_args(words[:cut])

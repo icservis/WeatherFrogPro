@@ -48,9 +48,12 @@ const skies = {
   deep: [[0, .02, '1c64b2', .34, .34], [1, 0, '0b4189', .4, .4], [1.05, .5, '1c66b0', .34, .34], [.45, .42, '1d62a8', .26, .26],
     [-.05, .88, '3674a9', .28, .28], [.35, 1.06, '5d98bf', .22, .22], [1, 1, '2f76b0', .3, .3]],
 }
+const inks = { sun: '#062a52', heat: '#6b2a05', cloud: '#12263a' }
+// The weather around the device goes with the weather on its screen, and changes from page to page.
 const scenes = {
-  today: ['sun', '#062a52'], road: ['rain', '#ffffff'], chart: ['night', '#ffffff'], days: ['heat', '#6b2a05'],
-  places: ['cloud', '#12263a'], widgets: ['deep', '#ffffff'], dark: ['frost', '#ffffff'],
+  iphone: { today: 'sun', road: 'rain', chart: 'night', days: 'snow', places: 'heat', widgets: 'deep', dark: 'frost' },
+  ipad: { today: 'sun', road: 'rain', chart: 'heat', places: 'snow', dark: 'night' },
+  mac: { today: 'heat', road: 'rain', chart: 'night', places: 'cloud', dark: 'frost' },
 }
 
 // Each device in its own measure. `screen` is the opening in Apple's picture, `body` the device in it.
@@ -62,8 +65,7 @@ const devices = {
   mac: { page: [2880, 1800], frame: 'mac-silver.png', size: [3860, 2540], screen: [418, 288, 3024, 1964], round: 40,
     at: [260, 226, 2360], head: { center: true, top: 112, size: 156, one: true } },
 }
-// Sydney is hot on the Mac's first page, so the sky there is the hot one.
-const scene = device == 'mac' && name == 'today' ? 'days' : name
+const scene = scenes[device][name]
 // What lies behind the Mac's window on its screen.
 const wallpapers = { today: 'sun', road: 'cloud', chart: 'frost', places: 'deep', dark: 'night' }
 const set = devices[device], [W, H] = set.page, page = document.getElementById('page')
@@ -120,31 +122,43 @@ function stars(count, low) {
   for (let i = 0; i < count; i++) dots += `<circle cx="${dice() * W}" cy="${dice() * T * low}" r="${1.2 + dice() ** 3 * 3}" fill-opacity="${.25 + dice() * .6}"/>`
   add(`<svg width="${W}" height="${T}" fill="#fff">${dots}</svg>`)
 }
+function flakes(count) {
+  let dots = ''
+  for (let i = 0; i < count; i++) {
+    const near = dice() ** 3, [x, y] = [dice() * W, dice() * T], { top, size } = set.head
+    // Not between the words, where a flake looks like a dot.
+    if (x < .88 * W && y > top - .1 * size && y < top + 2.3 * size) continue
+    dots += `<circle cx="${x}" cy="${y}" r="${3 + near * 13}" fill-opacity="${.75 - near * .45}"/>`
+  }
+  add(`<svg width="${W}" height="${T}" fill="#fff">${dots}</svg>`)
+}
 const glow = (x, y, size, opacity = 1) =>
   add(`<div class="glow" style="left:${x * W - size / 2}px;top:${y * T - size / 2}px;width:${size}px;height:${size}px;opacity:${opacity}"></div>`)
 
-const [kind, ink] = scenes[scene], small = Math.min(W, T)
-sky(skies[kind])
-if (scene == 'today') {
+const ink = inks[scene] ?? '#ffffff', small = Math.min(W, T)
+sky(skies[scene == 'snow' ? 'frost' : scene])
+if (scene == 'sun') {
   glow(.89, .021, 1.14 * small)
   add(`<img class="ice" src="${get('art')}/Cirrus.png" style="left:${-.05 * W}px;top:${.007 * T}px;width:${.98 * W}px;opacity:.35">`)
   cloud('CumulusWide', -.32, .41, .95, 'far'); cloud('Cumulus', .48, .54, .87); cloud('Cumulus', -.39, .69, 1.14, '', 1, -1); cloud('CumulusWide', .29, .78, 1.14)
 }
-if (scene == 'road') {
+if (scene == 'rain') {
   cloud('CumulusWide', -.32, -.07, 1.14, 'rain', .8); cloud('Cumulus', .39, .11, 1.06, 'rain', .8, -1)
   cloud('CumulusWide', -.38, .52, 1.14, 'rain', .75); cloud('Cumulus', .38, .66, 1.06, 'rain', .75); drops(device == 'iphone' ? 260 : 420)
 }
-if (scene == 'chart') { stars(170, .8); cloud('CumulusWide', .5, .09, .9, 'night', .45, -1); cloud('CumulusWide', -.45, .72, 1.1, 'night', .5) }
-if (scene == 'days') { glow(.9, .03, 1.5 * small); cloud('CumulusWide', -.5, .6, 1, 'far', .35); cloud('Cumulus', .6, .8, .9, 'far', .35) }
-if (scene == 'places') {
+if (scene == 'night') { stars(170, .8); cloud('CumulusWide', .5, .09, .9, 'night', .45, -1); cloud('CumulusWide', -.45, .72, 1.1, 'night', .5) }
+if (scene == 'heat') { glow(.9, .03, 1.5 * small); cloud('CumulusWide', -.5, .6, 1, 'far', .35); cloud('Cumulus', .6, .8, .9, 'far', .35) }
+if (scene == 'cloud') {
   cloud('CumulusWide', .3, -.05, 1.1, 'cloudy', .8, -1); cloud('Cumulus', -.45, .22, 1.1, 'cloudy', .8)
   cloud('Cumulus', .45, .5, 1.1, 'cloudy', .85); cloud('CumulusWide', -.4, .74, 1.3, 'cloudy', .9)
 }
-if (scene == 'widgets') {
+if (scene == 'deep') {
   add(`<img class="ice" src="${get('art')}/Cirrus.png" style="left:${.1 * W}px;top:${.01 * T}px;width:${1.1 * W}px;opacity:.22">`)
   cloud('CumulusWide', -.4, .66, 1.1, 'far', .4); cloud('Cumulus', .5, .8, 1, 'far', .45)
 }
-if (scene == 'dark') { stars(150, .7); cloud('CumulusWide', .42, .5, 1.1, 'night', .55); cloud('Cumulus', -.5, .7, 1.1, 'night', .5) }
+if (scene == 'frost') { stars(150, .7); cloud('CumulusWide', .42, .5, 1.1, 'night', .55); cloud('Cumulus', -.5, .7, 1.1, 'night', .5) }
+
+if (scene == 'snow') { cloud('CumulusWide', .3, -.04, 1.1, 'night', .5, -1); cloud('Cumulus', -.5, .6, 1.1, 'night', .5); flakes(device == 'iphone' ? 210 : 320) }
 
 const { head } = set, [x, y, w] = set.at, k = w / set.size[0], [sx, sy, sw, sh] = set.screen
 const text = head.one ? words[name][language].replace('<br>', ' ') : words[name][language]
