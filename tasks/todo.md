@@ -510,9 +510,10 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 
 - [x] Everything on GitHub (branch `rebirth`), and a signed Release build in Applications on the owner's Mac
 - [x] App ID: the entry of 2012 keeps its own, Apple allows no other. So the app takes it: `com.ic-servis.WeatherFrog`, widgets `com.ic-servis.WeatherFrog.Widgets` (decided by the owner, 2026-12-29). The app group keeps its name with "Pro", so that places on a phone stay
-- [x] At Apple, with the owner's yes of 2026-12-29: WeatherKit (Capabilities and App Services) and the group for `com.ic-servis.WeatherFrog`; the App ID of the widgets with the same; development profiles for iPhone (app and widgets) and Mac (app). Signed builds for both carry them. Not proven yet: that Apple answers the new ID with real weather
-- [ ] Then on the owner's iPhone: install beside the version with "Pro", look at places, real weather and a widget, switch alerts on, and only then delete the old one. Its folder goes with the last app of the group
-- [ ] On the owner's Mac the places lie in the folder of the version with "Pro" and do not move by themselves
+- [x] At Apple, with the owner's yes of 2026-12-29: WeatherKit (Capabilities and App Services) and the group for `com.ic-servis.WeatherFrog`; the App ID of the widgets with the same; development profiles for iPhone (app and widgets) and Mac (app). Signed builds for both carry them. Apple answers the new ID with real weather, seen the same evening on the phone (twice, each time right after a start) and on the Mac
+- [x] On the owner's iPhone beside the version with "Pro" and on their Mac in its place (2026-12-29). The places of the phone are there
+- [ ] By the owner on the iPhone: look at the places, put up a widget, switch the alerts on, and only then delete the old one. The shared folder goes with the last app of the group
+- [ ] On the owner's Mac the places have to be added again: they lie in the folder of the version with "Pro"
 - [x] Version 3.0, build 1. Every further upload needs a higher build number
 - [ ] Certificate and profiles for the App Store; for the widgets on the Mac a profile of their own
 - [x] Key for the export rules (`ITSAppUsesNonExemptEncryption` is false: only the encryption of the system)
