@@ -478,10 +478,10 @@ Measured on this Mac:
 
 Steps:
 - [x] Three drawings on the phone, light and dark, tried with a drive of 2, 5 and 10 hours (2026-12-29): A the road as a line under the sky, B a sky for every stop, C a large map with signs
-- [ ] The owner chooses one
-- [ ] Draw the chosen one before building: where one enters from, to and when (day and hour, the forecast covers 10 days), a wide window, Czech, the largest text. Default for the way in: a row "Weather on the road" beside "Choose on a map" on Places, since the owner likes the bar as it is
-- [ ] Core: stops along a road with names, times and weather, tested without a network. Night, midnight and another time zone on the way
-- [ ] Asking: few at a time, hourly only, each until it expires. One failure must not pause the rest of the app
+- [x] The owner chose (2026-12-29): C, and the sheet pulled up unfolds the line of A, while the map keeps its weather signs. Drawn as one page: one enters the destination on the same sheet, the sheet reads one stop, a finger on the line goes from stop to stop, and the dot on the map with it. Drives of 5 and 10 hours, light and dark
+- [ ] Still to draw before building the page: the day one leaves (the forecast covers 10 days), a wide window, Czech, the largest text. Default for the way in: a row "Weather on the road" beside "Choose on a map" on Places, since the owner likes the bar as it is
+- [ ] Core, described in `road.md`: stops along a road with names, times and weather, tested without a network. The number is always that of a stop, never a blend between two (decided 2026-12-29: across a mountain it would be wrong, and Apple asks for a notice where its data were changed). Night, midnight and another time zone on the way
+- [ ] Asking: three at a time, each until it expires. One failure must not pause the rest of the app
 - [ ] Official warnings on the way, word for word with agency and link
 - [ ] A sentence for the whole drive ("Fog, snow and rain, 08:35 to 11:20."), and a time of leaving that changes everything at once
 - [ ] No road found, no network, over the sea, longer than the forecast reaches, no permission for the location
