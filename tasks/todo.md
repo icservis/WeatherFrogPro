@@ -459,6 +459,53 @@ Limits checked on 2026-12-24:
 - [ ] Mac menu bar frog, Siri and Shortcuts, share card
 - [ ] iCloud sync of places
 
+## Phase 7: weather on the road
+
+The owner's idea (2026-12-29), to be built before anything goes to Apple: enter a destination and see the weather along the way, at each place for the time one gets there.
+
+Rules found (2026-12-29, Apple's licence agreement and the SDK of iOS 27.3):
+- A road, its length and its times may only be shown together with the Apple map they belong to (Attachment 6, 2.4). So the map stays on screen all the time, also while a list scrolls, with the mark and the link of Apple Maps uncovered. No road in a widget or an alert
+- Roads are kept only for a short time and then deleted (2.5): nothing of a road goes into the list of places or into the shared folder
+- Two notices in the licence, one for roads and one for weather, because it is unclear whether a planner counts as real-time guidance. Never described as something for safety or emergencies, in the app and in the store
+- Every place asked for is one call of the 500,000 a month, so a journey has at most about a dozen
+- MapKit gives one time for the whole road and none for its parts
+
+Measured on this Mac:
+- Prague to Zell am See: 451 km, 293 minutes, answered in 3 seconds. Prague to Split: 1,035 km, 590 minutes, 4 seconds. Prague to Brno: 210 km, 133 minutes, 1 second
+- Another time of leaving changed the answer by 6 minutes at most (290 to 296)
+- The time at a place reckoned from its share of the road was off by 1 to 17 minutes. Good enough for a forecast by the hour: times are shown rounded to 5 minutes and called estimates, or put right with a few more questions
+- The names come from the app's own list of towns: the largest town near the road, evenly spaced. It found sensible ones on both drives tried
+
+Steps:
+- [x] Three drawings on the phone, light and dark, tried with a drive of 2, 5 and 10 hours (2026-12-29): A the road as a line under the sky, B a sky for every stop, C a large map with signs
+- [ ] The owner chooses one
+- [ ] Draw the chosen one before building: where one enters from, to and when (day and hour, the forecast covers 10 days), a wide window, Czech, the largest text. Default for the way in: a row "Weather on the road" beside "Choose on a map" on Places, since the owner likes the bar as it is
+- [ ] Core: stops along a road with names, times and weather, tested without a network. Night, midnight and another time zone on the way
+- [ ] Asking: few at a time, hourly only, each until it expires. One failure must not pause the rest of the app
+- [ ] Official warnings on the way, word for word with agency and link
+- [ ] A sentence for the whole drive ("Fog, snow and rain, 08:35 to 11:20."), and a time of leaving that changes everything at once
+- [ ] No road found, no network, over the sea, longer than the forecast reaches, no permission for the location
+- [ ] The frog never sits on the road or on the mark of the map
+- [ ] VoiceOver, more contrast, less motion, audits, tests, pictures; then onto the owner's iPhone and Mac
+
+## Release
+
+Decided by the owner (2026-12-29): an update of the entry from 2012, with new screenshots, after phase 7. Nothing at Apple is changed without their yes.
+
+- [x] Everything on GitHub (branch `rebirth`), and a signed Release build in Applications on the owner's Mac
+- [ ] App ID: the entry must take `com.ic-servis.WeatherFrogPro`. It offers it, saving it has not been tried. Final once a build is uploaded. If it refuses, the ID in `project.yml` changes, four places
+- [ ] Version above the old ones, for example 3.0, and a rising build number
+- [ ] Certificate and profiles for the App Store; for the widgets on the Mac a profile of their own
+- [ ] Key for the export rules (`ITSAppUsesNonExemptEncryption`)
+- [ ] Privacy policy and a support page on the web, both also reachable from the app. The old addresses are gone
+- [ ] Licence with the two notices of phase 7, also entered in the store
+- [ ] Name of 30 characters at most, subtitle, description, keywords, what is new, in English and Czech
+- [ ] Screenshots: iPhone, iPad and Mac, English and Czech. iPhone Duo is asked for from April 2027
+- [ ] Answers on age, privacy and content rights: prepared here, given by the owner
+- [ ] iOS 18 and macOS 15 tried, or the minimum raised
+- [ ] A Release archive checked: icon, entitlements, no words of the developers left in it
+- [ ] TestFlight first, then the review
+
 ## Set aside: MET Norway data core and server
 
 Built and tested on 2026-12-24, replaced the same day by the switch to WeatherKit. Now in `parked/met-norway`, where all its tests still pass. Kept as reference and as the way back.
