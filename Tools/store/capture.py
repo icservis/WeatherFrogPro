@@ -99,8 +99,9 @@ def shot(asked):
         if kind == "tap":
             words = ["tap", "-x", numbers[0], "-y", numbers[1], "--tap-style", "physical"]
         else:
-            words = ["swipe", "--start-x", numbers[0], "--start-y", numbers[1], "--end-x", numbers[2],
-                     "--end-y", numbers[3], "--duration", "0.6"]
+            # So slow that the page stays where the finger leaves it.
+            words = ["drag", "--start-x", numbers[0], "--start-y", numbers[1], "--end-x", numbers[2],
+                     "--end-y", numbers[3], "--duration", "5", "--steps", "150"]
         done = subprocess.run([axe(), *words, "--udid", device], capture_output=True, text=True)
         if done.returncode:
             sys.exit(f"{kind}: {done.stderr.strip()}")
@@ -118,7 +119,11 @@ def shot(asked):
         else:
             print("The camera's pill did not go away")
         subprocess.run(["sips", "--matchTo", SRGB, raw, "--out", flat], check=True, capture_output=True)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", flat, "-pix_fmt", "rgb24", str(out)], check=True)
+        # The simulator leaves a black speck of 4 pixels in the corner. What is beside it goes over it.
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-i", flat, "-filter_complex",
+             "[0]format=rgb24,split[whole][part];[part]crop=6:6:6:0[patch];[whole][patch]overlay=0:0:format=rgb",
+             "-pix_fmt", "rgb24", str(out)], check=True)
     print(f"{out.name}: {there:%H:%M} in {asked.zone}")
 
 
