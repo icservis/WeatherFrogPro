@@ -8,12 +8,13 @@ shot() { ./capture.py shot $device $folder/iphone-$1-$language.png --lang $langu
 for language in ${@:-en cs}; do
   ./capture.py places $device ${=DAY_TOWN:-Brisbane}
   shot today-light --zone ${DAY_ZONE:-Australia/Brisbane} --wait 6
-  shot days-light --zone ${DAY_ZONE:-Australia/Brisbane} --wait 5 --swipe 200,700,200,200
+  shot days-light --zone ${DAY_ZONE:-Australia/Brisbane} --wait 5 --swipe 200,700,200,325
   shot chart-light --zone ${DAY_ZONE:-Australia/Brisbane} --wait 5 --tap 163,818
   ./capture.py places $device ${=NIGHT_TOWN:-Oslo}
   shot today-dark --zone ${NIGHT_ZONE:-Europe/Oslo} --look dark --wait 6
   ./capture.py places $device Brisbane "Rio de Janeiro" Oslo Prague Tucson Reykjavík Tokyo
   shot places-light --zone Europe/Prague --wait 7 -- -showPlaces YES
+  ./capture.py places $device Prague
   shot map-light --zone Europe/Prague --wait 9 -- -showMap YES
   shot road-light --zone America/Los_Angeles --wait 13 -- \
     -showRoad YES -roadFrom "San Francisco" -roadTo "Las Vegas" -roadUp YES

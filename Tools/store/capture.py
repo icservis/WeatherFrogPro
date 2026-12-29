@@ -70,6 +70,14 @@ def axe():
     return found[0] if found else sys.exit("No axe, which comes with xcodebuildmcp")
 
 
+def has_pill(picture):
+    """Whether the middle of the status bar is pure black, which no sky of the app is."""
+    spot = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", picture, "-vf", "crop=8:8:iw/2:iw*0.078", "-f", "rawvideo", "-pix_fmt", "rgb24",
+         "-"], check=True, capture_output=True).stdout
+    return max(spot) < 4
+
+
 def shot(asked):
     device = asked.device
     simctl("terminate", device, APP, check=False)
@@ -89,7 +97,7 @@ def shot(asked):
     for kind, points in asked.moves:
         numbers = points.split(",")
         if kind == "tap":
-            words = ["tap", "-x", numbers[0], "-y", numbers[1]]
+            words = ["tap", "-x", numbers[0], "-y", numbers[1], "--tap-style", "physical"]
         else:
             words = ["swipe", "--start-x", numbers[0], "--start-y", numbers[1], "--end-x", numbers[2],
                      "--end-y", numbers[3], "--duration", "0.6"]
@@ -101,7 +109,14 @@ def shot(asked):
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         raw, flat = f"{folder}/raw.png", f"{folder}/flat.png"
-        simctl("io", device, "screenshot", raw)
+        # The system shows its black pill in the camera's place only now and then. The pictures go without.
+        for _ in range(8):
+            simctl("io", device, "screenshot", "--mask=ignored", raw)
+            if not has_pill(raw):
+                break
+            time.sleep(1.5)
+        else:
+            print("The camera's pill did not go away")
         subprocess.run(["sips", "--matchTo", SRGB, raw, "--out", flat], check=True, capture_output=True)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", flat, "-pix_fmt", "rgb24", str(out)], check=True)
     print(f"{out.name}: {there:%H:%M} in {asked.zone}")
