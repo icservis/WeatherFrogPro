@@ -33,13 +33,17 @@ const slug = (title: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-/** A system keeps its number. In Czech a one-letter word does not end a line, and a number keeps its unit. */
+/**
+ * A system keeps its number. In Czech a one-letter word does not end a line, and a number keeps its unit.
+ * Of a law, "čl. 6", "odst. 1" and "písm. f)" stay together, and the line may end between them.
+ */
 function bind(text: string, lang: Lang) {
   const bound = text.replace(/\b(iOS|iPadOS|macOS) (?=\d)/g, "$1\u00a0");
   if (lang !== "cs") return bound;
   return bound
     .replace(/(?<=[\s(„])([aikosuvzAIKOSUVZ]) (?=\S)/g, "$1\u00a0")
-    .replace(/(?<!OS\u00a0)\b(\d+) (?=\p{L})/gu, "$1\u00a0");
+    .replace(/(?<=[\s(])(čl|odst|písm)\. (?=\S)/g, "$1.\u00a0")
+    .replace(/(?<!OS\u00a0)\b(\d+) (?!odst\.|písm\.)(?=\p{L})/gu, "$1\u00a0");
 }
 
 export function wordsOf(page: "privacy" | "support", lang: Lang): Words {

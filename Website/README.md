@@ -22,23 +22,27 @@ npm run ready      # builds, and says what is still missing before the site may 
 The address is `https://weatherfrog.sebthe.dev`. The app links to the privacy and support pages in both languages, so
 their paths stay for good, with the slash at the end.
 
-`dist/` is plain files, so any static host will do. The host should show `404.html` for an unknown address.
-Let the host build with `npm run ready`: it fails while a gap in the words is open, so such a page cannot go live.
+The host will be GitHub Pages, and the privacy policy names it. `dist/` is plain files, with the `CNAME` and `.nojekyll`
+that a branch for Pages needs; a workflow ignores them. Pages shows `404.html` for an unknown address by itself.
+Build with `npm run ready`: it fails while a gap in the words is open, so such a page cannot go live.
+
+The policy also says that the site uses no cookies and no analytics, and names nobody but Apple and GitHub. So nothing
+may be loaded from anybody else: no fonts, scripts, pictures or films from another host.
 Every page is written out at build time. Only the two home pages carry a script; the others have none.
 
 ## Where to change what
 
-| What                                                 | Where                                                                                                  |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| The address of the site, the App Store link          | `src/lib/site.ts`. Turn `IS_IN_STORE` on once the app can be downloaded                                |
-| E-mail, postal address, dates and names in the texts | `src/lib/facts.ts`. What is `null` shows as a yellow gap on the page                                   |
-| Words of the privacy policy and support              | `Store/Texts` in the repository of the app, then `npm run words` here (or `npm run words -- <folder>`) |
-| All other words                                      | `src/content/en.ts` and `cs.ts`                                                                        |
-| The app on iPhone and iPad, pictures and films       | `uv run scripts/devices.py`, which says what it needs and writes `src/assets/app`                      |
-| Pictures that a shared link shows                    | `npm run sharing`                                                                                      |
-| The frog and the icons                               | `uv run scripts/art.py`, from the originals in `raw/`                                                  |
-| The frog's blinking, breathing and fingers           | `node scripts/motion.mjs`, with the timing of the app                                                  |
-| Rain, snow and stars                                 | `node scripts/weather.mjs`                                                                             |
+| What                                           | Where                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| The address of the site, the App Store link    | `src/lib/site.ts`. Turn `IS_IN_STORE` on once the app can be downloaded                                |
+| E-mail, postal address and date in the texts   | `src/lib/facts.ts`. `null` shows as a yellow gap. Fill them in only when the site goes online          |
+| Words of the privacy policy and support        | `Store/Texts` in the repository of the app, then `npm run words` here (or `npm run words -- <folder>`) |
+| All other words                                | `src/content/en.ts` and `cs.ts`                                                                        |
+| The app on iPhone and iPad, pictures and films | `uv run scripts/devices.py`, which says what it needs and writes `src/assets/app`                      |
+| Pictures that a shared link shows              | `npm run sharing`                                                                                      |
+| The frog and the icons                         | `uv run scripts/art.py`, from the originals in `raw/`                                                  |
+| The frog's blinking, breathing and fingers     | `node scripts/motion.mjs`, with the timing of the app                                                  |
+| Rain, snow and stars                           | `node scripts/weather.mjs`                                                                             |
 
 ## The look
 

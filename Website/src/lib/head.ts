@@ -100,4 +100,7 @@ export function sitemap() {
   ].join("\n");
 }
 
+/** The file in which GitHub Pages keeps the domain of a site. */
+export const domain = () => `${new URL(SITE_URL).hostname}\n`;
+
 export const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${absolute("/sitemap.xml")}\n`;

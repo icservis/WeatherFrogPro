@@ -49,11 +49,15 @@ Pokud jste v nastavení zařízení povolili sdílení analytických dat s vývo
 
 ## Když nám napíšete
 
-Vaši e-mailovou adresu a zprávu použijeme jen k odpovědi. Právním základem je náš oprávněný zájem odpovědět na váš dotaz (čl. 6 odst. 1 písm. f) GDPR). Zprávy mažeme {{RETENTION}} po té poslední. Ukládá je pro nás poskytovatel e-mailu {{MAIL_PROVIDER}}.
+Vaši e-mailovou adresu a zprávu použijeme jen k odpovědi. Právním základem je náš oprávněný zájem odpovědět na váš dotaz (čl. 6 odst. 1 písm. f) GDPR). Zprávy mažeme 12 měsíců po té poslední.
+
+Schránku máme u služby iCloud Mail. Poskytuje ji a zprávy ukládá společnost Apple Distribution International Ltd., Hollyhill Industrial Estate, Hollyhill, Cork, Irsko. Apple uvádí, že osobní údaje obecně ukládá ve Spojených státech a že se předávání údajů z Evropského hospodářského prostoru řídí standardními smluvními doložkami. O jejich kopii můžete [Apple požádat](https://www.apple.com/legal/privacy/contact/). Více najdete v [zásadách ochrany soukromí společnosti Apple](https://www.apple.com/legal/privacy/cz/).
 
 ## Tento web
 
-Tento web nepoužívá cookies ani analytiku. Hosting zajišťuje {{WEB_HOST}}, který si kvůli bezpečnému provozu může ukládat technické záznamy o návštěvách, například internetové adresy. Právním základem je náš oprávněný zájem na bezpečném a funkčním webu (čl. 6 odst. 1 písm. f) GDPR). Záznamy se mažou po {{LOG_RETENTION}}.
+Tento web nepoužívá cookies ani analytiku. Běží na GitHub Pages, službě společnosti GitHub: GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA, a GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, Nizozemsko. Když web navštívíte, GitHub si kvůli bezpečnosti zaznamená a uloží vaši internetovou adresu. Právním základem je náš oprávněný zájem na bezpečném a funkčním webu (čl. 6 odst. 1 písm. f) GDPR). Pevnou dobu uložení těchto záznamů GitHub neuvádí. Říká, že závisí na účelu údajů a na právních povinnostech.
+
+GitHub zpracovává údaje také ve Spojených státech a v dalších zemích. Uvádí, že dodržuje Rámec EU–USA pro ochranu osobních údajů, jehož ochranu Evropská komise uznala za odpovídající, a že se jinak obecně opírá o [standardní smluvní doložky](https://eur-lex.europa.eu/eli/dec_impl/2021/914/oj) Komise. Více najdete v [prohlášení GitHubu o ochraně soukromí](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) (anglicky).
 
 ## Vaše práva
 

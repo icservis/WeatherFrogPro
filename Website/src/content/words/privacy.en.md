@@ -49,11 +49,15 @@ If you chose in the settings of your device to share analytics with app develope
 
 ## When you write to us
 
-We use your e-mail address and your message only to answer you. Our legal basis is our legitimate interest in answering your question (Article 6(1)(f) of the GDPR). We delete the messages {{RETENTION}} after the last one. Our e-mail provider, {{MAIL_PROVIDER}}, stores them for us.
+We use your e-mail address and your message only to answer you. Our legal basis is our legitimate interest in answering your question (Article 6(1)(f) of the GDPR). We delete the messages 12 months after the last one.
+
+Our mailbox is with iCloud Mail. Apple Distribution International Ltd., Hollyhill Industrial Estate, Hollyhill, Cork, Ireland, provides it and stores the messages. Apple says that it generally keeps personal data in the United States, and that Standard Contractual Clauses govern the transfer of data from the European Economic Area. You can [ask Apple for a copy](https://www.apple.com/legal/privacy/contact/) of them. You can read more in [Apple's privacy policy](https://www.apple.com/legal/privacy/).
 
 ## This website
 
-This website uses no cookies and no analytics. It is hosted by {{WEB_HOST}}, which may keep technical records of visits, such as internet addresses, to run the service safely. Our legal basis is our legitimate interest in a safe and working website (Article 6(1)(f) of the GDPR). The records are deleted after {{LOG_RETENTION}}.
+This website uses no cookies and no analytics. It runs on GitHub Pages, a service of GitHub: GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA, and GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, Netherlands. When you visit, GitHub records your internet address and stores it for security. Our legal basis is our legitimate interest in a safe and working website (Article 6(1)(f) of the GDPR). GitHub names no fixed period for these records. It says that the period depends on the purpose of the data and on legal obligations.
+
+GitHub also processes data in the United States and other countries. It says that it complies with the EU-U.S. Data Privacy Framework, whose protection the European Commission has found adequate, and that it otherwise generally relies on the Commission's [standard contractual clauses](https://eur-lex.europa.eu/eli/dec_impl/2021/914/oj). You can read more in [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## Your rights
 
