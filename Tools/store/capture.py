@@ -4,8 +4,10 @@
     capture.py places <udid> <town> [<town> ...]     the app's list of places, as GeoNames numbers or English names
     capture.py shot <udid> <out.png> [--zone Europe/Prague] [--look light|dark] [--lang en|cs] [--wait 7]
                     [--swipe x,y,x,y ...] [--tap x,y ...] [-- launch arguments]
+    capture.py shot <udid> <out.png> --there [--zone Europe/Prague]     what is on the screen, as the Home Screen
 
-The clock in the status bar shows the time in `--zone`, so that it agrees with the hours of the page.
+The clock in the status bar shows the time in `--zone`, so that it agrees with the hours of the page. An iPad shows the
+date too, which simctl sets wrong: there `--clock own` leaves the clock alone, and the simulator starts in the zone.
 The picture has no transparency and is in sRGB, as the App Store wants it.
 """
 import argparse
@@ -78,22 +80,31 @@ def has_pill(picture):
     return max(spot) < 4
 
 
-def shot(asked):
-    device = asked.device
-    simctl("terminate", device, APP, check=False)
-    simctl("ui", device, "appearance", asked.look)
+def set_clock(device, moment):
     # simctl takes the time only in this one form, and shows it in the zone of the Mac.
-    there = datetime.now(ZoneInfo(asked.zone)).replace(tzinfo=None)
-    here = datetime.now().astimezone().utcoffset() or timedelta()
-    stamp = (there - here).replace(tzinfo=timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    stamp = moment.replace(tzinfo=timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     simctl("status_bar", device, "override", "--time", stamp, "--dataNetwork", "wifi", "--wifiMode", "active",
            "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--operatorName", "",
            "--batteryState", "discharging", "--batteryLevel", "100")
+
+
+def shot(asked):
+    device = asked.device
+    if not asked.there:
+        simctl("terminate", device, APP, check=False)
+        simctl("ui", device, "appearance", asked.look)
+    there = datetime.now(ZoneInfo(asked.zone)).replace(tzinfo=None)
+    here = datetime.now().astimezone().utcoffset() or timedelta()
+    if asked.clock == "own":
+        simctl("status_bar", device, "clear")
+    else:
+        set_clock(device, there - here)
     language = ["-AppleLanguages", "(cs)", "-AppleLocale", "cs_CZ"] if asked.lang == "cs" else \
         ["-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB"]
     # As for a person who lives there. Otherwise the page says that it shows the local time of another zone.
-    simctl("launch", device, APP, *language, *asked.arguments, env={"SIMCTL_CHILD_TZ": asked.zone})
-    time.sleep(asked.wait)
+    if not asked.there:
+        simctl("launch", device, APP, *language, *asked.arguments, env={"SIMCTL_CHILD_TZ": asked.zone})
+    time.sleep(1.5 if asked.there else asked.wait)
     for kind, points in asked.moves:
         numbers = points.split(",")
         if kind == "tap":
@@ -149,6 +160,8 @@ def main():
     two.add_argument("--look", default="light", choices=["light", "dark"])
     two.add_argument("--lang", default="en", choices=["en", "cs"])
     two.add_argument("--wait", type=float, default=7)
+    two.add_argument("--there", action="store_true")
+    two.add_argument("--clock", default="set", choices=["set", "own"])
     two.add_argument("--tap", action=Move, default=[], dest="moves")
     two.add_argument("--swipe", action=Move, dest="moves")
     asked = parser.parse_args(words[:cut])
