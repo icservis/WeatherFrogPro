@@ -30,6 +30,11 @@ struct FrogFilesTests {
         try drawn([image(name, file: file)], in: space)
     }
 
+    /// A picture of the edge frog, as large as a screen with `scale` pixels to a point takes it.
+    private func edgePicture(_ name: String, at scale: Int) throws -> Picture {
+        try picture(name, file: "\(name)@\(scale)x.png")
+    }
+
     private func image(_ name: String, file: String? = nil) throws -> CGImage {
         // What the widgets show as well lies in a catalogue of its own.
         let url = try #require(["Assets", "Rim"]
@@ -53,29 +58,34 @@ struct FrogFilesTests {
         return withExtendedLifetime(context) { Picture(width: image.width, height: image.height, pixels: pixels) }
     }
 
-    @Test(arguments: ["FrogEdgeAsleep", "FrogEdgeHalf", "FrogEdgeClosed"]
-        + (1...FrogTiming.fingerPictures).map { "FrogEdgeFinger\($0)" })
-    func edgePicturesShareSizeAndChin(name: String) throws {
-        let still = try picture("FrogEdgeOpen")
-        let layer = try picture(name)
-        #expect(layer.width == 848 && layer.height == 256)
+    /// An iPhone has three pixels to a point, an iPad and a Mac have two.
+    private static let scales = [2, 3]
+
+    @Test(arguments: ["FrogEdgeOpen", "FrogEdgeAsleep", "FrogEdgeHalf", "FrogEdgeClosed"]
+        + (1...FrogTiming.fingerPictures).map { "FrogEdgeFinger\($0)" }, scales)
+    func edgePicturesShareSizeAndChin(name: String, scale: Int) throws {
+        let still = try edgePicture("FrogEdgeOpen", at: scale)
+        let layer = try edgePicture(name, at: scale)
+        #expect(layer.width == 424 * scale && layer.height == 128 * scale)
         // The chin rests 93.5 points down: solid above, gone just below.
-        for x in stride(from: 300, to: 540, by: 20) {
-            #expect(layer.alpha(x, 185) == 255)
-            #expect(layer.alpha(x, 193) == 0)
-            #expect(layer.alpha(x, 189) == still.alpha(x, 189))
+        for x in stride(from: 150, to: 270, by: 10).map({ $0 * scale }) {
+            #expect(layer.alpha(x, 185 * scale / 2) == 255)
+            #expect(layer.alpha(x, 193 * scale / 2) == 0)
+            #expect(layer.alpha(x, 189 * scale / 2) == still.alpha(x, 189 * scale / 2))
         }
     }
 
-    /// Only the eyes, or only the one finger, may differ from the still picture.
-    @Test(arguments: [("FrogEdgeHalf", 194..<637, 0..<149), ("FrogEdgeClosed", 194..<637, 0..<149)]
-        + (1...FrogTiming.fingerPictures).map { ("FrogEdgeFinger\($0)", 650..<848, 130..<256) })
-    func nothingElseMoves(name: String, columns: Range<Int>, rows: Range<Int>) throws {
-        let still = try picture("FrogEdgeOpen")
-        let layer = try picture(name)
+    /// Only the eyes, or only the one finger, may differ from the still picture. Columns and rows in points.
+    @Test(arguments: [("FrogEdgeHalf", 97.0..<318.5, 0.0..<74.5), ("FrogEdgeClosed", 97.0..<318.5, 0.0..<74.5)]
+        + (1...FrogTiming.fingerPictures).map { ("FrogEdgeFinger\($0)", 325.0..<424.0, 65.0..<128.0) }, scales)
+    func nothingElseMoves(frame: (name: String, columns: Range<Double>, rows: Range<Double>), scale: Int) throws {
+        let still = try edgePicture("FrogEdgeOpen", at: scale)
+        let layer = try edgePicture(frame.name, at: scale)
         var moved = 0
-        for y in 0..<256 {
-            for x in 0..<848 where !(columns.contains(x) && rows.contains(y)) {
+        for y in 0..<layer.height {
+            for x in 0..<layer.width {
+                let point = (x: Double(x) / Double(scale), y: Double(y) / Double(scale))
+                if frame.columns.contains(point.x), frame.rows.contains(point.y) { continue }
                 if !layer.isSame(as: still, x: x, y: y) { moved += 1 }
             }
         }
@@ -122,7 +132,7 @@ struct FrogFilesTests {
     }
 
     @Test func heIsTappedOnHisBodyOnly() throws {
-        let still = try picture("FrogEdgeOpen")
+        let still = try edgePicture("FrogEdgeOpen", at: 2)
         let body = FrogBody().path(in: CGRect(x: 0, y: 0, width: still.width, height: still.height))
         var (frog, frogInside, inside, emptyInside, sheetInside) = (0, 0, 0, 0, 0)
         for y in 0..<still.height {
