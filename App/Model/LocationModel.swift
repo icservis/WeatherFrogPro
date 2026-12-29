@@ -64,8 +64,19 @@ final class LocationModel {
                 start(mayAsk: false)
                 openings += 1
             }
-        default: break
+        default:
+            // Barred meanwhile. The place found before goes too, also when no window shows it.
+            if places.book.here != nil, isBarred { start(mayAsk: false) }
         }
+    }
+
+    private var isBarred: Bool {
+        #if DEBUG
+        if let sample = UserDefaults.standard.string(forKey: "sampleLocation") {
+            return ["denied", "off", "restricted"].contains(sample)
+        }
+        #endif
+        return !DeviceLocation.isAllowedOrUnasked
     }
 
     private func start(mayAsk: Bool) {

@@ -86,8 +86,8 @@ targets:
         # the page, as wide windows have no sky while they start.
         UILaunchScreen:
           UIColorName: LaunchSky
-        NSLocationWhenInUseUsageDescription: "To show the weather where you are."
-        NSLocationUsageDescription: "To show the weather where you are."
+        NSLocationWhenInUseUsageDescription: "To show the weather where you are and on the road from there."
+        NSLocationUsageDescription: "To show the weather where you are and on the road from there."
         NSLocationDefaultAccuracyReduced: true
         # What a widget and an alert open, see PlaceLink.
         CFBundleURLTypes:
