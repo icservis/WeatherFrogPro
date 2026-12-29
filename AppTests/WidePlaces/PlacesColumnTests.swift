@@ -86,12 +86,22 @@ struct PlacesColumnTests {
     }
 
     /// Over the pictures and the settings the words of two places are whole there, with the title of a group between.
+    /// Only the smallest phones, 375 high, have no room for that.
     @Test(arguments: [CGFloat(390), 393, 402, 440])
     func onAPhoneOnItsSideThePicturesLeaveTwoPlaces(height: CGFloat) {
         let column = PlacesColumn(
             size: CGSize(width: 350, height: height), strips: 4, bands: 1, ways: 1, hasTiles: true)
         let words = column.stripHeight + column.bandHeight + column.wordsFoot
         #expect(PlacesColumn.opacity(ofLine: words, sight: column.sight) == 1)
+    }
+
+    /// Usual words with a sentence about the location.
+    @Test(arguments: [CGFloat(480), 532, 834, 1400], [false, true])
+    func anOrdinaryLowSheetIsSeenWhole(height: CGFloat, isMac: Bool) {
+        let column = PlacesColumn(
+            size: CGSize(width: 288, height: height), isMac: isMac, strips: 4, ways: 2, hasTiles: true,
+            lowHeight: isMac ? 252 : 272)
+        #expect(!column.hasScrollingFoot)
     }
 
     /// Large words, a sentence about the location and the pictures in rows of their own, in the lowest window.
