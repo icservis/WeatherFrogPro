@@ -61,7 +61,7 @@ iPhone first, then iPad and Mac"). Measures are those of the drawing, on a phone
 - Beyond the hours of the forecast: "The forecast does not reach that far." for those stops.
 
 ## Way in and out
-- A button "On the road" (`road.lanes`) beside "Choose on a map" on Places, on the phone and in the list of a wide window; in the menu of the Mac and of an iPad's keyboard "Weather on the Road…". The bar at the foot stays as it is.
+- Two little pictures on Places, on the phone and in the list of a wide window: "On a map" and "On the road" (the owner chose "B, Pictures" on 2026-12-29). Words too large for two side by side get a row each; in the menu of the Mac and of an iPad's keyboard "Weather on the Road…". The bar at the foot stays as it is.
 - `WindowState.isShowingRoad`. One page over everything in the window, whatever its width, so that turning a phone or a resized window keeps the drive. It comes up from below, with less motion it fades. What is under it rests (sky, frog, clock, VoiceOver, the keys), as under the chart. It stays when the open place is removed in another window. A link closes it.
 - Escape and the cross close it; from a picker or a list on it first that one.
 

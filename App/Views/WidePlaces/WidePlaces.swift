@@ -283,8 +283,7 @@ private struct WidePlacesColumn: View {
             size: CGSize(width: stage.placesWidth, height: stage.size.height), isMac: stage.isMac,
             lead: stage.lead, safeTop: stage.safeTop, keyboard: stage.keyboard, strips: strips,
             bands: plan.items.count - strips,
-            ways: (footWay.map { $0.button == nil ? 1 : 2 } ?? 0) + (stage.isMac ? 0 : 1), hasRoad: footWay != nil,
-            scale: scale,
+            ways: (footWay?.button == nil ? 0 : 1) + (stage.isMac ? 0 : 1), hasTiles: footWay != nil, scale: scale,
             stripsHeight: plan.items.isEmpty ? 0 : stripsHeight, lowHeight: lowHeight, isRenaming: renaming != nil)
     }
 

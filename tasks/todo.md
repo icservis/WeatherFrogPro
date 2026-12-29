@@ -495,9 +495,11 @@ Steps:
 
 - Found by trying it, not by reading: the map sometimes opened over the sea and stayed there, most often with large text. It asked where things were on the screen while the page was still on its way up. Now it goes by the part of the world that the map shows
 - After a town was typed, the map could stay zoomed out over Europe with the road as a dot, on an iPad every time. It was judged while it was still on its way. Now it is judged once it no longer moves
-- A phone on its side: the row "On the road" covered the second place of the list. It shares a row with the settings now
+- [x] The two buttons on Places are pictures now, "B" of three that the owner saw as pictures from the running app (2026-12-29): a map with a pin, and the line of a drive under its skies. Drawn in the app, not a picture of any map service. The sun is the globe chosen on 2026-12-27, not the one with rays that stood in the draft
+- A phone on its side: whatever stands under the list there must leave the second place its number. The pictures are lower there, and the empty strip under the settings is gone. With very large text the location and the two pictures share one row there
+- A low window with large words and a sentence about the location: the low sheet scrolls and leaves one place in sight
 - The interface tests audit the page like every other one, light, dark and with the largest text, and pull the sheet up
-- Seen in the simulator with Apple's real map, and with real roads and sample weather. Real weather on a real road was never seen together before the owner's iPhone
+- Seen in the simulator with Apple's real map, and with real roads and sample weather. Real weather on a real road came together in a signed Mac build on 2026-12-29, with the stops and the arrival in their places; drawn into a file, which leaves out Apple's map
 - Pictures that the Mac app draws of itself have no live map, so the page on the Mac was judged on a drawn ground
 - Not tried by a finger: the large sign on a long press, weather that arrives while the map is held, the taps one feels, less motion while the window turns
 - Accepted: on a phone on its side the line of the drive has to be scrolled, with the largest text the pulled-up map has room for one sign only, and two places a few metres apart are told as "The road could not be found."

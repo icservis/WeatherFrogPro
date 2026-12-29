@@ -42,3 +42,8 @@
 - Eight tests that failed together twice were put down to a busy Mac. They failed again on a quiet one: tests beside them
   held the main actor for minutes, so ten seconds went by with hardly a look. The same failure twice has a cause.
 - Wait by time and by the number of looks (`AppTests/Support/Until.swift`), and have one such helper, not six.
+
+## Drafts to choose from
+- The draft of a button had a sun with rays, which the owner had turned down two days before. What was turned down or
+  chosen once holds for every new drawing too: look for the app's own signs (`SunSign`, `WeatherSymbol`) first.
+- A change under a list is looked at on a phone on its side as well. The same place was covered twice in one day.

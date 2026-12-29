@@ -1960,6 +1960,17 @@
         }
       }
     },
+    "On a map" : {
+      "comment" : "Under a little picture of a map: the button that opens the real one.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na mapě"
+          }
+        }
+      }
+    },
     "On the road" : {
       "comment" : "A button under the list of places that opens the weather on a drive.",
       "localizations" : {

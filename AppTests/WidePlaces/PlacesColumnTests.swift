@@ -72,24 +72,39 @@ struct PlacesColumnTests {
         #expect(column.answersTop == 104)
     }
 
-    @Test func theButtonOfTheRoadTakesNothingFromAFewPlaces() {
+    @Test func thePicturesTakeNothingFromAFewPlaces() {
         for strips in 1...12 {
+            // The map as a row among the others, as it was drawn at first.
             let plain = column(strips: strips, bands: 1)
-            var road = plain
-            road.hasRoad = true
-            #expect(strips > 5 || road.stripHeight == plain.stripHeight)
+            var tiles = column(strips: strips, bands: 1, ways: 2)
+            tiles.hasTiles = true
+            #expect(strips > 5 || tiles.stripHeight == plain.stripHeight)
             // Nor do more of them scroll before their words would touch.
-            #expect(road.stripHeight == PlacesColumn.leastStrip
-                || road.first + road.stripHeight * CGFloat(strips) + road.bandHeight <= road.floor + 0.01)
+            #expect(tiles.stripHeight == PlacesColumn.leastStrip
+                || tiles.first + tiles.stripHeight * CGFloat(strips) + tiles.bandHeight <= tiles.floor + 0.01)
         }
     }
 
-    /// There it stands beside the settings.
-    @Test func onAPhoneOnItsSideTheRoadTakesNoRow() {
-        var column = PlacesColumn(size: CGSize(width: 350, height: 402), strips: 4)
-        let plain = column.floor
-        column.hasRoad = true
-        #expect(column.floor == plain)
+    /// Over the pictures and the settings the words of two places are whole there, with the title of a group between.
+    @Test(arguments: [CGFloat(390), 393, 402, 440])
+    func onAPhoneOnItsSideThePicturesLeaveTwoPlaces(height: CGFloat) {
+        let column = PlacesColumn(
+            size: CGSize(width: 350, height: height), strips: 4, bands: 1, ways: 1, hasTiles: true)
+        let words = column.stripHeight + column.bandHeight + column.wordsFoot
+        #expect(PlacesColumn.opacity(ofLine: words, sight: column.sight) == 1)
+    }
+
+    /// Large words, a sentence about the location and the pictures in rows of their own, in the lowest window.
+    @Test(arguments: [CGFloat(480), 500, 540, 900])
+    func aLowSheetThatIsTooHighScrollsAndLeavesOnePlace(height: CGFloat) {
+        var column = PlacesColumn(
+            size: CGSize(width: 288, height: height), strips: 4, ways: 2, hasTiles: true, scale: 1.35,
+            lowHeight: 316)
+        #expect(column.sight >= column.stripHeight)
+        #expect(column.hasScrollingFoot == (height < 540))
+        // The field for a new name must not be made anew under the hand that types.
+        column.isRenaming = true
+        #expect(!column.hasScrollingFoot)
     }
 
     @Test func aHigherStatusBarMovesTheColumnDown() {

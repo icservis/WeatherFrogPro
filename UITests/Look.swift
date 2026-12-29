@@ -29,7 +29,7 @@ enum Word {
     case rename, retry, loading, offline, welcome, useLocation, pinned, sampleNote, mark, localTime
     case feelsLike, pressure, humidity, uvIndex, visibility, dewPoint
     case undo, remove
-    case road, roadTitle, showDrive, hideDrive, dayOfLeaving
+    case onMap, road, roadTitle, showDrive, hideDrive, dayOfLeaving
 
     func text(_ look: Look) -> String { look.isCzech ? both.czech : both.english }
 
@@ -43,6 +43,8 @@ enum Word {
         case .edit: ("Edit", "Upravit")
         case .done: ("Done", "Hotovo")
         case .map: ("Choose on a map", "Vybrat na mapě")
+        // Under its picture. The button around it says the longer words.
+        case .onMap: ("On a map", "Na mapě")
         case .road: ("On the road", "Na cestě")
         case .roadTitle: ("Weather on the road", "Počasí na cestě")
         case .showDrive: ("Show the drive", "Zobrazit průběh cesty")

@@ -41,7 +41,7 @@ struct WrongAlarm: Sendable {
             kind: .contrast, pages: AuditedPage.overPlaces.union(AuditedPage.onTheRoad),
             because: "It lies on the low sheet of the places, which the raised sheet covers."
         ) { element, scene in
-            words(.sampleNote, .find, .useLocation, .map, .road)(element, scene)
+            words(.sampleNote, .find, .useLocation, .map, .onMap, .road)(element, scene)
                 && element.frame.minY > scene.picture.size.height / 2
         },
         WrongAlarm(
@@ -128,7 +128,7 @@ struct WrongAlarm: Sendable {
             kind: .dynamicType,
             pages: AuditedPage.overPlaces.union(AuditedPage.onTheRoad).union([.places, .edit, .search]),
             because: "The three ways on the low sheet stop at 1.8 times their size, so that places stay in sight.",
-            isMeant: words(.useLocation, .map, .road)),
+            isMeant: words(.useLocation, .map, .onMap, .road)),
         WrongAlarm(
             kind: .dynamicType, pages: [.map, .mapPin],
             because: "The name and the degrees at a pin stop at 1.6 times their size, or they would cover the map."
@@ -175,8 +175,8 @@ struct WrongAlarm: Sendable {
         WrongAlarm(
             kind: .textClipped,
             pages: AuditedPage.overPlaces.union(AuditedPage.onTheRoad).union([.places, .edit, .search]),
-            because: "The three ways stand under each other when they do not fit side by side.",
-            isMeant: words(.useLocation, .map, .road)),
+            because: "The location takes more lines, and the pictures a row each when their words do not fit.",
+            isMeant: words(.useLocation, .map, .onMap, .road)),
         WrongAlarm(
             kind: .textClipped, because: "The link goes under the mark when it does not fit beside it.",
             isMeant: words(.sources)),

@@ -17,10 +17,10 @@ struct PlacesColumn: Sendable, Hashable {
     var strips = 0
     /// Titles of groups on paper. The first one stands on the sky.
     var bands = 0
-    /// Buttons on the low sheet, without the one of the road.
+    /// Rows of words on the low sheet.
     var ways = 3
-    /// The strips do not get lower for it as long as there is room.
-    var hasRoad = false
+    /// The map and the road stand there too, as pictures. The strips get no lower for them while there is room.
+    var hasTiles = false
     /// Text size over the usual one.
     var scale: CGFloat = 1
     /// As they are drawn: all strips with the titles between them, and the low sheet. Longer words make them higher.
@@ -35,7 +35,7 @@ struct PlacesColumn: Sendable, Hashable {
     // MARK: The head
 
     static let margin: CGFloat = 20
-    private static let end: CGFloat = 14
+    static let end: CGFloat = 14
 
     private var top: CGFloat { max(isLow ? 20 : 36, safeTop + 4) }
 
@@ -73,7 +73,7 @@ struct PlacesColumn: Sendable, Hashable {
     var stripHeight: CGFloat {
         let words = Self.words * scale
         let room = size.height - first - plannedLow
-        let shared = (room + road - bandHeight) / 6
+        let shared = (room + tilesExtra - bandHeight) / 6
         let own = strips == 0 ? shared : (room - bandHeight * CGFloat(bands)) / CGFloat(strips)
         return max(Self.leastStrip, words + 2 * 9.5, min(shared, own))
     }
@@ -87,24 +87,42 @@ struct PlacesColumn: Sendable, Hashable {
 
     // MARK: The low sheet
 
-    static let lowTop: CGFloat = 14
-    static let lowFoot: CGFloat = 22
+    /// Over its first row and under its last. On a phone on its side the second place needs the room more.
+    var lowTop: CGFloat { isLow ? 12 : 14 }
+    var lowFoot: CGFloat { isLow ? 7 : 22 }
     static let wayHeight: CGFloat = 44
 
-    /// On a phone on its side it stands beside the settings.
-    private var road: CGFloat { hasRoad && !isLow ? Self.wayHeight : 0 }
-    private var plannedLow: CGFloat { Self.lowTop + Self.lowFoot + CGFloat(ways) * Self.wayHeight + road }
+    /// How high a picture is, and the words under it.
+    static let tile: (picture: CGFloat, words: CGFloat) = (52, 40)
+    static let lowTile: (picture: CGFloat, words: CGFloat) = (26, 26)
+    static let tileFoot: CGFloat = 4
+
+    private var tiles: CGFloat {
+        guard hasTiles else { return 0 }
+        let tile = isLow ? Self.lowTile : Self.tile
+        return tile.picture + tile.words + Self.tileFoot
+    }
+    /// What they need beyond a single row.
+    private var tilesExtra: CGFloat { max(0, tiles - Self.wayHeight) }
+    private var plannedLow: CGFloat { lowTop + lowFoot + CGFloat(ways) * Self.wayHeight + tiles }
 
     /// Over the keyboard of a phone on its side there is room for the new name alone, without the head and the list.
     var hasFormAlone: Bool { isLow && isRenaming && keyboard > 0 }
 
-    /// Its edge: at the foot of the window, or right under the last strip. A phone on its side keeps one strip in
-    /// sight, and the low sheet scrolls.
+    /// It scrolls, so that one strip stays in sight: on a phone on its side, and where large words in a low window
+    /// would leave none. A new name is typed in the same field all the time, so nothing changes under that.
+    var hasScrollingFoot: Bool {
+        isLow || !isRenaming && keyboard == 0 && edge < first + stripHeight
+    }
+
+    /// Where it would begin if it were seen whole.
+    private var edge: CGFloat { size.height - keyboard - (lowHeight ?? plannedLow) }
+
+    /// Its edge: at the foot of the window, or right under the last strip.
     var floor: CGFloat {
         let content = stripsHeight ?? stripHeight * CGFloat(strips) + bandHeight * CGFloat(bands)
-        let edge = size.height - keyboard - (lowHeight ?? plannedLow)
         if hasFormAlone { return max(safeTop, edge) }
-        return min(isLow ? max(edge, first + stripHeight) : edge, first + content)
+        return min(hasScrollingFoot ? max(edge, first + stripHeight) : edge, first + content)
     }
 
     /// How far over the window's end the capsule ends that brings back a place: under the buttons of the low sheet

@@ -10,9 +10,9 @@ struct ColumnWays: View {
     var settings: (() -> Void)?
     let ask: () -> Void
     let showMap: () -> Void
-    /// Not beside a search.
+    /// Under the list, where the map and the road are pictures. Beside a search there is only the map, as a row.
     var showRoad: (() -> Void)?
-    /// On a phone on its side the two shortest share a row, or no second place could be seen over them.
+    /// On a phone on its side the pictures are lower, or no second place could be seen over them.
     var isLow = false
 
     var body: some View {
@@ -27,25 +27,22 @@ struct ColumnWays: View {
             }
             if let way {
                 LocationWayButton(way: way, ask: ask)
-                MapWayButton(action: showMap)
-            }
-            if isLow {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 24) { roadAndSettings }
-                    VStack(alignment: .leading, spacing: 0) { roadAndSettings }
+                if let showRoad {
+                    let tile = isLow ? PlacesColumn.lowTile : PlacesColumn.tile
+                    WayTiles(
+                        palette: palette, picture: tile.picture, words: tile.words, gap: 8, font: .wide(.body),
+                        showMap: showMap, showRoad: showRoad)
+                        .padding(.horizontal, PlacesColumn.end - PlacesColumn.margin)
+                        .padding(.bottom, PlacesColumn.tileFoot)
+                } else {
+                    MapWayButton(action: showMap)
                 }
-            } else {
-                roadAndSettings
             }
+            if let settings { Button("Settings", systemImage: "gearshape.fill", action: settings) }
         }
         .buttonStyle(WayButtonStyle(palette: palette, symbolWidth: 19, font: .wide(.body).weight(.medium)))
         .padding(.horizontal, PlacesColumn.margin)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder private var roadAndSettings: some View {
-        if way != nil, let showRoad { RoadWayButton(action: showRoad) }
-        if let settings { Button("Settings", systemImage: "gearshape.fill", action: settings) }
     }
 }
 
@@ -65,7 +62,7 @@ struct ColumnFoot: View {
 
     var body: some View {
         Group {
-            if column.isLow {
+            if column.hasScrollingFoot {
                 ScrollView { rows.frame(maxWidth: .infinity, alignment: .topLeading) }
                     .contentMargins(.bottom, column.keyboard, for: .scrollContent)
                     .scrollIndicators(.hidden)
@@ -98,8 +95,8 @@ struct ColumnFoot: View {
                     .id(renaming.id)
             } else {
                 ways
-                    .padding(.top, PlacesColumn.lowTop)
-                    .padding(.bottom, PlacesColumn.lowFoot)
+                    .padding(.top, column.lowTop)
+                    .padding(.bottom, column.lowFoot)
             }
         }
         .padding(.leading, column.lead)

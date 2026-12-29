@@ -57,7 +57,8 @@ struct LyingStageTests {
     @Test(arguments: stages)
     func theListHasRoomForItsStrips(stage: WideStage) {
         let column = PlacesColumn(
-            size: CGSize(width: stage.placesWidth, height: stage.height), lead: stage.lead, keyboard: 200, strips: 9)
+            size: CGSize(width: stage.placesWidth, height: stage.height), lead: stage.lead, keyboard: 200,
+            strips: 9, ways: 2, hasTiles: true)
         #expect(column.toggle.minX >= stage.lead && column.field.maxX <= column.size.width)
         #expect(column.field.width == PlacesColumn(size: CGSize(width: 288, height: 900)).field.width)
         #expect(stage.height - column.keyboard - column.answersTop >= 94)

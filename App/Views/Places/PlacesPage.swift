@@ -20,7 +20,7 @@ struct PlacesPage: View {
     /// would stop the weather of both.
     @State private var id = UUID()
     @State private var isOnScreen = false
-    @State private var footHeight: CGFloat = 152
+    @State private var footHeight: CGFloat = 214
     /// From the safe area down to the first edge, with large text further than planned.
     @State private var headHeight: CGFloat = 94
     @State private var undoHeight = FootStand.height

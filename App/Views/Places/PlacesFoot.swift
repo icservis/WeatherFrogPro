@@ -1,7 +1,7 @@
 import SwiftUI
 import WeatherFrogKit
 
-/// The low sheet over the end of the list: the search, the two other ways to a place, and a pin's new name.
+/// The low sheet over the end of the list: the search, the other ways to a place and the road, and a pin's new name.
 struct PlacesFoot: View {
     let services: AppServices
     let window: WindowState
@@ -28,7 +28,7 @@ struct PlacesFoot: View {
     @State private var isAskingHere = false
     /// As high as their words.
     @State private var fieldHeight: CGFloat = 54
-    @State private var waysHeight: CGFloat = 44
+    @State private var waysHeight: CGFloat = 106
     @FocusState private var isTyping: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -110,7 +110,9 @@ struct PlacesFoot: View {
     private var move: Animation? { reduceMotion ? nil : .timingCurve(0.25, 0.85, 0.3, 1, duration: 0.38) }
     private var hasKeyboard: Bool { inset > 100 }
     /// Over the keyboard of a phone on its side the towns need the air around them.
-    private var isTight: Bool { hasKeyboard && size.height < 480 }
+    private var isTight: Bool { hasKeyboard && isLow }
+    /// A phone on its side.
+    private var isLow: Bool { size.height < 480 }
     private var top: CGFloat { isTight ? 8 : 20 }
 
     private var sheet: some View {
@@ -212,39 +214,34 @@ struct PlacesFoot: View {
 
     private var ways: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                if way.button != nil {
-                    locationWay
-                    Spacer(minLength: 0)
+            // One row on a phone on its side, or nothing would be left of the list.
+            if isLow {
+                HStack(spacing: 12) {
+                    locationWay.fixedSize()
+                    tiles
                 }
-                mapAndRoad
+                .padding(.top, 6)
             }
             VStack(alignment: .leading, spacing: 0) {
                 locationWay
-                HStack(spacing: 12) { mapAndRoad }
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                locationWay
-                MapWayButton(action: showMap)
-                roadWay
+                tiles.padding(.top, 8)
             }
         }
-        .buttonStyle(WayButtonStyle(palette: look.palette))
         .dynamicTypeSize(...Self.largestSize)
     }
-
-    @ViewBuilder private var mapAndRoad: some View {
-        MapWayButton(action: showMap)
-        Spacer(minLength: 0)
-        roadWay
-    }
-
-    private var roadWay: some View { RoadWayButton { window.isShowingRoad = true } }
 
     private var locationWay: some View {
         LocationWayButton(way: way) {
             isAskingHere = true
             services.location.ask()
+        }
+        .buttonStyle(WayButtonStyle(palette: look.palette))
+    }
+
+    private var tiles: some View {
+        let tile = isLow ? PlacesColumn.lowTile : (picture: 58, words: 40)
+        return WayTiles(palette: look.palette, picture: tile.picture, words: tile.words, showMap: showMap) {
+            window.isShowingRoad = true
         }
     }
 
@@ -285,26 +282,11 @@ struct LocationWayButton: View {
     }
 }
 
+/// The map as a row of words, while a search is on.
 struct MapWayButton: View {
     let action: () -> Void
 
     var body: some View { Button("Choose on a map", systemImage: "map.fill", action: action) }
-}
-
-/// Opens the page "Weather on the road".
-struct RoadWayButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label {
-                Text("On the road", comment: "A button under the list of places that opens the weather on a drive.")
-            } icon: {
-                // Wider than the other symbols, whose words it has to stand in line with.
-                Image(systemName: "road.lanes").padding(.horizontal, -2)
-            }
-        }
-    }
 }
 
 private struct LocationSettingsButton: View {
