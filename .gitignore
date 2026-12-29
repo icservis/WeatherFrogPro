@@ -10,3 +10,6 @@ xcuserdata/
 
 # Team ID and other values of one developer
 Config/Local.xcconfig
+
+# Pictures for the App Store: they show Apple's maps and real weather
+Store/Pictures/
