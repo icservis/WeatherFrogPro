@@ -93,9 +93,33 @@ public actor RoadWeather {
 2. `SampleRoadSource` (`#if SAMPLE_WEATHER`): roads drawn by hand between towns of the list (soft bends by arithmetic, no answer of Apple), length and time
    from the distance. Launch arguments beside the others in `AppServices+Standard.swift`: `-sampleRoadFailure offline|noRoad|tooMany|unavailable`, `-sampleRoadDelay`.
    Different weather along the way for pictures: fog, snow, rain, partly cloudy, clear (`SampleMood` has moods; coordinates on the road get one by order).
-3. `RoadModel` (`@MainActor @Observable`): from (my location or a `Place`), to, leaving, the state (choosing, finding, found(trip), failed(RoadError)), forecasts by stop,
-   `readings`, `warnings`, `summary`, `read: RoadStop.ID` (the stop that is read; starts at the first that is not dry, else at the start, until a person picks one). Only the newest question counts. Another time of leaving asks nothing. Refresh when hours
-   expire while it is watched. Leaving in the past moves on to now. Made by `AppServices.makeRoadModel()`. The road goes when the page closes.
+3. `RoadDrive` (written already, `RoadDrive.swift`): everything the page tells, as one plain value. The page is drawn from it alone, so it can be built and tested without the model.
+   `RoadSummary` and `RoadWarning` are `Sendable, Hashable` for it. Expired weather is never `known`: it is `onItsWay` while it is asked for again, else `failed`.
+   `RoadModel` makes it. Signatures, fixed:
+```swift
+@MainActor @Observable final class RoadModel {
+    enum Search: Equatable {
+        case resting          // nothing is looked for: an end is missing, or `drive` is the answer
+        case locating         // "My location" has no position yet, and the system may be asking
+        case noLocation(LocationFailure)
+        case finding
+        case failed(RoadError)
+    }
+    var from: RoadEnd?        // .here at first
+    var to: RoadEnd?          // both set: the road is looked for by itself. The ends of the drive that is there already: nothing is asked
+    private(set) var search: Search
+    private(set) var drive: RoadDrive?   // stays while other ends are chosen, until another road has been found
+    var isWatched: Bool       // somebody can see the page. Only then hours that expire are asked for again
+    func findAgain()          // "Try again" after `noLocation` and `failed`. A person asked, so no pause
+    func askAgain()           // the same for the stops without weather
+    func read(_ stop: RoadStop.ID)
+    func leave(at date: Date) // held within `drive.leaving`, asks nothing
+    func goBack()             // other ends were chosen and given up: those of `drive` again, whatever is under way ends
+    func end()                // the page closes: nothing goes on and the road is gone
+}
+```
+   `drive.read` starts at the first stop that is not dry, once all have answered, else at the start, until a person picks one. Only the newest question counts, an older one is cancelled. Another time of leaving asks nothing. Leaving in
+   the past moves on to now. Made by `AppServices.makeRoadModel()`.
 4. `AppServices` holds only the provider today. `RoadWeather` needs the SAME source as the provider, in sample builds the whole wrapped chain, or
    `-sampleFailure` and `-sampleWarnings` never reach the road. The full forecast is asked for: it is one call either way, and the warnings come with it.
 5. App tests for the model with fakes. `project.yml` only if a new folder is not taken by itself.
