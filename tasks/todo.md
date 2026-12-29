@@ -524,7 +524,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [ ] Answers on age, privacy and content rights: prepared in `Store/Texts/answers.md`, given by the owner
 - [x] The last place found is forgotten once the app may not use the location any more
 - [ ] iOS 18 and macOS 15 tried, or the minimum raised
-- [ ] A Release archive checked: icon, entitlements, no words of the developers left in it
+- [x] A Release archive for iPhone and iPad checked: signature, version, entitlements, privacy manifests, no paths or test switches left in it. Again before the upload, then with the App Store certificate
 - [ ] TestFlight first, then the review
 
 ## Set aside: MET Norway data core and server
