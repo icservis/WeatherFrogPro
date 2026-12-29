@@ -35,7 +35,7 @@ PAD = (STORE / "Frames/ipad-silver.png", (28, 34, 2273, 2966), (118, 124, 2064, 
 # Name: seconds of the film to use. It begins and ends in the same moment, over which it fades.
 CUTS = {
     "today": {"en": (2.5, 9.6), "cs": (2.5, 9.6)},
-    "days": {"en": (2.6, 9.0), "cs": (2.1, 9.0)},
+    "days": {"en": (6.2, 15.2), "cs": (6.6, 14.4)},
     "places": {"en": (0.6, 9.4), "cs": (0.6, 9.4)},
     "night": {"en": (1.3, 10.6), "cs": (1.2, 11.2)},
 }

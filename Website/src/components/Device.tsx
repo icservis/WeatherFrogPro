@@ -67,7 +67,7 @@ export function Phone({
 }
 
 const PAGES = ["blue", "gold", "chart"] as const;
-const REST = 4200;
+const REST = 3000;
 
 /** The iPad passes from one page of the app to the next. */
 export function Pad({ lang, alt, className = "" }: { lang: Lang; alt: string; className?: string }) {

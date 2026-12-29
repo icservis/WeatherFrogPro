@@ -76,9 +76,10 @@ export function Line({ lang }: { lang: Lang }) {
     if (!document.documentElement.classList.contains("moves") || !area.current) return;
     const watcher = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting) return;
+        // Until then it waits at the beginning, so nothing jumps back when it sets off.
+        if (!entry.isIntersecting) return place(0);
         watcher.disconnect();
-        if (document.documentElement.hasAttribute("data-still")) return;
+        if (document.documentElement.hasAttribute("data-still")) return place(FIRST);
         stop.current = animate(WALK, (share) => place(FIRST * easeInOut(share)));
       },
       { rootMargin: "0px 0px -25% 0px" },
