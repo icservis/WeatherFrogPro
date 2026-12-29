@@ -509,7 +509,7 @@ Steps:
 Decided by the owner (2026-12-29): an update of the entry from 2012, with new screenshots, after phase 7. Nothing at Apple is changed without their yes.
 
 - [x] Everything on GitHub (branch `rebirth`), and a signed Release build in Applications on the owner's Mac
-- [ ] App ID: the entry must take `com.ic-servis.WeatherFrogPro`. It offers it, saving it has not been tried. Final once a build is uploaded. If it refuses, the ID in `project.yml` changes, four places
+- [ ] App ID: the entry must take `com.ic-servis.WeatherFrogPro`. Saving it has not been tried. Final once a build is uploaded. If it refuses, the ID in `project.yml` changes, four places
 - [x] Version 3.0, build 1. Every further upload needs a higher build number
 - [ ] Certificate and profiles for the App Store; for the widgets on the Mac a profile of their own
 - [x] Key for the export rules (`ITSAppUsesNonExemptEncryption` is false: only the encryption of the system)
