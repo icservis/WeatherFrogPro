@@ -47,3 +47,11 @@
 - The draft of a button had a sun with rays, which the owner had turned down two days before. What was turned down or
   chosen once holds for every new drawing too: look for the app's own signs (`SunSign`, `WeatherSymbol`) first.
 - A change under a list is looked at on a phone on its side as well. The same place was covered twice in one day.
+
+## Texts for the store and the web
+- This repository is public. What an account page at Apple shows (prices, countries, states of the entry) does not belong in
+  a file here, not even as a note on what to do. Look for it before the commit, as for paths and names.
+- A text that was corrected after a check is a new text. The second reading found a false sentence about light rain and
+  two mistakes in Czech, all in the corrected sentences.
+- A test with a stand-in does not show the way that a person's phone takes. The refused location was tried with the real
+  build, a stored place and the system's own answer.

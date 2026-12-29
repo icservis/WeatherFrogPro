@@ -527,6 +527,13 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] A Release archive for iPhone and iPad checked: signature, version, entitlements, privacy manifests, no paths or test switches left in it. Again before the upload, then with the App Store certificate
 - [ ] TestFlight first, then the review
 
+### Review of the preparation, 2026-12-29
+
+- Texts read twice against the code, by a Czech reader and against Apple's rules. 49 points of weight in the first round, some of them named twice, and 9 in the second. No person has read the Czech or the licence yet.
+- All app tests pass (6174 side by side, 67 timed ones). The build for the iPhone, the archive and the build for the Mac are signed and say 3.0 (1).
+- The refused location was tried in a simulator with the release build: a stored place goes at the next start, and stays when nothing was refused.
+- Not tried: the same on a real iPhone, iOS 18 and macOS 15, an upload.
+
 ## Set aside: MET Norway data core and server
 
 Built and tested on 2026-12-24, replaced the same day by the switch to WeatherKit. Now in `parked/met-norway`, where all its tests still pass. Kept as reference and as the way back.
