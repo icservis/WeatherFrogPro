@@ -40,7 +40,7 @@ export interface Content {
   };
   today: {
     title: Title;
-    pages: readonly { shot: "today" | "day" | "places"; name: string; text: string }[];
+    pages: readonly { shot: "today" | "days" | "places"; name: string; text: string }[];
     source: string;
     sources: string;
   };
@@ -72,9 +72,9 @@ export interface Content {
   more: { title: Title; rows: readonly (readonly [string, string, string])[] };
   facts: { title: Title; link: string; rows: readonly (readonly [string, string])[] };
   story: { title: Title; text: readonly string[]; alt: string };
-  closing: { title: string; text: string };
+  closing: { title: string; text: string; frog: string };
   footer: { links: string; note: string; credits: string; towns: readonly [string, string, string]; marks: string };
-  pictures: Record<"today" | "day" | "otherLook" | "places" | "ipad" | "mac", string>;
+  pictures: Record<"today" | "days" | "places" | "night" | "ipad", string>;
   notFound: { title: string; text: string; back: string };
   open: string;
 }
@@ -196,14 +196,14 @@ export const en: Content = {
         name: "Today",
         text: "How warm it is and what comes next. Then rain, snow and temperature, hour by hour.",
       },
-      { shot: "day", name: "Up to 10 days", text: "Open a day to see its morning, day and evening." },
+      { shot: "days", name: "Up to 10 days", text: "Open a day to see its morning, day and evening." },
       {
         shot: "places",
         name: "Here and far away",
         text: "Search more than 170,000 towns and town districts. Or tap a spot on the map.",
       },
     ],
-    source: "In the pictures: real weather from Apple Weather.",
+    source: "On the screens: the real app with real weather from Apple Weather.",
     sources: "Other data sources",
   },
   line: {
@@ -277,23 +277,28 @@ export const en: Content = {
     ],
     alt: "The original frog, leaning on a large stopwatch with its chin in its hand.",
   },
-  closing: { title: "The frog gets up early.", text: "WeatherFrog is free, for iPhone, iPad and Mac." },
+  closing: {
+    title: "The frog gets up early.",
+    text: "WeatherFrog is free, for iPhone, iPad and Mac.",
+    frog: "The sleeping frog. Wakes up when tapped.",
+  },
   footer: {
     links: "Pages",
     note: "WeatherFrog is not made for emergencies. Please follow the official warnings and the instructions of the authorities.",
     credits:
       "In the app, the weather comes from Apple Weather, and maps and roads from Apple Maps. The weather drawn on this page is an example.",
     towns: ["Town list from ", ", ", ", changed."],
-    marks: "Apple, iPhone, iPad, Mac and App Store are trademarks of Apple Inc.",
+    marks:
+      "Apple, iPhone, iPad, Mac and App Store are trademarks of Apple Inc., registered in the U.S. and other countries.",
   },
   pictures: {
     today:
       "The first page of the app on an iPhone: a large temperature in the sky, the frog on the edge of a sheet, and the hours ahead as a line.",
-    day: "The ten days on an iPhone: each with its sign, its rain and a coloured band from the coldest to the warmest moment.",
-    otherLook: "The first page of the app in its other look, dark beside light.",
+    days: "The ten days on an iPhone: each with its sign, its rain and a coloured band from the coldest to the warmest moment.",
+    night:
+      "The app on an iPhone in its dark look, on a winter night: the temperature with the frog, and the hours ahead.",
     places: "The list of places. Each one is a strip with its own sky and temperature.",
     ipad: "The app on an iPad: the list of places on the left, beside it the large temperature with the frog, the hours ahead, ten days and the details.",
-    mac: "WeatherFrog on a Mac.",
   },
   notFound: {
     title: "The frog has not seen this page.",

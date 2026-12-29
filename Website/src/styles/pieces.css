@@ -158,40 +158,7 @@
     text-decoration-color: currentColor;
   }
 
-  /* A real picture of the app, in a plain dark frame. */
-  .phone {
-    display: block;
-    width: 100%;
-    padding: 2.6%;
-    border-radius: 17% / 8.1%;
-    background: #0b0d10;
-    box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 0.2),
-      0 0 0 1px rgb(12 16 22 / 0.3),
-      0 1.75rem 3.5rem -1rem rgb(10 24 50 / 0.35);
-  }
-  .phone img {
-    width: 100%;
-    height: auto;
-    border-radius: 15.4% / 7.1%;
-  }
-  .tablet {
-    display: block;
-    width: 100%;
-    padding: 2.4%;
-    border-radius: 5.6% / 4.3%;
-    background: #0b0d10;
-    box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 0.2),
-      0 0 0 1px rgb(12 16 22 / 0.3),
-      0 1.75rem 3.5rem -1rem rgb(10 24 50 / 0.35);
-  }
-  .tablet img {
-    width: 100%;
-    height: auto;
-    border-radius: 3.4% / 2.6%;
-  }
-  /* It stands in the light of one time of the day and goes on under the edge. */
+  /* A device stands in the light of one time of the day. */
   .stage {
     display: grid;
     justify-items: center;

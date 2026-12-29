@@ -1,23 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { BigNumber, degrees } from "../components/BigNumber";
 import { BySky } from "../components/BySky";
 import { TappableFrog } from "../components/Frog";
+import { MotionButton } from "../components/MotionButton";
 import { LivingSky } from "../components/Sky";
 import { StoreButton } from "../components/StoreButton";
 import { WeatherIcon } from "../components/WeatherIcon";
 import { content, type Content } from "../content";
+import { useInView, useStill } from "../lib/motion";
 import type { Lang } from "../lib/site";
-import { SKIES, chooseSky, setStill, useSky } from "../lib/sky";
+import { SKIES, chooseSky, nextSky, useSky } from "../lib/sky";
 
 /** Changes the weather of the first screen. What moves in it can be stopped. */
-function SkyChooser({ text }: { text: Content["hero"] }) {
+function SkyChooser({ text, onChoose }: { text: Content["hero"]; onChoose: () => void }) {
   const sky = useSky();
-  const [isStill, setIsStill] = useState(false);
-  useEffect(() => setStill(isStill), [isStill]);
-
   return (
-    <div className="needs-script flex items-center gap-1.5">
-      <fieldset className="choice">
+    <div className="flex items-center gap-1.5">
+      <fieldset className="needs-script choice">
         <legend className="sr-only">{text.choose}</legend>
         {SKIES.map((name) => (
           <label key={name}>
@@ -26,26 +25,36 @@ function SkyChooser({ text }: { text: Content["hero"] }) {
               name="sky"
               value={name}
               checked={sky === name}
-              onChange={() => chooseSky(name)}
+              onChange={() => {
+                onChoose();
+                chooseSky(name);
+              }}
               className="sr-only"
             />
             {text.skies[name].name}
           </label>
         ))}
       </fieldset>
-      <button
-        type="button"
-        onClick={() => setIsStill((still) => !still)}
-        aria-label={isStill ? text.play : text.pause}
-        title={isStill ? text.play : text.pause}
-        className="grid size-11 place-items-center rounded-full text-ink-2 hover:text-ink motion-reduce:hidden"
-      >
-        <svg viewBox="0 0 20 20" className="size-4" fill="currentColor" aria-hidden="true">
-          {isStill ? <path d="M6 3.5v13l10-6.5z" /> : <path d="M5.5 3.5h2.6v13H5.5zM11.9 3.5h2.6v13h-2.6z" />}
-        </svg>
-      </button>
+      <MotionButton text={text} className="text-ink-2 hover:text-ink" />
     </div>
   );
+}
+
+const REST = 6500;
+
+/** The weather changes by itself, until the reader chooses one or stops it. */
+function useWeather(area: RefObject<Element | null>) {
+  const [isChosen, setIsChosen] = useState(false);
+  const isInView = useInView(area, "-30% 0px");
+  const isStill = useStill();
+  useEffect(() => {
+    if (isChosen || isStill || !isInView) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) chooseSky(nextSky());
+    }, REST);
+    return () => clearInterval(timer);
+  }, [isChosen, isStill, isInView]);
+  return () => setIsChosen(true);
 }
 
 /** The next hours on the sheet. */
@@ -57,7 +66,7 @@ function Hours({ text }: { text: Content["hero"] }) {
         return (
           <ol className="hours w-full" aria-hidden="true">
             {hours.map(([icon, temperature], i) => (
-              <li key={i} className={i > 5 ? "max-[22rem]:hidden" : ""}>
+              <li key={i} className={i > 5 ? "max-[22rem]:hidden" : ""} style={{ "--n": i } as CSSProperties}>
                 <span className="small">{i === 0 ? text.now : (from + i) % 24}</span>
                 <WeatherIcon name={icon} className="size-7" />
                 <span className="font-medium">{degrees(temperature)}</span>
@@ -72,9 +81,11 @@ function Hours({ text }: { text: Content["hero"] }) {
 
 export function Hero({ lang }: { lang: Lang }) {
   const { hero, store } = content[lang];
+  const area = useRef<HTMLDivElement>(null);
+  const choose = useWeather(area);
   return (
     <>
-      <div className="hero hero-first">
+      <div ref={area} className="hero hero-first">
         <div className="hero-sky">
           <LivingSky />
         </div>
@@ -109,7 +120,7 @@ export function Hero({ lang }: { lang: Lang }) {
                 </p>
               )}
             </BySky>
-            <SkyChooser text={hero} />
+            <SkyChooser text={hero} onChoose={choose} />
           </div>
           <Hours text={hero} />
         </div>

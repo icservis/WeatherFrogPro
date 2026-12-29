@@ -9,7 +9,7 @@ export function Title({
   className?: string;
 }) {
   return (
-    <h2 id={id} className={`title ${className}`}>
+    <h2 id={id} className={`title ${className}`} data-enter="title">
       {first} <span>{second}</span>
     </h2>
   );

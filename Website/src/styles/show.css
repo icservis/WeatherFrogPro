@@ -1,0 +1,203 @@
+/* The three pages of the app. First as they stand without any motion: side by side, or one below the other. */
+.show {
+  padding-block: 5.5rem;
+}
+.show-grid {
+  display: grid;
+  gap: 1.5rem 1.25rem;
+}
+.show-grid .title {
+  grid-column: 1 / -1;
+  margin-bottom: 1.5rem;
+}
+.show-stage,
+.show-words {
+  display: contents;
+}
+.show-layer {
+  position: relative;
+  order: calc(var(--i) * 2 + 1);
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  overflow: hidden;
+  padding: 2.5rem;
+  border-radius: 1.75rem;
+}
+.show-layer .device {
+  width: min(100%, 16rem);
+}
+.show-word {
+  position: relative;
+  order: calc(var(--i) * 2 + 2);
+}
+.show-word h3 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.show-word p {
+  max-width: 34ch;
+  margin-top: 0.4rem;
+  color: var(--ink-2);
+}
+.show-word button,
+.show-pause {
+  display: none;
+}
+.show-source {
+  margin-top: 3rem;
+}
+@media (min-width: 48rem) {
+  .show {
+    padding-block: 9.5rem 0;
+  }
+  .show-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .show-layer {
+    order: 1;
+  }
+  .show-word {
+    order: 2;
+  }
+}
+@media (max-width: 47.99rem) {
+  .show-word {
+    margin-bottom: 2.5rem;
+  }
+}
+
+/* With motion: the pane stays for a while, and the pages rise over each other. */
+@media (min-height: 36rem) and (prefers-reduced-motion: no-preference) {
+  :root.moves {
+    .show {
+      padding-block: 2rem 0;
+    }
+    .show-track {
+      height: calc(100svh + 2 * 80svh);
+    }
+    .show-pane {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+    }
+    .show-grid {
+      grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+      gap: 1.25rem;
+      height: 100%;
+      padding-block: 1.5rem;
+    }
+    .show-grid .title {
+      margin-bottom: 0;
+    }
+    .show-stage {
+      position: relative;
+      display: grid;
+      min-height: 0;
+    }
+    .show-layer {
+      grid-area: 1 / 1;
+      order: 0;
+      min-height: 0;
+      padding: clamp(1rem, 3.5svh, 2.75rem);
+      border-radius: 2rem;
+      clip-path: inset(calc((1 - var(--shown, 0)) * 100%) 0 0 round 2rem);
+    }
+    .show-layer:first-child {
+      --shown: 1;
+    }
+    .show-layer .device {
+      width: auto;
+      height: 100%;
+      min-height: 0;
+    }
+    .show-pause {
+      position: absolute;
+      right: 0.75rem;
+      bottom: 0.75rem;
+      display: grid;
+      color: #fff;
+      background: rgb(8 16 34 / 0.55);
+    }
+    .show-words {
+      position: relative;
+      display: grid;
+    }
+    .show-word {
+      grid-area: 1 / 1;
+      margin: 0;
+      opacity: 0;
+      transition: opacity 320ms ease;
+    }
+    .show-word[data-on] {
+      opacity: 1;
+    }
+    .show-word button {
+      position: absolute;
+      inset: 0;
+      display: block;
+      pointer-events: none;
+    }
+    .show-source {
+      margin-top: 1.5rem;
+    }
+
+    @media (min-width: 64rem) {
+      .show-grid {
+        grid-template: 1fr auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0 3rem;
+        padding-block: 2.5rem;
+      }
+      .show-grid .title {
+        grid-area: 2 / 1;
+        font-size: clamp(2.4rem, 3.7vw, 3.5rem);
+      }
+      .show-stage {
+        grid-area: 1 / 2 / -1 / 2;
+      }
+      .show-words {
+        grid-area: 3 / 1;
+        margin-top: 3rem;
+      }
+      /* All three names stay in sight, and the present one says more. */
+      .show-word {
+        grid-area: auto;
+        padding: 0.9rem 0 0.9rem 1.5rem;
+        opacity: 1;
+        border-left: 2px solid var(--rule);
+        transition: border-color 400ms ease;
+      }
+      .show-word h3 {
+        color: var(--ink-3);
+        transition: color 400ms ease;
+      }
+      .show-word > div {
+        display: grid;
+        grid-template-rows: 0fr;
+        opacity: 0;
+        transition:
+          grid-template-rows 500ms var(--ease),
+          opacity 400ms ease;
+      }
+      .show-word p {
+        min-height: 0;
+        margin: 0;
+        overflow: hidden;
+      }
+      .show-word[data-on] {
+        border-color: var(--ink);
+      }
+      .show-word[data-on] h3 {
+        color: var(--ink);
+      }
+      .show-word[data-on] > div {
+        grid-template-rows: 1fr;
+        opacity: 1;
+      }
+      .show-word button {
+        pointer-events: auto;
+      }
+    }
+  }
+}

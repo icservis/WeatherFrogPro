@@ -1,0 +1,125 @@
+/* What goes on moving, quietly and for ever. The pause button and "reduce motion" stop all of it. */
+.wi-sun,
+.wi-cloud,
+.wi-drop,
+.wi-flake {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wi-sun {
+    animation: wi-shine 4s ease-in-out infinite alternate;
+  }
+  .wi-cloud {
+    animation: wi-drift 5s ease-in-out infinite alternate;
+  }
+  .wi-drop {
+    animation: wi-drop 1.1s linear infinite;
+  }
+  .wi-flake {
+    animation: wi-flake 2.6s linear infinite;
+  }
+  :is(.wi-drop, .wi-flake):nth-child(2) {
+    animation-delay: -0.7s;
+  }
+  :is(.wi-drop, .wi-flake):nth-child(3) {
+    animation-delay: -0.35s;
+  }
+  .stars::after {
+    animation: twinkle 5s ease-in-out infinite alternate;
+  }
+  .shooting-star {
+    animation: shoot 11s linear 3s infinite;
+  }
+}
+@keyframes wi-shine {
+  from {
+    transform: scale(0.93);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+@keyframes wi-drift {
+  from {
+    transform: translateX(-0.6px);
+  }
+  to {
+    transform: translateX(1.4px);
+  }
+}
+/* A few of the stars get brighter and fainter. */
+.stars::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  background-position: 137px 61px;
+  opacity: 0.1;
+}
+@keyframes twinkle {
+  to {
+    opacity: 0.9;
+  }
+}
+@keyframes wi-drop {
+  0% {
+    opacity: 0;
+    transform: translate(1px, -3px);
+  }
+  30%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-0.8px, 2.4px);
+  }
+}
+@keyframes wi-flake {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  30%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(2.4px);
+  }
+}
+.shooting-star {
+  position: absolute;
+  top: 16%;
+  left: 74%;
+  width: 9rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #fff, transparent);
+  opacity: 0;
+  rotate: -24deg;
+}
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  1% {
+    opacity: 0.9;
+  }
+  7% {
+    opacity: 0;
+    transform: translateX(-30rem);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-30rem);
+  }
+}
+/* `:is()` takes no `::after`, so the stars stand beside it. */
+:root[data-still] .stars::after,
+:root[data-still] :is(.wi-sun, .wi-cloud, .wi-drop, .wi-flake, .shooting-star) {
+  animation-play-state: paused;
+}

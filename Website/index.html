@@ -6,8 +6,12 @@
     <!--app-head-->
     <!--home-only-->
     <script>
+      const root = document.documentElement;
       const hour = new Date().getHours();
-      document.documentElement.dataset.sky = hour >= 20 || hour < 6 ? "night" : "sun";
+      root.dataset.sky = hour >= 20 || hour < 6 ? "night" : "sun";
+      if (matchMedia("(prefers-reduced-motion: no-preference)").matches) root.classList.add("moves");
+      // Should the page's script not arrive, nothing may stay hidden.
+      setTimeout(() => "ready" in root.dataset || root.classList.remove("moves"), 4000);
     </script>
     <noscript
       ><style>

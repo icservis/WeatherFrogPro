@@ -21,13 +21,11 @@ export function chooseSky(sky: SkyName) {
   for (const listener of listeners) listener();
 }
 
+export const nextSky = () => SKIES[(SKIES.indexOf(root().dataset.sky as SkyName) + 1) % SKIES.length];
+
 export const useSky = () =>
   useSyncExternalStore(
     subscribe,
     () => root().dataset.sky as SkyName,
     () => "sun" as SkyName,
   );
-
-export function setStill(isStill: boolean) {
-  root().toggleAttribute("data-still", isStill);
-}

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import croak from "../assets/croak.mp3";
 import { edgeFrog, waitingFrog } from "../assets/frog/layers";
 
@@ -46,18 +46,25 @@ export function Frog({ isAsleep = false, className = "" }: { isAsleep?: boolean;
   );
 }
 
-/** Tapped, it blinks and croaks quietly, as in the app. */
-export function TappableFrog({ label, className = "" }: { label: string; className?: string }) {
-  const [taps, setTaps] = useState(0);
+function useCroak() {
   const sound = useRef<HTMLAudioElement>(null);
-
-  function answer() {
-    setTaps((count) => count + 1);
+  return () => {
     sound.current ??= new Audio(croak);
     sound.current.volume = 0.4;
     sound.current.currentTime = 0;
-    // A browser may refuse to play. Then it only blinks.
+    // A browser may refuse to play. Then the frog only moves.
     void sound.current.play().catch(() => {});
+  };
+}
+
+/** Tapped, it blinks and croaks quietly, as in the app. */
+export function TappableFrog({ label, className = "" }: { label: string; className?: string }) {
+  const [taps, setTaps] = useState(0);
+  const croaks = useCroak();
+
+  function answer() {
+    setTaps((count) => count + 1);
+    croaks();
   }
 
   return (
@@ -72,6 +79,31 @@ export function TappableFrog({ label, className = "" }: { label: string; classNa
       >
         <Frog />
       </span>
+    </button>
+  );
+}
+
+/** It sleeps. Tapped, it opens its eyes and croaks, and after a while it sleeps again. */
+export function SleepyFrog({ label }: { label: string }) {
+  const [wakings, setWakings] = useState(0);
+  const [isAwake, setIsAwake] = useState(false);
+  const croaks = useCroak();
+
+  useEffect(() => {
+    if (!isAwake) return;
+    const timer = setTimeout(() => setIsAwake(false), 5000);
+    return () => clearTimeout(timer);
+  }, [isAwake, wakings]);
+
+  function wake() {
+    setWakings((count) => count + 1);
+    setIsAwake(true);
+    croaks();
+  }
+
+  return (
+    <button type="button" onClick={wake} aria-label={label} className="frog-button w-full">
+      <Frog isAsleep={!isAwake} />
     </button>
   );
 }

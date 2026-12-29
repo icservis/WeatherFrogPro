@@ -54,14 +54,14 @@ export const cs: Content = {
     title: ["Jedno číslo, jedna věta.", "Pak všechno ostatní."],
     pages: [
       { shot: "today", name: "Dnešek", text: "Jak je teplo a co přijde. Potom déšť, sníh a teplota hodinu po hodině." },
-      { shot: "day", name: "Až 10 dní", text: "Otevřete den a uvidíte jeho ráno, den a večer." },
+      { shot: "days", name: "Až 10 dní", text: "Otevřete den a uvidíte jeho ráno, den a večer." },
       {
         shot: "places",
         name: "Doma i daleko",
         text: "Hledejte v\u00a0seznamu více než 170\u00a0000 měst, obcí a\u00a0jejich částí. Nebo klepněte na místo na mapě.",
       },
     ],
-    source: "Na obrázcích je skutečné počasí z Apple Weather.",
+    source: "Na displejích je skutečná aplikace se skutečným počasím z Apple Weather.",
     sources: "Další zdroje dat",
   },
   line: {
@@ -131,22 +131,26 @@ export const cs: Content = {
     ],
     alt: "Původní žába se opírá o velké stopky a podpírá si bradu.",
   },
-  closing: { title: "Žába vstává brzy.", text: "WeatherFrog je zdarma, pro iPhone, iPad a Mac." },
+  closing: {
+    title: "Žába vstává brzy.",
+    text: "WeatherFrog je zdarma, pro iPhone, iPad a Mac.",
+    frog: "Spící žába. Když na ni klepnete, probudí se.",
+  },
   footer: {
     links: "Stránky",
     note: "WeatherFrog není určen pro nouzové situace. Řiďte se prosím oficiálními výstrahami a pokyny úřadů.",
     credits:
       "Počasí v aplikaci pochází z Apple Weather, mapy a cesty z Map Apple. Počasí nakreslené na této stránce je jen ukázka.",
     towns: ["Seznam měst z ", ", licence ", ", upraveno."],
-    marks: "Apple, iPhone, iPad, Mac a App Store jsou ochranné známky společnosti Apple Inc.",
+    marks:
+      "Apple, iPhone, iPad, Mac a App Store jsou ochranné známky společnosti Apple Inc. registrované v USA a dalších zemích.",
   },
   pictures: {
     today: "První stránka aplikace na iPhonu: velká teplota na obloze, žába na okraji listu a příští hodiny jako čára.",
-    day: "Deset dní na iPhonu: u každého značka počasí, srážky a barevný pás od nejchladnější po nejteplejší chvíli.",
-    otherLook: "První stránka aplikace v druhém vzhledu, tmavá vedle světlé.",
+    days: "Deset dní na iPhonu: u každého značka počasí, srážky a barevný pás od nejchladnější po nejteplejší chvíli.",
+    night: "Aplikace na iPhonu v tmavém vzhledu za zimní noci: teplota se žábou a další hodiny.",
     places: "Seznam míst. Každé má vlastní pruh s oblohou a teplotou.",
     ipad: "Aplikace na iPadu: vlevo seznam míst, vedle něj velká teplota se žábou, příští hodiny, deset dní a podrobnosti.",
-    mac: "WeatherFrog na Macu.",
   },
   notFound: {
     title: "Tuhle stránku žába neviděla.",

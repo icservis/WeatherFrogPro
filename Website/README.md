@@ -31,7 +31,7 @@ Every page is written out at build time. Only the two home pages carry a script;
 | E-mail, postal address, dates and names in the texts | `src/lib/facts.ts`. What is `null` shows as a yellow gap on the page                                   |
 | Words of the privacy policy and support              | `Store/Texts` in the repository of the app, then `npm run words` here (or `npm run words -- <folder>`) |
 | All other words                                      | `src/content/en.ts` and `cs.ts`                                                                        |
-| Pictures of the app                                  | `uv run scripts/pictures.py <folder>`, which writes `src/assets/app`                                   |
+| The app on iPhone and iPad, pictures and films       | `uv run scripts/devices.py`, which says what it needs and writes `src/assets/app`                      |
 | Pictures that a shared link shows                    | `npm run sharing`                                                                                      |
 | The frog and the icons                               | `uv run scripts/art.py`, from the originals in `raw/`                                                  |
 | The frog's blinking, breathing and fingers           | `node scripts/motion.mjs`, with the timing of the app                                                  |
@@ -47,18 +47,32 @@ Their word on the first version was that it had to be much cleaner, like their o
 - Colour comes from the weather: the sky, the stages behind the phones, the line. The page itself is paper and ink.
 - One idea and one picture per section; everything smaller goes into the list "Also in the app".
 - The frog appears where it does something. It is not decoration for every section.
-- Skies are plain gradients. No drawn clouds, no scenery.
+- Skies are plain gradients with what falls, shines or passes in them. No scenery.
+
+## What moves
+
+Their word on the second version was that it stood too still, and that they wanted real iPhones. So the page is alive, but
+every motion says something: the weather changes, the line is drawn, the car gets to the next town.
+
+- When one arrives, the number rises and the frog climbs onto the edge. The weather above changes until one chooses.
+- "Today" stays in place while one scrolls, and the next sky with the next page of the app rises over the last one.
+- The screens of the phones are recordings of the real app. A film plays only while it is seen.
+- Headlines and rows come in once, from `data-enter` (`enter.css`). What goes on for ever is in `alive.css`.
+- What is hidden before it comes in is only hidden while `html.moves` is set. A script in the head sets it, and takes it
+  back if the page's own script never comes. So nothing can stay invisible.
+- The pause button stops all of it, and so does "reduce motion". Then the page is whole and stands still.
 
 ## Rules
 
 - No cookies, no tracking, and nothing loaded from another server. The privacy policy says so.
 - No picture with Apple's map in it, because the repository is public. The road on the home page is our own drawing.
 - Where a picture shows real weather, the words "Apple Weather" and the link to its other sources stay beside it.
+- Apple's devices come from Apple's own "Product Bezels" and stay as they are: whole, upright, no shadow, nothing on top,
+  never moving. The bare frames stay out of the repository. A drawn or turning iPhone of our own is not allowed.
 - No Apple logo and no SF Symbols. The weather signs in `WeatherIcon.tsx` are our own.
 - The frog is only the original one from 2012. It is never redrawn.
 - The home page keeps to the facts in `Store/Texts/appstore.*.md`. Not in the app, so never here: rain radar, moon phases,
   widgets on the Mac, turn-by-turn navigation, weather without a connection, choosing kinds of alerts.
 - Alerts depend on the device, so no text may promise that one arrives, or when.
-- Everything that moves stops for people who asked their system for less motion.
 
 The frog, the icon and all texts belong to IC Servis, s.r.o. The typeface is Geist (SIL Open Font License).

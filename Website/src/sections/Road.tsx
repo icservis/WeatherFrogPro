@@ -66,7 +66,9 @@ export function Road({ lang }: { lang: Lang }) {
     <section className="deep" aria-labelledby="road">
       <div className="page part">
         <Title id="road" text={text.title} />
-        <p className="lede mt-6 max-w-[46ch]">{text.text}</p>
+        <p className="lede mt-6 max-w-[46ch]" data-enter="rise" style={{ "--n": 2 } as CSSProperties}>
+          {text.text}
+        </p>
 
         <div className="mt-16 flex flex-wrap items-center justify-between gap-x-10 gap-y-6 md:mt-24">
           <p className="max-w-[44ch] text-[1.4rem] leading-snug font-medium tracking-[-0.025em]" aria-live="polite">
@@ -95,26 +97,30 @@ export function Road({ lang }: { lang: Lang }) {
           </fieldset>
         </div>
 
-        <ol className="road" style={{ "--colours": colours } as CSSProperties}>
-          {readings.map(([icon, temperature], i) => {
-            const time = clock(leave * 60 + MINUTES[i]);
-            return (
-              <li key={i} style={{ "--way": MINUTES[i] / far } as CSSProperties}>
-                <span className="sr-only">
-                  {text.stops[i]}, {time}, {text.weather[icon]}, {degrees(temperature)}
-                </span>
-                <span className="road-weather" aria-hidden="true">
-                  <WeatherIcon name={icon} className="size-8 md:size-9" />
-                  <strong>{degrees(temperature)}</strong>
-                </span>
-                <span className="road-stop" aria-hidden="true">
-                  <span className="font-medium">{text.stops[i]}</span>
-                  <span className="small tabular-nums">{time}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        {/* Another time of leaving is another drive: the new key lets it start again. */}
+        <div data-enter="road">
+          <ol key={chosen} className="road" style={{ "--colours": colours } as CSSProperties}>
+            {readings.map(([icon, temperature], i) => {
+              const time = clock(leave * 60 + MINUTES[i]);
+              return (
+                <li key={i} style={{ "--way": MINUTES[i] / far } as CSSProperties}>
+                  <span className="sr-only">
+                    {text.stops[i]}, {time}, {text.weather[icon]}, {degrees(temperature)}
+                  </span>
+                  <span className="road-weather" aria-hidden="true">
+                    <WeatherIcon name={icon} className="size-8 md:size-9" />
+                    <strong>{degrees(temperature)}</strong>
+                  </span>
+                  <span className="road-stop" aria-hidden="true">
+                    <span className="font-medium">{text.stops[i]}</span>
+                    <span className="small tabular-nums">{time}</span>
+                  </span>
+                </li>
+              );
+            })}
+            <li className="road-car" aria-hidden="true" />
+          </ol>
+        </div>
         <p className="small mt-14 border-t border-rule pt-5">{text.note}</p>
       </div>
     </section>

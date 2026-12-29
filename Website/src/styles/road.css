@@ -1,6 +1,12 @@
-/* A drive as one line: standing on a narrow screen, lying on a wide one. */
+/* A drive as one line: standing on a narrow screen, lying on a wide one. `--go` is how far one has come. */
+@property --go {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
 .road {
   position: relative;
+  isolation: isolate;
   display: grid;
   gap: 2.25rem;
   margin-top: 3rem;
@@ -13,6 +19,17 @@
   width: 4px;
   border-radius: 4px;
   background: linear-gradient(var(--colours));
+  clip-path: inset(0 0 calc((1 - var(--go)) * 100%) 0 round 4px);
+}
+/* The way that is still to come. */
+.road::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1.25rem auto 1.25rem 0.3rem;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--rule);
 }
 .road li {
   position: relative;
@@ -30,6 +47,22 @@
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25);
+}
+.road .road-car {
+  position: absolute;
+  left: 0.3rem;
+  top: calc(1.25rem + var(--go) * (100% - 2.5rem));
+  width: 0;
+  height: 0;
+}
+.road .road-car::before {
+  left: calc(2px - 0.8rem);
+  top: -0.8rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 0.45rem solid #fff;
+  background: var(--blue);
+  box-shadow: 0 0 0 0.5rem rgb(255 255 255 / 0.16);
 }
 .road-weather {
   display: flex;
@@ -63,6 +96,23 @@
     width: auto;
     height: 4px;
     background: linear-gradient(90deg, var(--colours));
+    clip-path: inset(0 calc((1 - var(--go)) * 100%) 0 0 round 4px);
+  }
+  .road::after {
+    inset: 7.25rem 13% auto 0;
+    width: auto;
+    height: 4px;
+  }
+  .road .road-car {
+    top: 7.375rem;
+    left: calc(var(--go) * 87%);
+    inset-block-end: auto;
+  }
+  .road .road-car::before {
+    top: 0;
+    left: -0.8rem;
+    width: 1.6rem;
+    height: 1.6rem;
   }
   .road li {
     position: absolute;

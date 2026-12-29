@@ -4,10 +4,14 @@
 @import "./styles/sky.css";
 @import "./styles/frog.css";
 @import "./styles/pieces.css";
+@import "./styles/enter.css";
+@import "./styles/device.css";
+@import "./styles/show.css";
 @import "./styles/hero.css";
 @import "./styles/line.css";
 @import "./styles/road.css";
 @import "./styles/words.css";
+@import "./styles/alive.css";
 
 /* One typeface, set tight; one column; one distance between sections. Colour belongs to the weather. */
 @theme inline {
@@ -24,6 +28,8 @@
 
 @layer base {
   html {
+    /* Everything on the page arrives in the same way: fast, and it settles softly. */
+    --ease: cubic-bezier(0.16, 0.84, 0.24, 1);
     color-scheme: light dark;
     background: var(--paper);
     -webkit-tap-highlight-color: transparent;

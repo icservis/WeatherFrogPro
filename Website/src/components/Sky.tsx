@@ -1,14 +1,25 @@
 import { SKIES, type SkyName } from "../lib/sky";
 
 const inside: Record<SkyName, React.ReactNode> = {
-  sun: null,
+  sun: (
+    <div className="haze">
+      <i />
+      <i />
+      <i />
+    </div>
+  ),
   rain: (
     <div className="fall">
       <i className="rain-far" />
       <i className="rain-mid" />
     </div>
   ),
-  night: <div className="stars" />,
+  night: (
+    <>
+      <div className="stars" />
+      <i className="shooting-star" />
+    </>
+  ),
   frost: (
     <div className="fall snow">
       <span>

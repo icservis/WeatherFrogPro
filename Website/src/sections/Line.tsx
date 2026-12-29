@@ -1,9 +1,10 @@
-import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { degrees } from "../components/BigNumber";
 import { Frog } from "../components/Frog";
 import { Title } from "../components/Title";
 import { content } from "../content";
 import { CURVE, FIRST_HOUR, HOURS, SUNRISE, SUNSET, type Hour } from "../lib/example";
+import { animate, easeInOut, easeOut, useStill } from "../lib/motion";
 import type { Lang } from "../lib/site";
 
 const LAST = HOURS.length - 1;
@@ -12,16 +13,29 @@ const across = (index: number) => (index / LAST) * 100;
 const down = (temperature: number) => 66 - ((temperature - 13) / 13) * 52;
 /** The hours joined by curves, so that no corner shows at the warmest moment. */
 const POINTS = CURVE.map((temperature, index) => [across(index), down(temperature)] as const);
-const path = POINTS.slice(1).reduce(
-  (drawn, [x, y], i) => {
-    const [x0, y0] = POINTS[i];
-    const [xBefore, yBefore] = POINTS[i - 1] ?? POINTS[i];
-    const [xAfter, yAfter] = POINTS[i + 2] ?? POINTS[i + 1];
-    const curve = [x0 + (x - xBefore) / 6, y0 + (y - yBefore) / 6, x - (xAfter - x0) / 6, y - (yAfter - y0) / 6, x, y];
-    return `${drawn}C${curve.map((value) => value.toFixed(2)).join(" ")}`;
-  },
+const CURVES = POINTS.slice(1).map(([x, y], i) => {
+  const [x0, y0] = POINTS[i];
+  const [xBefore, yBefore] = POINTS[i - 1] ?? POINTS[i];
+  const [xAfter, yAfter] = POINTS[i + 2] ?? POINTS[i + 1];
+  return [x0 + (x - xBefore) / 6, y0 + (y - yBefore) / 6, x - (xAfter - x0) / 6, y - (yAfter - y0) / 6, x, y] as const;
+});
+const path = CURVES.reduce(
+  (drawn, curve) => `${drawn}C${curve.map((value) => value.toFixed(2)).join(" ")}`,
   `M${POINTS[0].map((value) => value.toFixed(2)).join(" ")}`,
 );
+/** How high the drawn line is between two hours. */
+function height(position: number) {
+  const i = Math.min(LAST - 1, Math.floor(position));
+  const t = position - i;
+  const [, a, , b, , end] = CURVES[i];
+  return (1 - t) ** 3 * POINTS[i][1] + 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3 * end;
+}
+const placeOf = (position: number) => ({ "--x": `${across(position)}%`, "--y": `${height(position)}%` });
+
+/** The warmest hour of the second day. There the frog stops. */
+const FIRST = 26;
+const FIRST_PLACE = placeOf(FIRST) as CSSProperties;
+const WALK = 2600;
 
 /** The warmest and the coldest moments carry their number. */
 const TOPS = [2, 26, 50];
@@ -37,9 +51,44 @@ const TICKS = HOURS.filter(({ index, hour }) => index > 0 && index < LAST && hou
 
 export function Line({ lang }: { lang: Lang }) {
   const text = content[lang].line;
-  const [index, setIndex] = useState(26);
+  const [index, setIndex] = useState(FIRST);
   const area = useRef<HTMLDivElement>(null);
+  const position = useRef(FIRST);
+  const stop = useRef<() => void>(undefined);
+  const isStill = useStill();
   const hour = HOURS[index];
+
+  /** Straight into the styles, so that the frog glides and only a new hour renders anything. */
+  function place(next: number) {
+    position.current = next;
+    for (const [name, value] of Object.entries(placeOf(next))) area.current?.style.setProperty(name, value);
+    setIndex(Math.round(next));
+  }
+  function glide(to: number) {
+    stop.current?.();
+    if (isStill) return place(to);
+    const from = position.current;
+    stop.current = animate(260, (share) => place(from + (to - from) * easeOut(share)));
+  }
+
+  // When it first comes into sight, the frog walks along the line while the line is drawn. It shows what one can do.
+  useEffect(() => {
+    if (!document.documentElement.classList.contains("moves") || !area.current) return;
+    const watcher = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        watcher.disconnect();
+        if (document.documentElement.hasAttribute("data-still")) return;
+        stop.current = animate(WALK, (share) => place(FIRST * easeInOut(share)));
+      },
+      { rootMargin: "0px 0px -25% 0px" },
+    );
+    watcher.observe(area.current);
+    return () => {
+      watcher.disconnect();
+      stop.current?.();
+    };
+  }, []);
 
   const clock = ({ hour }: Hour) => `${lang === "en" ? String(hour).padStart(2, "0") : hour}:00`;
   const number = new Intl.NumberFormat(lang === "en" ? "en-GB" : "cs-CZ", { minimumFractionDigits: 1 });
@@ -51,13 +100,18 @@ export function Line({ lang }: { lang: Lang }) {
     const box = area.current?.getBoundingClientRect();
     if (!box) return;
     const share = (event.clientX - box.left) / box.width;
-    setIndex(Math.min(LAST, Math.max(0, Math.round(share * LAST))));
+    const to = Math.min(LAST, Math.max(0, share * LAST));
+    if (event.type === "pointerdown") return glide(to);
+    stop.current?.();
+    place(to);
   }
 
   return (
     <section className="page part" aria-labelledby="line">
       <Title id="line" text={text.title} />
-      <p className="lede mt-6 max-w-[46ch]">{text.text}</p>
+      <p className="lede mt-6 max-w-[46ch]" data-enter="rise" style={{ "--n": 2 } as CSSProperties}>
+        {text.text}
+      </p>
 
       <div className="mt-14 flex flex-wrap items-end gap-x-6 gap-y-3 md:mt-20" aria-hidden="true">
         <strong className="line-now">{degrees(hour.temperature)}</strong>
@@ -72,7 +126,8 @@ export function Line({ lang }: { lang: Lang }) {
       <div
         ref={area}
         className="line"
-        style={{ "--x": `${across(index)}%`, "--y": `${down(CURVE[index])}%` } as CSSProperties}
+        data-enter="line"
+        style={FIRST_PLACE}
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           follow(event);
@@ -86,9 +141,13 @@ export function Line({ lang }: { lang: Lang }) {
             <i key={from} className="line-night" style={{ left: `${from}%`, width: `${width}%` }} />
           ))}
           {HOURS.filter(({ rain }) => rain > 0).map(({ index, rain }) => (
-            <i key={index} className="line-rain" style={{ left: `${across(index)}%`, height: `${4 + rain * 7}%` }} />
+            <i
+              key={index}
+              className="line-rain"
+              style={{ left: `${across(index)}%`, height: `${4 + rain * 7}%`, "--at": index / LAST } as CSSProperties}
+            />
           ))}
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="line-curve">
             <defs>
               <linearGradient id="line-warmth" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={down(26)} y2={down(13)}>
                 <stop offset="0" stopColor="var(--hot)" />
@@ -101,7 +160,7 @@ export function Line({ lang }: { lang: Lang }) {
             <span
               key={turn}
               className={`line-turn ${turn < 6 ? "max-md:hidden" : ""} ${TOPS.includes(turn) ? "is-top" : ""} ${Math.abs(turn - index) < 3 ? "opacity-0" : ""}`}
-              style={{ left: `${across(turn)}%`, top: `${down(CURVE[turn])}%` }}
+              style={{ left: `${across(turn)}%`, top: `${down(CURVE[turn])}%`, "--at": turn / LAST } as CSSProperties}
             >
               {degrees(HOURS[turn].temperature)}
             </span>
@@ -116,7 +175,7 @@ export function Line({ lang }: { lang: Lang }) {
             min={0}
             max={LAST}
             value={index}
-            onChange={(event) => setIndex(Number(event.target.value))}
+            onChange={(event) => glide(Number(event.target.value))}
             aria-label={text.slider}
             aria-valuetext={`${when}, ${degrees(hour.temperature)}, ${fall}, ${wind}`}
             className="line-slider"

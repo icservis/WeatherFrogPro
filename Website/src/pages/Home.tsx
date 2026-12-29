@@ -1,6 +1,7 @@
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
 import { content } from "../content";
+import { useEntrances } from "../lib/motion";
 import type { Lang } from "../lib/site";
 import { Hero } from "../sections/Hero";
 import { Line } from "../sections/Line";
@@ -9,6 +10,7 @@ import { Road } from "../sections/Road";
 import { Today } from "../sections/Today";
 
 export function Home({ lang }: { lang: Lang }) {
+  useEntrances();
   return (
     <>
       <a href="#content" className="skip">
@@ -27,7 +29,7 @@ export function Home({ lang }: { lang: Lang }) {
         <Closing lang={lang} />
       </main>
       <div className="sheet">
-        <SleepingFrog />
+        <SleepingFrog lang={lang} />
         <Footer lang={lang} page="home" />
       </div>
     </>
