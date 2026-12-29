@@ -37,6 +37,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.weather</string>
 	<key>NSHumanReadableCopyright</key>
@@ -44,9 +46,9 @@
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
 	<key>NSLocationUsageDescription</key>
-	<string>To show the weather where you are.</string>
+	<string>To show the weather where you are and on the road from there.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>To show the weather where you are.</string>
+	<string>To show the weather where you are and on the road from there.</string>
 	<key>SharedGroup</key>
 	<string>$(SHARED_GROUP)</string>
 	<key>UIBackgroundModes</key>

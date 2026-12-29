@@ -64,24 +64,39 @@ private struct LicenceSection: View {
     }
 }
 
-/// Apple's required notice stays in English in every language. A translation may follow it.
+/// Apple's two required notices, for the weather and for the roads, stay in English in every language. A translation
+/// may follow each.
 private struct LicenceNotice: View {
     let palette: Palette
 
     var body: some View {
-        let translation = LocalizedStringResource("licence.notice.translation", table: "Licence")
-        VStack(alignment: .leading, spacing: 8) {
-            LicenceText(key: LocalizedStringResource("licence.notice", table: "Licence"), weight: .semibold,
-                isEnglish: true)
-            if !String(localized: translation).isEmpty {
-                LicenceText(key: translation)
-            }
+        VStack(alignment: .leading, spacing: 16) {
+            NoticeWords(
+                notice: LocalizedStringResource("licence.notice", table: "Licence"),
+                translation: LocalizedStringResource("licence.notice.translation", table: "Licence"))
+            NoticeWords(
+                notice: LocalizedStringResource("licence.notice.road", table: "Licence"),
+                translation: LocalizedStringResource("licence.notice.road.translation", table: "Licence"))
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(Well(corner: 28, palette: palette))
         // Its words stand under those around it.
         .padding(.horizontal, -14)
+    }
+}
+
+private struct NoticeWords: View {
+    let notice: LocalizedStringResource
+    let translation: LocalizedStringResource
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            LicenceText(key: notice, weight: .semibold, isEnglish: true)
+            if !String(localized: translation).isEmpty {
+                LicenceText(key: translation)
+            }
+        }
     }
 }
 

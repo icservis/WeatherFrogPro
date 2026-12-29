@@ -96,6 +96,8 @@ struct RootView: View {
             .onChange(of: wantsHere, initial: true) {
                 if wantsHere { services.location.refreshIfDue() }
             }
+            // At launch the window may come to the front before the places are read.
+            .onChange(of: services.places.isLoaded) { services.location.reviewPermission() }
             .task(id: colorScheme) { await SkyStock.shared.prepareSuns(isDark: colorScheme == .dark) }
             .onChange(of: weather.state) {
                 services.listWeather.refresh()

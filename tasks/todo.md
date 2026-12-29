@@ -509,17 +509,22 @@ Steps:
 Decided by the owner (2026-12-29): an update of the entry from 2012, with new screenshots, after phase 7. Nothing at Apple is changed without their yes.
 
 - [x] Everything on GitHub (branch `rebirth`), and a signed Release build in Applications on the owner's Mac
-- [ ] App ID: the entry must take `com.ic-servis.WeatherFrogPro`. It offers it, saving it has not been tried. Final once a build is uploaded. If it refuses, the ID in `project.yml` changes, four places
-- [ ] Version above the old ones, for example 3.0, and a rising build number
+- [ ] App ID: the entry must take `com.ic-servis.WeatherFrogPro`. Saving it has not been tried. Final once a build is uploaded. If it refuses, the ID in `project.yml` changes, four places
+- [x] Version 3.0, build 1. Every further upload needs a higher build number
 - [ ] Certificate and profiles for the App Store; for the widgets on the Mac a profile of their own
-- [ ] Key for the export rules (`ITSAppUsesNonExemptEncryption`)
-- [ ] Privacy policy and a support page on the web, both also reachable from the app. The old addresses are gone
-- [ ] Licence with the two notices of phase 7, also entered in the store
-- [ ] Name of 30 characters at most, subtitle, description, keywords, what is new, in English and Czech
-- [ ] Screenshots: iPhone, iPad and Mac, English and Czech. iPhone Duo is asked for from April 2027
-- [ ] Answers on age, privacy and content rights: prepared here, given by the owner
+- [x] Key for the export rules (`ITSAppUsesNonExemptEncryption` is false: only the encryption of the system)
+- [x] Words of the privacy policy and the support page, English and Czech, in `Store/Texts`
+- [ ] Blanks in them filled by the owner: address, e-mail, phone, e-mail provider, how long messages are kept, web host and how long it keeps its records, date
+- [ ] The website itself (its own session, folder `Website`), and the address where it lives
+- [ ] Links to both pages in the app: About and the Help menu of the Mac. Apple asks for the policy inside the app. Waits for the address
+- [x] Licence page in the app with both notices
+- [ ] Licence agreement for the store: draft in `Store/Texts/eula.en.md`, to be read by the owner
+- [x] Name, subtitle, description, keywords, what is new, notes for the review, in `Store/Texts`. Czech still to be read by a person
+- [ ] Screenshots: iPhone, iPad and Mac, English and Czech (their own session, folder `Store/Pictures`, not in git). iPhone Duo is asked for from April 2027
+- [ ] Answers on age, privacy and content rights: prepared in `Store/Texts/answers.md`, given by the owner
+- [x] The last place found is forgotten once the app may not use the location any more
 - [ ] iOS 18 and macOS 15 tried, or the minimum raised
-- [ ] A Release archive checked: icon, entitlements, no words of the developers left in it
+- [x] A Release archive for iPhone and iPad checked: signature, version, entitlements, privacy manifests, no paths or test switches left in it. Again before the upload, then with the App Store certificate
 - [ ] TestFlight first, then the review
 
 ## Set aside: MET Norway data core and server
