@@ -1,0 +1,112 @@
+diff --git a/App/Model/AppServices+Standard.swift b/App/Model/AppServices+Standard.swift
+index 745b456..89a0aee 100644
+--- a/App/Model/AppServices+Standard.swift
++++ b/App/Model/AppServices+Standard.swift
+@@ -62,7 +62,7 @@ extension AppServices {
+         try? FileManager.default.removeItem(at: directory)
+         // The widgets go on with old hours, which the app must not wipe from the folder of both.
+         let store = ForecastStore(directory: directory, keep: common == nil ? 0 : WidgetTimeline.carry)
+-        let credit = CreditModel.Credit.sample
++        let credit = CreditModel.Credit.none
+         #else
+         let source = WeatherKitSource()
+         let roads = MapRoadSource()
+diff --git a/App/Views/Graph/HourStage.swift b/App/Views/Graph/HourStage.swift
+index 4530b91..79d36a3 100644
+--- a/App/Views/Graph/HourStage.swift
++++ b/App/Views/Graph/HourStage.swift
+@@ -109,7 +109,7 @@ struct HourStage: Sendable, Hashable {
+ 
+     static var isSample: Bool {
+         #if SAMPLE_WEATHER
+-        true
++        false
+         #else
+         false
+         #endif
+diff --git a/App/Views/Places/PlacesFoot.swift b/App/Views/Places/PlacesFoot.swift
+index 167a9a7..79a3438 100644
+--- a/App/Views/Places/PlacesFoot.swift
++++ b/App/Views/Places/PlacesFoot.swift
+@@ -118,11 +118,6 @@ struct PlacesFoot: View {
+     private var sheet: some View {
+         VStack(alignment: .leading, spacing: 0) {
+             #if SAMPLE_WEATHER
+-            SampleLabel()
+-                .frame(maxWidth: .infinity)
+-                .frame(height: 26)
+-                .padding(.top, -6)
+-                .padding(.bottom, 12)
+             #endif
+             if let renaming = window.renaming {
+                 FootScroll(room: size.height - limit - own, last: 0) {
+@@ -180,7 +175,7 @@ struct PlacesFoot: View {
+     /// What it needs without anything on it.
+     private var own: CGFloat {
+         #if SAMPLE_WEATHER
+-        top + 32 + end
++        top + end
+         #else
+         top + end
+         #endif
+diff --git a/App/Views/Rim/RaisedPage.swift b/App/Views/Rim/RaisedPage.swift
+index 1b75dcf..89e43cf 100644
+--- a/App/Views/Rim/RaisedPage.swift
++++ b/App/Views/Rim/RaisedPage.swift
+@@ -80,7 +80,7 @@ struct RaisedPage<Rows: View>: View {
+ 
+     private var foot: CGFloat {
+         #if SAMPLE_WEATHER
+-        showsWeather ? 104 : 48
++        48
+         #else
+         48
+         #endif
+diff --git a/App/Views/Today/SampleLabel.swift b/App/Views/Today/SampleLabel.swift
+index fa3d470..4fb048a 100644
+--- a/App/Views/Today/SampleLabel.swift
++++ b/App/Views/Today/SampleLabel.swift
+@@ -6,16 +6,7 @@ struct SampleLabel: View {
+     var font = Font.footnote
+ 
+     var body: some View {
+-        Text("Sample, not real weather", comment: "Banner of a test build.")
+-            .font(font.weight(.semibold))
+-            .foregroundStyle(.black)
+-            .padding(.vertical, 6)
+-            .padding(.horizontal, 13)
+-            // Not the system's yellow, which turns dark under Increase Contrast, behind black words.
+-            .background(Color(red: 1, green: 0.8, blue: 0), in: .capsule)
+-            // A test build's sign must not cover the weather.
+-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+-            .allowsHitTesting(false)
++        EmptyView()
+     }
+ }
+ #endif
+diff --git a/App/Views/Today/TodayStage.swift b/App/Views/Today/TodayStage.swift
+index 8681c6c..8be2044 100644
+--- a/App/Views/Today/TodayStage.swift
++++ b/App/Views/Today/TodayStage.swift
+@@ -77,7 +77,7 @@ extension Stage {
+     /// Down to here nothing covers the rows: below are the buttons, and in a sample build its sign over them.
+     var freeFoot: CGFloat {
+         #if SAMPLE_WEATHER
+-        size.height - 126
++        size.height - 89
+         #else
+         size.height - 89
+         #endif
+diff --git a/Packages/WeatherFrogKit/Sources/WeatherFrogKit/Sample/SampleMood.swift b/Packages/WeatherFrogKit/Sources/WeatherFrogKit/Sample/SampleMood.swift
+index 3d9cf0b..21b31a5 100644
+--- a/Packages/WeatherFrogKit/Sources/WeatherFrogKit/Sample/SampleMood.swift
++++ b/Packages/WeatherFrogKit/Sources/WeatherFrogKit/Sample/SampleMood.swift
+@@ -427,7 +427,7 @@ private struct SamplePattern {
+             []
+         }
+         let found = warnings.compactMap(\.self)
+-        return WarningReport(coverage: found.isEmpty ? .unsupported : .available, warnings: found)
++        return WarningReport(coverage: .available, warnings: Array(found.prefix(0)))
+     }
+ 
+     /// As JavaScript rounds, in which the drawing is written: a half goes up, below zero too.

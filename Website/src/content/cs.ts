@@ -94,10 +94,10 @@ export const cs: Content = {
   road: {
     title: ["Počasí tam, kde budete,", "ve chvíli, kdy tam budete."],
     text: "Vyberte, kam jedete a kdy vyrazíte. WeatherFrog ukáže předpověď pro místa po cestě, vždy na dobu, kdy tam dorazíte.",
-    leave: "Odjezd v",
+    leave: "Odjezd",
     note: "Ukázka. Časy v aplikaci jsou odhad pro auto. Není to navigace.",
     stops: ["Praha", "Tábor", "České Budějovice", "Linec", "Salcburk"],
-    summaries: ["Déšť od 8:30 do 10:35 a sníh od 11:55 do 12:40.", "Déšť od 13:30 do 15:40.", "Celou cestu sucho."],
+    summaries: ["Déšť od 8:30 do 10:35, pak sníh od 11:55 do 12:40.", "Déšť od 13:30 do 15:40.", "Celou cestu sucho."],
     weather: { sun: "slunečno", partly: "polojasno", cloud: "zataženo", rain: "déšť", snow: "sníh" },
   },
   large: {

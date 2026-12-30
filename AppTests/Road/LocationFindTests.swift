@@ -29,6 +29,18 @@ struct LocationFindTests {
         #expect(await find.value == .failure(.cancelled))
     }
 
+    @Test(.timeLimit(.minutes(1)), arguments: ["denied", "off", "restricted"])
+    func aPlaceFoundBeforeGoesOnceTheWayIsBarred(answer text: String) async throws {
+        let (location, places) = models(answering: "prague")
+        _ = try await location.find().get()
+        location.reviewPermission()
+        #expect(places.book.here != nil && !location.isLocating)
+        answer(text)
+        location.reviewPermission()
+        while places.book.here != nil { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(location.problem != nil)
+    }
+
     private func models(answering text: String) -> (location: LocationModel, places: PlacesModel) {
         answer(text)
         let file = FileManager.default.temporaryDirectory.appending(path: "find-\(UUID().uuidString).json")

@@ -3,58 +3,62 @@
 
 Usage: uv run --with pillow --with numpy --with scipy design/rim/cut-frog.py
 
-Reads the owner's frog at twice its size (see ../frog-animation-prototype/source/layers.py) and
-writes the two pictures of the app. Nothing is redrawn: pixels are kept, faded at the rim of the
-cut, or, along the chin, repeated downwards where the log had covered them.
+Reads the owner's frog, made larger by `enlarge.py`, and writes the two pictures of the app, each for
+screens with two and with three pixels to a point. Nothing is redrawn: pixels are kept, faded at the rim
+of the cut, or, along the chin, repeated downwards where the log had covered them.
 """
-from pathlib import Path
-
 import numpy as np
-from PIL import Image
 from scipy import ndimage
 
-ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "design/frog-animation-prototype/img"
-ASSETS = ROOT / "App/Rim.xcassets"
+from enlarge import drawing, straight, write
 
-# The part of the source that is kept. The app places the frog by these numbers: a picture of
+# The part of the drawing that is kept, in points. The app places the frog by these numbers: a picture of
 # 424 x 128 pt whose chin rests 93.5 pt below its top.
-LEFT, WIDTH, HEIGHT = 214, 848, 256
-CHIN_COLUMNS, CHIN_TOP, CHIN_END = slice(452, 834), 172, 190
+LEFT, WIDTH, HEIGHT = 107, 424, 128
+CHIN_LEFT, CHIN_RIGHT, CHIN_TOP, CHIN_END = 226, 417, 86, 95
+# Where a speck of the log touches the outermost knuckle of each hand. In points of the drawing, from and to.
+SPECKS = [((139.5, 144), (83.5, 90)), ((489.5, 494), (83.5, 90))]
+SCALES = (2, 3)
 
 
-def cut(name, asset):
-    pixels = np.asarray(Image.open(SOURCE / name).convert("RGBA")).astype(float)
+def cut(name, scale):
+    pixels = straight(drawing(name, scale))
     red, green, blue, alpha = (pixels[..., i] for i in range(4))
-    y, x = np.mgrid[: pixels.shape[0], : pixels.shape[1]]
+    y, x = np.mgrid[: pixels.shape[0], : pixels.shape[1]] / scale
 
     is_green = (green > red * 1.12) & (green > blue * 1.12) & (alpha > 40) & (green > 35)
-    head = (y < 176) & (x > 404) & (x < 866) & (alpha > 8)
-    chin = (y >= 170) & (y < 192) & (x > 446) & (x < 836) & (green > red * 0.97) & (alpha > 40) & (green > 60)
-    arms = is_green & (x > 205) & (x < 1075) & (y < 262)
+    head = (y < 88) & (x > 202) & (x < 433) & (alpha > 8)
+    chin = (y >= 85) & (y < 96) & (x > 223) & (x < 418) & (green > red * 0.97) & (alpha > 40) & (green > 60)
+    arms = is_green & (x > 102.5) & (x < 537.5) & (y < 131)
 
-    # Fingers are orange inside a green outline, so the holes belong to the frog.
-    frog = ndimage.binary_fill_holes(ndimage.binary_closing(arms | head | chin, iterations=3))
+    # Fingers are orange inside a green outline, so the holes belong to the frog. The steps are as wide as
+    # one and a half and as half a point, however many pixels a point has.
+    frog = ndimage.binary_closing(arms | head | chin, iterations=int(1.5 * scale))
+    for (left, right), (top, bottom) in SPECKS:
+        frog &= ~((x >= left) & (x < right) & (y >= top) & (y < bottom) & (red > green))
+    frog = ndimage.binary_fill_holes(frog)
     parts, count = ndimage.label(frog)
     sizes = ndimage.sum(frog, parts, range(1, count + 1))
-    frog = ndimage.binary_opening(parts == 1 + int(np.argmax(sizes)), iterations=1)
+    frog = ndimage.binary_opening(parts == 1 + int(np.argmax(sizes)), iterations=scale // 2)
 
     # The log was painted over the lowest rows of the chin, a little differently in each picture.
     # Colour is carried down from just above to one straight line, the same for both.
-    for column in range(CHIN_COLUMNS.start, CHIN_COLUMNS.stop):
-        for row in range(CHIN_TOP, CHIN_END):
+    for column in range(CHIN_LEFT * scale, CHIN_RIGHT * scale):
+        for row in range(CHIN_TOP * scale, CHIN_END * scale):
             if not frog[row, column] and frog[row - 1, column]:
                 pixels[row, column] = pixels[row - 1, column]
                 frog[row, column] = True
-    frog[CHIN_END:, CHIN_COLUMNS] = False
+    frog[CHIN_END * scale:, CHIN_LEFT * scale:CHIN_RIGHT * scale] = False
 
-    rim = np.clip(ndimage.gaussian_filter(frog.astype(float), 0.9) * 1.25 - 0.12, 0, 1)
+    rim = np.clip(ndimage.gaussian_filter(frog.astype(float), 0.45 * scale) * 1.25 - 0.12, 0, 1)
     pixels[..., 3] *= rim
-    picture = Image.fromarray(pixels.clip(0, 255).astype("uint8"))
-    file = next((ASSETS / f"{asset}.imageset").glob("*.png"), ASSETS / f"{asset}.imageset" / f"{asset}@2x.png")
-    picture.crop((LEFT, 0, LEFT + WIDTH, HEIGHT)).save(file, optimize=True)
-    print(asset, picture.getbbox(), file.stat().st_size)
+    return pixels[: HEIGHT * scale, LEFT * scale:(LEFT + WIDTH) * scale]
 
 
-cut("open2.webp", "FrogEdgeOpen")
-cut("close2.webp", "FrogEdgeAsleep")
+def main():
+    for name, asset in (("frog-open@2x.png", "FrogEdgeOpen"), ("frog-close@2x.png", "FrogEdgeAsleep")):
+        write(lambda scale: cut(name, scale), asset, SCALES, "Rim")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,1 +1,13 @@
-{ "images" : [ { "filename" : "FrogEdgeOpenMono@2x.png", "idiom" : "universal", "scale" : "2x" } ], "info" : { "author" : "xcode", "version" : 1 } }
+{
+  "images": [
+    {
+      "filename": "FrogEdgeOpenMono@2x.png",
+      "idiom": "universal",
+      "scale": "2x"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

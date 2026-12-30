@@ -103,6 +103,40 @@
         }
       }
     },
+    "licence.notice.road" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YOUR USE OF THIS REAL TIME ROUTE GUIDANCE APPLICATION IS AT YOUR SOLE RISK. LOCATION DATA MAY NOT BE ACCURATE."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YOUR USE OF THIS REAL TIME ROUTE GUIDANCE APPLICATION IS AT YOUR SOLE RISK. LOCATION DATA MAY NOT BE ACCURATE."
+          }
+        }
+      }
+    },
+    "licence.notice.road.translation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Český překlad: Tuto aplikaci s informacemi o trase v reálném čase používáte výhradně na vlastní riziko. Údaje o poloze nemusí být přesné."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
     "licence.notice.translation" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -228,13 +262,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Předpovědi, aktuální počasí a oficiální výstrahy pocházejí ze služby Apple Weather a z jejích zdrojů, které najdete pod odkazem „Zdroje dat o počasí“."
+            "value" : "Předpovědi, aktuální počasí a oficiální výstrahy pocházejí ze služby Apple Weather a z jejích zdrojů, které najdete pod odkazem „Zdroje dat o počasí“. Mapy, cesty, jejich délka a doba jízdy pocházejí z Map Apple. Skutečná cesta a počasí na ní mohou být jiné."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Forecasts, current weather and official warnings come from Apple Weather and its sources, named under the link \"Weather data sources\"."
+            "value" : "Forecasts, current weather and official warnings come from Apple Weather and its sources, named under the link \"Weather data sources\". Maps, roads, their lengths and travel times come from Apple Maps. The real road and the weather on it may differ."
           }
         }
       }
@@ -245,13 +279,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2. Počasí."
+            "value" : "2. Počasí a cesty."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2. Weather."
+            "value" : "2. Weather and roads."
           }
         }
       }

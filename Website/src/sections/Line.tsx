@@ -162,7 +162,9 @@ function Row({ name, isWet = false, children }: { name: string; isWet?: boolean;
 
 export function Line({ lang }: { lang: Lang }) {
   const text = content[lang].line;
+  /** The hour that is read, and the one it is on its way to. Keys count on from the second. */
   const [index, setIndex] = useState(FIRST);
+  const [goal, setGoal] = useState(FIRST);
   const area = useRef<HTMLDivElement>(null);
   const hours = useRef<HTMLDivElement>(null);
   const position = useRef(FIRST);
@@ -173,15 +175,16 @@ export function Line({ lang }: { lang: Lang }) {
   const hour = HOURS[index];
 
   /** Straight into the styles, so that the mark glides and only a new hour renders anything. */
-  function place(next: number) {
+  function place(next: number, to = next) {
     position.current = next;
     for (const [name, value] of Object.entries(placeOf(next))) area.current?.style.setProperty(name, value);
     setIndex(Math.round(next));
+    setGoal(Math.round(to));
   }
   /** On a phone the hours are pulled, and what stands under the mark is read. */
   const road = () => (hours.current ? hours.current.scrollWidth - hours.current.clientWidth : 0);
-  function lead(next: number) {
-    place(next);
+  function lead(next: number, to = next) {
+    place(next, to);
     measured.current = road();
     if (hours.current) hours.current.scrollLeft = (next / LAST) * measured.current;
   }
@@ -206,7 +209,8 @@ export function Line({ lang }: { lang: Lang }) {
   function glide(to: number) {
     if (isStill) return lead(to);
     const from = position.current;
-    run(260, (share) => lead(from + (to - from) * easeOut(share)));
+    setGoal(Math.round(to));
+    run(260, (share) => lead(from + (to - from) * easeOut(share), to));
   }
 
   // When it first comes into sight, the reading walks along the line while the line is drawn. It shows what one can do.
@@ -257,19 +261,27 @@ export function Line({ lang }: { lang: Lang }) {
     maximumFractionDigits: 1,
   });
   const speed = (value: number) => `${Math.round(value * text.windFactor)}\u00a0${text.windUnit}`;
-  const celsius = Math.round(hour.celsius);
-  const clock = `${String(clockOf(index)).padStart(lang === "en" ? 2 : 1, "0")}:00`;
-  const when = index ? `${text.daysShort[dayOf(index)]} ${clock}` : text.now;
-  const condition = text.conditions[hour.condition];
-  const rain = `${number.format(hour.rain)}\u00a0mm`;
-  const wind = `${speed(hour.wind)} ${text.compass[Math.round(hour.from / 45) % 8]}`;
+  const tell = (index: number) => {
+    const { celsius, condition, rain, wind, gust, from } = HOURS[index];
+    const clock = `${String(clockOf(index)).padStart(lang === "en" ? 2 : 1, "0")}:00`;
+    return {
+      when: (days: readonly string[]) => (index ? `${days[dayOf(index)]} ${clock}` : text.now),
+      celsius: Math.round(celsius),
+      condition: text.conditions[condition],
+      rain: `${number.format(rain)}\u00a0mm`,
+      wind: `${speed(wind)} ${text.compass[Math.round(from / 45) % 8]}`,
+      gusts: speed(gust),
+    };
+  };
+  const { when, celsius, condition, rain, wind, gusts } = tell(index);
+  const next = tell(goal);
   const spoken = [
-    index ? `${text.days[dayOf(index)]} ${clock}` : text.now,
-    degrees(celsius),
-    condition,
-    `${text.rain} ${rain}`,
-    `${text.wind} ${wind}`,
-    `${text.gusts} ${speed(hour.gust)}`,
+    next.when(text.days),
+    degrees(next.celsius),
+    next.condition,
+    `${text.rain} ${next.rain}`,
+    `${text.wind} ${next.wind}`,
+    `${text.gusts} ${next.gusts}`,
   ].join(", ");
 
   return (
@@ -310,7 +322,7 @@ export function Line({ lang }: { lang: Lang }) {
             </span>
             <span className="chart-reading">
               <span className="chart-when">
-                <b>{when}</b> {degrees(celsius)}
+                <b>{when(text.daysShort)}</b> {degrees(celsius)}
               </span>
               <span className="chart-condition">{condition}</span>
             </span>
@@ -321,7 +333,7 @@ export function Line({ lang }: { lang: Lang }) {
             </span>
             <span className="chart-reading is-wind">
               <Row name={text.wind}>{wind}</Row>
-              <Row name={text.gusts}>{speed(hour.gust)}</Row>
+              <Row name={text.gusts}>{gusts}</Row>
             </span>
           </div>
         </div>
@@ -363,7 +375,7 @@ export function Line({ lang }: { lang: Lang }) {
               <BigNumber value={celsius} />
             </span>
             <span className="chart-words">
-              <b className="chart-when">{when}</b>
+              <b className="chart-when">{when(text.daysShort)}</b>
               <span className="chart-condition">{condition}</span>
               <Row name={text.rain} isWet={hour.rain > 0}>
                 {rain}
@@ -377,7 +389,7 @@ export function Line({ lang }: { lang: Lang }) {
           type="range"
           min={0}
           max={LAST}
-          value={index}
+          value={goal}
           onChange={(event) => glide(Number(event.target.value))}
           aria-label={text.slider}
           aria-valuetext={spoken}

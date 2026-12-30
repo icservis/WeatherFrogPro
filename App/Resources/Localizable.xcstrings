@@ -2131,6 +2131,17 @@
         }
       }
     },
+    "Privacy policy" : {
+      "comment" : "Link to that page on the app's website.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zásady ochrany soukromí"
+          }
+        }
+      }
+    },
     "Rain" : {
       "comment" : "Rain as a weather condition and as a kind of precipitation.",
       "localizations" : {
@@ -2439,6 +2450,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Západ slunce %@"
+          }
+        }
+      }
+    },
+    "Support" : {
+      "comment" : "Link to the page with help on the app's website.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podpora"
           }
         }
       }

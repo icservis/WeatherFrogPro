@@ -143,8 +143,6 @@
     .show-word button {
       position: absolute;
       inset: 0;
-      display: block;
-      pointer-events: none;
     }
     .show-source {
       margin-top: 0;
@@ -211,7 +209,7 @@
         opacity: 1;
       }
       .show-word button {
-        pointer-events: auto;
+        display: block;
       }
     }
   }

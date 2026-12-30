@@ -6,7 +6,7 @@
 - **Open a page the way a person does, not only from a test page.** Two faults hid behind hidden galleries: the Lock Screen keeps a margin that shrank the temperature to 5 points, and the chart crashed when it slid up, because the system first lays a page out in no size at all.
 - **Look at a small drawing large before showing it.** The first sun of ours looked fine in the graph and like a sunflower when the owner zoomed in. Anything under 40 points is judged at five times its size, by someone who did not draw it, before it is sent.
 - **When the same kind of thing is turned down twice, leave that kind.** Apple's sun with rays and our sun with rays were both rejected. The next round has no rays at all, instead of nicer ones.
-- **Nothing of ours may appear on the owner's screen.** A small test app that was marked as a background app still showed windows, up to five at once, over the owner's work. Test programs run in a simulator without a window, and whoever starts a new kind of program first checks that it stays unseen.
+- **Nothing of ours may appear on the owner's screen.** A small test app that was marked as a background app still showed windows, up to five at once, over the owner's work. Test programs run in a simulator without a window, and whoever starts a new kind of program first checks that it stays unseen. A simulator can do it too: Apple's wallpaper program in it (PosterBoard) crashes at some starts, and the Mac shows a window for each. So start one simulator, keep it until the work is done, and do what needs many starts on the second Mac.
 - **Test a widget past the hour in which the app helps it.** The widget looked right on the iPhone for as long as the app's own forecast lasted, and nobody saw that it could not get one by itself. Every App ID that asks WeatherKit, the widget's too, needs both ticks, "Capabilities" and "App Services". A widget counts as checked only after its app has been closed for longer than a forecast lives, better a night.
 - **A suspicion written down is a check still to do.** The plan already named the missing tick as a possible fault. The owner found it before we did, because it stood among the things to look at some day.
 - **A test that fails once is asked why, not run again until it passes.** The weather of a test did not run out, and it looked like bad luck. The film of the failed run and the log of the simulator showed a widget on its Home Screen that had mended the app's weather. Eight launches proved it, two of them with the widget's forecast.
@@ -47,3 +47,22 @@
 - The draft of a button had a sun with rays, which the owner had turned down two days before. What was turned down or
   chosen once holds for every new drawing too: look for the app's own signs (`SunSign`, `WeatherSymbol`) first.
 - A change under a list is looked at on a phone on its side as well. The same place was covered twice in one day.
+
+## Texts for the store and the web
+- This repository is public. What an account page at Apple shows (prices, countries, states of the entry) does not belong in
+  a file here, not even as a note on what to do. Look for it before the commit, as for paths and names.
+- A text that was corrected after a check is a new text. The second reading found a false sentence about light rain and
+  two mistakes in Czech, all in the corrected sentences.
+- A test with a stand-in does not show the way that a person's phone takes. The refused location was tried with the real
+  build, a stored place and the system's own answer.
+
+## The ID of an app
+- An entry in the App Store keeps the bundle ID of its first upload for good. The menu there still offers others, and only
+  saving fails. An app that shall be an update of an old one takes the old ID, from its first day.
+- Data in the app group outlive a change of the ID, data in the app's own folder do not. Alerts, sound, permissions and
+  placed widgets start anew.
+- A count of passed tests that differs by one: look for a line of the log that was cut in two before anything else.
+
+## Sharpness of pictures
+- Pixels are not detail. An enlarged picture is measured by what it was made from, not by its size.
+- A new enlargement is proved the same picture by scaling it down to the drawing and by the difference, not by eye alone.

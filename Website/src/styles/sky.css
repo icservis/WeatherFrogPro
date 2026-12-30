@@ -184,9 +184,13 @@
 
 /* ---- Rest ---- */
 
-:root[data-still] :is(.sky, .sky *),
-.is-still * {
+:root[data-still] :is(.sky, .sky *) {
   animation-play-state: paused;
+}
+/* Each `animation` above and in alive.css sets things running again, so this one has to win. */
+.is-still *,
+.is-still .stars::after {
+  animation-play-state: paused !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .sky,

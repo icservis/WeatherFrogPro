@@ -16,6 +16,10 @@ struct WeatherCommands: Commands {
         }
         // The system's own command only says that there is no help.
         CommandGroup(replacing: .help) {
+            ForEach(SitePage.allCases, id: \.self) { page in
+                Link(destination: page.url) { Text(page.title) }
+            }
+            Divider()
             Button("User licence") { openWindow(id: AboutPage.licence.rawValue) }
             Button("Credits") { openWindow(id: AboutPage.credits.rawValue) }
         }

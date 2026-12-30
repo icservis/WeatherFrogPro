@@ -3,15 +3,18 @@
 
 Usage: uv run --with pillow --with numpy design/rim/one-colour-frog.py
 
+They are drawn so small that two pixels to a point are plenty.
+
 Tinted widgets and the Lock Screen keep only how opaque a pixel is. So the skin becomes solid and
 everything painted nearly black (pupils, rings round the eyes, mouth, nostrils) becomes a hole; the
 glints in the pupils stay. Nothing is redrawn. Only asleep, the seam where the painted lids meet and
 the inner edge of each eyeball are too soft to survive, so they are cut along the curves they follow.
 """
+import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "App/Rim.xcassets"
@@ -55,7 +58,10 @@ def cuts(size):
 
 def make(name, is_asleep):
     source = SOURCE / f"{name}.imageset" / f"{name}@2x.png"
-    pixels = np.asarray(Image.open(source).convert("RGBA")).astype(float)
+    picture = Image.open(source).convert("RGBA")
+    # Fine dark lines are made darker first, or the nostrils and parts of the mouth would not be cut out.
+    colour = picture.convert("RGB").filter(ImageFilter.UnsharpMask(1.6, 70, 0))
+    pixels = np.dstack([np.asarray(colour), np.asarray(picture)[..., 3]]).astype(float)
     red, green, blue, alpha = (pixels[..., i] / 255 for i in range(4))
     light = 0.3 * red + 0.59 * green + 0.11 * blue
     row, column = np.mgrid[: pixels.shape[0], : pixels.shape[1]]
@@ -79,8 +85,11 @@ def make(name, is_asleep):
     folder.mkdir(exist_ok=True)
     file = folder / f"{name}Mono@2x.png"
     picture.save(file, optimize=True)
-    contents = (SOURCE / f"{name}.imageset/Contents.json").read_text()
-    (folder / "Contents.json").write_text(contents.replace(f"{name}@2x", f"{name}Mono@2x"))
+    contents = {
+        "images": [{"filename": file.name, "idiom": "universal", "scale": "2x"}],
+        "info": {"author": "xcode", "version": 1},
+    }
+    (folder / "Contents.json").write_text(json.dumps(contents, indent=2) + "\n")
     print(file.name, picture.size, file.stat().st_size)
 
 

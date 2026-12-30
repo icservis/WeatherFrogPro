@@ -23,13 +23,15 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     # So that Tools/strings/check.py can tell which texts the code still uses.
     SWIFT_EMIT_LOC_STRINGS: YES
-    MARKETING_VERSION: "0.1.0"
+    # Above the versions of 2012 in the same App Store entry.
+    MARKETING_VERSION: "3.0"
     CURRENT_PROJECT_VERSION: "1"
     DEAD_CODE_STRIPPING: YES
     # Only the widgets have App Intents. Without this every other build warns that there is no metadata to extract.
     LM_SKIP_METADATA_EXTRACTION: YES
-    # THE SWITCH FOR THE WIDGETS: whether the extension is signed and put into the app. On for iPhone and iPad, whose
-    # App ID is in the developer account since 2026-12-27, and for the Mac's Debug build, signed ad hoc. The signed
+    # THE SWITCH FOR THE WIDGETS: whether the extension is signed and put into the app. On for iPhone and iPad, and
+    # for the Mac's Debug build, signed ad hoc. The App ID of the widgets must be in the developer account, with
+    # WeatherKit under "Capabilities" and under "App Services", and with the group below. The signed
     # Mac app needs a profile of its own first: automatic signing would make one. Then the first line becomes YES and
     # the others go.
     WIDGETS_EMBEDDED: NO
@@ -39,6 +41,7 @@ settings:
     # Mac asks the person about a group that no profile allows, so the signed Mac app gets it together with its
     # profile, in the first line. Debug on the Mac stays without: it is signed ad hoc and without a group, and a Mac
     # hands out a folder for a name it has no right to.
+    # Its name still has the "Pro" of the first App ID. Nobody sees it, and places saved under it stay.
     SHARED_GROUP: ""
     "SHARED_GROUP[sdk=iphone*]": group.com.ic-servis.WeatherFrogPro
     # Picks the entitlements with the group, the files ending in "-Group", when it is set.
@@ -77,22 +80,24 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         SharedGroup: $(SHARED_GROUP)
-        NSHumanReadableCopyright: "© 2013–2026 IC Servis, s.r.o. All rights reserved."
+        NSHumanReadableCopyright: "© 2012–2026 IC Servis, s.r.o. All rights reserved."
         LSApplicationCategoryType: public.app-category.weather
+        # Nothing but the connections of the system is encrypted.
+        ITSAppUsesNonExemptEncryption: false
         # The middle colour of a sky without weather, or the app would open with a white flash. On an iPad that of
         # the page, as wide windows have no sky while they start.
         UILaunchScreen:
           UIColorName: LaunchSky
-        NSLocationWhenInUseUsageDescription: "To show the weather where you are."
-        NSLocationUsageDescription: "To show the weather where you are."
+        NSLocationWhenInUseUsageDescription: "To show the weather where you are and on the road from there."
+        NSLocationUsageDescription: "To show the weather where you are and on the road from there."
         NSLocationDefaultAccuracyReduced: true
         # What a widget and an alert open, see PlaceLink.
         CFBundleURLTypes:
-          - CFBundleURLName: com.ic-servis.WeatherFrogPro
+          - CFBundleURLName: com.ic-servis.WeatherFrog
             CFBundleTypeRole: Viewer
             CFBundleURLSchemes: [weatherfrog]
         UIBackgroundModes: [fetch]
-        BGTaskSchedulerPermittedIdentifiers: [com.ic-servis.WeatherFrogPro.refresh]
+        BGTaskSchedulerPermittedIdentifiers: [com.ic-servis.WeatherFrog.refresh]
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown
@@ -100,7 +105,8 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.ic-servis.WeatherFrogPro
+        # The ID of the app of 2012, so that this one is an update of it in the App Store. Apple allows no other there.
+        PRODUCT_BUNDLE_IDENTIFIER: com.ic-servis.WeatherFrog
         PRODUCT_NAME: WeatherFrog
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
@@ -186,7 +192,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.ic-servis.WeatherFrogPro.Widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.ic-servis.WeatherFrog.Widgets
         PRODUCT_NAME: WeatherFrogWidgets
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
@@ -244,6 +250,7 @@ targets:
           - WeatherCondition+Name.swift
           - WarningSeverity+Name.swift
           - SharedGroup.swift
+          - SitePage.swift
           - WeatherFormat+Environment.swift
       - path: App/Alerts
         includes: [AlertLink.swift, AlertScheduler.swift, AlertsModel.swift, BackgroundRefresh.swift]
@@ -383,7 +390,7 @@ targets:
       - package: WeatherFrogKit
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.ic-servis.WeatherFrogPro.Tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.ic-servis.WeatherFrog.Tests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
@@ -398,7 +405,7 @@ targets:
       - target: WeatherFrog
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.ic-servis.WeatherFrogPro.UITests
+        PRODUCT_BUNDLE_IDENTIFIER: com.ic-servis.WeatherFrog.UITests
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:

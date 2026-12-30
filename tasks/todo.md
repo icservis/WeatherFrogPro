@@ -27,7 +27,7 @@ Goal: a native app for macOS, iPhone and iPad with widgets, showing Apple Weathe
 - [x] Licence: replace GPLv3 with all rights reserved (decided by the user, 2026-12-24). Text in `LICENSE`, holder IC Servis, s.r.o.
 - [x] Rights: all code, graphics and other resources belong to IC Servis, s.r.o. (confirmed by the user, 2026-12-24)
 - [x] Apple developer account: available (user, 2026-12-24)
-- [x] App ID: `com.ic-servis.WeatherFrogPro` (decided by the user, 2026-12-24)
+- [x] App ID: `com.ic-servis.WeatherFrogPro` (decided by the user, 2026-12-24). Since 2026-12-29 `com.ic-servis.WeatherFrog`, see "Release"
 - [x] Price: free (decided by the user, 2026-12-24)
 - [x] WeatherKit switched on for the app ID, under both Capabilities and App Services (2026-12-24, the user signed in; page reloaded and both still on)
 
@@ -424,7 +424,7 @@ Limits checked on 2026-12-24:
 - [x] The frog on the edge blinks, breathes and lifts a finger, in five moods: awake, rain, heat, night and frost, asleep. Still when Reduce Motion is on
 - [x] Put him on the Today page and into the chart in place of the still `EdgeFrog`, with the mood that follows from the weather. Done 2026-12-26: he goes on blinking while the page is scrolled, and a tap makes him blink and croak. Pulling the page down to refresh plays the drip
 - [x] Paused when off screen or in the background
-- [x] Larger artwork: not needed. The frog is at most 320 pt wide, his picture has 848 pixels, so on the sharpest screens he is enlarged by 13 % and everywhere else made smaller (checked 2026-12-27)
+- [x] Larger artwork (2026-12-29): the 848 pixels counted on 2026-12-27 held only 424 of real detail. The frog on the edge and the icon's frog are now enlarged sharp from the drawings (`design/rim/enlarge.py`, `icon.py`), the edge frog at 3x too. The owner approved the sharper frog and icon on 2026-12-30. The waiting frog, seen only in the hidden gallery, is as before
 - [x] Tiny sounds, with their switch in the settings (phase 2b, step 8, 2026-12-26). Not heard on a real device yet. Only after a tap, quiet, in step with the animation. Ambient audio session, so the silent switch mutes them and music keeps playing. Never from widgets
 - Set aside: Ladder score with a visible explanation of why the frog sits where it does
 - [x] Layered app icon in Icon Composer, light, dark, tinted and clear: the frog's face before the sun, from the original painting (2026-12-27). It is my pick out of three. The owner has not chosen yet; the other two are kept, and a change is one folder
@@ -509,18 +509,39 @@ Steps:
 Decided by the owner (2026-12-29): an update of the entry from 2012, with new screenshots, after phase 7. Nothing at Apple is changed without their yes.
 
 - [x] Everything on GitHub (branch `rebirth`), and a signed Release build in Applications on the owner's Mac
-- [ ] App ID: the entry must take `com.ic-servis.WeatherFrogPro`. It offers it, saving it has not been tried. Final once a build is uploaded. If it refuses, the ID in `project.yml` changes, four places
-- [ ] Version above the old ones, for example 3.0, and a rising build number
+- [x] App ID: the entry of 2012 keeps its own, Apple allows no other. So the app takes it: `com.ic-servis.WeatherFrog`, widgets `com.ic-servis.WeatherFrog.Widgets` (decided by the owner, 2026-12-29). The app group keeps its name with "Pro", so that places on a phone stay
+- [x] At Apple, with the owner's yes of 2026-12-29: WeatherKit (Capabilities and App Services) and the group for `com.ic-servis.WeatherFrog`; the App ID of the widgets with the same; development profiles for iPhone (app and widgets) and Mac (app). Signed builds for both carry them. Apple answers the new ID with real weather, seen the same evening on the phone (twice, each time right after a start) and on the Mac
+- [x] On the owner's iPhone beside the version with "Pro" and on their Mac in its place (2026-12-29). The places of the phone are there
+- [ ] By the owner on the iPhone: look at the places, put up a widget, switch the alerts on, and only then delete the old one. The shared folder goes with the last app of the group
+- [ ] On the owner's Mac the places have to be added again: they lie in the folder of the version with "Pro"
+- [x] Version 3.0, build 1. Every further upload needs a higher build number
 - [ ] Certificate and profiles for the App Store; for the widgets on the Mac a profile of their own
-- [ ] Key for the export rules (`ITSAppUsesNonExemptEncryption`)
-- [ ] Privacy policy and a support page on the web, both also reachable from the app. The old addresses are gone
-- [ ] Licence with the two notices of phase 7, also entered in the store
-- [ ] Name of 30 characters at most, subtitle, description, keywords, what is new, in English and Czech
-- [ ] Screenshots: iPhone, iPad and Mac, English and Czech. iPhone Duo is asked for from April 2027
-- [ ] Answers on age, privacy and content rights: prepared here, given by the owner
+- [x] Key for the export rules (`ITSAppUsesNonExemptEncryption` is false: only the encryption of the system)
+- [x] Words of the privacy policy and the support page, English and Czech, in `Store/Texts`
+- [x] Facts for their blanks given by the owner, 2026-12-29. iCloud Mail, GitHub Pages and 12 months stand in the privacy policy, checked against what Apple and GitHub say themselves
+- [ ] Address, e-mail and date put in on the day the website goes online, the phone into the licence for the store. Until then they lie in `Store/Texts/facts.local.md`, not in git
+- [x] The address of the website: `weatherfrog.sebthe.dev` (chosen by the owner, 2026-12-29)
+- [x] The website built and brought in, folder `Website` (2026-12-30)
+- [x] One first year for the copyright line: 2012, the year of the first app in the store, in the app, `LICENSE` and the website (chosen by the owner, 2026-12-30)
+- [ ] The website online at that address before any upload: the app leads to `/privacy/`, `/support/`, `/cs/privacy/` and `/cs/support/`, and until then these links open nothing
+- [x] Links to both pages in the app: About and the Help menu of the Mac, in the language of the app. Apple asks for the policy inside the app
+- [x] Licence page in the app with both notices
+- [ ] Licence agreement for the store: draft in `Store/Texts/eula.en.md`, to be read by the owner
+- [x] Name, subtitle, description, keywords, what is new, notes for the review, in `Store/Texts`. Czech still to be read by a person
+- [x] Screenshots: iPhone, iPad and Mac, English and Czech, 48 pictures approved by the owner on 2026-12-29 (folder `Store/Pictures`, not in git). The tools that make them are in `Tools/store`
+- [ ] Pictures with the frog taken again, for the store and the website, if the owner keeps the sharper frog. iPhone Duo is asked for from April 2027
+- [ ] Answers on age, privacy and content rights: prepared in `Store/Texts/answers.md`, given by the owner
+- [x] The last place found is forgotten once the app may not use the location any more
 - [ ] iOS 18 and macOS 15 tried, or the minimum raised
-- [ ] A Release archive checked: icon, entitlements, no words of the developers left in it
+- [x] A Release archive for iPhone and iPad checked: signature, version, entitlements, privacy manifests, no paths or test switches left in it. Again before the upload, then with the App Store certificate
 - [ ] TestFlight first, then the review
+
+### Review of the preparation, 2026-12-29
+
+- Texts read twice against the code, by a Czech reader and against Apple's rules. 49 points of weight in the first round, some of them named twice, and 9 in the second. No person has read the Czech or the licence yet.
+- All app tests pass (6174 side by side, 67 timed ones). The build for the iPhone, the archive and the build for the Mac are signed and say 3.0 (1).
+- The refused location was tried in a simulator with the release build: a stored place goes at the next start, and stays when nothing was refused.
+- Not tried: the same on a real iPhone, iOS 18 and macOS 15, an upload.
 
 ## Set aside: MET Norway data core and server
 
