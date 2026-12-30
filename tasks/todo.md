@@ -588,6 +588,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 
 - The archive comes from the pushed commit `f57376b`, configuration Release. Compared with build 1: the same 44 files, the same rights, signature and store profiles, no devices in them, no test switches; both languages of the licence have the new sentence.
 - Apple has processed the build ("Valid"). The draft read back from a page loaded anew: version 3.0, build 2, release by hand, texts and notes equal to `Store/Texts` by checksum, 38 pictures, nothing left in the sizes of 2012.
+- Build 2 also went to the two internal testers in TestFlight, because their group gets every build. TestFlight still cannot install it.
 - Nothing sent to review. The build with the store's signature has still not run on a phone; the owner's iPhone has the same code and settings, signed for development.
 
 ### Check against Apple's rules, 2026-12-30
