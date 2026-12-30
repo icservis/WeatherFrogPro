@@ -140,6 +140,12 @@
   padding: 0 8px;
   font-size: 15px;
 }
+/* A finger may miss it by a little. */
+.is-phone .road-sign::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
 .is-phone .road-sign svg {
   width: 19px;
   height: 19px;
@@ -451,6 +457,12 @@
   color: var(--ink);
 }
 @media (max-width: 22rem) {
+  .road-now {
+    gap: 12px;
+  }
+  .road-now p {
+    font-size: 16px;
+  }
   .road-times {
     font-size: 14.5px;
   }

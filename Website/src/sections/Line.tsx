@@ -5,7 +5,7 @@ import { Title } from "../components/Title";
 import { WeatherIcon, type IconName } from "../components/WeatherIcon";
 import { content } from "../content";
 import { across, clockOf, dayOf, height, HOURS, LAST, PHONE, WIDE, type Drawing } from "../lib/chart";
-import { animate, easeInOut, easeOut, isAside, useStill } from "../lib/motion";
+import { animate, easeInOut, easeOut, isAside, isStill, useMeant, useStarted, useStill } from "../lib/motion";
 import type { Lang } from "../lib/site";
 
 /** Late in the morning of the second day, on the way up to the warmest hour. There the reading stops. */
@@ -171,9 +171,13 @@ export function Line({ lang }: { lang: Lang }) {
   /** How far the hours could be pulled when they were last put in their place. */
   const measured = useRef(0);
   const stop = useRef<() => void>(undefined);
+  /** Ends the wait for the walk below. */
+  const unwatch = useRef<() => void>(undefined);
   /** Where a finger has come down. */
   const finger = useRef([0, 0]);
-  const isStill = useStill();
+  const isMeant = useMeant();
+  const isCalm = useStill();
+  const hasStarted = useStarted();
   const hour = HOURS[index];
 
   /** Straight into the styles, so that the mark glides and only a new hour renders anything. */
@@ -197,19 +201,21 @@ export function Line({ lang }: { lang: Lang }) {
     place((hours.current!.scrollLeft / road()) * LAST);
   }
   function run(milliseconds: number, draw: (share: number) => void) {
-    halt();
     const end = animate(milliseconds, (share) => {
       draw(share);
       if (share === 1) stop.current = undefined;
     });
     stop.current = end;
   }
+  /** Whoever chooses an hour has the line for themselves, even before the walk has begun. */
   function halt() {
+    unwatch.current?.();
     stop.current?.();
     stop.current = undefined;
   }
   function glide(to: number) {
-    if (isStill) return lead(to);
+    halt();
+    if (isCalm) return lead(to);
     const from = position.current;
     setGoal(Math.round(to));
     run(260, (share) => lead(from + (to - from) * easeOut(share), to));
@@ -223,9 +229,9 @@ export function Line({ lang }: { lang: Lang }) {
         // Until then it waits at the beginning, so nothing jumps back when it sets off.
         if (!entry.isIntersecting) return lead(0);
         watcher.disconnect();
-        if (document.documentElement.hasAttribute("data-still")) return lead(FIRST);
+        if (isStill()) return lead(FIRST);
         run(WALK, (share) => {
-          if (!document.documentElement.hasAttribute("data-still")) return lead(FIRST * easeInOut(share));
+          if (!isStill()) return lead(FIRST * easeInOut(share));
           halt();
           lead(FIRST);
         });
@@ -233,10 +239,8 @@ export function Line({ lang }: { lang: Lang }) {
       { rootMargin: "0px 0px -25% 0px" },
     );
     watcher.observe(area.current);
-    return () => {
-      watcher.disconnect();
-      halt();
-    };
+    unwatch.current = () => watcher.disconnect();
+    return halt;
   }, []);
   // The hours begin at the reading, and it stays when the window changes its size.
   useEffect(() => {
@@ -248,7 +252,11 @@ export function Line({ lang }: { lang: Lang }) {
 
   /** The wide drawing shows all hours at once, so the hour under the pointer is read. */
   function read(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" && event.type === "pointermove" && event.buttons === 0) return;
+    const isMouse = event.pointerType === "mouse";
+    if (!isMouse && event.type === "pointermove" && event.buttons === 0) return;
+    // Safari also tells of a mouse that rests while the page scrolls under it.
+    if (isMouse && event.type !== "pointerdown" && !event.movementX && !event.movementY) return;
+    if (!isMeant(event)) return;
     const box = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - box.left) / box.width) * WIDE.width;
     const to = Math.min(LAST, Math.max(0, (x - WIDE.first) / WIDE.hour));
@@ -307,7 +315,14 @@ export function Line({ lang }: { lang: Lang }) {
           } as CSSProperties
         }
       >
-        <div className="chart-wide" style={WIDE_LAYOUT} aria-hidden="true" onPointerDown={read} onPointerMove={read}>
+        <div
+          className="chart-wide"
+          style={WIDE_LAYOUT}
+          aria-hidden="true"
+          onPointerDown={read}
+          onPointerMove={read}
+          onPointerUp={read}
+        >
           <div className="chart-canvas">
             <Hours kind="wide" now={text.now} index={index} factor={text.windFactor} />
             <strong className="chart-title">{text.example}</strong>
@@ -398,6 +413,7 @@ export function Line({ lang }: { lang: Lang }) {
           min={0}
           max={LAST}
           value={goal}
+          disabled={!hasStarted}
           onChange={(event) => glide(Number(event.target.value))}
           aria-label={text.slider}
           aria-valuetext={spoken}

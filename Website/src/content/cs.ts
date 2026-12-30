@@ -95,7 +95,7 @@ export const cs: Content = {
     title: ["Počasí tam, kde budete,", "ve chvíli, kdy tam budete."],
     text: "Vyberte, kam jedete a kdy vyrazíte. WeatherFrog ukáže předpověď pro místa po cestě, vždy na dobu, kdy tam dorazíte.",
     hint: "Posuňte čas odjezdu nebo vyberte město.",
-    note: "Ukázka s vymyšleným počasím. V aplikaci leží cesta na Apple Maps a časy jsou odhad pro auto. Není to navigace.",
+    note: "Ukázka s vymyšleným počasím. V aplikaci leží cesta na Mapách Apple a časy jsou odhad pro auto. Není to navigace.",
     length: "Asi 4 h 55 min, 440 km",
     leave: "Odjezd",
     arrive: "Příjezd",

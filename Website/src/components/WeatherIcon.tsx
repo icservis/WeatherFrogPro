@@ -33,7 +33,12 @@ const drawings: Record<IconName, React.ReactNode> = {
       <path className="wi-cloud" d={LOW_CLOUD} fill="var(--cloud)" />
     </>
   ),
-  cloud: <path className="wi-cloud" d={CLOUD} fill="var(--cloud)" transform="translate(-.6 -2.4)" />,
+  // On a group, because the drift of the cloud takes the place of a transform of its own.
+  cloud: (
+    <g transform="translate(-1.8 -2.4)">
+      <path className="wi-cloud" d={CLOUD} fill="var(--cloud)" />
+    </g>
+  ),
   fog: (
     <>
       <path d={HIGH_CLOUD} fill="var(--cloud)" />

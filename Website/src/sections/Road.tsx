@@ -6,7 +6,7 @@ import { Frog } from "../components/Frog";
 import { Title } from "../components/Title";
 import { WeatherIcon, type IconName } from "../components/WeatherIcon";
 import { content } from "../content";
-import { animate, easeInOut, isAside, isPaused, useStill } from "../lib/motion";
+import { animate, easeInOut, isStill, useMeant, useStarted, useStill } from "../lib/motion";
 import {
   drive,
   drop,
@@ -202,9 +202,12 @@ export function Road({ lang }: { lang: Lang }) {
   const goal = useRef(FIRST_LOOK);
   const frame = useRef(0);
   const show = useRef<() => void>(undefined);
-  /** Where a finger has come down, until it is clear what it wants. */
-  const finger = useRef<[x: number, y: number]>(undefined);
-  const isStill = useStill();
+  /** The time that a finger has touched on the slider, until it is clear that it does not scroll the page. */
+  const wish = useRef<{ leave?: number }>(undefined);
+  const isForBand = useMeant();
+  const isForSlider = useMeant();
+  const isCalm = useStill();
+  const hasStarted = useStarted();
   const stops = drive(leave);
   const own = stops[read];
 
@@ -216,7 +219,7 @@ export function Road({ lang }: { lang: Lang }) {
     pieces.forEach((path, stop) => path.setAttribute("d", piece(ys, stop)));
   }
   /** Straight into the styles, frame by frame, so that only another stop or another time renders anything. */
-  function go(next: Partial<Look>, isAtOnce = isStill) {
+  function go(next: Partial<Look>, isAtOnce = isCalm) {
     goal.current = { ...goal.current, ...next };
     if (isAtOnce) {
       cancelAnimationFrame(frame.current);
@@ -277,11 +280,11 @@ export function Road({ lang }: { lang: Lang }) {
         // Until then the drive waits at its start, so nothing jumps back when it sets off.
         if (!entry.isIntersecting) return readStop(0, true);
         watcher.disconnect();
-        if (isPaused()) return readStop(END, true);
+        if (isStill()) return readStop(END, true);
         const whole = WAIT + drives + REST + LATER;
         show.current = animate(whole, (share) => {
           const time = share * whole - WAIT;
-          if (isPaused()) return halt(true);
+          if (isStill()) return halt(true);
           if (time < 0) return;
           if (time < drives) {
             const leg = Math.min(END - 1, Math.floor(time / LEG));
@@ -317,16 +320,18 @@ export function Road({ lang }: { lang: Lang }) {
 
   /** On the line one goes from stop to stop. A finger may also want to scroll the page: then nothing is chosen. */
   function slide(event: PointerEvent<HTMLElement>) {
-    const { type, pointerType, buttons, clientX, clientY, currentTarget } = event;
-    if (type === "pointerdown") finger.current = pointerType === "mouse" ? undefined : [clientX, clientY];
-    else if (type === "pointermove" && buttons === 0) return;
-    if (finger.current && type !== "pointerup") {
-      if (!isAside(clientX - finger.current[0], clientY - finger.current[1])) return;
-      finger.current = undefined;
-    }
-    const box = currentTarget.getBoundingClientRect();
-    const next = stopAt((clientX - box.left - 34) / (box.width - 68));
+    if ((event.type === "pointermove" && event.buttons === 0) || !isForBand(event)) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const next = stopAt((event.clientX - box.left - 34) / (box.width - 68));
     if (next !== read || show.current) choose(next);
+  }
+  /** A slider moves as soon as a finger touches it, also one that is about to scroll. So its first value has to wait. */
+  function pull(event: PointerEvent) {
+    const isMeant = isForSlider(event);
+    if (!isMeant && event.type === "pointermove") return;
+    const next = wish.current?.leave;
+    wish.current = !isMeant && event.type === "pointerdown" ? {} : undefined;
+    if (isMeant && next !== undefined) leaveAt(next);
   }
 
   const clock = (time: number) =>
@@ -376,7 +381,13 @@ export function Road({ lang }: { lang: Lang }) {
           </div>
           <p className="road-sentence">{summary}</p>
 
-          <fieldset className="road-band" onPointerDown={slide} onPointerMove={slide} onPointerUp={slide}>
+          <fieldset
+            className="road-band"
+            disabled={!hasStarted}
+            onPointerDown={slide}
+            onPointerMove={slide}
+            onPointerUp={slide}
+          >
             <legend className="sr-only">{text.stops}</legend>
             <span className="road-skies" aria-hidden="true">
               {stops.map(({ row }, stop) => (
@@ -447,7 +458,16 @@ export function Road({ lang }: { lang: Lang }) {
               min={EARLIEST}
               max={LATEST}
               value={leave}
-              onChange={(event) => leaveAt(Number(event.target.value))}
+              disabled={!hasStarted}
+              onPointerDown={pull}
+              onPointerMove={pull}
+              onPointerUp={pull}
+              onPointerCancel={pull}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                if (wish.current) wish.current.leave = next;
+                else leaveAt(next);
+              }}
               aria-label={text.slider}
               aria-valuetext={`${text.leave} ${start}, ${text.arrive} ${arrival}. ${summary}`}
             />

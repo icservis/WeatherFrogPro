@@ -292,8 +292,8 @@ b.chart-when,
   overflow: clip;
 }
 .chart-phone .chart-title {
-  top: 2.25rem;
-  left: 1.25rem;
+  top: 36px;
+  left: 20px;
   font-size: 22px;
   color: #fff;
 }
@@ -341,7 +341,7 @@ b.chart-when,
 .chart-number {
   position: absolute;
   top: 25px;
-  left: 1.25rem;
+  left: 20px;
   /* The ring and the curves of the digits stand out of the number's own box. */
   padding: 0.1em 0.4em 0.1em 0;
   margin-top: -0.1em;

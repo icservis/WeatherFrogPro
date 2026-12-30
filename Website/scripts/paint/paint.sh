@@ -6,7 +6,9 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 work=${1:?an empty folder}
-mkdir -p "$work/app" "$work/out"
+mkdir -p "$work"
+[ -z "$(ls -A "$work")" ] || { echo "$work is not empty" >&2; exit 1; }
+mkdir "$work/app" "$work/out"
 work=$(cd "$work" && pwd)
 root=$(git -C "$here" rev-parse --show-toplevel)
 
