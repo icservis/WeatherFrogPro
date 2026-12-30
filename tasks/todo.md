@@ -579,7 +579,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
   - Not proven: that the copy installed from this Mac plays no part. No report speaks for it; removing it would be a test, but it takes the only working copy and its places
   - [ ] A message to Apple Developer Support (Contact, Distribution, TestFlight, by e-mail): open TestFlight for internal testers now, as in thread/756432, or say what opens it. Written, sent only on the owner's yes. Apple's message of 2021 in App Store Connect still takes a reply too
   - Until then the version put on the phone from this Mac is the way to test
-- [ ] TestFlight and probably the store name the developer "Code Frog", as given with the first app. Apple writes that it cannot be edited later; a trade name is allowed if it is registered. For the owner to say whether it is, otherwise a question for Apple Developer Support
+- [x] TestFlight and probably the store name the developer "Code Frog", as given with the first app. Settled on 2026-12-30: the owner says it is a registered trade name of the company, so it stays and no question goes to Apple
 - [ ] The owner's test of the copy on the iPhone: location refused and allowed, the chart while the phone is turned, a drive from Prague to Brno, the alerts, all widgets, no internet, the links in About, sounds
 - [x] Build 2 in the code (2026-12-30), for two points of the check below: the row with one official warning on the page about a drive now names the agency, and the licence in the app has the whole weather notice
 - [x] Build 3.0 (2) uploaded and in the draft in place of build 1 (2026-12-30, on the owner's yes)
