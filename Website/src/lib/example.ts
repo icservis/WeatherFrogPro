@@ -21,14 +21,14 @@ export const FIRST_HOUR = 14;
 export const SUNRISE = 5;
 export const SUNSET = 21;
 
-const WARMEST = [25, 26, 24, 17];
+const WARMEST = [26, 26, 24, 17];
 const COLDEST = [13, 14, 15, 12];
 const RAIN = [0.4, 1.1, 1.8, 2.4, 2, 1.3, 1.6, 0.9, 0.5, 0.2, 0, 0, 0.3];
 const RAIN_FROM = 59;
 
 function temperatureAt(index: number) {
   const time = FIRST_HOUR + index;
-  if (index < 2) return 23 + index * 1.2;
+  if (index < 2) return 23 + index * 1.5;
   // From one coldest moment (5:00) over the warmest (16:00) to the next.
   const day = Math.floor((time - 5) / 24);
   const hour = (time - 5) % 24;

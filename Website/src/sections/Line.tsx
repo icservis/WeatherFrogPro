@@ -99,7 +99,9 @@ export function Line({ lang }: { lang: Lang }) {
   const number = new Intl.NumberFormat(lang === "en" ? "en-GB" : "cs-CZ", { minimumFractionDigits: 1 });
   const when = `${text.days[hour.day]} ${clock(hour)}`;
   const fall = hour.rain > 0 ? `${text.rain} ${number.format(hour.rain)}\u00a0${text.rainUnit}` : text.dry;
-  const wind = `${text.wind} ${hour.wind}\u00a0${text.windUnit}`;
+  // As the app does it: metres per second where people are used to them.
+  const speed = text.windUnit === "m/s" ? Math.round(hour.wind / 3.6) : hour.wind;
+  const wind = `${text.wind} ${speed}\u00a0${text.windUnit}`;
 
   function follow(event: PointerEvent) {
     const box = area.current?.getBoundingClientRect();

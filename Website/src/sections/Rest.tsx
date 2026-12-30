@@ -25,7 +25,10 @@ export function Large({ lang }: { lang: Lang }) {
           </p>
           <MotionButton text={hero} className="mt-6 bg-(--well) text-ink-2 hover:text-ink" />
         </div>
-        <Pad lang={lang} alt={pictures.ipad} />
+        <div>
+          <Pad lang={lang} alt={pictures.ipad} />
+          <Source lang={lang} className="mt-4" />
+        </div>
       </div>
     </section>
   );
