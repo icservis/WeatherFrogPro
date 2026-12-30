@@ -75,13 +75,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aplikace WeatherFrog patří společnosti IC Servis, s.r.o. Všechna práva vyhrazena."
+            "value" : "Aplikace WeatherFrog patří společnosti IC SERVIS s.r.o. Všechna práva vyhrazena."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WeatherFrog is owned by IC Servis, s.r.o. All rights reserved."
+            "value" : "WeatherFrog is owned by IC SERVIS s.r.o. All rights reserved."
           }
         }
       }
@@ -228,13 +228,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aplikace se poskytuje tak, jak je. V rozsahu, v jakém to zákon dovoluje, společnost IC Servis, s.r.o. neodpovídá za škodu způsobenou používáním aplikace nebo tím, že ji nebylo možné použít. Práva, která máte jako spotřebitel ze zákona, tím nejsou omezena."
+            "value" : "Aplikace se poskytuje tak, jak je. V rozsahu, v jakém to zákon dovoluje, společnost IC SERVIS s.r.o. neodpovídá za škodu způsobenou používáním aplikace nebo tím, že ji nebylo možné použít. Práva, která máte jako spotřebitel ze zákona, tím nejsou omezena."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app is provided as it is. As far as the law allows, IC Servis, s.r.o. is not liable for damage caused by using the app or by not being able to use it. Rights you have as a consumer by law are not limited."
+            "value" : "The app is provided as it is. As far as the law allows, IC SERVIS s.r.o. is not liable for damage caused by using the app or by not being able to use it. Rights you have as a consumer by law are not limited."
           }
         }
       }

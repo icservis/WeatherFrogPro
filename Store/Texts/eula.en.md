@@ -6,7 +6,7 @@ A draft for the owner to read before it is used. It goes into the field "License
 
 LICENCE AGREEMENT FOR WEATHERFROG
 
-1. WHO AGREES. This agreement is only between you and IC Servis, s.r.o. ("we"), not with Apple. We, not Apple, are solely responsible for WeatherFrog ("the app") and its content. Where this agreement and the Apple Media Services Terms and Conditions differ, those terms apply.
+1. WHO AGREES. This agreement is only between you and IC SERVIS s.r.o. ("we"), not with Apple. We, not Apple, are solely responsible for WeatherFrog ("the app") and its content. Where this agreement and the Apple Media Services Terms and Conditions differ, those terms apply.
 
 2. WHAT YOU MAY DO. We give you a free licence, which you may not transfer, to use the app on any Apple-branded devices that you own or control, as the Usage Rules in the Apple Media Services Terms and Conditions allow. Other accounts connected with yours through Family Sharing or volume purchasing may use it too. You may not sell, rent, copy or pass on the app or parts of it, including its pictures and sounds.
 
@@ -38,4 +38,4 @@ YOUR USE OF THIS REAL TIME ROUTE GUIDANCE APPLICATION IS AT YOUR SOLE RISK. LOCA
 
 14. END. This licence ends when you break it or remove the app.
 
-15. CONTACT. IC Servis, s.r.o., {{ADDRESS}}, {{SUPPORT_EMAIL}}, {{PHONE}}. Questions, complaints and claims about the app go to us.
+15. CONTACT. IC SERVIS s.r.o., {{ADDRESS}}, {{SUPPORT_EMAIL}}, {{PHONE}}. Questions, complaints and claims about the app go to us.

@@ -25,7 +25,7 @@ struct AboutContent: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: isPanel ? 0 : 4) {
                 VersionLine()
-                Text(verbatim: "© 2012–2026 IC Servis, s.r.o.")
+                Text(verbatim: "© 2012–2026 IC SERVIS s.r.o.")
                     .sheetText(.small)
             }
             .foregroundStyle(Color(palette.ink2))
