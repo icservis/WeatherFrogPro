@@ -149,4 +149,4 @@ every motion says something: the weather changes, the line is drawn, the drive g
   widgets on the Mac, turn-by-turn navigation, weather without a connection, choosing kinds of alerts.
 - Alerts depend on the device, so no text may promise that one arrives, or when.
 
-The frog, the icon and all texts belong to IC Servis, s.r.o. The typeface is Geist (SIL Open Font License).
+The frog, the icon and all texts belong to IC SERVIS s.r.o. The typeface is Geist (SIL Open Font License).

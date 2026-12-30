@@ -22,7 +22,7 @@ export function Footer({ lang, page }: { lang: Lang; page: PageId }) {
           {footer.towns[2]}
         </p>
         <p>{footer.marks}</p>
-        <p>© 2012–2026 IC Servis, s.r.o.</p>
+        <p>© 2012–2026 IC SERVIS s.r.o.</p>
         <p>{COMPANY ? COMPANY[lang] : <mark data-open="COMPANY">[{content[lang].open}: company]</mark>}</p>
       </div>
       <nav aria-label={footer.links} className="-my-2 flex flex-wrap content-start gap-x-6 md:flex-col">
