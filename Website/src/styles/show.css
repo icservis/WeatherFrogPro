@@ -95,7 +95,7 @@
  * the line about the sources comes into sight at the end. With very large letters nothing is left of the room, so there
  * the pages stand in a row too.
  */
-@media (prefers-reduced-motion: no-preference) and (min-width: 20rem) and (min-height: 37rem) {
+@media (prefers-reduced-motion: no-preference) and (min-width: 20rem) and (min-height: 38rem) {
   :root.moves {
     .show {
       padding-block: 2rem 0;
@@ -129,7 +129,7 @@
       grid-area: 1 / 1;
       order: 0;
       container-type: size;
-      padding: var(--air);
+      padding: var(--air) min(var(--air), 2.5rem);
       border-radius: 2rem;
       clip-path: inset(calc((1 - var(--shown, 0)) * 100%) 0 0 round 2rem);
     }
@@ -156,6 +156,7 @@
     }
     .show-word {
       grid-area: 1 / 1;
+      align-self: start;
       margin: 0;
       opacity: 0;
       transition: opacity 320ms ease;

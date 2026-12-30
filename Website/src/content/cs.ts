@@ -1,9 +1,13 @@
 import type { Content } from "./en";
 import { en } from "./en";
+import { tied } from "../lib/czech";
 
 const { skies } = en.hero;
 
-export const cs: Content = {
+const plural = new Intl.PluralRules("cs");
+const DEGREES: Partial<Record<Intl.LDMLPluralRule, string>> = { one: "stupeň", few: "stupně" };
+
+export const cs: Content = tied<Content>({
   meta: {
     home: {
       title: "WeatherFrog: počasí pro iPhone a iPad",
@@ -41,7 +45,7 @@ export const cs: Content = {
     frog: "Žába. Po klepnutí mrkne a zakváká.",
     example: "Ukázkové počasí",
     spoken: ({ temperature, high, low, outlook }) =>
-      `Ukázkové počasí: ${temperature} stupňů, nejvíce ${high}, nejméně ${low}. ${outlook}`,
+      `Ukázkové počasí: ${temperature} ${DEGREES[plural.select(Math.abs(temperature))] ?? "stupňů"}, nejvíce ${high}, nejméně ${low}. ${outlook}`,
     now: "Teď",
     skies: {
       sun: { ...skies.sun, name: "Slunce", outlook: "Beze srážek do neděle. Nejtepleji v\u00a016:00." },
@@ -174,7 +178,7 @@ export const cs: Content = {
       "Počasí v aplikaci pochází z Apple Weather, mapy a cesty z Map Apple. Počasí nakreslené na této stránce je jen ukázka.",
     towns: ["Seznam měst z ", ", licence ", ", upraveno."],
     marks:
-      "Apple, iPhone, iPad a iPadOS jsou ochranné známky společnosti Apple Inc. registrované v USA a dalších zemích a oblastech. App Store je značka služeb společnosti Apple Inc.",
+      "Apple, iPhone, iPad a iPadOS jsou ochranné známky společnosti Apple Inc. registrované v USA a dalších zemích a oblastech. App Store a iCloud jsou značky služeb společnosti Apple Inc.",
   },
   pictures: {
     today: "První stránka aplikace na iPhonu: velká teplota na obloze, žába na okraji listu a příští hodiny jako čára.",
@@ -189,4 +193,4 @@ export const cs: Content = {
     back: "Přejít na úvodní stránku",
   },
   open: "Zatím otevřené",
-};
+});

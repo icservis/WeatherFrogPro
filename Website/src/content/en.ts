@@ -342,7 +342,7 @@ export const en: Content = {
       "In the app, the weather comes from Apple Weather, and maps and roads from Apple Maps. The weather drawn on this page is an example.",
     towns: ["Town list from ", ", ", ", changed."],
     marks:
-      "Apple, iPhone, iPad and iPadOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc.",
+      "Apple, iPhone, iPad and iPadOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store and iCloud are service marks of Apple Inc.",
   },
   pictures: {
     today:

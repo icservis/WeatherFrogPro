@@ -1,3 +1,4 @@
+import { tie } from "./czech";
 import type { Lang } from "./site";
 
 /**
@@ -21,5 +22,7 @@ export const FACTS: Record<string, string | Record<Lang, string> | null> = {
  */
 export const COMPANY: Record<Lang, string> | null = {
   en: "IC SERVIS s.r.o., registered office: Okružní 759, 251 68 Sulice, Czech Republic. Company number (IČO): 25658417. Registered in the Commercial Register kept by the Municipal Court in Prague, section C, insert 58793.",
-  cs: "IC SERVIS s.r.o., sídlo: Okružní 759, 251 68 Sulice, IČO: 25658417. Zapsána v obchodním rejstříku vedeném Městským soudem v Praze, oddíl C, vložka 58793.",
+  cs: tie(
+    "IC SERVIS s.r.o., sídlo: Okružní 759, 251 68 Sulice, IČO: 25658417. Zapsána v obchodním rejstříku vedeném Městským soudem v Praze, oddíl C, vložka 58793.",
+  ),
 };

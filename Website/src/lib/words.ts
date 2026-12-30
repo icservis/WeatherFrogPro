@@ -1,5 +1,6 @@
 import { Marked } from "marked";
 import { content } from "../content";
+import { tie } from "./czech";
 import { FACTS } from "./facts";
 import type { Lang } from "./site";
 
@@ -40,8 +41,7 @@ const slug = (title: string) =>
 function bind(text: string, lang: Lang) {
   const bound = text.replace(/\b(iOS|iPadOS|macOS) (?=\d)/g, "$1\u00a0");
   if (lang !== "cs") return bound;
-  return bound
-    .replace(/(?<=[\s(„])([aikosuvzAIKOSUVZ]) (?=\S)/g, "$1\u00a0")
+  return tie(bound)
     .replace(/(?<=[\s(])(čl|odst|písm)\. (?=\S)/g, "$1.\u00a0")
     .replace(/(?<!OS\u00a0)\b(\d+) (?!odst\.|písm\.)(?=\p{L})/gu, "$1\u00a0");
 }
