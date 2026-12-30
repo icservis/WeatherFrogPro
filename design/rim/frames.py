@@ -89,10 +89,10 @@ def main():
         return read(ROOT / f"App/Rim.xcassets/FrogEdgeOpen.imageset/FrogEdgeOpen@{scale}x.png")
 
     for name, asset in (("frog-mid@2x.png", "FrogEdgeHalf"), ("frog-close@2x.png", "FrogEdgeClosed")):
-        write(lambda scale: straight(with_eyes(still(scale), eyes_of(name, scale), scale)), asset, SCALES, "Assets")
+        write(lambda scale: straight(with_eyes(still(scale), eyes_of(name, scale), scale)), asset, SCALES, "App/Assets")
     for level in range(1, LEVELS + 1):
         write(lambda scale: straight(with_finger(still(scale), level / LEVELS, scale)),
-              f"FrogEdgeFinger{level}", SCALES, "Assets")
+              f"FrogEdgeFinger{level}", SCALES, "App/Assets")
 
 
 if __name__ == "__main__":

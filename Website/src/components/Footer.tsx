@@ -1,9 +1,10 @@
 import { content } from "../content";
-import { LANGS, pathFor, type Lang, type PageId } from "../lib/site";
+import { COMPANY } from "../lib/facts";
+import { LANGS, PAGES, START, pathFor, type Lang, type PageId } from "../lib/site";
 
 export function Footer({ lang, page }: { lang: Lang; page: PageId }) {
   const { footer, nav } = content[lang];
-  const target = page === "notFound" ? "home" : page;
+  const target = page === "notFound" ? START : page;
   return (
     <footer className="page small grid gap-x-16 gap-y-10 pt-16 pb-[max(3rem,env(safe-area-inset-bottom))] md:grid-cols-[1fr_auto]">
       <div className="grid max-w-[62ch] gap-3">
@@ -22,15 +23,14 @@ export function Footer({ lang, page }: { lang: Lang; page: PageId }) {
         </p>
         <p>{footer.marks}</p>
         <p>© 2012–2026 IC Servis, s.r.o.</p>
+        <p>{COMPANY ? COMPANY[lang] : <mark data-open="COMPANY">[{content[lang].open}: company]</mark>}</p>
       </div>
       <nav aria-label={footer.links} className="-my-2 flex flex-wrap content-start gap-x-6 md:flex-col">
-        {(["home", "privacy", "support"] as const)
-          .filter((other) => other !== page)
-          .map((other) => (
-            <a key={other} href={pathFor(other, lang)} className="flex min-h-10 items-center text-ink hover:underline">
-              {other === "home" ? "WeatherFrog" : nav[other]}
-            </a>
-          ))}
+        {PAGES.filter((other) => other !== page).map((other) => (
+          <a key={other} href={pathFor(other, lang)} className="flex min-h-10 items-center text-ink hover:underline">
+            {other === "home" ? "WeatherFrog" : nav[other]}
+          </a>
+        ))}
         {LANGS.filter((other) => other !== lang).map((other) => (
           <a
             key={other}

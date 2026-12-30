@@ -451,6 +451,7 @@ Limits checked on 2026-12-24:
 - [x] After failed requests a widget asks again within an hour, not four (2026-12-28)
 - [x] The memory of a widget (2026-12-28). iOS stops one that takes more than 30 MB, and the sky of a large one took 40 while it was painted. Large canvases of the widget now lie in a file without a name, which does not count, and a sky is painted a few rows at a time. Highest in the simulator, through twelve kinds of weather and several reloads: 25 MB, also with three widgets at once. On the owner's iPhone the small one had 9 MB to spare, before 5
   - [ ] Not tried: a real large or medium widget on a real iPhone. Only its skies were painted there, off the screen
+  - [x] iOS's own memory reports on the owner's iPhone (2026-12-29 and 30, version before the sharper frog): the widgets took 27.0 MB at most and were never stopped. So the widgets carry the sharper frog in the smaller size only, `Widgets/WidgetFrog.xcassets`, and take no more for him than before
 - [x] Frog as still poses: Apple caps widget animation at 2 seconds and ties it to content changes, so no continuous blinking
 - [ ] Verify: on device, including tinted and clear styles
 
@@ -524,12 +525,22 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] The website built and brought in, folder `Website` (2026-12-30)
 - [x] One first year for the copyright line: 2012, the year of the first app in the store, in the app, `LICENSE` and the website (chosen by the owner, 2026-12-30)
 - [ ] The website online at that address before any upload: the app leads to `/privacy/`, `/support/`, `/cs/privacy/` and `/cs/support/`, and until then these links open nothing
+- [ ] Apple's pictures of the iPhone and iPad on the home page: Apple's marketing guidelines (read 2026-12-30) allow them for apps that can be downloaded, whole and unchanged, at least 200 pixels wide. So the home page shows them from the release on. The privacy and support pages have none and can go online first. The bare frames are not in this repository
+- [x] Privacy and support made ready to go online first, the home page waits for the release (chosen by the owner, 2026-12-30)
+  - [x] One switch, `IS_IN_STORE` in `Website/src/lib/site.ts`: off, a build has no home page, and `/` leads to support. While working on the site the home page stays
+  - [x] A build holds only the files its pages ask for, so none of the pictures of devices goes along
+  - [x] `npm run ready` fails if one of them is there, or if a link leads nowhere
+  - [x] With the switch on, the build is the same as before, file by file, but for the button of the store, the script that knows about the switch, the line about the company in the footer, the style of its yellow gap, and two small mends (print, long addresses)
+  - [x] Looked at in both languages, light and dark, on a phone and on a wide screen
+- [ ] The company's line for the footer of the website, from the owner: seat as in the commercial register, IČO, section and insert of the entry. Czech law asks for it on a company's website (Civil Code § 435, Business Corporations Act § 7 (3)); `npm run ready` fails without it
+- [ ] Where the website lives on GitHub: the owner's login has no admin rights in `icservis/WeatherFrogPro`, so only that account can set up Pages there. Otherwise a public repository of their own for the finished pages. The steps are in `Website/README.md`
 - [x] Links to both pages in the app: About and the Help menu of the Mac, in the language of the app. Apple asks for the policy inside the app
 - [x] Licence page in the app with both notices
 - [ ] Licence agreement for the store: draft in `Store/Texts/eula.en.md`, to be read by the owner
 - [x] Name, subtitle, description, keywords, what is new, notes for the review, in `Store/Texts`. Czech still to be read by a person
 - [x] Screenshots: iPhone, iPad and Mac, English and Czech, 48 pictures approved by the owner on 2026-12-29 (folder `Store/Pictures`, not in git). The tools that make them are in `Tools/store`
-- [ ] Pictures with the frog taken again, for the store and the website, if the owner keeps the sharper frog. iPhone Duo is asked for from April 2027
+- [x] The sharper frog and icon are in `rebirth` and on the owner's iPhone and Mac (2026-12-30), who looked at both and found them good. One cream speck of the log beside each hand, which the new cut had taken in, left out again. App tests 6192 + 67 passed. Looked at: the Mac app and an iPhone simulator by day, at night, in rain and frost
+- [ ] Pictures with the sharper frog taken again, for the store and the website, `Website/raw/frog-edge` and `Website/raw/icon` with them. The owner wants them later. iPhone Duo is asked for from April 2027
 - [ ] Answers on age, privacy and content rights: prepared in `Store/Texts/answers.md`, given by the owner
 - [x] The last place found is forgotten once the app may not use the location any more
 - [ ] iOS 18 and macOS 15 tried, or the minimum raised

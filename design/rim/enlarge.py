@@ -153,7 +153,7 @@ def drawing(name, scale):
 
 def write(pixels, asset, scales, catalogue, profile=None):
     """One imageset with a picture for each scale. `pixels` is a function of the scale."""
-    folder = ROOT / "App" / f"{catalogue}.xcassets" / f"{asset}.imageset"
+    folder = ROOT / f"{catalogue}.xcassets" / f"{asset}.imageset"
     folder.mkdir(exist_ok=True)
     images = []
     for scale in scales:

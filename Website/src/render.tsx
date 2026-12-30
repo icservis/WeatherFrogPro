@@ -6,7 +6,7 @@ import { Home } from "./pages/Home";
 import { NotFound } from "./pages/NotFound";
 import { TextPage } from "./pages/TextPage";
 
-export { domain, robots, sitemap } from "./lib/head";
+export { domain, forwards, robots, sitemap } from "./lib/head";
 export { routeFor, routes } from "./lib/site";
 
 const PAGES: Record<PageId, (lang: Lang) => ReactNode> = {
