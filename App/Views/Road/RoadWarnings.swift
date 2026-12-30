@@ -21,7 +21,8 @@ struct RoadWarnings: View {
     var body: some View {
         if let first = warnings.first {
             Button { isShown.wrappedValue = true } label: {
-                row(title(first), least: 44, opens: true).contentShape(.rect(cornerRadius: 22))
+                row(title(first), agency: warnings.count == 1 ? first.warning.agency : nil, least: 44, opens: true)
+                    .contentShape(.rect(cornerRadius: 22))
             }
             .buttonStyle(FadingButtonStyle())
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
@@ -32,18 +33,22 @@ struct RoadWarnings: View {
         }
     }
 
-    private func row(_ title: Text, least: CGFloat, opens: Bool) -> some View {
+    /// Apple wants the full name of the agency wherever the words of one warning stand.
+    private func row(_ title: Text, agency: String? = nil, least: CGFloat, opens: Bool) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
-            title
-                .multilineTextAlignment(.leading)
+            VStack(alignment: .leading, spacing: 1) {
+                title
+                if let agency { Text(verbatim: agency).roadFont(.footnote) }
+            }
+            .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
             if opens { Image(systemName: "chevron.forward").imageScale(.small).accessibilityHidden(true) }
         }
         .roadFont(.subheadline, .semibold)
         .foregroundStyle(Color(WarningColor.ink))
         .padding(.horizontal, 14)
-        .padding(.vertical, 6)
+        .padding(.vertical, 9)
         .frame(minHeight: least)
         .background(Color(WarningColor.paper), in: .rect(cornerRadius: 22))
         .overlay {

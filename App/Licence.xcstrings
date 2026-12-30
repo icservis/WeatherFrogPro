@@ -92,13 +92,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YOUR USE OF THIS REAL TIME WEATHER GUIDANCE APPLICATION OR WEBSITE IS AT YOUR SOLE RISK. WEATHER DATA MAY NOT BE ACCURATE."
+            "value" : "YOUR USE OF THIS REAL TIME WEATHER GUIDANCE APPLICATION OR WEBSITE IS AT YOUR SOLE RISK. WEATHER DATA MAY NOT BE ACCURATE. Apple Weather Data may vary from actual conditions due to variable factors, such as signal issues and geopolitical events, that can affect the accuracy of Apple Weather Data."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YOUR USE OF THIS REAL TIME WEATHER GUIDANCE APPLICATION OR WEBSITE IS AT YOUR SOLE RISK. WEATHER DATA MAY NOT BE ACCURATE."
+            "value" : "YOUR USE OF THIS REAL TIME WEATHER GUIDANCE APPLICATION OR WEBSITE IS AT YOUR SOLE RISK. WEATHER DATA MAY NOT BE ACCURATE. Apple Weather Data may vary from actual conditions due to variable factors, such as signal issues and geopolitical events, that can affect the accuracy of Apple Weather Data."
           }
         }
       }
@@ -143,7 +143,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Český překlad: Tuto aplikaci nebo web s informacemi o počasí v reálném čase používáte výhradně na vlastní riziko. Údaje o počasí nemusí být přesné."
+            "value" : "Český překlad: Tuto aplikaci nebo web s informacemi o počasí v reálném čase používáte výhradně na vlastní riziko. Údaje o počasí nemusí být přesné. Údaje Apple Weather se mohou lišit od skutečných podmínek kvůli proměnlivým vlivům, jako jsou potíže se signálem a geopolitické události, které mohou ovlivnit přesnost údajů Apple Weather."
           }
         },
         "en" : {
