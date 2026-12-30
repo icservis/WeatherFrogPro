@@ -555,14 +555,15 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] Store pictures with the sharper frog taken again for iPhone and iPad (2026-12-30, "New ones first"): the same 19 pages in both languages, 38 files in the same sizes, each looked at beside the old one. The night page and one widget show Athens, because Oslo had a warning that evening. They lie in `Store/Pictures/Final`, not in git, the set of 2026-12-29 in `Store/Pictures/Old-2026-12-29`
 - [x] The new pictures are in the draft in place of the old ones (2026-12-30, on the owner's yes: "Build 2 + pictures"). All 38 read back: the same files by checksum, in the same order
 - [ ] Pictures of the website with the sharper frog, `Website/raw/frog-edge` and `Website/raw/icon` with them. iPhone Duo is asked for from April 2027
-- [ ] Answers on age, privacy and content rights: prepared in `Store/Texts/answers.md`, given by the owner
+- [x] Answers on age, privacy and content rights entered as the owner gave them (2026-12-30), the same as in `Store/Texts/answers.md`: rating 4+, no data collected, content of others with the rights. Read back from pages loaded anew
+- [ ] The privacy answer published on Apple's privacy page (button "Publish"), on the owner's yes. Until then it is only saved
 - [x] The last place found is forgotten once the app may not use the location any more
 - [ ] iOS 18 and macOS 15 tried, or the minimum raised
 - [x] A Release archive for iPhone and iPad checked: signature, version, entitlements, privacy manifests, no paths or test switches left in it. Again before the upload, then with the App Store certificate
 - [x] The draft in App Store Connect filled in (2026-12-30, on the owner's yes) and read back from a page loaded anew: version 3.0, name, subtitle and all texts in English and Czech, letter for letter those of `Store/Texts`; support and privacy pages of the new site, no marketing address; copyright `2012–2026 IC SERVIS s.r.o.`; no sign-in for the review, notes for it; build 1; 38 pictures (iPhone in two sizes, iPad). Nothing was sent to the review
 - [x] The eight pictures of 2012 are out of the English draft (2026-12-30, on the owner's yes). Copies in full size are in `Store/Pictures/Of-2012`, not in git, and Apple keeps them in the Asset Library of the entry
 - [x] The contact for the review is the owner, with the phone and address they gave (their choice, entered 2026-12-30)
-- [ ] Still open in App Store Connect, for the owner: content rights, answers on privacy, and the new questions on age (shared location, dating). "Cannot Sell" stands beside the countries because Apple blocks the app since 2021
+- [x] Content rights, privacy and the new questions on age (shared location, dating) in App Store Connect (2026-12-30). "Cannot Sell" stands beside the countries because Apple blocks the app since 2021
 - [x] Release by hand, so nothing is public before the owner says so, and website and app start together (their choice, entered 2026-12-30)
 - [x] Trader status for the EU: declared already (seen 2026-12-30)
 - [x] The Mac comes later (owner's choice, 2026-12-30). It is out of the store texts and the notes for the review, in both languages, here and in the draft, read back by checksum. The iPad version is not offered on Macs or on Vision Pro either: nobody has tried it there

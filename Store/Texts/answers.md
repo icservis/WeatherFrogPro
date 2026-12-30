@@ -1,6 +1,6 @@
 # Answers for App Store Connect
 
-Prepared from the code on 2026-12-29. The owner gives them, nobody else.
+Prepared from the code on 2026-12-29. The owner gives them, nobody else. Given and entered on 2026-12-30; the privacy answer is saved there but not yet published.
 
 ## App privacy
 - Do you or your partners collect data from this app? **No.** The app sends us nothing and holds no code of others. Apple says that what Apple itself collects need not be declared. The crash reports and statistics that Apple shows us are only looked at, not kept by us. If that changes, this answer must be checked again.
@@ -14,8 +14,9 @@ Prepared from the code on 2026-12-29. The owner gives them, nobody else.
 - Unrestricted web access: **no** (links open in the browser). User content, social media, chat, advertising: **no**.
 - Shared location (new since November 2026): **no**. The location is shown to nobody else.
 - Dating and relationships (new with it): **no**.
+- Social media switched off for users under 13: **no**, because there is no social media to switch off.
 - Age category or override: **none**. Address about the age suitability: empty.
-- Expected rating: 4+.
+- Rating Apple calculated from this: 4+.
 
 ## Content rights
 - Does the app show content of others? **Yes**: Apple Weather, warnings of official agencies, Apple Maps, GeoNames (CC BY 4.0). Rights: under the Apple Developer Program agreement and the licence of GeoNames.
