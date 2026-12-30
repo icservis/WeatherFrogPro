@@ -290,7 +290,7 @@
   line-height: 18px;
   color: var(--ink-2);
 }
-/* Room for two lines where one of its sentences may need them, so that nothing moves as they change. */
+/* Room for two lines, as its longest sentences need them, so that nothing moves as they change. */
 .road-sentence {
   min-height: 41px;
   margin-top: 15px;
@@ -520,12 +520,6 @@
 .road-slider:has(:focus-visible) .road-thumb {
   outline: 3px solid var(--blue);
   outline-offset: 2px;
-}
-
-@media (min-width: 25rem) {
-  .road-sentence:lang(en) {
-    min-height: 0;
-  }
 }
 
 /* A card where there is room beside it, and from there on as on the iPad and the Mac: the sheet beside the road. */
