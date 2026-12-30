@@ -6,7 +6,7 @@ import { Frog } from "../components/Frog";
 import { Title } from "../components/Title";
 import { WeatherIcon, type IconName } from "../components/WeatherIcon";
 import { content } from "../content";
-import { animate, easeInOut, isPaused, useStill } from "../lib/motion";
+import { animate, easeInOut, isAside, isPaused, useStill } from "../lib/motion";
 import {
   drive,
   drop,
@@ -202,6 +202,8 @@ export function Road({ lang }: { lang: Lang }) {
   const goal = useRef(FIRST_LOOK);
   const frame = useRef(0);
   const show = useRef<() => void>(undefined);
+  /** Where a finger has come down, until it is clear what it wants. */
+  const finger = useRef<[x: number, y: number]>(undefined);
   const isStill = useStill();
   const stops = drive(leave);
   const own = stops[read];
@@ -250,15 +252,20 @@ export function Road({ lang }: { lang: Lang }) {
     go({ place: TOWNS[stop].share }, isAtOnce);
   }
   function leaveAt(next: number) {
+    halt();
     setLeave(next);
     go({ celsius: drive(next).map((stop) => stop.celsius), leave: shareOf(next) });
   }
-  /** Whoever touches it has it for themselves. The dot goes to the nearest town. */
+  /** Whoever chooses something has it for themselves. The dot goes to the nearest town. */
   function halt(isAtOnce?: boolean) {
     if (!show.current) return;
     show.current();
     show.current = undefined;
     readStop(stopAt(goal.current.place), isAtOnce);
+  }
+  function choose(stop: number) {
+    halt();
+    readStop(stop);
   }
 
   // When it first comes into sight, one drives along the road, and then leaves later. It shows what one can do.
@@ -301,30 +308,35 @@ export function Road({ lang }: { lang: Lang }) {
       { rootMargin: "0px 0px -30% 0px" },
     );
     watcher.observe(area.current);
+    show.current = () => watcher.disconnect();
     return () => {
-      watcher.disconnect();
       show.current?.();
       cancelAnimationFrame(frame.current);
     };
   }, []);
 
-  /** On the line a finger or the mouse goes from stop to stop. */
+  /** On the line one goes from stop to stop. A finger may also want to scroll the page: then nothing is chosen. */
   function slide(event: PointerEvent<HTMLElement>) {
-    if (event.buttons === 0) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    const next = stopAt((event.clientX - box.left - 34) / (box.width - 68));
-    if (next !== read) readStop(next);
+    const { type, pointerType, buttons, clientX, clientY, currentTarget } = event;
+    if (type === "pointerdown") finger.current = pointerType === "mouse" ? undefined : [clientX, clientY];
+    else if (type === "pointermove" && buttons === 0) return;
+    if (finger.current && type !== "pointerup") {
+      if (!isAside(clientX - finger.current[0], clientY - finger.current[1])) return;
+      finger.current = undefined;
+    }
+    const box = currentTarget.getBoundingClientRect();
+    const next = stopAt((clientX - box.left - 34) / (box.width - 68));
+    if (next !== read || show.current) choose(next);
   }
 
   const clock = (time: number) =>
     `${String(Math.floor(time / 60) % 24).padStart(lang === "en" ? 2 : 1, "0")}:${String(time % 60).padStart(2, "0")}`;
   const number = new Intl.NumberFormat(lang === "en" ? "en-GB" : "cs-CZ", { minimumFractionDigits: 1 });
-  const detail =
-    own.millimetres > 0
-      ? text.falls(`${number.format(own.millimetres)}\u00a0mm`)
-      : own.sky === "fog"
-        ? text.sight
-        : `${text.wind} ${Math.round(own.wind * text.windFactor)}\u00a0${text.windUnit}`;
+  const detail = ({ millimetres, sky, wind }: Reading) => {
+    if (millimetres > 0) return text.falls(`${number.format(millimetres)}\u00a0mm`);
+    if (sky === "fog") return text.sight;
+    return `${text.wind} ${Math.round(wind * text.windFactor)}\u00a0${text.windUnit}`;
+  };
   const arrival = `${stops[END].time >= 1440 ? `${text.dayAfter} ` : ""}${clock(stops[END].time)}`;
   const start = `${text.tomorrow} ${clock(leave * 15)}`;
   const summary = sentence(lang, leave);
@@ -336,16 +348,9 @@ export function Road({ lang }: { lang: Lang }) {
         {text.text}
       </p>
 
-      <div
-        ref={area}
-        className="road"
-        data-enter="road"
-        style={FIRST_STYLES}
-        onPointerDown={() => halt()}
-        onKeyDown={() => halt()}
-      >
+      <div ref={area} className="road" data-enter="road" style={FIRST_STYLES}>
         {KINDS.map((kind) => (
-          <Ground key={kind} kind={kind} lang={lang} stops={stops} read={read} clock={clock} onRead={readStop} />
+          <Ground key={kind} kind={kind} lang={lang} stops={stops} read={read} clock={clock} onRead={choose} />
         ))}
         <p className="road-capsule">
           <b>{TOWNS[END][lang]}</b>
@@ -366,12 +371,12 @@ export function Road({ lang }: { lang: Lang }) {
                 {clock(own.time)}, {text.weather[own.sky]}
               </b>
               <strong>{TOWNS[read][lang]}</strong>
-              <span>{detail}</span>
+              <span>{detail(own)}</span>
             </p>
           </div>
           <p className="road-sentence">{summary}</p>
 
-          <fieldset className="road-band" onPointerDown={slide} onPointerMove={slide}>
+          <fieldset className="road-band" onPointerDown={slide} onPointerMove={slide} onPointerUp={slide}>
             <legend className="sr-only">{text.stops}</legend>
             <span className="road-skies" aria-hidden="true">
               {stops.map(({ row }, stop) => (
@@ -401,8 +406,8 @@ export function Road({ lang }: { lang: Lang }) {
                   name="stop"
                   className="sr-only"
                   checked={i === read}
-                  onChange={() => readStop(i)}
-                  aria-label={`${TOWNS[i][lang]}, ${clock(stop.time)}, ${text.weather[stop.sky]}, ${degrees(stop.celsius)}`}
+                  onChange={() => choose(i)}
+                  aria-label={`${TOWNS[i][lang]}, ${clock(stop.time)}, ${text.weather[stop.sky]}, ${degrees(stop.celsius)}, ${detail(stop)}`}
                 />
                 <span aria-hidden="true">
                   <i className="road-dot" style={{ borderColor: stop.color }} />

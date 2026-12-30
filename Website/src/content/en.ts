@@ -264,7 +264,7 @@ export const en: Content = {
     leave: "Leave",
     arrive: "Arrive",
     tomorrow: "Tomorrow",
-    dayAfter: "Thu",
+    dayAfter: "Sat",
     slider: "Time of leaving",
     stops: "The drive",
     falls: (amount: string) => `${amount} an hour`,

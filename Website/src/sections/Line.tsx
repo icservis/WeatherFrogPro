@@ -5,7 +5,7 @@ import { Title } from "../components/Title";
 import { WeatherIcon, type IconName } from "../components/WeatherIcon";
 import { content } from "../content";
 import { across, clockOf, dayOf, height, HOURS, LAST, PHONE, WIDE, type Drawing } from "../lib/chart";
-import { animate, easeInOut, easeOut, useStill } from "../lib/motion";
+import { animate, easeInOut, easeOut, isAside, useStill } from "../lib/motion";
 import type { Lang } from "../lib/site";
 
 /** Late in the morning of the second day, on the way up to the warmest hour. There the reading stops. */
@@ -171,6 +171,8 @@ export function Line({ lang }: { lang: Lang }) {
   /** How far the hours could be pulled when they were last put in their place. */
   const measured = useRef(0);
   const stop = useRef<() => void>(undefined);
+  /** Where a finger has come down. */
+  const finger = useRef([0, 0]);
   const isStill = useStill();
   const hour = HOURS[index];
 
@@ -345,11 +347,17 @@ export function Line({ lang }: { lang: Lang }) {
             className="chart-hours"
             tabIndex={-1}
             onScroll={follow}
-            onWheel={halt}
-            onTouchStart={halt}
+            onWheel={(event) => isAside(event.deltaX, event.deltaY) && halt()}
+            onClick={halt}
+            onTouchStart={({ touches }) => (finger.current = [touches[0].clientX, touches[0].clientY])}
+            onTouchMove={({ touches }) => {
+              const [x, y] = finger.current;
+              if (isAside(touches[0].clientX - x, touches[0].clientY - y)) halt();
+            }}
             onPointerDown={(event) => {
+              if (event.pointerType !== "mouse") return;
               halt();
-              if (event.pointerType === "mouse") event.currentTarget.setPointerCapture(event.pointerId);
+              event.currentTarget.setPointerCapture(event.pointerId);
             }}
             onPointerMove={(event) => {
               if (event.pointerType === "mouse" && event.buttons > 0) event.currentTarget.scrollLeft -= event.movementX;

@@ -65,6 +65,9 @@ export function useEntrances() {
   }, []);
 }
 
+/** A finger that comes down may only want to scroll the page. It wants something here once it goes sideways. */
+export const isAside = (x: number, y: number) => Math.abs(x) >= 8 && Math.abs(x) >= Math.abs(y);
+
 /** Calls `draw` with 0 to 1 until the time is over. Returns what stops it. */
 export function animate(milliseconds: number, draw: (share: number) => void) {
   const start = performance.now();

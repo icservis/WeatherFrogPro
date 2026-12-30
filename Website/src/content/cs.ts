@@ -100,7 +100,7 @@ export const cs: Content = {
     leave: "Odjezd",
     arrive: "Příjezd",
     tomorrow: "Zítra",
-    dayAfter: "Čt",
+    dayAfter: "So",
     slider: "Čas odjezdu",
     stops: "Průběh cesty",
     falls: (amount: string) => `${amount} za hodinu`,
