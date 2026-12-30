@@ -584,7 +584,9 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] The owner's test of the copy on the iPhone: location refused and allowed, the chart while the phone is turned, a drive from Prague to Brno, the alerts, all widgets, no internet, the links in About, sounds. On 2026-12-30 the owner reported: it all works. The copy was 3.0 (2), the same code as in the draft, signed for development
 - [x] Build 2 in the code (2026-12-30), for two points of the check below: the row with one official warning on the page about a drive now names the agency, and the licence in the app has the whole weather notice
 - [x] Build 3.0 (2) uploaded and in the draft in place of build 1 (2026-12-30, on the owner's yes)
-- [ ] The review, on the owner's yes
+- [x] Sent to the review: 3.0 (2), on 2026-12-30 at 20:04, on the owner's yes, who knew that iOS 18 and a real iPad were never tried. Read right before: texts, notes and licence equal the repository by checksum, 19 pictures in each language, release by hand. Apple shows "Waiting for Review" and says up to 48 hours
+- [ ] Apple's answer. It comes by e-mail to the owner. While it waits or is in review, nothing in the draft is changed
+- [ ] After the approval, on the owner's yes, together: "Release This Version" at Apple, `IS_IN_STORE` on and `npm run online`. Before that the open points on the devices on the home page
 
 ### Review of build 2 and the pictures, 2026-12-30
 
