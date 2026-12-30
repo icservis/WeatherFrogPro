@@ -137,12 +137,16 @@ every motion says something: the weather changes, the line is drawn, the drive g
 - No picture with Apple's map in it, because the repository is public. See above for what lies under the road.
 - Where a picture shows real weather, the words "Apple Weather" and the link to its other sources stay beside it (`Source.tsx`).
 - Apple's devices come from Apple's own "Product Bezels" and stay as they are: whole, upright, no shadow, nothing on top,
-  never moving. The bare frames stay out of the repository. A drawn or turning iPhone of our own is not allowed.
+  never moving. Apple asks for at least 200 pixels, by its words in height. The iPhone here is never narrower than that,
+  so that the app on it can be read (`show.css`). The bare frames stay out of the repository. A drawn or turning iPhone of
+  our own is not allowed.
 - The pictures and films here show real weather, and the words beside them say so. The iPad pictures in
   `Store/Pictures/Clean` have since been replaced by ones with made-up weather for the App Store. Those must not stand
   beside the words "real weather" or "Apple Weather", so do not run `scripts/devices.py` for the iPad with them.
 - No Apple logo and no SF Symbols. The weather signs in `WeatherIcon.tsx` are our own.
-- The frog is only the original one from 2012. It is never redrawn.
+- The frog is only the original one from 2012. It is never redrawn. `raw/frog-edge` holds the app's own pictures of it, the
+  larger ones (`@3x`), and `raw/icon` the layers of the app's icon. When the app gets new ones, copy them here and run
+  `scripts/art.py`, `scripts/sharing.mjs` and Prettier.
 - The home page keeps to the facts in `Store/Texts/appstore.*.md`. Not in the app, so never here: rain radar, moon phases,
   widgets on the Mac, turn-by-turn navigation, weather without a connection, choosing kinds of alerts.
 - Alerts depend on the device, so no text may promise that one arrives, or when.

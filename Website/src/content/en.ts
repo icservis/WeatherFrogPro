@@ -123,7 +123,7 @@ export const en: Content = {
   skip: "Skip to the content",
   contents: "On this page",
   nav: { home: "WeatherFrog, home page", label: "Main", privacy: "Privacy", support: "Support", language: "Language" },
-  store: { soon: "Coming soon to the App Store", get: "Get it in the App Store" },
+  store: { soon: "Coming soon to the App Store", get: "Get it on the App Store" },
   hero: {
     title: "The\u00a0weather frog\u00a0is\u00a0back.",
     text: "One big number, a sky that follows the weather, and the original frog from 2012. Free, for iPhone and iPad.",
@@ -342,7 +342,7 @@ export const en: Content = {
       "In the app, the weather comes from Apple Weather, and maps and roads from Apple Maps. The weather drawn on this page is an example.",
     towns: ["Town list from ", ", ", ", changed."],
     marks:
-      "Apple, iPhone, iPad and App Store are trademarks of Apple Inc., registered in the U.S. and other countries.",
+      "Apple, iPhone, iPad and iPadOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc.",
   },
   pictures: {
     today:

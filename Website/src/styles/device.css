@@ -11,7 +11,8 @@
   height: 100%;
 }
 .device-phone {
-  aspect-ratio: 1302 / 2717;
+  --shape: 1302 / 2717;
+  aspect-ratio: var(--shape);
 }
 .device-pad {
   aspect-ratio: 2245 / 2932;
@@ -45,7 +46,7 @@
     0 1.75rem 3.5rem -1.25rem rgb(8 16 34 / 0.45);
 }
 .is-plain.device-phone {
-  aspect-ratio: 1206 / 2622;
+  --shape: 1206 / 2622;
   border-radius: calc(140 / 1206 * 100%) / calc(140 / 2622 * 100%);
 }
 .is-plain.device-pad {

@@ -174,7 +174,7 @@ export const cs: Content = {
       "Počasí v aplikaci pochází z Apple Weather, mapy a cesty z Map Apple. Počasí nakreslené na této stránce je jen ukázka.",
     towns: ["Seznam měst z ", ", licence ", ", upraveno."],
     marks:
-      "Apple, iPhone, iPad a App Store jsou ochranné známky společnosti Apple Inc. registrované v USA a dalších zemích.",
+      "Apple, iPhone, iPad a iPadOS jsou ochranné známky společnosti Apple Inc. registrované v USA a dalších zemích a oblastech. App Store je značka služeb společnosti Apple Inc.",
   },
   pictures: {
     today: "První stránka aplikace na iPhonu: velká teplota na obloze, žába na okraji listu a příští hodiny jako čára.",

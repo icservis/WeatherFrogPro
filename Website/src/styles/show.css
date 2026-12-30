@@ -22,11 +22,12 @@
   justify-items: center;
   align-items: center;
   overflow: hidden;
-  padding: min(2.5rem, 12.5vw);
+  padding-block: min(2.5rem, 12.5vw);
   border-radius: 1.75rem;
 }
+/* Apple wants its devices at least 200 pixels large, by its words in height. Ours are that wide, to be read as well. */
 .show-layer .device {
-  width: min(100%, 16rem);
+  width: clamp(200px, 100% - 5rem, 16rem);
 }
 .show-word {
   position: relative;
@@ -45,10 +46,10 @@
 .show-word button {
   display: none;
 }
-@media (min-width: 20rem) {
-  .show-pause {
-    display: none;
-  }
+/* Above the three films, as each of them plays while it is in sight. */
+.show-pause {
+  grid-column: 1 / -1;
+  margin-top: -1.5rem;
 }
 .show-source {
   grid-column: 1 / -1;
@@ -60,13 +61,25 @@
     padding-block: 9.5rem 0;
   }
   .show-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+  }
+  .show-word {
+    align-self: center;
+  }
+}
+/* Side by side only where each iPhone has its room. */
+@media (min-width: 64rem) {
+  .show-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 1.25rem;
   }
   .show-layer {
     order: 1;
   }
   .show-word {
     order: 2;
+    align-self: start;
   }
 }
 @media (max-width: 47.99rem) {
@@ -77,10 +90,12 @@
 
 /*
  * With motion: the pane stays for a while, and the pages rise over each other. On a narrow window the headline first
- * goes out at the top (`--out`), so that the iPhone gets its room. Safari's own bars leave little of it. With very
- * large letters nothing is left of it, so there the pages stand in a row too, and the films can be stopped above them.
+ * goes out at the top (`--out`), so that the iPhone gets its room. Safari's own bars leave little of it. The stage never
+ * gets lower than an iPhone of 200 pixels needs. Where that is too much for the window, the pane is higher than it, and
+ * the line about the sources comes into sight at the end. With very large letters nothing is left of the room, so there
+ * the pages stand in a row too.
  */
-@media (prefers-reduced-motion: no-preference) and (min-width: 20rem) and ((min-height: 36rem) or ((min-height: 30rem) and (max-width: 63.99rem))) {
+@media (prefers-reduced-motion: no-preference) and (min-width: 20rem) and (min-height: 37rem) {
   :root.moves {
     .show {
       padding-block: 2rem 0;
@@ -92,13 +107,14 @@
     .show-pane {
       position: sticky;
       top: calc(var(--out) * -1);
-      height: calc(100svh + var(--out));
+      display: grid;
+      min-height: calc(100svh + var(--out));
     }
     .show-grid {
+      --air: clamp(0.75rem, 9svh - 2.25rem, 2.75rem);
       grid-template: calc(var(--out) - 1.25rem) minmax(0, 1fr) auto auto / minmax(0, 1fr);
       gap: 1.25rem;
-      height: 100%;
-      padding-block: 1rem;
+      padding-block: clamp(0.5rem, 6svh - 1.5rem, 1rem);
     }
     .show-grid .title {
       align-self: end;
@@ -107,23 +123,22 @@
     .show-stage {
       position: relative;
       display: grid;
-      min-height: 0;
+      min-height: calc(200px * 2717 / 1302 + 2 * var(--air));
     }
     .show-layer {
       grid-area: 1 / 1;
       order: 0;
-      min-height: 0;
-      padding: clamp(1rem, 3.5svh, 2.75rem);
+      container-type: size;
+      padding: var(--air);
       border-radius: 2rem;
       clip-path: inset(calc((1 - var(--shown, 0)) * 100%) 0 0 round 2rem);
     }
     .show-layer:first-child {
       --shown: 1;
     }
+    /* As large as its stage allows, in height and in width. */
     .show-layer .device {
-      width: auto;
-      height: 100%;
-      min-height: 0;
+      width: min(100cqw, 100cqh * var(--shape));
     }
     /* Beside the name of the page, as there is no room beside the screen. The words come later and would lie on it. */
     .show-pause {
@@ -131,7 +146,7 @@
       z-index: 1;
       right: 0;
       bottom: -3.25rem;
-      display: grid;
+      margin: 0;
       color: var(--ink-2);
       background: var(--well);
     }
@@ -161,6 +176,7 @@
         --out: 0rem;
       }
       .show-grid {
+        --air: clamp(1rem, 3.5svh, 2.75rem);
         grid-template: 1fr auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
         gap: 0 3rem;
         padding-block: 2.5rem;
