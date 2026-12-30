@@ -80,7 +80,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         SharedGroup: $(SHARED_GROUP)
-        NSHumanReadableCopyright: "© 2013–2026 IC Servis, s.r.o. All rights reserved."
+        NSHumanReadableCopyright: "© 2012–2026 IC Servis, s.r.o. All rights reserved."
         LSApplicationCategoryType: public.app-category.weather
         # Nothing but the connections of the system is encrypted.
         ITSAppUsesNonExemptEncryption: false

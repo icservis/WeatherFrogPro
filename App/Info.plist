@@ -42,7 +42,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.weather</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>© 2013–2026 IC Servis, s.r.o. All rights reserved.</string>
+	<string>© 2012–2026 IC Servis, s.r.o. All rights reserved.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
 	<key>NSLocationUsageDescription</key>

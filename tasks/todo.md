@@ -522,7 +522,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [ ] Address, e-mail and date put in on the day the website goes online, the phone into the licence for the store. Until then they lie in `Store/Texts/facts.local.md`, not in git
 - [x] The address of the website: `weatherfrog.sebthe.dev` (chosen by the owner, 2026-12-29)
 - [x] The website built and brought in, folder `Website` (2026-12-30)
-- [ ] One first year for the copyright line: the website says 2012, the app and `LICENSE` say 2013
+- [x] One first year for the copyright line: 2012, the year of the first app in the store, in the app, `LICENSE` and the website (chosen by the owner, 2026-12-30)
 - [ ] The website online at that address before any upload: the app leads to `/privacy/`, `/support/`, `/cs/privacy/` and `/cs/support/`, and until then these links open nothing
 - [x] Links to both pages in the app: About and the Help menu of the Mac, in the language of the app. Apple asks for the policy inside the app
 - [x] Licence page in the app with both notices
