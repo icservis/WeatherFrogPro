@@ -62,3 +62,7 @@
 - Data in the app group outlive a change of the ID, data in the app's own folder do not. Alerts, sound, permissions and
   placed widgets start anew.
 - A count of passed tests that differs by one: look for a line of the log that was cut in two before anything else.
+
+## Sharpness of pictures
+- Pixels are not detail. An enlarged picture is measured by what it was made from, not by its size.
+- A new enlargement is proved the same picture by scaling it down to the drawing and by the difference, not by eye alone.

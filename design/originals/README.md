@@ -7,3 +7,4 @@ Unchanged copies from the owner's image folder, 2026-12-24. Animations start fro
 - `waitingFrog*`: the stopwatch frog, upright and lying down. `waitingFrogPortrait-768.png` (768x1024) is a larger one from the 2014 project and the source of the animation.
 - `happyFrog-` (640x480): deck-chair frog on a white background. No use of it found in the old code. Needs cutting out.
 - `iTunesArtwork-512`: the old App Store icon.
+- `frog-sitting` (600x400, Adobe RGB): the sitting frog, `zaba.png` in the old app's assets, copied 2026-12-29. The app icon is his head.

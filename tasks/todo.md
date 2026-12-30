@@ -424,7 +424,7 @@ Limits checked on 2026-12-24:
 - [x] The frog on the edge blinks, breathes and lifts a finger, in five moods: awake, rain, heat, night and frost, asleep. Still when Reduce Motion is on
 - [x] Put him on the Today page and into the chart in place of the still `EdgeFrog`, with the mood that follows from the weather. Done 2026-12-26: he goes on blinking while the page is scrolled, and a tap makes him blink and croak. Pulling the page down to refresh plays the drip
 - [x] Paused when off screen or in the background
-- [x] Larger artwork: not needed. The frog is at most 320 pt wide, his picture has 848 pixels, so on the sharpest screens he is enlarged by 13 % and everywhere else made smaller (checked 2026-12-27)
+- [x] Larger artwork (2026-12-29): the 848 pixels counted on 2026-12-27 held only 424 of real detail. The frog on the edge and the icon's frog are now enlarged sharp from the drawings (`design/rim/enlarge.py`, `icon.py`), the edge frog at 3x too. The owner approved the sharper frog and icon on 2026-12-30. The waiting frog, seen only in the hidden gallery, is as before
 - [x] Tiny sounds, with their switch in the settings (phase 2b, step 8, 2026-12-26). Not heard on a real device yet. Only after a tap, quiet, in step with the animation. Ambient audio session, so the silent switch mutes them and music keeps playing. Never from widgets
 - Set aside: Ladder score with a visible explanation of why the frog sits where it does
 - [x] Layered app icon in Icon Composer, light, dark, tinted and clear: the frog's face before the sun, from the original painting (2026-12-27). It is my pick out of three. The owner has not chosen yet; the other two are kept, and a change is one folder

@@ -3,32 +3,32 @@
 
 Usage: uv run --with pillow --with numpy --with scipy design/rim/frames.py
 
-Every frame is FrogEdgeOpen.png, pixel for pixel, except where something moves:
+Every frame is FrogEdgeOpen.png of the same scale, pixel for pixel, except where something moves:
 - the eyes come from the half-open and the closed drawing of 2013. Only the eyes, because the nostrils
   and the mouth sit about a pixel apart in the three drawings and would twitch with every blink;
 - the finger is bent by moving pixels smoothly about its knuckle, so nothing is torn and no gap opens.
 """
 import json
-from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 from scipy import ndimage
 
-ROOT = Path(__file__).resolve().parents[2]
-ORIGINALS = ROOT / "design/originals"
+from enlarge import ROOT, drawing, read, straight, write
+
 ASSETS = ROOT / "App/Assets.xcassets"
-# Where the edge picture lies in the drawing at twice its size, as in cut-frog.py.
-LEFT, WIDTH, HEIGHT = 214, 848, 256
+# The part of the drawing that is kept, in points, as in cut-frog.py.
+LEFT, WIDTH, HEIGHT = 107, 424, 128
 
-# Both eyes in the edge picture: middle and half axes of a region that holds the eye in all three
-# drawings and whose rim runs through skin that is alike in them, or through empty air.
-EYES = [(262, 74, 68, 74), (568, 74, 68, 74)]
-FEATHER = 5
+# Both eyes in the edge picture, in points: middle and half axes of a region that holds the eye in all
+# three drawings and whose rim runs through skin that is alike in them, or through empty air.
+EYES = [(131, 37, 34, 37), (284, 37, 34, 37)]
+FEATHER = 2.5
 
-# The finger that lifts: its knuckle, its tip, and how far the tip turns, in degrees.
-KNUCKLE, TIP, TURN = (690, 180), (814, 236), -6
+# The finger that lifts: its knuckle and its tip in points, and how far the tip turns, in degrees.
+KNUCKLE, TIP, TURN = (345, 90), (407, 118), -6
 LEVELS = 5
+SCALES = (2, 3)
 
 
 def load(path):
@@ -52,21 +52,14 @@ def save(pixels, asset, profile=None):
     (folder / "Contents.json").write_text(json.dumps(contents, indent=2) + "\n")
 
 
-def enlarged(name):
-    """The drawing at twice its size and sharpened as the open one was, then cropped to the edge picture."""
-    small = load(ORIGINALS / name)
-    size = (small.shape[1] * 2, small.shape[0] * 2)
-    big = np.dstack([np.asarray(Image.fromarray(small[..., i].astype("float32")).resize(size, Image.LANCZOS))
-                     for i in range(4)])
-    alpha = big[..., 3:].clip(0, 255)
-    colour = np.where(alpha > 1, big[..., :3] * 255 / np.maximum(alpha, 1), 0).clip(0, 255).astype("uint8")
-    sharp = np.asarray(Image.fromarray(colour).filter(ImageFilter.UnsharpMask(1.6, 70, 0))).astype(float)
-    return np.dstack([sharp * alpha / 255, alpha])[:HEIGHT, LEFT:LEFT + WIDTH]
+def eyes_of(name, scale):
+    """The drawing of 2013 with these eyes, cut to the edge picture like the open one."""
+    return drawing(name, scale)[: HEIGHT * scale, LEFT * scale:(LEFT + WIDTH) * scale]
 
 
-def with_eyes(still, other):
-    y, x = np.mgrid[:HEIGHT, :WIDTH]
-    share = np.zeros((HEIGHT, WIDTH))
+def with_eyes(still, other, scale):
+    y, x = np.mgrid[: still.shape[0], : still.shape[1]] / scale
+    share = np.zeros(still.shape[:2])
     for cx, cy, rx, ry in EYES:
         inside = (1 - np.hypot((x - cx) / rx, (y - cy) / ry)) * min(rx, ry)
         share = np.maximum(share, np.clip(inside / FEATHER, 0, 1))
@@ -74,16 +67,17 @@ def with_eyes(still, other):
     return still * (1 - share) + other * share
 
 
-def with_finger(still, lift):
+def with_finger(still, lift, scale):
     """Turns the pixels about the knuckle: none of the turn at the knuckle, all of it at the tip."""
-    y, x = np.mgrid[:HEIGHT, :WIDTH].astype(float)
-    along = np.subtract(TIP, KNUCKLE)
+    y, x = np.mgrid[: still.shape[0], : still.shape[1]].astype(float)
+    knuckle = np.multiply(KNUCKLE, scale)
+    along = np.subtract(TIP, KNUCKLE) * scale
     length = np.hypot(*along)
-    dx, dy = x - KNUCKLE[0], y - KNUCKLE[1]
+    dx, dy = x - knuckle[0], y - knuckle[1]
     share = np.clip((dx * along[0] + dy * along[1]) / length ** 2, 0, 1)
     angle = -np.radians(TURN) * lift * share * share * (3 - 2 * share)
-    source_x = KNUCKLE[0] + dx * np.cos(angle) - dy * np.sin(angle)
-    source_y = KNUCKLE[1] + dx * np.sin(angle) + dy * np.cos(angle)
+    source_x = knuckle[0] + dx * np.cos(angle) - dy * np.sin(angle)
+    source_y = knuckle[1] + dx * np.sin(angle) + dy * np.cos(angle)
     bent = np.dstack([ndimage.map_coordinates(still[..., i], [source_y, source_x], order=3, prefilter=True)
                       for i in range(4)]).clip(0, 255)
     bent[..., :3] = np.minimum(bent[..., :3], bent[..., 3:])
@@ -91,11 +85,14 @@ def with_finger(still, lift):
 
 
 def main():
-    still = load(ROOT / "App/Rim.xcassets/FrogEdgeOpen.imageset/FrogEdgeOpen@2x.png")
-    save(with_eyes(still, enlarged("frog-mid@2x.png")), "FrogEdgeHalf")
-    save(with_eyes(still, enlarged("frog-close@2x.png")), "FrogEdgeClosed")
+    def still(scale):
+        return read(ROOT / f"App/Rim.xcassets/FrogEdgeOpen.imageset/FrogEdgeOpen@{scale}x.png")
+
+    for name, asset in (("frog-mid@2x.png", "FrogEdgeHalf"), ("frog-close@2x.png", "FrogEdgeClosed")):
+        write(lambda scale: straight(with_eyes(still(scale), eyes_of(name, scale), scale)), asset, SCALES, "Assets")
     for level in range(1, LEVELS + 1):
-        save(with_finger(still, level / LEVELS), f"FrogEdgeFinger{level}")
+        write(lambda scale: straight(with_finger(still(scale), level / LEVELS, scale)),
+              f"FrogEdgeFinger{level}", SCALES, "Assets")
 
 
 if __name__ == "__main__":
