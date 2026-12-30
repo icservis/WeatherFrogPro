@@ -1,123 +1,450 @@
-/* 72 hours as one line on a plain ground. The frog holds the axis and goes along with the finger. */
-.line {
-  --hot: light-dark(#ea4f14, #ff7a33);
-  --cool: light-dark(#f4ab26, #ffcf5c);
+/*
+ * The chart of the app. Its own code has painted the sky, the paper and the line (see scripts/chart). Everything that is
+ * read or that moves lies over them, in the sizes and colours of the app. One `--u` is one of its points.
+ */
+.chart {
+  --ink: light-dark(#0d1a26, #f3f6f8);
+  --ink-2: light-dark(#4d5b68, #a9b5c0);
+  --wet: light-dark(#085bb5, #6fbcff);
+  --rain: light-dark(#3d9bf0, #3f9df2);
+  --lit: light-dark(#ffefd2, #1f2f42);
+  --sheet: light-dark(#fffcf5, #0b1420);
+  --cast: light-dark(rgb(122 63 0 / 0.34), rgb(0 0 0 / 0.8));
+  --sun: #ffb800;
+  --moon: #dfe5ff;
   position: relative;
-  margin-top: 2rem;
-  cursor: ew-resize;
-  touch-action: pan-y;
-  user-select: none;
-}
-.line-now {
-  font-size: clamp(5rem, 11vw, 8.5rem);
-  font-weight: 600;
-  line-height: 0.76;
-  letter-spacing: -0.06em;
+  margin-top: 2.75rem;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.line-drawing {
+.chart-canvas {
   position: relative;
-  height: 17rem;
-  border-bottom: 1px solid var(--ink);
+  height: calc(var(--tall) * var(--u));
 }
-.line-curve {
+.chart :is(.chart-ground, .chart-line) {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: calc(var(--long) * var(--u));
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* ---- Words, rain, wind and weather ---- */
+
+.chart-word {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  line-height: 1;
+  transition: opacity 150ms linear;
+}
+.chart-word.is-aside {
+  opacity: 0;
+}
+.chart-hour,
+.chart-sum,
+.chart-wind {
+  font-size: max(11px, 13 * var(--u));
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.chart-hour.is-now,
+.chart-wind,
+.chart-sum {
+  font-weight: 600;
+  color: var(--ink);
+}
+.chart-sum {
+  color: var(--wet);
+}
+.chart-figure,
+.chart-day {
+  font-size: calc(17 * var(--u));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+/* Clear of the shadow of the line. */
+.chart-figure {
+  margin-top: calc(2 * var(--u));
+}
+.chart-wind {
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
+}
+.chart-wind svg {
+  width: calc(11 * var(--u));
+  height: calc(11 * var(--u));
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chart-rain {
+  position: absolute;
+  border-radius: calc(4.4 * var(--u));
+  background: linear-gradient(
+    color-mix(in srgb, var(--rain) 45%, transparent),
+    var(--rain) calc(var(--room) / 2 * var(--u))
+  );
+  translate: -50%;
+}
+.chart-dry {
+  position: absolute;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: var(--rain);
+  opacity: 0.55;
+  translate: -50%;
+}
+.chart-sign {
+  position: absolute;
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  margin: calc(-14 * var(--u));
+  filter: drop-shadow(0 calc(1 * var(--u)) calc(2 * var(--u)) var(--shade));
+}
+.chart-title {
+  position: absolute;
+  z-index: 1;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+
+/* ---- The hour that is read ---- */
+
+.chart :is(.chart-dot, .chart-halo, .chart-beam) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  translate: calc((var(--first) + var(--hour) * var(--step)) * var(--u)) calc(var(--y) * var(--u));
+}
+.chart-dot {
+  width: calc(19 * var(--u));
+  height: calc(19 * var(--u));
+  margin: calc(-9.5 * var(--u));
+  border: calc(3 * var(--u)) solid var(--dot);
+  border-radius: 50%;
+  outline: 1px solid var(--ring);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--light) 30%, #fff);
+  transition:
+    border-color 150ms linear,
+    outline-color 150ms linear;
+}
+.chart-halo {
+  width: calc(60 * var(--u));
+  height: calc(60 * var(--u));
+  margin: calc(-30 * var(--u));
+  border-radius: 50%;
+  background: var(--light);
+  opacity: var(--halo);
+  mask: radial-gradient(
+    closest-side,
+    #000,
+    rgb(0 0 0 / 0.926) 16.7%,
+    rgb(0 0 0 / 0.741) 33.3%,
+    rgb(0 0 0 / 0.5) 50%,
+    rgb(0 0 0 / 0.259) 66.7%,
+    rgb(0 0 0 / 0.074) 83.3%,
+    transparent
+  );
+}
+/* From the mark down through the rows: the light of the hour falls on them. At the running hour there is none. */
+.chart-beam {
+  width: calc(34 * var(--u));
+  height: calc((var(--foot) - var(--y)) * var(--u));
+  margin-left: calc(-17 * var(--u));
+  opacity: min(var(--hour) * 2, 1);
+}
+.chart-beam::before,
+.chart-beam::after {
+  content: "";
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+  transition: background-color 150ms linear;
 }
-.line-night {
+.chart-beam::before {
+  background: var(--dot);
+  opacity: 0.4;
+  mask:
+    linear-gradient(#000, transparent),
+    linear-gradient(
+      90deg,
+      transparent,
+      rgb(0 0 0 / 0.109) 12.5%,
+      rgb(0 0 0 / 0.33) 25%,
+      rgb(0 0 0 / 0.63) 37.5%,
+      #000 50%,
+      rgb(0 0 0 / 0.63) 62.5%,
+      rgb(0 0 0 / 0.33) 75%,
+      rgb(0 0 0 / 0.109) 87.5%,
+      transparent
+    );
+  mask-composite: intersect;
+}
+.chart-beam::after {
+  inset-inline: calc(50% - 1px);
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--dot), light-dark(#000, #fff) 12%);
+  mask: linear-gradient(#000, rgb(0 0 0 / 0.85) 35%, rgb(0 0 0 / 0.18) 93%, transparent);
+}
+
+/* ---- The frog holds the edge, and what is under it says what the hour is like ---- */
+
+.chart-frog {
   position: absolute;
-  inset-block: 0;
-  background: light-dark(rgb(24 44 92 / 0.05), rgb(255 255 255 / 0.045));
+  width: var(--frog);
+  pointer-events: none;
 }
-.line-rain {
+/* The shadow of the app's frog, 10 of 340 points wider on every side. */
+.frog-shadow {
   position: absolute;
-  bottom: 0;
-  width: 0.7%;
-  border-radius: 2px 2px 0 0;
-  background: var(--drop);
-  transform: translateX(-50%);
+  width: calc(var(--frog) * 340 / 320);
+  aspect-ratio: 340 / 117;
+  background: var(--cast);
+  mask: url("../assets/chart/frog-shadow.webp") 0 0 / 100% auto no-repeat;
 }
-.line-turn {
+.chart-when,
+.chart-condition,
+.chart-row {
+  display: block;
+  white-space: nowrap;
+}
+.chart-when {
+  letter-spacing: -0.02em;
+}
+.chart-when b,
+b.chart-when,
+.chart-row b {
+  font-weight: 600;
+}
+.chart-condition,
+.chart-row {
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+}
+.chart-row b {
+  margin-left: 0.25em;
+  color: var(--ink);
+}
+.chart-row b.is-wet {
+  color: var(--wet);
+}
+
+/* Reached with the keyboard and by screen readers. A finger or the mouse moves the hours themselves. */
+.chart-slider {
   position: absolute;
-  font-size: 0.95rem;
-  font-weight: 550;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  transform: translate(-50%, 1rem);
-  transition: opacity 160ms ease;
-}
-.line-turn.is-top {
-  transform: translate(-50%, -1.9rem);
-}
-.line-hair {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  bottom: 0;
-  width: 1px;
-  background: var(--ink);
-  opacity: 0.45;
-}
-.line-dot {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: 1.1rem;
-  height: 1.1rem;
-  border: 4px solid var(--ink);
-  border-radius: 50%;
-  background: var(--paper);
-  transform: translate(-50%, -50%);
-}
-.line-frog {
-  position: relative;
-  z-index: 1;
-  left: var(--x);
-  width: 7.5rem;
-  transform: translateX(-50%);
-}
-.line-frog:has(:focus-visible) .frog {
-  outline: 3px solid var(--blue);
-  outline-offset: 4px;
-  border-radius: 1rem;
-}
-.line-slider {
-  position: absolute;
-  inset: -3rem 0 auto;
-  width: 100%;
-  height: 3.5rem;
+  inset: auto 1rem 1rem;
+  width: calc(100% - 2rem);
+  height: 3rem;
   opacity: 0;
   pointer-events: none;
 }
-.line-time {
+.chart:has(:focus-visible) > div {
+  outline: 3px solid var(--blue);
+  outline-offset: 4px;
+}
+/* Here the hours go from one side of the window to the other. */
+@media (max-width: 47.99rem) {
+  .chart:has(:focus-visible) > div {
+    outline-offset: -3px;
+  }
+}
+
+/* ---- Narrow: the hours are pulled, as on the iPhone ---- */
+
+.chart-wide {
+  display: none;
+}
+.chart-phone {
+  --u: 1px;
+  --long: 1240;
+  --tall: 622;
+  --first: 32;
+  --step: 13.589;
+  --room: 40;
+  --foot: 622;
+  --y: var(--phone-y);
+  --frog: 176px;
   position: relative;
-  height: 4.75rem;
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
+  overflow: hidden;
+  /* The sky's own colour, so that the words can be read before its picture is there. */
+  background: light-dark(#2b6cbc, #14539d);
+  margin-inline: calc(-1 * max(1.25rem, env(safe-area-inset-left))) calc(-1 * max(1.25rem, env(safe-area-inset-right)));
 }
-.line-time > * {
+.chart-hours {
+  overflow: auto hidden;
+  overscroll-behavior-x: none;
+  scrollbar-width: none;
+  cursor: grab;
+  outline: none;
+}
+.chart-hours:active {
+  cursor: grabbing;
+}
+/* As far as in the app on its own screen. On a wider one the mark goes further and the hours less far. */
+.chart-phone .chart-canvas {
+  width: max(1057px, 100% + 355px);
+  overflow: clip;
+}
+.chart-phone .chart-title {
+  top: 2.25rem;
+  left: 1.25rem;
+  font-size: 22px;
+  color: #fff;
+}
+/* The name stands over the light hours of its day and stays in sight as long as they do. */
+.chart-day-room {
   position: absolute;
-  line-height: 1;
+  top: 80px;
+  display: flex;
+  color: #fff;
 }
-.line-time > span {
-  top: 1.35rem;
-  transform: translateX(-50%);
+.chart-day-room > .chart-day {
+  position: sticky;
+  inset-inline: 1.25rem;
+  margin-inline: auto;
 }
-.line-time > strong {
-  bottom: 0;
-  padding-left: 0.6rem;
-  border-left: 1px solid var(--rule);
-  font-size: 0.95rem;
-  font-weight: 550;
-  line-height: 1.4;
-  color: var(--ink);
+.chart-day-room > .is-first {
+  margin-inline: 0;
+}
+.chart-sheet {
+  position: relative;
+  height: 178px;
+  margin-top: -40px;
+}
+.chart-paper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 40px 40px 0 0;
+  background: linear-gradient(var(--lit), var(--sheet));
+}
+.chart-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 40px 40px 0 0;
+  box-shadow: 0 -5px 20px light-dark(rgb(122 63 0 / 0.15), rgb(0 0 0 / 0.7));
+}
+.chart-sheet .chart-frog {
+  right: 18px;
+}
+.chart-sheet .frog-shadow {
+  top: calc(var(--frog) * -0.2205);
+  right: calc(18px - var(--frog) * 19 / 320);
+}
+.chart-number {
+  position: absolute;
+  top: 25px;
+  left: 1.25rem;
+  /* The ring and the curves of the digits stand out of the number's own box. */
+  padding: 0.1em 0.4em 0.1em 0;
+  margin-top: -0.1em;
+  font-size: 104px;
+  --figure: transparent;
+  background: linear-gradient(light-dark(#0d1a26, #fff), light-dark(#0d1a26, #f3f6f8), light-dark(#1b2c3b, #d5dee6));
+  background-clip: text;
+}
+.chart-words {
+  position: absolute;
+  top: 20px;
+  left: 176px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.chart-words .chart-when {
+  font-size: 22px;
+  line-height: 28px;
+}
+.chart-words .chart-condition {
+  margin-bottom: 8px;
+  font-size: 17px;
+  line-height: 22px;
+}
+.chart-words .chart-row + .chart-row {
+  margin-top: 2px;
 }
 @media (min-width: 48rem) {
-  .line-drawing {
-    height: 22rem;
+  .chart-phone {
+    margin-inline: 0;
+    border-radius: 1.75rem;
+  }
+}
+
+/* ---- Wide: all hours at once, as on the iPad and the Mac ---- */
+
+@media (min-width: 60rem) {
+  .chart-phone {
+    display: none;
+  }
+  .chart-wide {
+    --long: 1168;
+    --tall: 674;
+    --first: 306;
+    --step: 11.465;
+    --room: 62;
+    --foot: 599;
+    --y: var(--wide-y);
+    display: block;
+    container-type: inline-size;
+    overflow: hidden;
+    background: light-dark(#67abee, #1658a4);
+    border-radius: 1.75rem;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .chart-wide > .chart-canvas {
+    --u: calc(100cqw / 1168);
+    --frog: calc(260 * var(--u));
+  }
+  .chart-wide .chart-title {
+    top: calc(36 * var(--u));
+    left: calc(32 * var(--u));
+    font-size: calc(28 * var(--u));
+    line-height: calc(36 * var(--u));
+    color: light-dark(#062a52, #fff);
+  }
+  .chart-shelf {
+    position: absolute;
+    top: calc(222.3 * var(--u));
+    left: 0;
+    width: calc(320 * var(--u));
+    height: calc(120 * var(--u));
+    overflow: hidden;
+  }
+  .chart-shelf > .frog-shadow {
+    top: calc(-57.3 * var(--u));
+    left: calc(31 * var(--u));
+  }
+  .chart-wide .chart-frog {
+    top: calc(222.3 * var(--u));
+    left: calc(32 * var(--u));
+  }
+  .chart-reading {
+    position: absolute;
+    top: calc(258.7 * var(--u));
+    left: calc(32 * var(--u));
+    font-size: calc(15 * var(--u));
+    line-height: calc(20 * var(--u));
+  }
+  .chart-reading.is-rain {
+    top: calc(493 * var(--u));
+  }
+  .chart-reading.is-wind {
+    top: calc(601 * var(--u));
+  }
+  .chart-reading .chart-when {
+    font-size: calc(22 * var(--u));
+    line-height: calc(28 * var(--u));
   }
 }

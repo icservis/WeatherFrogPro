@@ -26,30 +26,35 @@
       transform: none;
     }
 
-    /* ---- The line is drawn while the frog walks along it: see `WALK` in Line.tsx ---- */
+    /* ---- The line is drawn while the reading walks along it: see `WALK` in Line.tsx ---- */
 
     [data-enter="line"] {
-      .line-curve {
-        clip-path: inset(-10% 100% -10% 0);
+      /* Not all of it, or the browser takes the picture for hidden and loads it too late. That part is empty. */
+      .chart-line {
+        clip-path: inset(0 99% 0 0);
       }
-      .line-turn {
+      .chart-sign {
         opacity: 0;
+        scale: 0.4;
       }
-      .line-rain {
-        transform: translateX(-50%) scaleY(0);
-        transform-origin: bottom;
+      .chart-rain {
+        scale: 1 0;
+        transform-origin: top;
       }
-      &[data-in] .line-curve {
-        clip-path: inset(-10% -1% -10% 0);
+      &[data-in] .chart-line {
+        clip-path: inset(0);
         transition: clip-path 2200ms cubic-bezier(0.45, 0, 0.35, 1);
       }
-      &[data-in] .line-turn:not(.opacity-0) {
+      &[data-in] .chart-sign {
         opacity: 1;
-        transition: opacity 400ms ease calc(200ms + var(--at) * 1900ms);
+        scale: 1;
+        transition:
+          opacity 300ms ease calc(200ms + var(--at) * 1900ms),
+          scale 600ms cubic-bezier(0.3, 1.5, 0.5, 1) calc(200ms + var(--at) * 1900ms);
       }
-      &[data-in] .line-rain {
-        transform: translateX(-50%);
-        transition: transform 700ms var(--ease) calc(300ms + var(--at) * 1900ms);
+      &[data-in] .chart-rain {
+        scale: 1;
+        transition: scale 700ms var(--ease) calc(300ms + var(--at) * 1900ms);
       }
     }
 
@@ -120,7 +125,7 @@
   :is(
     [data-enter],
     [data-enter="title"] > span,
-    [data-enter="line"] :is(.line-curve, .line-turn, .line-rain),
+    [data-enter="line"] :is(.chart-line, .chart-sign, .chart-rain),
     [data-enter="road"] :is(.road, .road > li),
     .hero-words > *,
     .figure,

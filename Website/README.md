@@ -43,6 +43,8 @@ Every page is written out at build time. Only the two home pages carry a script;
 | The frog and the icons                         | `uv run scripts/art.py`, from the originals in `raw/`                                                  |
 | The frog's blinking, breathing and fingers     | `node scripts/motion.mjs`, with the timing of the app                                                  |
 | Rain, snow and stars                           | `node scripts/weather.mjs`                                                                             |
+| The chart of the 72 hours                      | `scripts/chart/paint.sh <folder>`, then `node scripts/chart/pack.mjs <folder>`: see below              |
+| The weather on that chart                      | `scripts/chart/weather.json`, then paint it again                                                      |
 
 ## The look
 
@@ -55,6 +57,20 @@ Their word on the first version was that it had to be much cleaner, like their o
 - One idea and one picture per section; everything smaller goes into the list "Also in the app".
 - The frog appears where it does something. It is not decoration for every section.
 - Skies are plain gradients with what falls, shines or passes in them. No scenery.
+
+## The chart of the 72 hours
+
+Their word on our own plain drawing was that it did not look like the app. So the app paints it itself: `paint.sh` copies
+the app into another folder and lets its own drawing code (`HourSky`, `SkyMarks`, `SheetPaint`, `GraphLayout`) paint the
+sky, the paper and the line, light and dark, once as on the iPhone and once as on the iPad. `pack.mjs` makes the pictures
+small and writes `src/lib/chart.json`, which says where everything stands.
+
+Words, weather signs, rain, wind, the mark and the frog are real parts of the page on top (`Line.tsx`, `line.css`), in the
+sizes and colours of the app. When its chart changes, paint it again and compare.
+
+- Under 60rem the hours are pulled as on the iPhone, and wider all of them stand there at once as on the iPad.
+- The weather is made up, so the chart is called "An example" where the app has the name of the town, and Apple's mark is
+  not there. Never put a real place over it.
 
 ## What moves
 

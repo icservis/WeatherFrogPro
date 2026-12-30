@@ -1,3 +1,4 @@
+import type { Condition } from "../lib/chart";
 import type { IconName } from "../components/WeatherIcon";
 import type { SkyName } from "../lib/sky";
 
@@ -48,15 +49,21 @@ export interface Content {
     title: Title;
     text: string;
     hint: string;
+    /** Stands where the app has the name of the place. */
+    example: string;
     slider: string;
     days: readonly [string, string, string, string];
-    /** For a narrow screen. */
     daysShort: readonly [string, string, string, string];
+    now: string;
+    conditions: Record<Condition, string>;
     rain: string;
-    dry: string;
     wind: string;
-    rainUnit: string;
+    gusts: string;
+    /** From north, clockwise. */
+    compass: readonly string[];
     windUnit: string;
+    /** What a metre a second is in that unit. */
+    windFactor: number;
   };
   road: {
     title: Title;
@@ -208,16 +215,29 @@ export const en: Content = {
   },
   line: {
     title: ["The next 72 hours,", "on one line."],
-    text: "Slide along it. The frog comes with you and says how warm it will be, whether it rains and how strong the wind is.",
-    hint: "Drag the line, or use the arrow keys.",
+    text: "Slide along it and read every hour: how warm it will be, whether it rains and how strong the wind is. Above the line is the sky of that hour.",
+    hint: "Slide along the line, or use the arrow keys.",
+    example: "An example",
     slider: "Hour of the example forecast",
     days: ["Thursday", "Friday", "Saturday", "Sunday"],
     daysShort: ["Thu", "Fri", "Sat", "Sun"],
+    now: "Now",
+    conditions: {
+      clear: "Clear",
+      mostlyClear: "Mostly clear",
+      partlyCloudy: "Partly cloudy",
+      mostlyCloudy: "Mostly cloudy",
+      cloudy: "Cloudy",
+      drizzle: "Drizzle",
+      rain: "Rain",
+      heavyRain: "Heavy rain",
+    },
     rain: "Rain",
-    dry: "Dry",
     wind: "Wind",
-    rainUnit: "mm",
+    gusts: "Gusts",
+    compass: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
     windUnit: "km/h",
+    windFactor: 3.6,
   },
   road: {
     title: ["The weather where you will be,", "when you will be there."],
