@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "./styles/colors.css";
+@import "./styles/sky.css";
+@import "./styles/frog.css";
+@import "./styles/pieces.css";
+@import "./styles/enter.css";
+@import "./styles/device.css";
+@import "./styles/show.css";
+@import "./styles/hero.css";
+@import "./styles/line.css";
+@import "./styles/road.css";
+@import "./styles/words.css";
+@import "./styles/alive.css";
+
+/* One typeface, set tight; one column; one distance between sections. Colour belongs to the weather. */
+@theme inline {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-link: var(--blue);
+  --color-words: var(--words);
+}
+
+@layer base {
+  html {
+    /* Everything on the page arrives in the same way: fast, and it settles softly. */
+    --ease: cubic-bezier(0.16, 0.84, 0.24, 1);
+    color-scheme: light dark;
+    background: var(--paper);
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    letter-spacing: -0.006em;
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  p,
+  dd {
+    text-wrap: pretty;
+  }
+  a,
+  button,
+  label {
+    touch-action: manipulation;
+  }
+  button,
+  label {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus, var(--blue));
+    outline-offset: 3px;
+  }
+}

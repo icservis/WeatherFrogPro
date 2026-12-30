@@ -1,0 +1,35 @@
+/* Apple's devices with the app on them. The numbers are those of scripts/devices.py. Nothing here may move them. */
+.device {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.device img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.device-phone {
+  aspect-ratio: 1302 / 2717;
+}
+.device-pad {
+  aspect-ratio: 2245 / 2932;
+}
+.device-pad img {
+  transition: opacity 1.1s ease;
+}
+/* The film lies exactly on the screen of the picture. */
+.device video {
+  position: absolute;
+  left: calc(48 / 1302 * 100%);
+  top: calc(48 / 2717 * 100%);
+  width: calc(1206 / 1302 * 100%);
+  height: calc(2622 / 2717 * 100%);
+  border-radius: calc(172 / 1206 * 100%) / calc(172 / 2622 * 100%);
+  object-fit: fill;
+  opacity: 0;
+}
+.device video.is-on {
+  opacity: 1;
+}

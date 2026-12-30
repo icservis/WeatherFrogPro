@@ -1,0 +1,197 @@
+/*
+ * The four skies: one clean gradient each, and only what falls or shines in it. `html[data-sky]` says which one is
+ * seen; the others are `display: none`.
+ */
+.sky,
+.sky > div {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.sky > div {
+  display: none;
+  opacity: 0;
+}
+:root[data-sky="sun"] .sky-sun,
+:root[data-sky="rain"] .sky-rain,
+:root[data-sky="night"] .sky-night,
+:root[data-sky="frost"] .sky-frost,
+.sky > .is-fixed {
+  display: block;
+  opacity: 1;
+}
+
+/* One sky passes into the next, but only once somebody has chosen: never on the first paint. */
+:root[data-changed] .sky > div {
+  transition:
+    opacity 700ms ease,
+    display 700ms allow-discrete;
+}
+@starting-style {
+  :root[data-changed][data-sky="sun"] .sky-sun,
+  :root[data-changed][data-sky="rain"] .sky-rain,
+  :root[data-changed][data-sky="night"] .sky-night,
+  :root[data-changed][data-sky="frost"] .sky-frost {
+    opacity: 0;
+  }
+}
+
+.sky-sun {
+  background:
+    radial-gradient(60rem 40rem at 88% -12%, light-dark(rgb(255 255 255 / 0.75), rgb(140 195 255 / 0.3)), transparent),
+    linear-gradient(
+      light-dark(#7fb9f6, #0c3f85),
+      light-dark(#a8d0f9, #1b5ba8) 45%,
+      light-dark(#dcebfa, #3f80bd) 84%,
+      light-dark(#f7f4ee, #7f9fb5)
+    );
+}
+.sky-rain {
+  background: linear-gradient(
+    light-dark(#334650, #1d2a30),
+    light-dark(#4b606a, #2f4048) 55%,
+    light-dark(#82969d, #4c6067)
+  );
+}
+.sky-night {
+  background: linear-gradient(#060a1c, #111a42 55%, #2b2d5f 86%, #5c4668);
+}
+.sky-frost {
+  background: linear-gradient(
+    light-dark(#22395f, #12213c),
+    light-dark(#436492, #29446c) 55%,
+    light-dark(#9db3d2, #5a7298)
+  );
+}
+
+/* ---- What falls ---- */
+
+.fall {
+  position: absolute;
+  inset: -25% -20%;
+  rotate: 7deg;
+}
+.fall i {
+  position: absolute;
+  inset: calc(var(--tile) * -1) 0 0;
+  background: repeat;
+  animation: fall var(--time) linear infinite;
+}
+@keyframes fall {
+  to {
+    transform: translate3d(0, var(--tile), 0);
+  }
+}
+/* Not so bright that a word above is hard to read. */
+.fall:not(.snow) {
+  opacity: 0.6;
+}
+.rain-far {
+  --tile: 300px;
+  --time: 0.63s;
+  background-image: url("../assets/sky/rain-far.svg") !important;
+}
+.rain-mid {
+  --tile: 400px;
+  --time: 0.5s;
+  background-image: url("../assets/sky/rain-mid.svg") !important;
+}
+
+/* Flakes pass behind the words, so they stay faint. */
+.snow {
+  rotate: 0deg;
+  opacity: 0.75;
+}
+@keyframes sway {
+  from {
+    transform: translate3d(calc(var(--way) * -1), 0, 0);
+  }
+  to {
+    transform: translate3d(var(--way), 0, 0);
+  }
+}
+.snow span {
+  position: absolute;
+  inset: 0;
+  animation: sway 9s ease-in-out infinite alternate;
+  --way: 0.7%;
+}
+.snow span + span {
+  animation-duration: 12s;
+  animation-direction: alternate-reverse;
+}
+.snow-far {
+  --tile: 280px;
+  --time: 16s;
+  background-image: url("../assets/sky/snow-far.svg") !important;
+}
+.snow-mid {
+  --tile: 720px;
+  --time: 24s;
+  background-image: url("../assets/sky/snow-mid.svg") !important;
+}
+
+/* Thin white haze, which passes so slowly that one only notices it after a while. */
+.haze i {
+  --haze: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.15));
+  position: absolute;
+  top: var(--top);
+  left: 0;
+  width: var(--wide);
+  height: calc(var(--wide) * 0.2);
+  background:
+    radial-gradient(closest-side, var(--haze), transparent) 0 40% / 62% 78% no-repeat,
+    radial-gradient(closest-side, var(--haze), transparent) 58% 0 / 52% 86% no-repeat,
+    radial-gradient(closest-side, var(--haze), transparent) 100% 80% / 56% 62% no-repeat;
+  opacity: 0.5;
+  animation: pass var(--time) linear var(--late) infinite;
+}
+.haze i {
+  --top: 6%;
+  --wide: 44rem;
+  --time: 95s;
+  --late: -38s;
+}
+.haze i:nth-child(2) {
+  --top: 40%;
+  --wide: 30rem;
+  --time: 70s;
+  --late: -47s;
+}
+.haze i:nth-child(3) {
+  --top: 62%;
+  --wide: 52rem;
+  --time: 120s;
+  --late: -8s;
+}
+@keyframes pass {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100vw, 0, 0);
+  }
+}
+
+/* ---- What shines ---- */
+
+.stars {
+  position: absolute;
+  inset: 0 0 18%;
+  background: url("../assets/sky/stars-a.svg") repeat;
+  mask-image: linear-gradient(#000 40%, transparent);
+}
+
+/* ---- Rest ---- */
+
+:root[data-still] :is(.sky, .sky *),
+.is-still * {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky,
+  .sky * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

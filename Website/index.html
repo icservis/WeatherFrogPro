@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-sky="sun">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--app-head-->
+    <!--home-only-->
+    <script>
+      const root = document.documentElement;
+      const hour = new Date().getHours();
+      root.dataset.sky = hour >= 20 || hour < 6 ? "night" : "sun";
+      if (matchMedia("(prefers-reduced-motion: no-preference)").matches) root.classList.add("moves");
+      // Should the page's script not arrive, nothing may stay hidden.
+      setTimeout(() => "ready" in root.dataset || root.classList.remove("moves"), 4000);
+    </script>
+    <noscript
+      ><style>
+        .needs-script {
+          display: none !important;
+        }
+      </style></noscript
+    >
+    <!--/home-only-->
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/src/index.css" />
+    <script type="module" src="/src/main.tsx"></script>
+  </head>
+  <body>
+    <div id="root"><!--app-html--></div>
+  </body>
+</html>

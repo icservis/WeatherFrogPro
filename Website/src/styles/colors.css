@@ -1,0 +1,57 @@
+/* A quiet page: paper, ink in three strengths, one rule. The sky brings the colour. */
+:root {
+  --paper: light-dark(#fcfbf8, #0b0d11);
+  --well: light-dark(#f1f0ec, #15181e);
+  --ink: light-dark(#0c1016, #f4f6f8);
+  --ink-2: light-dark(#59616b, #a0a8b2);
+  /* Only for large words. */
+  --ink-3: light-dark(#8a9199, #707983);
+  --rule: light-dark(rgb(12 16 22 / 0.13), rgb(255 255 255 / 0.14));
+  --blue: light-dark(#0b5cc4, #6fb4ff);
+
+  --sun: light-dark(#f5a800, #ffc531);
+  --cloud: light-dark(#94a7bb, #b9c6d4);
+  --drop: light-dark(#1f7fe0, #5ab0ff);
+  --moon: light-dark(#6474d8, #c3cbff);
+
+  /* On the sky. */
+  --words: light-dark(#0a2342, #ffffff);
+  --figure: light-dark(#0b51b8, #ffffff);
+  --glass: light-dark(rgb(255 255 255 / 0.62), rgb(6 20 40 / 0.42));
+}
+:root:is([data-sky="rain"], [data-sky="night"], [data-sky="frost"]) {
+  --words: #ffffff;
+  --figure: #ffffff;
+  --glass: rgb(6 16 32 / 0.34);
+}
+:root[data-sky="night"] {
+  --glass: rgb(255 255 255 / 0.13);
+}
+
+/* A part of the page that is always dark, whatever the reader has chosen. */
+.deep {
+  --paper: #0c1424;
+  --well: rgb(255 255 255 / 0.08);
+  --ink: #f4f6f8;
+  --ink-2: #a3aebd;
+  --ink-3: #7e8a9b;
+  --rule: rgb(255 255 255 / 0.15);
+  --blue: #6fb4ff;
+  --sun: #ffc531;
+  --cloud: #b9c6d4;
+  --drop: #5ab0ff;
+  --moon: #c3cbff;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* The version for each sky: see BySky.tsx. */
+.by-sky {
+  display: none;
+}
+:root[data-sky="sun"] .by-sun,
+:root[data-sky="rain"] .by-rain,
+:root[data-sky="night"] .by-night,
+:root[data-sky="frost"] .by-frost {
+  display: contents;
+}

@@ -1,0 +1,214 @@
+@layer components {
+  .page {
+    width: 100%;
+    max-width: 78rem;
+    margin-inline: auto;
+    padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
+  }
+  .part {
+    padding-block: 5.5rem;
+  }
+  @media (min-width: 48rem) {
+    .page {
+      padding-inline: 2.5rem;
+    }
+    .part {
+      padding-block: 9.5rem;
+    }
+  }
+
+  /* Between two parts on the same ground there is one distance, not two. */
+  .part + .part {
+    padding-top: 0;
+  }
+
+  /* Two strengths in one headline: what it is, and what about it. */
+  .title {
+    font-size: clamp(2.3rem, 4.9vw, 4rem);
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+  }
+  .title > span {
+    display: block;
+    color: var(--ink-3);
+  }
+  .lede {
+    font-size: clamp(1.1rem, 1.5vw, 1.25rem);
+    line-height: 1.5;
+    letter-spacing: -0.012em;
+    color: var(--ink-2);
+    text-wrap: balance;
+    text-wrap: balance;
+  }
+  .small {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  /* The sheet that the frog holds. */
+  .sheet {
+    position: relative;
+    z-index: 1;
+    border-radius: 1.75rem 1.75rem 0 0;
+    background: var(--paper);
+  }
+  @media (min-width: 48rem) {
+    .sheet {
+      border-radius: 2.5rem 2.5rem 0 0;
+    }
+  }
+
+  /* The frog lays its chin on the edge: 73% of its picture stand above it. */
+  .on-edge {
+    position: absolute;
+    top: 0;
+    transform: translateY(-73.05%);
+  }
+  .frog-button {
+    display: block;
+    border-radius: 3rem;
+  }
+  /* It lies half on the sky and half on the sheet, so the ring has a light and a dark line. */
+  .frog-button:focus-visible {
+    outline: 3px solid #fff;
+    box-shadow: 0 0 0 9px #0c1016;
+  }
+
+  .button,
+  .soon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    padding: 0.6rem 1.35rem;
+    border-radius: 99rem;
+    font-size: 1rem;
+    font-weight: 550;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .button {
+    background: var(--ink);
+    color: var(--paper);
+    transition: opacity 160ms ease;
+  }
+  .button:hover {
+    opacity: 0.86;
+  }
+  /* Nothing can be pressed yet, so it says so and does not look like something to press. */
+  .soon {
+    padding-inline: 1.1rem 1.25rem;
+    background: var(--glass);
+    color: var(--words);
+  }
+  .soon::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #35b54c;
+  }
+
+  /* One of a few. */
+  .choice {
+    display: inline-flex;
+    padding: 0.2rem;
+    border-radius: 99rem;
+    background: var(--well);
+  }
+  .choice :is(label, button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+    padding-inline: clamp(0.7rem, 3.6vw, 1rem);
+    border-radius: 99rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--ink-2);
+    transition: color 160ms ease;
+  }
+  .choice :is(label, button):hover {
+    color: var(--ink);
+  }
+  .choice label:has(:checked) {
+    background: light-dark(#fff, rgb(255 255 255 / 0.14));
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgb(10 20 40 / 0.14);
+  }
+  .deep .choice label:has(:checked) {
+    background: rgb(255 255 255 / 0.16);
+  }
+  .choice label:has(:focus-visible) {
+    outline: 3px solid var(--focus, var(--blue));
+    outline-offset: 2px;
+  }
+
+  .link {
+    color: var(--blue);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.24em;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* A device stands in the light of one time of the day. */
+  .stage {
+    display: grid;
+    justify-items: center;
+    overflow: hidden;
+    border-radius: 1.75rem;
+  }
+  .stage-noon {
+    background: linear-gradient(light-dark(#9bcaf9, #154a8c), light-dark(#dcecfb, #3c79b8));
+  }
+  .stage-evening {
+    background: linear-gradient(light-dark(#ffd9a8, #33285a), light-dark(#fff0da, #b8705a));
+  }
+  .stage-night {
+    background: linear-gradient(#141c42, #3a3f78);
+  }
+
+  .rows {
+    border-top: 1px solid var(--rule);
+  }
+  .rows > * {
+    border-bottom: 1px solid var(--rule);
+  }
+}
+
+/* The night above the last sheet. */
+.closing {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  --focus: #fff;
+  --glass: rgb(255 255 255 / 0.12);
+  --words: #fff;
+}
+.closing > .sky {
+  z-index: -1;
+  bottom: -3rem;
+}
+
+.skip {
+  position: fixed;
+  z-index: 50;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 99rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 550;
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
