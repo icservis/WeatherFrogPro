@@ -525,12 +525,13 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] The website built and brought in, folder `Website` (2026-12-30)
 - [x] One first year for the copyright line: 2012, the year of the first app in the store, in the app, `LICENSE` and the website (chosen by the owner, 2026-12-30)
 - [ ] The website online at that address before any upload: the app leads to `/privacy/`, `/support/`, `/cs/privacy/` and `/cs/support/`, and until then these links open nothing
+- [ ] Apple's pictures of the iPhone and iPad on the home page: Apple's marketing guidelines (read 2026-12-30) allow them for apps that can be downloaded, whole and unchanged, at least 200 pixels wide. So the home page shows them from the release on. The privacy and support pages have none and can go online first. The bare frames are not in this repository
 - [x] Links to both pages in the app: About and the Help menu of the Mac, in the language of the app. Apple asks for the policy inside the app
 - [x] Licence page in the app with both notices
 - [ ] Licence agreement for the store: draft in `Store/Texts/eula.en.md`, to be read by the owner
 - [x] Name, subtitle, description, keywords, what is new, notes for the review, in `Store/Texts`. Czech still to be read by a person
 - [x] Screenshots: iPhone, iPad and Mac, English and Czech, 48 pictures approved by the owner on 2026-12-29 (folder `Store/Pictures`, not in git). The tools that make them are in `Tools/store`
-- [x] The sharper frog and icon are in `rebirth` and on the owner's iPhone and Mac (2026-12-30). One cream speck of the log beside each hand, which the new cut had taken in, left out again. App tests 6192 + 67 passed. Looked at: the Mac app and an iPhone simulator by day, at night, in rain and frost
+- [x] The sharper frog and icon are in `rebirth` and on the owner's iPhone and Mac (2026-12-30), who looked at both and found them good. One cream speck of the log beside each hand, which the new cut had taken in, left out again. App tests 6192 + 67 passed. Looked at: the Mac app and an iPhone simulator by day, at night, in rain and frost
 - [ ] Pictures with the sharper frog taken again, for the store and the website, `Website/raw/frog-edge` and `Website/raw/icon` with them. The owner wants them later. iPhone Duo is asked for from April 2027
 - [ ] Answers on age, privacy and content rights: prepared in `Store/Texts/answers.md`, given by the owner
 - [x] The last place found is forgotten once the app may not use the location any more
