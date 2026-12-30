@@ -25,7 +25,8 @@ extension RoadSummary {
                 comment: "A drive: the kinds of weather, then from when to when one drives through them.")
         }
         let (again, until) = clock.times(of: second)
-        if first.kinds == second.kinds {
+        // In whichever order they come again.
+        if Set(first.kinds) == Set(second.kinds) {
             return String(
                 localized: "road.partTwice", defaultValue: "\(what), \(from) to \(to) and \(again) to \(until).",
                 bundle: words.bundle, locale: words.locale,

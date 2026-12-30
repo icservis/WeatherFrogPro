@@ -31,10 +31,14 @@ struct RoadSummaryTests {
         ([.rain, .dry, .snow], "Rain, 08:00 to 08:30, and snow, 09:30 to 10:00.",
          "Déšť od 8:00 do 8:30, pak sníh od 9:30 do 10:00."),
         ([.fog, .rain, .dry, .ice, .storm],
-         "Rain, 08:00 to 09:30, and storms, 10:30 to 12:00.",
-         "Déšť od 8:00 do 9:30, pak bouře od 10:30 do 12:00."),
-        ([.rain, .snow, .dry, .snow, .rain], "Snow, 08:00 to 09:30 and 10:30 to 12:00.",
-         "Sníh od 8:00 do 9:30 a od 10:30 do 12:00."),
+         "Fog and rain, 08:00 to 09:30, and freezing rain and storms, 10:30 to 12:00.",
+         "Mlha a déšť od 8:00 do 9:30, pak mrznoucí déšť a bouře od 10:30 do 12:00."),
+        // Rain that turns to snow is no snow from its first minute.
+        ([.fog, .dry, .rain, .snow], "Fog, 08:00 to 08:30, and rain and snow, 09:30 to 11:00.",
+         "Mlha od 8:00 do 8:30, pak déšť a sníh od 9:30 do 11:00."),
+        // The same two are told once, in whichever order they come again.
+        ([.rain, .snow, .dry, .snow, .rain], "Rain and snow, 08:00 to 09:30 and 10:30 to 12:00.",
+         "Déšť a sníh od 8:00 do 9:30 a od 10:30 do 12:00."),
         ([.rain, .dry, .rain], "Rain, 08:00 to 08:30 and 09:30 to 10:00.",
          "Déšť od 8:00 do 8:30 a od 9:30 do 10:00."),
     ] as [([RoadHazard?], String, String)])
@@ -72,30 +76,31 @@ struct RoadSummaryTests {
     /// The neighbours with the least dry road between them become one, so that no bad part goes unsaid.
     @Test(arguments: [
         ([.rain, .dry, .rain, .dry, .dry, .snow], "Rain, 08:00 to 10:30, and snow, 12:30 to 13:00."),
-        ([.rain, .dry, .dry, .fog, .dry, .snow], "Rain, 08:00 to 08:30, and snow, 10:30 to 13:00."),
+        ([.rain, .dry, .dry, .fog, .dry, .snow], "Rain, 08:00 to 08:30, and fog and snow, 10:30 to 13:00."),
         // Of gaps that are as long as each other the first goes first.
-        ([.snow, .dry, .fog, .dry, .rain, .dry, .rain, .rain], "Snow, 08:00 to 12:30, and rain, 13:30 to 15:00."),
+        ([.snow, .dry, .fog, .dry, .rain, .dry, .rain, .rain],
+         "Snow and rain, 08:00 to 12:30, and rain, 13:30 to 15:00."),
         // The gaps are compared again after each step.
         ([.fog, .dry, .dry, .dry, .rain, .dry, .snow, .dry, .dry, .rain],
-         "Fog, 08:00 to 08:30, and snow, 11:30 to 17:00."),
+         "Fog, 08:00 to 08:30, and rain and snow, 11:30 to 17:00."),
     ] as [([RoadHazard?], String)])
     func moreThanTwoParts(hazards: [RoadHazard?], english: String) throws {
         #expect(try #require(try summary(hazards)).text(format("en_GB")) == english)
     }
 
-    /// Beside another part only one kind has room, the worst of all that became one.
-    @Test func partsThatBecomeOneKeepTheirWorstKind() throws {
+    /// Beside another part only two kinds have room, the worst of all that became one.
+    @Test func partsThatBecomeOneKeepTheirTwoWorstKinds() throws {
         let summary = try #require(try summary([.storm, .dry, .dry, .rain, .fog, .dry, .fog, .ice]))
-        #expect(summary.text(format("en_GB")) == "Storms, 08:00 to 08:30, and freezing rain, 10:30 to 15:00.")
+        #expect(summary.text(format("en_GB")) == "Storms, 08:00 to 08:30, and rain and freezing rain, 10:30 to 15:00.")
     }
 
     @Test(arguments: [
         // Nothing can become one, so the two worst are told.
         ([.snow, nil, .fog, nil, .rain], "Snow, 08:00 to 08:30, and rain, 11:30 to 12:00."),
         // The least gap is the one that is not known.
-        ([.rain, nil, .snow, .dry, .dry, .rain], "Rain, 08:00 to 08:30, and snow, 09:30 to 13:00."),
+        ([.rain, nil, .snow, .dry, .dry, .rain], "Rain, 08:00 to 08:30, and snow and rain, 09:30 to 13:00."),
         // Two become one, and still three are left.
-        ([.fog, nil, .rain, .dry, .snow, nil, .rain], "Snow, 09:30 to 12:30, and rain, 13:30 to 14:00."),
+        ([.fog, nil, .rain, .dry, .snow, nil, .rain], "Rain and snow, 09:30 to 12:30, and rain, 13:30 to 14:00."),
     ] as [([RoadHazard?], String)])
     func partsNeverBecomeOneAcrossAStopWithoutWeather(hazards: [RoadHazard?], english: String) throws {
         #expect(try #require(try summary(hazards)).text(format("en_GB")) == english)

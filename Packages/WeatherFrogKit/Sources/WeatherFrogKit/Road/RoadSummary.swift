@@ -53,8 +53,9 @@ public struct RoadSummary: Sendable, Hashable {
         let pieces = trip.stops.split { hazards[$0.id] == nil }.map { $0.compactMap(part) }
         let told = Self.fewer(pieces.map(Self.joined))
         if told.isEmpty, trip.stops.contains(where: { hazards[$0.id] == nil }) { return nil }
-        // Three kinds in one part are enough, and in two parts only one each, or the sentence is no short one.
-        let mostKinds = told.count == 1 ? 3 : 1
+        // Three kinds in one part are enough, and in two parts two each, or the sentence is no short one. One alone
+        // would get the times of the whole part, and where rain turns to snow that rain would be called snow.
+        let mostKinds = told.count == 1 ? 3 : 2
         parts = told
             .sorted { ($1.worst, $1.length, $0.start) < ($0.worst, $0.length, $1.start) }
             .prefix(Self.mostParts)
