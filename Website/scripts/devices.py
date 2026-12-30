@@ -2,19 +2,23 @@
 # requires-python = ">=3.11"
 # dependencies = ["pillow"]
 # ///
-"""Puts the app into Apple's own iPhone and iPad: the pictures and films that the pages show.
+"""Makes the pictures and films of the app that the pages show: on Apple's own iPhone and iPad, and as a plain screen.
 
-    uv run scripts/devices.py <Store/Pictures> <folder with films> [today days places night ipad]
+    uv run scripts/devices.py <Store/Pictures> <folder with films> [today days places night ipad screen-ipad]
 
 Apple's frames ("Product Bezels") stay out of this public repository. Only finished pictures of the app on a device go
 in. Apple wants the device as it is: whole, upright, without a shadow, and nothing on top of it. So on the page only the
 screen moves. No picture with Apple's map belongs here.
 
+Apple allows its devices only for an app that can be downloaded. Before the release the pages show the plain screens, which
+are named `screen-…` and hold nothing of Apple's pictures. The films are plain too, and serve both.
+
 A film is a recording of the app in the iOS simulator (`xcrun simctl io <device> recordVideo --mask=ignored`) named
 `today-en.mov`, `night-cs.mov` and so on. `CUTS` says which seconds of it are used, so a new film needs new numbers.
 
 The page says that the weather on the screens is real. The iPad pictures now in `Store/Pictures/Clean` show made-up weather,
-so `ipad` is only made when it is asked for, and then with real ones.
+so `ipad` is only made when it is asked for, and then with real ones. `screen-ipad` cuts the plain pages out of the finished
+pictures of the iPad instead.
 """
 
 import subprocess
@@ -46,6 +50,10 @@ CUTS = {
 }
 FADE = 0.45
 PAD_PAGES = {"blue": "ipad-today-light", "gold": "ipad-places-light", "chart": "ipad-chart-light"}
+
+
+def plain(screen, width):
+    return screen.convert("RGB").resize((width, round(screen.height * width / screen.width)), Image.LANCZOS)
 
 
 def report(path):
@@ -82,22 +90,22 @@ def film(name, lang, folder):
         return print(f"missing  {source.name}")
     start, end = CUTS[name][lang]
     long = end - start
-    x, y, w, h = PHONE[2]
-    cover = folder / "cover.png"
-    Image.open(PHONE[0]).convert("RGBA").crop((x, y, x + w, y + h)).save(cover)
     loop = (
         # The simulator records nothing while nothing moves, so the frames are made even before anything is cut.
-        f"[0]fps=30,tpad=stop_mode=clone:stop_duration=3,trim={start}:{end},setpts=PTS-STARTPTS,format=gbrp[f];[f][1]overlay=format=gbrp,split[a][b];"
+        f"[0]fps=30,tpad=stop_mode=clone:stop_duration=3,trim={start}:{end},setpts=PTS-STARTPTS,format=gbrp,split[a][b];"
         f"[a]trim={FADE},setpts=PTS-STARTPTS[main];[b]trim=0:{FADE},setpts=PTS-STARTPTS[again];"
         f"[main][again]xfade=duration={FADE}:offset={long - 2 * FADE}[v]"
     )
     whole = folder / "whole.mkv"
-    ffmpeg("-i", source, "-i", cover, "-filter_complex", loop, "-map", "[v]", "-c:v", "libx264rgb", "-qp", 0, "-preset", "ultrafast", whole)
+    ffmpeg("-i", source, "-filter_complex", loop, "-map", "[v]", "-c:v", "libx264rgb", "-qp", 0, "-preset", "ultrafast", whole)
     # The first moment is the still picture, so nothing jumps when the film starts.
     still = folder / "still.png"
     ffmpeg("-i", whole, "-frames:v", 1, "-update", 1, still)
     picture = OUT / f"phone-{name}-{lang}.webp"
     on_device(Image.open(still), PHONE).save(picture, quality=82, method=6)
+    report(picture)
+    picture = OUT / f"screen-phone-{name}-{lang}.webp"
+    plain(Image.open(still), PHONE[3]).save(picture, quality=82, method=6)
     report(picture)
     target = OUT / f"film-{name}-{lang}.mp4"
     ffmpeg(
@@ -117,6 +125,17 @@ def pad(name, lang):
     report(picture)
 
 
+def pad_screen(name, lang):
+    _, drawn, (x, y, w, h), width = PAD
+    scale = width / (drawn[2] - drawn[0])
+    left, top = (x - drawn[0]) * scale, (y - drawn[1]) * scale
+    # Half a pixel of the frame would show at the edge, so the cut lies inside. The round corners are the page's work.
+    box = (int(left) + 1, int(top) + 1, int(left + w * scale), int(top + h * scale))
+    picture = OUT / f"screen-ipad-{name}-{lang}.webp"
+    Image.open(OUT / f"ipad-{name}-{lang}.webp").convert("RGB").crop(box).save(picture, quality=88, method=6)
+    report(picture)
+
+
 def phone(name, lang):
     with tempfile.TemporaryDirectory() as folder:
         film(name, lang, Path(folder))
@@ -131,3 +150,5 @@ with ThreadPoolExecutor(3) as pool:
         for name in PAD_PAGES:
             if "ipad" in WANTED:
                 pool.submit(pad, name, lang).add_done_callback(lambda job: job.result())
+            if "screen-ipad" in WANTED:
+                pool.submit(pad_screen, name, lang).add_done_callback(lambda job: job.result())

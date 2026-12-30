@@ -125,13 +125,14 @@
       height: 100%;
       min-height: 0;
     }
+    /* Beside the name of the page, as there is no room beside the screen. */
     .show-pause {
       position: absolute;
-      right: 0.75rem;
-      bottom: 0.75rem;
+      right: 0;
+      bottom: -3.25rem;
       display: grid;
-      color: #fff;
-      background: rgb(8 16 34 / 0.55);
+      color: var(--ink-2);
+      background: var(--well);
     }
     .show-words {
       position: relative;
@@ -170,6 +171,12 @@
       }
       .show-stage {
         grid-area: 1 / 2 / -1 / 2;
+      }
+      .show-pause {
+        right: 0.75rem;
+        bottom: 0.75rem;
+        color: #fff;
+        background: rgb(8 16 34 / 0.55);
       }
       .show-words {
         grid-area: 3 / 1;

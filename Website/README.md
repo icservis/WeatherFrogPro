@@ -23,17 +23,17 @@ npm run online     # the same, and puts it online if nothing is missing: only on
 The address is `https://weatherfrog.sebthe.dev`. The app links to the privacy and support pages in both languages, so
 their paths stay for good, with the slash at the end.
 
-Until the app can be downloaded, only privacy and support are online: the home page shows Apple's own pictures of the iPhone
-and iPad, and Apple allows those only for an app one can download. `IS_IN_STORE` in `src/lib/site.ts` is the one switch.
+The whole site can go online before the app is out. Only Apple's own pictures of the iPhone and iPad wait, as Apple allows
+them only for an app one can download. `IS_IN_STORE` in `src/lib/site.ts` is the one switch.
 
-|                         | Off, before the release         | On, from the release on |
-| ----------------------- | ------------------------------- | ----------------------- |
-| `/` and `/cs/`          | lead to support                 | the home page           |
-| Logo, footer, 404       | no link to the home page        | link to the home page   |
-| Pictures of the devices | not in `dist/`, not even unused | there                   |
-| Button for the store    | on no page                      | leads to the store      |
+|                          | Off, before the release              | On, from the release on |
+| ------------------------ | ------------------------------------ | ----------------------- |
+| The app on the home page | on plain screens with round corners  | on Apple's devices      |
+| Pictures of the devices  | not in `dist/`, not even unused      | there                   |
+| Button for the store     | says "coming soon" and leads nowhere | leads to the store      |
 
-With `npm run dev` the home page is always there, so that one can work on it. `npm run preview` shows what a visitor gets.
+The recordings of the app are the same in both. A plain screen must not get a drawn device around it: Apple does not allow
+devices of one's own making.
 
 The host will be GitHub Pages, and the privacy policy names it. `dist/` is plain files, with the `CNAME` and `.nojekyll`
 that a branch for Pages needs; a workflow ignores them. Pages shows `404.html` for an unknown address by itself.
@@ -46,19 +46,17 @@ Every page is written out at build time. Only the two home pages carry a script;
 
 ## Going online
 
-Only on the owner's yes, and in this order:
+The site is online since 30 December 2026. The public repository `Rektoooooo/weatherfrog.sebthe.dev`, in the owner's own
+account beside those of their other sites, holds the finished pages only; the source stays here. Pages shows its branch
+`main` from `/`, and only with `https`.
 
-1. Fill in `src/lib/facts.ts`. This repository is public, so the address and the e-mail are public from then on. The line
-   about the company is a duty in Czech law: its seat as in the commercial register, its number (IČO) and its entry there.
-2. `npm run ready` has to end with "Nothing is open."
-3. Make the public repository `weatherfrog.sebthe.dev` in the owner's own account, `Rektoooooo`, beside those of their other
-   sites. It holds the finished pages only; the source stays here. Then `npm run online`, which goes no further than step 2
-   while something is open.
-4. In the settings of that repository, let Pages show the branch `main` from `/`. The address comes from the file `CNAME`;
-   look that it stands there. The DNS entry is made already (2026-12-30): a `CNAME` for `weatherfrog` that leads to
-   `rektoooooo.github.io`. And `sebthe.dev` is a verified domain of the account, so that nobody else can take one of its
-   addresses. That rests on a `TXT` entry, which has to stay for good.
-5. "Enforce HTTPS" can take up to a day to appear. The app opens the pages with `https`, so check all four after that.
+To send a change: commit it, then `npm run online`, only on the owner's yes. It builds, stops while anything is open, and
+names the commit it sent. The pages follow within a minute or two. A new version of the privacy policy needs a new date in
+`src/lib/facts.ts`.
+
+The DNS of `sebthe.dev` has two entries for this. The `CNAME` for `weatherfrog` leads to `rektoooooo.github.io`. The `TXT`
+entry keeps `sebthe.dev` a verified domain of the account, so that nobody else can take one of its addresses. Both have to
+stay for good.
 
 On the day of the release: `IS_IN_STORE` on, `npm run online`.
 
@@ -66,8 +64,8 @@ On the day of the release: `IS_IN_STORE` on, `npm run online`.
 
 | What                                           | Where                                                                                                  |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| The address of the site, the App Store link    | `src/lib/site.ts`. Turn `IS_IN_STORE` on once the app can be downloaded: the home page comes with it   |
-| E-mail, address, date and the company's line   | `src/lib/facts.ts`. `null` shows as a yellow gap. Fill them in only when the site goes online          |
+| The address of the site, the App Store link    | `src/lib/site.ts`. Turn `IS_IN_STORE` on once the app can be downloaded                                |
+| E-mail, address, date and the company's line   | `src/lib/facts.ts`. `null` shows as a yellow gap, and the site cannot go online with one               |
 | Words of the privacy policy and support        | `Store/Texts` in the repository of the app, then `npm run words` here (or `npm run words -- <folder>`) |
 | All other words                                | `src/content/en.ts` and `cs.ts`                                                                        |
 | The app on iPhone and iPad, pictures and films | `uv run scripts/devices.py`, which says what it needs and writes `src/assets/app`                      |
@@ -149,4 +147,4 @@ every motion says something: the weather changes, the line is drawn, the drive g
   widgets on the Mac, turn-by-turn navigation, weather without a connection, choosing kinds of alerts.
 - Alerts depend on the device, so no text may promise that one arrives, or when.
 
-The frog, the icon and all texts belong to IC Servis, s.r.o. The typeface is Geist (SIL Open Font License).
+The frog, the icon and all texts belong to IC SERVIS s.r.o. The typeface is Geist (SIL Open Font License).

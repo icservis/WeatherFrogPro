@@ -1,6 +1,6 @@
 import { cs } from "../content/cs";
 import { en, type Content } from "../content/en";
-import { HAS_HOME, LANGS, SITE_URL, START, pathFor, routes, type Lang, type Route } from "./site";
+import { LANGS, SITE_URL, pathFor, routes, type Lang, type Route } from "./site";
 
 const content: Record<Lang, Content> = { en, cs };
 const LOCALES: Record<Lang, string> = { en: "en_US", cs: "cs_CZ" };
@@ -73,7 +73,7 @@ export function head({ page, lang }: Route) {
       applicationCategory: "WeatherApplication",
       operatingSystem: "iOS 18, iPadOS 18, macOS 15",
       offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" },
-      publisher: { "@type": "Organization", name: "IC Servis, s.r.o." },
+      publisher: { "@type": "Organization", name: "IC SERVIS s.r.o." },
     };
     tags.push(`<script type="application/ld+json">${jsonLd(app)}</script>`);
   }
@@ -99,32 +99,6 @@ export function sitemap() {
     "",
   ].join("\n");
 }
-
-/** Without the home page its addresses lead on to where the site begins: the bare domain must not be a dead end. */
-export const forwards = () =>
-  HAS_HOME
-    ? []
-    : LANGS.map((lang) => {
-        const path = pathFor(START, lang);
-        const title = escape(content[lang].meta[START].title);
-        const html = [
-          "<!doctype html>",
-          `<html lang="${lang}">`,
-          "<head>",
-          '<meta charset="UTF-8" />',
-          '<meta name="viewport" content="width=device-width, initial-scale=1.0" />',
-          `<title>${title}</title>`,
-          `<meta http-equiv="refresh" content="0; url=${path}" />`,
-          `<link rel="canonical" href="${escape(absolute(path))}" />`,
-          "</head>",
-          "<body>",
-          `<a href="${path}">${title}</a>`,
-          "</body>",
-          "</html>",
-          "",
-        ].join("\n");
-        return { path: pathFor("home", lang), html };
-      });
 
 /** The file in which GitHub Pages keeps the domain of a site. */
 export const domain = () => `${new URL(SITE_URL).hostname}\n`;

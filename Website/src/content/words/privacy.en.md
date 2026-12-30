@@ -6,7 +6,7 @@ For the app WeatherFrog on iPhone, iPad and Mac. Valid from {{DATE}}.
 
 ## Who we are
 
-WeatherFrog is made by IC Servis, s.r.o., {{ADDRESS}}. Write to us at {{SUPPORT_EMAIL}}.
+WeatherFrog is made by IC SERVIS s.r.o., {{ADDRESS}}. Write to us at {{SUPPORT_EMAIL}}.
 
 ## What the app asks Apple for
 

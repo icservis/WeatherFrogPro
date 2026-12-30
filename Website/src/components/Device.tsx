@@ -1,13 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { useInView, useStill } from "../lib/motion";
-import type { Lang } from "../lib/site";
+import { IS_IN_STORE, type Lang } from "../lib/site";
 
 /*
  * The app on Apple's own iPhone and iPad, made by `scripts/devices.py`. Apple wants its devices whole, upright, without
  * a shadow, with nothing on top, and never moving. So the device stands still, and only its screen is alive.
+ *
+ * Apple allows its devices only for an app one can download. Until then the same films run on a plain screen with round
+ * corners. A name without a picture of a device in it keeps those pictures out of a build: see `ready.mjs`.
  */
-const files = import.meta.glob<string>("../assets/app/*.{webp,mp4}", { eager: true, import: "default", query: "?url" });
-const find = (name: string) => files[`../assets/app/${name}`];
+const films = import.meta.glob<string>("../assets/app/film-*.mp4", { eager: true, import: "default", query: "?url" });
+const pictures = IS_IN_STORE
+  ? import.meta.glob<string>("../assets/app/{phone,ipad}-*.webp", { eager: true, import: "default", query: "?url" })
+  : import.meta.glob<string>("../assets/app/screen-*.webp", { eager: true, import: "default", query: "?url" });
+const picture = (name: string) => pictures[`../assets/app/${IS_IN_STORE ? "" : "screen-"}${name}.webp`];
+const KIND = IS_IN_STORE ? "device" : "device is-plain";
+/** A plain screen may move, so it comes in like the other things of the page. */
+const ENTRANCE = IS_IN_STORE ? undefined : "rise";
 
 export type FilmName = "today" | "days" | "places" | "night";
 
@@ -17,6 +26,7 @@ export function Phone({
   lang,
   alt,
   isChosen = true,
+  enters = false,
   className = "",
 }: {
   film: FilmName;
@@ -24,6 +34,8 @@ export function Phone({
   alt: string;
   /** Of several phones in one place only one plays. */
   isChosen?: boolean;
+  /** Whether it comes in when it is first seen, which only the plain screen does. */
+  enters?: boolean;
   className?: string;
 }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -47,11 +59,11 @@ export function Phone({
   }, [isChosen]);
 
   return (
-    <span className={`device device-phone ${className}`}>
-      <img src={find(`phone-${film}-${lang}.webp`)} alt={alt} loading="lazy" decoding="async" />
+    <span className={`${KIND} device-phone ${className}`} data-enter={enters ? ENTRANCE : undefined}>
+      <img src={picture(`phone-${film}-${lang}`)} alt={alt} loading="lazy" decoding="async" />
       <video
         ref={video}
-        src={find(`film-${film}-${lang}.mp4`)}
+        src={films[`../assets/app/film-${film}-${lang}.mp4`]}
         preload="none"
         loop
         muted
@@ -83,11 +95,11 @@ export function Pad({ lang, alt, className = "" }: { lang: Lang; alt: string; cl
   }, [isInView, isStill]);
 
   return (
-    <span ref={area} className={`device device-pad ${className}`}>
+    <span ref={area} className={`${KIND} device-pad ${className}`} data-enter={ENTRANCE}>
       {PAGES.map((page, i) => (
         <img
           key={page}
-          src={find(`ipad-${page}-${lang}.webp`)}
+          src={picture(`ipad-${page}-${lang}`)}
           alt={i === 0 ? alt : ""}
           loading="lazy"
           decoding="async"

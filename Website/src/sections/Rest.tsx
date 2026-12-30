@@ -60,9 +60,9 @@ export function More({ lang }: { lang: Lang }) {
           </dl>
         </div>
         <div className="lg:sticky lg:top-8">
-          <div className="stage stage-night relative py-10 lg:py-14 large-text:pb-16">
+          <div className="stage stage-night relative py-16 lg:py-14">
             <span className="stars" aria-hidden="true" />
-            <Phone film="night" lang={lang} alt={pictures.night} className="w-[min(17rem,85vw)] lg:w-[19rem]" />
+            <Phone film="night" lang={lang} alt={pictures.night} enters className="w-[min(17rem,85vw)] lg:w-[19rem]" />
             <MotionButton text={hero} className="absolute right-3 bottom-3 bg-white/12 text-white" />
           </div>
           <Source lang={lang} className="mt-4" />

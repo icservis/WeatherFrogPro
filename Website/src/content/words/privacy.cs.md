@@ -6,7 +6,7 @@ Pro aplikaci WeatherFrog na iPhonu, iPadu a Macu. Platí od {{DATE}}.
 
 ## Kdo jsme
 
-WeatherFrog vydává společnost IC Servis, s.r.o., {{ADDRESS}}. Napište nám na {{SUPPORT_EMAIL}}.
+WeatherFrog vydává společnost IC SERVIS s.r.o., {{ADDRESS}}. Napište nám na {{SUPPORT_EMAIL}}.
 
 ## Na co se aplikace ptá společnosti Apple
 

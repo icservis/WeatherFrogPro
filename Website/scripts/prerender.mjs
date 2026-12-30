@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = new URL("../", import.meta.url);
 const dist = new URL("dist/", root);
 const ssr = new URL(".ssr/", root);
-const { routes, render, prepare, fill, forwards, sitemap, robots, domain } = await import(new URL("render.js", ssr));
+const { routes, render, prepare, fill, sitemap, robots, domain } = await import(new URL("render.js", ssr));
 
 // Pictures that only server-rendered components import are emitted by the server build alone.
 await cp(new URL("assets/", ssr), new URL("assets/", dist), {
@@ -40,10 +40,8 @@ for (const route of routes) {
   const page = render(route);
   await write(route.path, fill(prepare(template, page.hasScript), page));
 }
-const onward = forwards();
-for (const { path, html } of onward) await write(path, html);
 
-// Only what a page asks for stays in assets. Without the home page this takes Apple's pictures of devices out.
+// Only what a page asks for stays in assets. Before the release this keeps Apple's pictures of devices out.
 const assets = new URL("assets/", dist);
 const files = await readdir(assets);
 const asked = new Set();
@@ -68,4 +66,4 @@ await writeFile(new URL("CNAME", dist), domain());
 await writeFile(new URL(".nojekyll", dist), "");
 await rm(ssr, { recursive: true, force: true });
 
-console.log(`prerendered ${routes.length} pages and ${onward.length} forwards, left out ${unused.length} unused files`);
+console.log(`prerendered ${routes.length} pages, left out ${unused.length} unused files`);

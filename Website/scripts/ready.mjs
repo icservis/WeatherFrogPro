@@ -1,14 +1,14 @@
 // Says what is still missing before the site may be published: `npm run ready`. It fails while something is open,
 // so it is the command a web host should build with: a page with a gap in it can then not go live.
-// It also fails on a link that leads nowhere, and on parts of the home page in a site without one.
+// It also fails on a link that leads nowhere, and on Apple's pictures of devices before the app can be downloaded.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename } from "node:path";
 
 const open = new Set();
 const files = readdirSync("dist", { recursive: true });
 const pages = files.filter((file) => file.endsWith(".html"));
-// Asked of the switch and not of the build, so that a home page which should not be there is noticed.
-const hasHome = /IS_IN_STORE: boolean = true;/.test(readFileSync("src/lib/site.ts", "utf8"));
+// Asked of the switch and not of the build, so that a picture which should not be there is noticed.
+const isInStore = /IS_IN_STORE = true as boolean;/.test(readFileSync("src/lib/site.ts", "utf8"));
 
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
 const leadsSomewhere = (address) => {
@@ -33,19 +33,22 @@ for (const file of pages) {
     if (isMissing) open.add(`${address} in ${file}: leads nowhere`);
   }
 }
-if (!hasHome)
+if (!isInStore) {
+  const devices = readdirSync("src/assets/app").filter((file) => /^(phone|ipad)-/.test(file));
   for (const file of files)
-    if (file.endsWith(".js") || /^(i?phone|ipad|film)-/i.test(basename(file)))
-      open.add(`${file}: belongs to the home page, which is not out yet`);
+    if (devices.some((device) => basename(file).startsWith(device.replace(/\.webp$/, "-"))))
+      open.add(`${file}: shows a device of Apple, which waits for the release`);
+}
 for (const lang of ["en", "cs"]) {
-  if (hasHome) {
-    for (const film of ["today", "days", "places", "night"])
-      for (const file of [`phone-${film}-${lang}.webp`, `film-${film}-${lang}.mp4`])
-        if (!existsSync(`src/assets/app/${file}`)) open.add(`${file}: see scripts/devices.py`);
-    for (const page of ["blue", "gold", "chart"])
-      if (!existsSync(`src/assets/app/ipad-${page}-${lang}.webp`))
-        open.add(`ipad-${page}-${lang}.webp: see scripts/devices.py`);
-  }
+  const kind = isInStore ? "" : "screen-";
+  for (const file of [
+    ...["today", "days", "places", "night"].flatMap((film) => [
+      `${kind}phone-${film}-${lang}.webp`,
+      `film-${film}-${lang}.mp4`,
+    ]),
+    ...["blue", "gold", "chart"].map((page) => `${kind}ipad-${page}-${lang}.webp`),
+  ])
+    if (!existsSync(`src/assets/app/${file}`)) open.add(`${file}: see scripts/devices.py`);
   if (!existsSync(`public/og-${lang}.jpg`)) open.add(`picture og-${lang}.jpg: npm run sharing`);
 }
 

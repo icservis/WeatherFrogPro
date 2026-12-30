@@ -3,7 +3,7 @@ import { Frog } from "../components/Frog";
 import { Header } from "../components/Header";
 import { FixedSky } from "../components/Sky";
 import { content } from "../content";
-import { HAS_HOME, LANGS, SKY_OF, START, pathFor, type Lang } from "../lib/site";
+import { LANGS, SKY_OF, pathFor, type Lang } from "../lib/site";
 
 /** One page for both languages, because a static host knows only one. */
 export function NotFound({ lang }: { lang: Lang }) {
@@ -24,8 +24,8 @@ export function NotFound({ lang }: { lang: Lang }) {
                   {title}
                 </Title>
                 <p className="mt-5 text-[1.15rem]">{text}</p>
-                <a href={pathFor(START, other)} className="button mt-7 bg-white! text-[#0c1016]!">
-                  {HAS_HOME ? back : content[other].nav.support}
+                <a href={pathFor("home", other)} className="button mt-7 bg-white! text-[#0c1016]!">
+                  {back}
                 </a>
               </div>
             );

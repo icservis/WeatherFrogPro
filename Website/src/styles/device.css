@@ -33,3 +33,32 @@
 .device video.is-on {
   opacity: 1;
 }
+
+/*
+ * Before the release: the screen alone, with round corners and no drawn device around it. It lies on its stage like a
+ * sheet, so it has a soft shadow, which a device of Apple must not have.
+ */
+.is-plain {
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.22),
+    0 1.75rem 3.5rem -1.25rem rgb(8 16 34 / 0.45);
+}
+.is-plain.device-phone {
+  aspect-ratio: 1206 / 2622;
+  border-radius: calc(140 / 1206 * 100%) / calc(140 / 2622 * 100%);
+}
+.is-plain.device-pad {
+  aspect-ratio: 1066 / 1421;
+  border-radius: calc(40 / 1066 * 100%) / calc(40 / 1421 * 100%);
+  /* It lies on the page itself, close above a line of small words, which must stay clear of the shadow. */
+  box-shadow:
+    0 0 0 1px light-dark(rgb(8 16 34 / 0.1), rgb(255 255 255 / 0.14)),
+    0 0.5rem 1.25rem -0.75rem rgb(8 16 34 / 0.4);
+}
+.is-plain video {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
