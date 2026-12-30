@@ -556,7 +556,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] The new pictures are in the draft in place of the old ones (2026-12-30, on the owner's yes: "Build 2 + pictures"). All 38 read back: the same files by checksum, in the same order
 - [ ] Pictures of the website with the sharper frog, `Website/raw/frog-edge` and `Website/raw/icon` with them. iPhone Duo is asked for from April 2027
 - [x] Answers on age, privacy and content rights entered as the owner gave them (2026-12-30), the same as in `Store/Texts/answers.md`: rating 4+, no data collected, content of others with the rights. Read back from pages loaded anew
-- [ ] The privacy answer published on Apple's privacy page (button "Publish"), on the owner's yes. Until then it is only saved
+- [x] The privacy answer published on Apple's privacy page (2026-12-30, on the owner's yes)
 - [x] The last place found is forgotten once the app may not use the location any more
 - [ ] iOS 18 and macOS 15 tried, or the minimum raised
 - [x] A Release archive for iPhone and iPad checked: signature, version, entitlements, privacy manifests, no paths or test switches left in it. Again before the upload, then with the App Store certificate

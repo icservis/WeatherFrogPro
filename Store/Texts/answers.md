@@ -1,6 +1,6 @@
 # Answers for App Store Connect
 
-Prepared from the code on 2026-12-29. The owner gives them, nobody else. Given and entered on 2026-12-30; the privacy answer is saved there but not yet published.
+Prepared from the code on 2026-12-29. The owner gives them, nobody else. Given and entered on 2026-12-30, the privacy answer published the same day. If what the app does with data changes, that answer has to be changed at Apple too.
 
 ## App privacy
 - Do you or your partners collect data from this app? **No.** The app sends us nothing and holds no code of others. Apple says that what Apple itself collects need not be declared. The crash reports and statistics that Apple shows us are only looked at, not kept by us. If that changes, this answer must be checked again.
