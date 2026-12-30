@@ -67,7 +67,8 @@ def edge_frog() -> tuple[dict, tuple[int, int]]:
     """A frame may be transparent where the open frog is not: a lid or a lifted finger uncovers what was behind. So the
     base lacks the pixels that differ between the frames, and 2 px around them, and every state, the resting one too,
     is an overlay with all of its box. Where both hold the same (nearly) opaque pixels no gap can open at any scale.
-    The half transparent outline that the base keeps is left out of the overlays, or it would come twice."""
+    The half transparent outline that the base keeps is left out of the overlays, or it would come twice. Only next to the
+    cut both have it for one pixel, or a nick would be seen in the outline there."""
     folder = ASSETS / "frog"
     frames = {name: np.array(load(f"frog-edge/{name}.png")) for name in ["open", "half", "closed"]}
     frames |= {f"finger-{i}": np.array(load(f"frog-edge/finger-{i}.png")) for i in range(1, 6)}
@@ -89,10 +90,11 @@ def edge_frog() -> tuple[dict, tuple[int, int]]:
 
     pictures = {"edge": opened, "edge-asleep": frames["closed"], "edge-base": base}
     for group, states in groups.items():
+        meets = dilate(cuts[group], 1)
         for name, source in states.items():
             left, top, right, bottom = layers[name]
             # The drawing is not quite opaque inside: from 250 on a pixel may lie over its twin.
-            twice = ~cuts[group] & (frames[source][..., 3] < 250)
+            twice = ~meets & (frames[source][..., 3] < 250)
             overlay = np.where(twice[..., None], 0, frames[source]).astype(np.uint8)
             pictures[name] = overlay[top:bottom, left:right]
     for name, pixels in pictures.items():
@@ -139,7 +141,7 @@ def prove_edge(folder: Path, frames: dict, groups: dict, layers: dict, cuts: dic
     for scale in [1, 0.61, 0.37]:
         # Without compression only the cutting can differ, with it what a visitor gets.
         for label, pictures in [("cut only", cut_pictures), ("as webp", stored)]:
-            largest, at_edges, means = 0.0, 0.0, []
+            largest, at_edges, gap, means = 0.0, 0.0, 0.0, []
             if scale == 1:
                 base = premultiplied(pictures["edge-base"])
                 parts = {n: premultiplied(pictures[n]) for n in layers}
@@ -161,6 +163,7 @@ def prove_edge(folder: Path, frames: dict, groups: dict, layers: dict, cuts: dic
                     goal = premultiplied(wanted) if scale == 1 else scaled(wanted, whole, (width, height), scale)
                     delta = np.abs(built - goal)
                     largest, means = max(largest, delta.max()), means + [delta.mean()]
+                    gap = max(gap, (goal - built)[..., 3].max())
                     for name in [eyes, finger]:
                         left, top, right, bottom = (int(round(v * scale)) for v in layers[name])
                         ring = np.zeros(delta.shape[:2], bool)
@@ -169,7 +172,7 @@ def prove_edge(folder: Path, frames: dict, groups: dict, layers: dict, cuts: dic
                         at_edges = max(at_edges, delta[ring].max())
             print(
                 f"edge frog x{scale}, {label}, {len(means)} states: largest {largest:.1f}, "
-                f"at the box edges {at_edges:.1f}, mean {np.mean(means):.3f} (of 255)"
+                f"at the box edges {at_edges:.1f}, mean {np.mean(means):.3f}, shines through {gap:.1f} (of 255)"
             )
 
 
