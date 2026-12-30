@@ -529,7 +529,8 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [ ] Licence agreement for the store: draft in `Store/Texts/eula.en.md`, to be read by the owner
 - [x] Name, subtitle, description, keywords, what is new, notes for the review, in `Store/Texts`. Czech still to be read by a person
 - [x] Screenshots: iPhone, iPad and Mac, English and Czech, 48 pictures approved by the owner on 2026-12-29 (folder `Store/Pictures`, not in git). The tools that make them are in `Tools/store`
-- [ ] Pictures with the frog taken again, for the store and the website, if the owner keeps the sharper frog. iPhone Duo is asked for from April 2027
+- [x] The sharper frog and icon are in `rebirth` and on the owner's iPhone and Mac (2026-12-30). One cream speck of the log beside each hand, which the new cut had taken in, left out again. App tests 6192 + 67 passed. Looked at: the Mac app and an iPhone simulator by day, at night, in rain and frost
+- [ ] Pictures with the sharper frog taken again, for the store and the website, `Website/raw/frog-edge` and `Website/raw/icon` with them. The owner wants them later. iPhone Duo is asked for from April 2027
 - [ ] Answers on age, privacy and content rights: prepared in `Store/Texts/answers.md`, given by the owner
 - [x] The last place found is forgotten once the app may not use the location any more
 - [ ] iOS 18 and macOS 15 tried, or the minimum raised
