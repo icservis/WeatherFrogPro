@@ -4,6 +4,7 @@
 DerivedData/
 xcuserdata/
 .playwright-mcp/
+__pycache__/
 
 # Generated from project.yml by XcodeGen
 *.xcodeproj

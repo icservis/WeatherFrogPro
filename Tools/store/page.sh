@@ -3,8 +3,8 @@
 # The device's pages in English and Czech, in every size that the App Store takes for it.
 # Apple's frames lie in Store/Pictures/Frames of the main checkout, see README.md.
 set -e
-cd ${0:A:h}
 screens=${1:A} out=${2:A} device=$3; shift 3
+cd ${0:A:h}
 pictures=${PICTURES:-$(git worktree list --porcelain | sed -n '1s/^worktree //p')/Store/Pictures}
 work=$(mktemp -d); trap 'rm -rf $work' EXIT
 browser=$(find ~/Library/Caches/ms-playwright/chromium_headless_shell-* -type f -perm +111 -name '*headless*shell*' | tail -1)
@@ -23,6 +23,13 @@ draw() { # page language size number
     "file://$PWD/page.html?device=$device&page=$1&lang=$2&width=${3%x*}&height=${3#*x}&pictures=$pictures&screens=$screens&art=$work" >/dev/null 2>&1
   ffmpeg -v error -y -i $work/$1-$2-$3.png -pix_fmt rgb24 $file
 }
+# Without its picture a page would come out finished, with a black screen.
+for page in $@; do for language in en cs; do
+  [[ $page == dark ]] && shown=today-dark || shown=$page-light
+  for needed in $screens/$device-$shown-$language.png $pictures/Frames/$device-silver.png; do
+    [[ -f $needed ]] || { print -u2 "Missing: $needed"; exit 1 }
+  done
+done; done
 number=0
 for page in $@; do
   number=$((number + 1))

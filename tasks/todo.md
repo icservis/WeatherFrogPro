@@ -521,12 +521,15 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] Facts for their blanks given by the owner, 2026-12-29. iCloud Mail, GitHub Pages and 12 months stand in the privacy policy, checked against what Apple and GitHub say themselves
 - [ ] Address, e-mail and date put in on the day the website goes online, the phone into the licence for the store. Until then they lie in `Store/Texts/facts.local.md`, not in git
 - [x] The address of the website: `weatherfrog.sebthe.dev` (chosen by the owner, 2026-12-29)
-- [ ] The website itself (its own session, folder `Website`), online there before any upload: the app leads to `/privacy/`, `/support/`, `/cs/privacy/` and `/cs/support/`, and until then these links open nothing
+- [x] The website built and brought in, folder `Website` (2026-12-30)
+- [ ] One first year for the copyright line: the website says 2012, the app and `LICENSE` say 2013
+- [ ] The website online at that address before any upload: the app leads to `/privacy/`, `/support/`, `/cs/privacy/` and `/cs/support/`, and until then these links open nothing
 - [x] Links to both pages in the app: About and the Help menu of the Mac, in the language of the app. Apple asks for the policy inside the app
 - [x] Licence page in the app with both notices
 - [ ] Licence agreement for the store: draft in `Store/Texts/eula.en.md`, to be read by the owner
 - [x] Name, subtitle, description, keywords, what is new, notes for the review, in `Store/Texts`. Czech still to be read by a person
-- [ ] Screenshots: iPhone, iPad and Mac, English and Czech (their own session, folder `Store/Pictures`, not in git). iPhone Duo is asked for from April 2027
+- [x] Screenshots: iPhone, iPad and Mac, English and Czech, 48 pictures approved by the owner on 2026-12-29 (folder `Store/Pictures`, not in git). The tools that make them are in `Tools/store`
+- [ ] Pictures with the frog taken again, for the store and the website, if the owner keeps the sharper frog. iPhone Duo is asked for from April 2027
 - [ ] Answers on age, privacy and content rights: prepared in `Store/Texts/answers.md`, given by the owner
 - [x] The last place found is forgotten once the app may not use the location any more
 - [ ] iOS 18 and macOS 15 tried, or the minimum raised

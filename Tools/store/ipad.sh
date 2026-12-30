@@ -4,8 +4,8 @@
 #   xcrun simctl spawn <udid> defaults write com.apple.springboard SBChamoisWindowingEnabled -bool false
 # or the corner of each picture has the handle of a window.
 set -e
+device=$1 folder=${2:A} weather=$3 language=$4
 cd ${0:A:h}
-device=$1 folder=$2 weather=$3 language=$4
 xcrun simctl shutdown $device 2>/dev/null || true
 ./home.py ~/Library/Developer/CoreSimulator/Devices/$device/data/Library $language
 SIMCTL_CHILD_TZ=Europe/Vienna xcrun simctl boot $device; xcrun simctl bootstatus $device -b >/dev/null; sleep 3

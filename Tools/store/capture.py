@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Pictures of the app alone, taken in a simulator without a window. Needs a signed `WeatherFrog Live` build there.
 
-    capture.py places <udid> <town> [<town> ...]     the app's list of places, as GeoNames numbers or English names
+    capture.py places <udid> <town> [<town> ...]     REPLACES the app's list of places, so use a simulator kept for
+                    pictures. Towns are GeoNames numbers or English names
     capture.py shot <udid> <out.png> [--zone Europe/Prague] [--look light|dark] [--lang en|cs] [--wait 7]
                     [--clock [2023-04-14T]9:41] [--swipe x,y,x,y ...] [--tap x,y ...] [-- launch arguments]
     capture.py shot <udid> <out.png> --there [--zone Europe/Prague]     what is on the screen, as the Home Screen
@@ -24,7 +25,7 @@ import time
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-APP = "com.ic-servis.WeatherFrogPro"
+APP = "com.ic-servis.WeatherFrog"
 GROUP = "group.com.ic-servis.WeatherFrogPro"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TOWNS = ROOT / "Packages/WeatherFrogKit/Sources/WeatherFrogKit/Resources/Towns.sqlite"

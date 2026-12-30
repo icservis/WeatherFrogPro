@@ -2,10 +2,10 @@
 # The iPhone's pictures without a frame: iphone.sh <udid> <folder> <made-up|real> [en cs]
 #   made-up: pages with weather that shows what the app can do. Needs the build of README.md, "Made-up weather".
 #   real: pages with real weather and Apple's mark. Needs the build of `WeatherFrog Live`. The town for the dark page is
-#   chosen for what the sky does there at the moment. Look before you use it.
+#   chosen for what the sky does there at the moment. Look before you use it. The app's list of places is replaced.
 set -e
+device=$1 folder=${2:A} weather=$3; shift 3
 cd ${0:A:h}
-device=$1 folder=$2 weather=$3; shift 3
 shot() { ./capture.py shot $device $folder/iphone-$1-$language.png --lang $language "${@:2}" }
 for language in ${@:-en cs}; do case $weather in
   made-up)

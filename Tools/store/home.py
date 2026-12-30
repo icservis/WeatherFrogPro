@@ -23,8 +23,8 @@ if len(sys.argv) > 3:
     def widget(size):
         one = str(uuid.uuid4()).upper()
         return dict(widgetIdentifier="PlaceWidget", gridSize=size, elementType="widget", iconType="custom",
-                    containerBundleIdentifier="com.ic-servis.WeatherFrogPro",
-                    bundleIdentifier="com.ic-servis.WeatherFrogPro.Widgets",
+                    containerBundleIdentifier="com.ic-servis.WeatherFrog",
+                    bundleIdentifier="com.ic-servis.WeatherFrog.Widgets",
                     displayIdentifier=str(uuid.uuid4()).upper(), uniqueIdentifier=one, userSelectedElementIdentifier=one,
                     allowsExternalSuggestions=False, allowsSuggestions=False)
     s["iconLists"].insert(0, [widget(x) for x in sys.argv[3].split(",")])

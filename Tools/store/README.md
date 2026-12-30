@@ -1,7 +1,8 @@
 # Pictures for the App Store
 
 - `capture.py`: takes a picture of the app in a simulator that has no window, with a clock that agrees with the weather
-  on the page, and can put towns into the app's list. Taps and swipes go through `axe`, which comes with `xcodebuildmcp`.
+  on the page, and can replace the app's list of places, so use a simulator kept for pictures. Taps and swipes go
+  through `axe`, which comes with `xcodebuildmcp`.
 - `iphone.sh`, `ipad.sh`: the pictures of these devices without a frame, first those with made-up weather, then those
   with real weather. The widgets are photographed by hand, on the Home Screen that `home.py` makes.
 - `date.swift`: writes the Czech date in the iPad's status bar, which `simctl` cannot.
