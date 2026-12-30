@@ -1,10 +1,10 @@
 import { content } from "../content";
 import { COMPANY } from "../lib/facts";
-import { LANGS, PAGES, START, pathFor, type Lang, type PageId } from "../lib/site";
+import { LANGS, PAGES, pathFor, type Lang, type PageId } from "../lib/site";
 
 export function Footer({ lang, page }: { lang: Lang; page: PageId }) {
   const { footer, nav } = content[lang];
-  const target = page === "notFound" ? START : page;
+  const target = page === "notFound" ? "home" : page;
   return (
     <footer className="page small grid gap-x-16 gap-y-10 pt-16 pb-[max(3rem,env(safe-area-inset-bottom))] md:grid-cols-[1fr_auto]">
       <div className="grid max-w-[62ch] gap-3">

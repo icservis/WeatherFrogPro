@@ -23,17 +23,17 @@ npm run online     # the same, and puts it online if nothing is missing: only on
 The address is `https://weatherfrog.sebthe.dev`. The app links to the privacy and support pages in both languages, so
 their paths stay for good, with the slash at the end.
 
-Until the app can be downloaded, only privacy and support are online: the home page shows Apple's own pictures of the iPhone
-and iPad, and Apple allows those only for an app one can download. `IS_IN_STORE` in `src/lib/site.ts` is the one switch.
+The whole site can go online before the app is out. Only Apple's own pictures of the iPhone and iPad wait, as Apple allows
+them only for an app one can download. `IS_IN_STORE` in `src/lib/site.ts` is the one switch.
 
-|                         | Off, before the release         | On, from the release on |
-| ----------------------- | ------------------------------- | ----------------------- |
-| `/` and `/cs/`          | lead to support                 | the home page           |
-| Logo, footer, 404       | no link to the home page        | link to the home page   |
-| Pictures of the devices | not in `dist/`, not even unused | there                   |
-| Button for the store    | on no page                      | leads to the store      |
+|                          | Off, before the release              | On, from the release on |
+| ------------------------ | ------------------------------------ | ----------------------- |
+| The app on the home page | on plain screens with round corners  | on Apple's devices      |
+| Pictures of the devices  | not in `dist/`, not even unused      | there                   |
+| Button for the store     | says "coming soon" and leads nowhere | leads to the store      |
 
-With `npm run dev` the home page is always there, so that one can work on it. `npm run preview` shows what a visitor gets.
+The recordings of the app are the same in both. A plain screen must not get a drawn device around it: Apple does not allow
+devices of one's own making.
 
 The host will be GitHub Pages, and the privacy policy names it. `dist/` is plain files, with the `CNAME` and `.nojekyll`
 that a branch for Pages needs; a workflow ignores them. Pages shows `404.html` for an unknown address by itself.
@@ -66,7 +66,7 @@ On the day of the release: `IS_IN_STORE` on, `npm run online`.
 
 | What                                           | Where                                                                                                  |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| The address of the site, the App Store link    | `src/lib/site.ts`. Turn `IS_IN_STORE` on once the app can be downloaded: the home page comes with it   |
+| The address of the site, the App Store link    | `src/lib/site.ts`. Turn `IS_IN_STORE` on once the app can be downloaded                                |
 | E-mail, address, date and the company's line   | `src/lib/facts.ts`. `null` shows as a yellow gap. Fill them in only when the site goes online          |
 | Words of the privacy policy and support        | `Store/Texts` in the repository of the app, then `npm run words` here (or `npm run words -- <folder>`) |
 | All other words                                | `src/content/en.ts` and `cs.ts`                                                                        |
