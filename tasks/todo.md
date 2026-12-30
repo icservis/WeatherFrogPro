@@ -568,9 +568,11 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] The owner added as internal tester in TestFlight, on their yes (2026-12-30). App Store Connect says "Invited"
 - [x] A second internal tester added, the login chosen by the owner (2026-12-30), also "Invited". Nobody else
 - [ ] The build tried from TestFlight on a real iPhone: places, widgets, alerts. Tried by the owner on 2026-12-30: the invitation came, the install failed with "The requested app is not available or doesn't exist"
-  - Most likely Apple's block: its letter of 2021 says TestFlight stays shut for this app until a new version is approved. Three developers of removed apps got TestFlight back only when a new version was out, one of them some hours after the release and not by the approval alone (developer.apple.com/forums/thread/673860)
-  - The owner's test of the same evening: another app of the account, its build in the same status, does install from TestFlight on the same iPhone. So the account, the agreements and the phone are fine, and the fault that many developers report in December 2026 (thread/813703, thread/864584) is not likely the cause: only this app is shut
-  - [ ] A message to Apple Developer Support (Contact, Distribution, TestFlight, by e-mail): open TestFlight for internal testers now, or say what opens it. Written, sent only on the owner's yes
+  - The cause, looked into a second time the same evening: a rule of Apple for apps it removed, not a fault of the build or of the phone. Apple's notices say it: "If your app is removed from sale, the TestFlight version of this app will also be unavailable for external and internal testing". So in our letter of February 2021, in one of July 2021 (litchie.com/2021/07/idos2-will-be-gone) and in one posted in late 2023 (developer.apple.com/forums/thread/742467). No help page of Apple says it, and TestFlight takes the build and sends the invitation all the same
+  - Apple's own records: the build is valid, open for internal testing, without errors or warnings, just like the build of another app of the account that does install on the same iPhone. The apps differ in one field: `AVAILABLE_FOR_SALE` there, `REMOVED_FROM_SALE` here. So the account, the agreements and the phone are fine, and the fault many developers report in December 2026 (thread/813703, thread/864584) is not the cause
+  - Ways out that others report: (1) a new version approved and released, in one case working some hours after the release and not by the approval alone (thread/673860); one developer of November 2024 released and still could not install (thread/674932). (2) Apple itself: in June 2024 an engineer answered the same case with "we believe that we have resolved the issue", not confirmed by the developer (thread/756432). Nobody reports that waiting or a second build helped
+  - Not proven: that the copy installed from this Mac plays no part. No report speaks for it; removing it would be a test, but it takes the only working copy and its places
+  - [ ] A message to Apple Developer Support (Contact, Distribution, TestFlight, by e-mail): open TestFlight for internal testers now, as in thread/756432, or say what opens it. Written, sent only on the owner's yes
   - Until then the version put on the phone from this Mac is the way to test
 - [ ] TestFlight and probably the store name the developer "Code Frog", as given with the first app. Apple writes that it cannot be edited later; a trade name is allowed if it is registered. For the owner to say whether it is, otherwise a question for Apple Developer Support
 - [ ] The review, on the owner's yes
@@ -579,7 +581,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 
 - Read back from pages loaded anew: texts of both languages by checksum, name and subtitle, both privacy links, version, copyright, build 1, and all 38 pictures by eye, in their order. The status is "Prepare for Submission", and the page of the review lists nothing sent.
 - The archive comes from the pushed commit `d0f4417` (texts and code; the commits after it only touch this plan), configuration Release.
-- TestFlight does not install it yet (see above). Warnings that Apple sends by e-mail after an upload are not seen here.
+- TestFlight does not install it, by Apple's rule for removed apps (see above). Warnings that Apple sends by e-mail after an upload are not seen here.
 - The pictures show the frog from before the sharpening. No person has read the Czech yet.
 
 ### Review of the preparation, 2026-12-29
