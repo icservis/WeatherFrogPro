@@ -51,7 +51,9 @@ const TICKS = HOURS.filter(({ index, hour }) => index > 0 && index < LAST && hou
 
 export function Line({ lang }: { lang: Lang }) {
   const text = content[lang].line;
+  /** The hour under the frog, and the one it is on its way to. Keys count on from the second. */
   const [index, setIndex] = useState(FIRST);
+  const [goal, setGoal] = useState(FIRST);
   const area = useRef<HTMLDivElement>(null);
   const position = useRef(FIRST);
   const stop = useRef<() => void>(undefined);
@@ -66,6 +68,7 @@ export function Line({ lang }: { lang: Lang }) {
   }
   function glide(to: number) {
     stop.current?.();
+    setGoal(Math.round(to));
     if (isStill) return place(to);
     const from = position.current;
     stop.current = animate(260, (share) => place(from + (to - from) * easeOut(share)));
@@ -97,11 +100,13 @@ export function Line({ lang }: { lang: Lang }) {
 
   const clock = ({ hour }: Hour) => `${lang === "en" ? String(hour).padStart(2, "0") : hour}:00`;
   const number = new Intl.NumberFormat(lang === "en" ? "en-GB" : "cs-CZ", { minimumFractionDigits: 1 });
-  const when = `${text.days[hour.day]} ${clock(hour)}`;
-  const fall = hour.rain > 0 ? `${text.rain} ${number.format(hour.rain)}\u00a0${text.rainUnit}` : text.dry;
+  const whenOf = (hour: Hour) => `${text.days[hour.day]} ${clock(hour)}`;
+  const fallOf = ({ rain }: Hour) =>
+    rain > 0 ? `${text.rain} ${number.format(rain)}\u00a0${text.rainUnit}` : text.dry;
   // As the app does it: metres per second where people are used to them.
-  const speed = text.windUnit === "m/s" ? Math.round(hour.wind / 3.6) : hour.wind;
-  const wind = `${text.wind} ${speed}\u00a0${text.windUnit}`;
+  const windOf = ({ wind }: Hour) =>
+    `${text.wind} ${text.windUnit === "m/s" ? Math.round(wind / 3.6) : wind}\u00a0${text.windUnit}`;
+  const next = HOURS[goal];
 
   function follow(event: PointerEvent) {
     const box = area.current?.getBoundingClientRect();
@@ -110,6 +115,7 @@ export function Line({ lang }: { lang: Lang }) {
     const to = Math.min(LAST, Math.max(0, share * LAST));
     if (event.type === "pointerdown") return glide(to);
     stop.current?.();
+    setGoal(Math.round(to));
     place(to);
   }
 
@@ -123,9 +129,9 @@ export function Line({ lang }: { lang: Lang }) {
       <div className="mt-14 flex flex-wrap items-end gap-x-6 gap-y-3 md:mt-20" aria-hidden="true">
         <strong className="line-now">{degrees(hour.temperature)}</strong>
         <span className="grid gap-0.5 pb-0.5">
-          <span className="text-[1.15rem] font-semibold tracking-[-0.02em]">{when}</span>
+          <span className="text-[1.15rem] font-semibold tracking-[-0.02em]">{whenOf(hour)}</span>
           <span className="text-ink-2 tabular-nums">
-            {fall} · {wind}
+            {fallOf(hour)} · {windOf(hour)}
           </span>
         </span>
       </div>
@@ -181,10 +187,10 @@ export function Line({ lang }: { lang: Lang }) {
             type="range"
             min={0}
             max={LAST}
-            value={index}
+            value={goal}
             onChange={(event) => glide(Number(event.target.value))}
             aria-label={text.slider}
-            aria-valuetext={`${when}, ${degrees(hour.temperature)}, ${fall}, ${wind}`}
+            aria-valuetext={`${whenOf(next)}, ${degrees(next.temperature)}, ${fallOf(next)}, ${windOf(next)}`}
             className="line-slider"
           />
         </div>

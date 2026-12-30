@@ -4,7 +4,7 @@ import { LANGS, pathFor, type Lang, type PageId } from "../lib/site";
 
 const NAMES: Record<Lang, string> = { en: "English", cs: "Čeština" };
 const LINK =
-  "flex min-h-10 min-w-9 items-center justify-center rounded-full px-3 text-[0.95rem] font-medium opacity-75 hover:opacity-100 aria-[current]:opacity-100";
+  "flex min-h-10 min-w-9 items-center justify-center rounded-full px-3 text-[0.95rem] font-medium opacity-90 hover:opacity-100 aria-[current]:opacity-100";
 
 function LanguageSwitch({ lang, page }: { lang: Lang; page: PageId }) {
   // There is one 404 page for both languages. From there one goes to the home pages.
