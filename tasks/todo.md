@@ -560,21 +560,25 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] The draft in App Store Connect filled in (2026-12-30, on the owner's yes) and read back from a page loaded anew: version 3.0, name, subtitle and all texts in English and Czech, letter for letter those of `Store/Texts`; support and privacy pages of the new site, no marketing address; copyright `2012–2026 IC SERVIS s.r.o.`; no sign-in for the review, notes for it; build 1; 38 pictures (iPhone in two sizes, iPad). Nothing was sent to the review
 - [ ] In the English draft lie eight pictures of 2012 for iPhones of 3.5 and 4 inches. They show the old app: taken out before the review, on the owner's yes
 - [ ] The contact for the review in the draft still holds a name, an address and a phone from earlier. For the owner to say who it shall be
-- [ ] Still open in App Store Connect, for the owner: content rights, answers on privacy and on age, countries (all 175 stand on "Cannot Sell"). The release after the review is set to automatic. "Make this app available" on Macs with Apple silicon and on Vision Pro is ticked from earlier
+- [ ] Still open in App Store Connect, for the owner: content rights, answers on privacy and on age, countries. All 175 are ticked on our side, China mainland too, and the price is free; "Cannot Sell" stands there because Apple blocks the app since 2021 ("contact Apple Developer Support"). So an approval could put it on sale everywhere at once: China and the way of release are to be settled before the review. The release after the review is set to automatic. "Make this app available" on Macs with Apple silicon and on Vision Pro is ticked from earlier
 - [ ] If the Mac comes later: take it out of the texts and the notes for the review ("for iPhone, iPad and Mac")
 - [ ] China: Apple asks for a security assessment and a declaration on AI there. For the owner to decide, the simple way is to leave China mainland out
 - [ ] For the owner to decide: the Mac together with iPhone and iPad, or later. Adding it cannot be undone after the approval
 - [x] Build 3.0 (1) uploaded and ready in TestFlight (2026-12-30). Checked before: signature, rights of the app and the widgets, store profiles without devices, privacy manifests, no test switches and no paths of this Mac
 - [x] The owner added as internal tester in TestFlight, on their yes (2026-12-30). App Store Connect says "Invited"
 - [x] A second internal tester added, the login chosen by the owner (2026-12-30), also "Invited". Nobody else
-- [ ] The build tried from TestFlight on a real iPhone: places, widgets, alerts. Apple took the old app off the store on 2021-03-14 because it had not been updated, and its letter says TestFlight stays shut for it until a new version is approved; App Store Connect shows the build as available to test, so only trying will tell
+- [ ] The build tried from TestFlight on a real iPhone: places, widgets, alerts. Tried by the owner on 2026-12-30: the invitation came, the install failed with "The requested app is not available or doesn't exist"
+  - Most likely Apple's block: its letter of 2021 says TestFlight stays shut for this app until a new version is approved. Three developers of removed apps got TestFlight back only when a new version was out, one of them some hours after the release and not by the approval alone (developer.apple.com/forums/thread/673860)
+  - Not ruled out: a fault at Apple with the same message, reported by many developers in December 2026 (thread/813703, thread/864584). To tell them apart: does another app of the account install from TestFlight? Agreements are active and the build is not expired
+  - Until then the version put on the phone from this Mac is the way to test
+- [ ] TestFlight and probably the store name the developer "Code Frog", as given with the first app. Apple writes that it cannot be edited later; a trade name is allowed if it is registered. For the owner to say whether it is, otherwise a question for Apple Developer Support
 - [ ] The review, on the owner's yes
 
 ### Review of the draft and the upload, 2026-12-30
 
 - Read back from pages loaded anew: texts of both languages by checksum, name and subtitle, both privacy links, version, copyright, build 1, and all 38 pictures by eye, in their order. The status is "Prepare for Submission", and the page of the review lists nothing sent.
 - The archive comes from the pushed commit `d0f4417` (texts and code; the commits after it only touch this plan), configuration Release.
-- Not proven: that TestFlight installs it. Warnings that Apple sends by e-mail after an upload are not seen here.
+- TestFlight does not install it yet (see above). Warnings that Apple sends by e-mail after an upload are not seen here.
 - The pictures show the frog from before the sharpening. No person has read the Czech yet.
 
 ### Review of the preparation, 2026-12-29
