@@ -55,9 +55,9 @@ Only on the owner's yes, and in this order:
    sites. It holds the finished pages only; the source stays here. Then `npm run online`, which goes no further than step 2
    while something is open.
 4. In the settings of that repository, let Pages show the branch `main` from `/`. The address comes from the file `CNAME`;
-   look that it stands there. Only after that make the DNS entry, as for the other sites: a `CNAME` for `weatherfrog` that leads to
-   `rektoooooo.github.io`. Before it, verify `sebthe.dev` in the settings of the account, so that nobody else can take one of
-   its addresses.
+   look that it stands there. The DNS entry is made already (2026-12-30): a `CNAME` for `weatherfrog` that leads to
+   `rektoooooo.github.io`. And `sebthe.dev` is a verified domain of the account, so that nobody else can take one of its
+   addresses. That rests on a `TXT` entry, which has to stay for good.
 5. "Enforce HTTPS" can take up to a day to appear. The app opens the pages with `https`, so check all four after that.
 
 On the day of the release: `IS_IN_STORE` on, `npm run online`.
