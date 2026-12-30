@@ -67,3 +67,9 @@
 - Pixels are not detail. An enlarged picture is measured by what it was made from, not by its size.
 - A new enlargement is proved the same picture by scaling it down to the drawing and by the difference, not by eye alone.
 - A larger picture for the app must not reach the widgets by a shared catalogue: ask first how large they show it, and what iOS's memory reports on the phone say.
+
+## An app Apple removed
+- Before a build goes to TestFlight for an old entry: read Apple's messages there. A removed app takes uploads and sends
+  invitations, and still does not install until a new version is approved, for some developers until it is released.
+- "Most likely" does not answer an owner who sees a bug. Compare Apple's records with an app that works, and find Apple's own
+  words, before the cause is named. A quoted rule is written down whole, with the part on what lifts it.
