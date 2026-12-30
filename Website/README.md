@@ -143,7 +143,12 @@ every motion says something: the weather changes, the line is drawn, the drive g
 - The pictures and films here show real weather, and the words beside them say so. The iPad pictures in
   `Store/Pictures/Clean` have since been replaced by ones with made-up weather for the App Store. Those must not stand
   beside the words "real weather" or "Apple Weather", so do not run `scripts/devices.py` for the iPad with them.
-- No Apple logo and no SF Symbols. The weather signs in `WeatherIcon.tsx` are our own.
+- No SF Symbols, and no Apple logo but the one in Apple's store badge. The weather signs in `WeatherIcon.tsx` are our own.
+- The store badge (`src/assets/store`) is Apple's own file, unchanged, from
+  `https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us` and `…/cs-cz`. Apple wants
+  one on a page, at least 40 pixels high, clear by a quarter of its height, never moving, fading or changed, and only for
+  an app one can download. So it stands at the top of the home page alone, waits for `IS_IN_STORE`, and the button at the
+  end has words of our own (`StoreButton.tsx`).
 - The frog is only the original one from 2012. It is never redrawn. `raw/frog-edge` holds the app's own pictures of it, the
   larger ones (`@3x`), and `raw/icon` the layers of the app's icon. When the app gets new ones, copy them here and run
   `scripts/art.py`, `scripts/sharing.mjs` and Prettier.

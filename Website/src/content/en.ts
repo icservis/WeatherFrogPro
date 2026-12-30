@@ -27,7 +27,8 @@ export interface Content {
   /** The list of chapters beside a long text. */
   contents: string;
   nav: { home: string; label: string; privacy: string; support: string; language: string };
-  store: { soon: string; get: string };
+  /** `badge` is what Apple's badge says, and `get` the button further down. */
+  store: { soon: string; badge: string; get: string };
   hero: {
     title: string;
     text: string;
@@ -123,7 +124,7 @@ export const en: Content = {
   skip: "Skip to the content",
   contents: "On this page",
   nav: { home: "WeatherFrog, home page", label: "Main", privacy: "Privacy", support: "Support", language: "Language" },
-  store: { soon: "Coming soon to the App Store", get: "Get it on the App Store" },
+  store: { soon: "Coming soon to the App Store", badge: "Download on the App Store", get: "Get the app" },
   hero: {
     title: "The\u00a0weather frog\u00a0is\u00a0back.",
     text: "One big number, a sky that follows the weather, and the original frog from 2012. Free, for iPhone and iPad.",
@@ -342,7 +343,7 @@ export const en: Content = {
       "In the app, the weather comes from Apple Weather, and maps and roads from Apple Maps. The weather drawn on this page is an example.",
     towns: ["Town list from ", ", ", ", changed."],
     marks:
-      "Apple, iPhone, iPad and iPadOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store and iCloud are service marks of Apple Inc.",
+      "Apple, the Apple logo, iPhone, iPad and iPadOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store and iCloud are service marks of Apple Inc.",
   },
   pictures: {
     today:

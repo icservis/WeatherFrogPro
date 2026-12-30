@@ -96,7 +96,8 @@
 
     /* ---- The first screen, once, while the page opens ---- */
 
-    .hero-words > :not(h1) {
+    /* Apple's badge must not move, so it is there from the start. */
+    .hero-words > :not(h1, .store-badge) {
       animation: enter-rise 900ms var(--ease) 200ms backwards;
     }
     .hero-words > :nth-child(3) {

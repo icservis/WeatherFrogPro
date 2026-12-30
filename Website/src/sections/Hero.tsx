@@ -4,7 +4,7 @@ import { BySky } from "../components/BySky";
 import { TappableFrog } from "../components/Frog";
 import { MotionButton } from "../components/MotionButton";
 import { LivingSky } from "../components/Sky";
-import { StoreButton } from "../components/StoreButton";
+import { StoreBadge } from "../components/StoreButton";
 import { Joined } from "../components/Title";
 import { WeatherIcon } from "../components/WeatherIcon";
 import { content, type Content } from "../content";
@@ -103,7 +103,7 @@ export function Hero({ lang }: { lang: Lang }) {
             <p className="mt-5 max-w-[30ch] text-[1.15rem] leading-[1.45] tracking-[-0.012em] lg:mt-7 lg:text-[1.35rem]">
               {hero.text}
             </p>
-            <StoreButton text={store} className="mt-7 lg:mt-9" />
+            <StoreBadge text={store} lang={lang} className="mt-7 lg:mt-9" />
           </div>
           <div className="hero-weather">
             <BySky>

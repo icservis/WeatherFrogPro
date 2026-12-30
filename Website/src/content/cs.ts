@@ -35,7 +35,7 @@ export const cs: Content = tied<Content>({
     support: "Podpora",
     language: "Jazyk",
   },
-  store: { soon: "Brzy v App Storu", get: "Stáhnout z App Storu" },
+  store: { soon: "Brzy v App Storu", badge: "Stáhnout v App Store", get: "Stáhnout aplikaci" },
   hero: {
     title: "Žába je\u00a0zpátky.",
     text: "Jedno velké číslo, obloha podle počasí a původní žába z roku 2012. Zdarma, pro iPhone a iPad.",
@@ -178,7 +178,7 @@ export const cs: Content = tied<Content>({
       "Počasí v aplikaci pochází z Apple Weather, mapy a cesty z Map Apple. Počasí nakreslené na této stránce je jen ukázka.",
     towns: ["Seznam měst z ", ", licence ", ", upraveno."],
     marks:
-      "Apple, iPhone, iPad a iPadOS jsou ochranné známky společnosti Apple Inc. registrované v USA a dalších zemích a oblastech. App Store a iCloud jsou značky služeb společnosti Apple Inc.",
+      "Apple, logo Apple, iPhone, iPad a iPadOS jsou ochranné známky společnosti Apple Inc. registrované v USA a dalších zemích a oblastech. App Store a iCloud jsou značky služeb společnosti Apple Inc.",
   },
   pictures: {
     today: "První stránka aplikace na iPhonu: velká teplota na obloze, žába na okraji listu a příští hodiny jako čára.",

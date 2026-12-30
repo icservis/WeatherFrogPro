@@ -104,6 +104,18 @@
   .button:hover {
     opacity: 0.86;
   }
+  /* Apple's badge. Its clear space is a quarter of its height, and the ring of the keyboard stays outside of it too. */
+  .store-badge {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    border-radius: 0.5rem;
+    outline-offset: 0.85rem;
+  }
+  .store-badge img {
+    width: auto;
+    height: max(40px, 3.25rem);
+  }
   /* Nothing can be pressed yet, so it says so and does not look like something to press. */
   .soon {
     padding-inline: 1.1rem 1.25rem;

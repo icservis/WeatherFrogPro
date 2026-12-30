@@ -1,6 +1,6 @@
 // Says what is still missing before the site may be published: `npm run ready`. It fails while something is open,
 // so it is the command a web host should build with: a page with a gap in it can then not go live.
-// It also fails on a link that leads nowhere, and on Apple's pictures of devices before the app can be downloaded.
+// It also fails on a link that leads nowhere, and on Apple's devices and store badge before the app can be downloaded.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename } from "node:path";
 
@@ -38,6 +38,8 @@ if (!isInStore) {
   for (const file of files)
     if (devices.some((device) => basename(file).startsWith(device.replace(/\.webp$/, "-"))))
       open.add(`${file}: shows a device of Apple, which waits for the release`);
+  for (const file of files)
+    if (basename(file).startsWith("badge-")) open.add(`${file}: is Apple's store badge, which waits for the release`);
 }
 for (const lang of ["en", "cs"]) {
   const kind = isInStore ? "" : "screen-";

@@ -20,7 +20,7 @@ for (const [lang, path] of [
   await page.goto(`http://localhost:5198${path}`, { waitUntil: "networkidle" });
   await page.addStyleTag({
     content: `
-      header nav, .soon, .sheet > .page, .skip { display: none !important }
+      header nav, .soon, .store-badge, .sheet > .page, .skip { display: none !important }
       .hero-first { min-height: 0 !important; height: 535px }
       .hero-first .hero-words { padding-block: 5rem 0 }
       .hero-first .hero-weather { --size: 30rem !important }
