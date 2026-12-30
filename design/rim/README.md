@@ -23,6 +23,7 @@ All pictures are shown as 424 x 128 points, with the chin 93.5 points below the 
 
 - **Larger.** The drawings of 2013 have one pixel to a point, and no larger one exists. `enlarge.py` seeks the large picture with the calmest areas of colour that still gives the drawing again when it is scaled down, then smooths every outline along itself. No model, no sharpening filter. Scaled down again, the frog differs from the drawing by 0.45 of 255 on average. Before enlarging, the whitish rest of an old background is taken from both cheeks.
 
+- **Knuckles.** Beside the outermost knuckle of each hand the drawing has a cream speck of the log. `cut-frog.py` leaves it out, or on a dark sky it shows as a small spur.
 - **Eyes.** The nostrils and the mouth sit about a pixel apart in the three drawings, so whole pictures would twitch with every blink. Only an oval around each eye is taken from the half-open and the closed drawing. Everything outside it is `FrogEdgeOpen`, pixel for pixel. The sleeping frog uses `FrogEdgeClosed` too, so that he can blink without a twitch.
 - **Finger.** The long finger of the hand on the right is bent about its knuckle: the pixels turn by up to 6 degrees at the tip and not at all at the knuckle, so nothing is cut off and no gap opens. Dark finger and orange finger lie on each other in the drawing and move as one.
 - **Left out: looking aside.** The pupil touches the outer rim of the eye. Moved, it would leave a gap that no drawing fills.

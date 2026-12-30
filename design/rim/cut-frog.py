@@ -16,6 +16,8 @@ from enlarge import drawing, straight, write
 # 424 x 128 pt whose chin rests 93.5 pt below its top.
 LEFT, WIDTH, HEIGHT = 107, 424, 128
 CHIN_LEFT, CHIN_RIGHT, CHIN_TOP, CHIN_END = 226, 417, 86, 95
+# Where a speck of the log touches the outermost knuckle of each hand. In points of the drawing, from and to.
+SPECKS = [((139.5, 144), (83.5, 90)), ((489.5, 494), (83.5, 90))]
 SCALES = (2, 3)
 
 
@@ -31,7 +33,10 @@ def cut(name, scale):
 
     # Fingers are orange inside a green outline, so the holes belong to the frog. The steps are as wide as
     # one and a half and as half a point, however many pixels a point has.
-    frog = ndimage.binary_fill_holes(ndimage.binary_closing(arms | head | chin, iterations=int(1.5 * scale)))
+    frog = ndimage.binary_closing(arms | head | chin, iterations=int(1.5 * scale))
+    for (left, right), (top, bottom) in SPECKS:
+        frog &= ~((x >= left) & (x < right) & (y >= top) & (y < bottom) & (red > green))
+    frog = ndimage.binary_fill_holes(frog)
     parts, count = ndimage.label(frog)
     sizes = ndimage.sum(frog, parts, range(1, count + 1))
     frog = ndimage.binary_opening(parts == 1 + int(np.argmax(sizes)), iterations=scale // 2)
