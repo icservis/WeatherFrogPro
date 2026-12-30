@@ -4,7 +4,7 @@
 Usage: uv run --with pillow --with numpy --with scipy design/rim/cut-frog.py
 
 Reads the owner's frog, made larger by `enlarge.py`, and writes the two pictures of the app, each for
-screens with two and with three pixels to a point. Nothing is redrawn: pixels are kept, faded at the rim
+screens with two and with three pixels to a point, and the smaller ones once more for the widgets. Nothing is redrawn: pixels are kept, faded at the rim
 of the cut, or, along the chin, repeated downwards where the log had covered them.
 """
 import numpy as np
@@ -57,7 +57,9 @@ def cut(name, scale):
 
 def main():
     for name, asset in (("frog-open@2x.png", "FrogEdgeOpen"), ("frog-close@2x.png", "FrogEdgeAsleep")):
-        write(lambda scale: cut(name, scale), asset, SCALES, "Rim")
+        write(lambda scale: cut(name, scale), asset, SCALES, "App/Rim")
+        # A widget shows him at most 176 points wide, and iOS stops one that takes more than 30 MB.
+        write(lambda scale: cut(name, scale), asset, SCALES[:1], "Widgets/WidgetFrog")
 
 
 if __name__ == "__main__":

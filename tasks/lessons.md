@@ -66,3 +66,4 @@
 ## Sharpness of pictures
 - Pixels are not detail. An enlarged picture is measured by what it was made from, not by its size.
 - A new enlargement is proved the same picture by scaling it down to the drawing and by the difference, not by eye alone.
+- A larger picture for the app must not reach the widgets by a shared catalogue: ask first how large they show it, and what iOS's memory reports on the phone say.

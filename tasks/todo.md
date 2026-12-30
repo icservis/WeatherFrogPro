@@ -451,6 +451,7 @@ Limits checked on 2026-12-24:
 - [x] After failed requests a widget asks again within an hour, not four (2026-12-28)
 - [x] The memory of a widget (2026-12-28). iOS stops one that takes more than 30 MB, and the sky of a large one took 40 while it was painted. Large canvases of the widget now lie in a file without a name, which does not count, and a sky is painted a few rows at a time. Highest in the simulator, through twelve kinds of weather and several reloads: 25 MB, also with three widgets at once. On the owner's iPhone the small one had 9 MB to spare, before 5
   - [ ] Not tried: a real large or medium widget on a real iPhone. Only its skies were painted there, off the screen
+  - [x] iOS's own memory reports on the owner's iPhone (2026-12-29 and 30, version before the sharper frog): the widgets took 27.0 MB at most and were never stopped. So the widgets carry the sharper frog in the smaller size only, `Widgets/WidgetFrog.xcassets`, and take no more for him than before
 - [x] Frog as still poses: Apple caps widget animation at 2 seconds and ties it to content changes, so no continuous blinking
 - [ ] Verify: on device, including tinted and clear styles
 

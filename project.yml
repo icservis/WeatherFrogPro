@@ -146,9 +146,9 @@ targets:
     sources:
       - path: Widgets
         excludes: [Info.plist, Views/WidgetGallery.swift]
-      - path: App/Rim.xcassets
       - path: App/Resources/Localizable.xcstrings
       - path: App/Views/WeatherSymbol.swift
+      # The pictures of EdgeFrog are in Widgets/WidgetFrog.xcassets, smaller and under the same names.
       - path: App/Views/Rim
         includes:
           - Palette.swift

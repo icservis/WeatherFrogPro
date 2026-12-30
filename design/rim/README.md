@@ -8,7 +8,7 @@ in the order below. `sounds.py` needs only `--with numpy`. The scripts overwrite
 
 | Script | Reads | Writes into `App/` |
 |---|---|---|
-| `cut-frog.py` | `frog-open@2x.png` and `frog-close@2x.png` in `../originals`, through `enlarge.py` | `FrogEdgeOpen`, `FrogEdgeAsleep` |
+| `cut-frog.py` | `frog-open@2x.png` and `frog-close@2x.png` in `../originals`, through `enlarge.py` | `FrogEdgeOpen`, `FrogEdgeAsleep`, and the smaller size again into `Widgets/` |
 | `frames.py` | `FrogEdgeOpen`; the eyes of `frog-mid@2x.png` and `frog-close@2x.png`, through `enlarge.py` | `FrogEdgeHalf`, `FrogEdgeClosed`, `FrogEdgeFinger1` to `5` |
 | `waiting.py` | the app's `WaitingFrog`; watch, fingers and lids of the study | `FrogWaitingBase`, `FrogWaitingFinger1` to `4`, `FrogWaitingLidsHalf`, `FrogWaitingLidsClosed` |
 | `sounds.py` | the formulas of `sounds.js` | `Sounds/croak.caf`, `drip.caf`, `tick.caf` |
@@ -19,7 +19,7 @@ in the order below. `sounds.py` needs only `--with numpy`. The scripts overwrite
 
 ## The frog on the edge
 
-All pictures are shown as 424 x 128 points, with the chin 93.5 points below the top. Each comes twice: 848 x 256 pixels for iPad and Mac, 1272 x 384 for iPhone. The one-colour frogs of the widgets are 848 x 256 only, as they are never drawn larger than 176 points.
+All pictures are shown as 424 x 128 points, with the chin 93.5 points below the top. Each comes twice: 848 x 256 pixels for iPad and Mac, 1272 x 384 for iPhone. The widgets have only the smaller size, in one colour and in all of them (`Widgets/WidgetFrog.xcassets`): they never draw him wider than 176 points, and their memory is short.
 
 - **Larger.** The drawings of 2013 have one pixel to a point, and no larger one exists. `enlarge.py` seeks the large picture with the calmest areas of colour that still gives the drawing again when it is scaled down, then smooths every outline along itself. No model, no sharpening filter. Scaled down again, the frog differs from the drawing by 0.45 of 255 on average. Before enlarging, the whitish rest of an old background is taken from both cheeks.
 

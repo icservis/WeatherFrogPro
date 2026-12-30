@@ -75,6 +75,18 @@ struct FrogFilesTests {
         }
     }
 
+    /// A widget has little memory, so it carries the smaller size only, and that one is the app's own.
+    @Test(arguments: ["FrogEdgeOpen", "FrogEdgeAsleep"])
+    func theWidgetsHaveTheSmallerPictureOnly(name: String) throws {
+        let project = Self.app.deletingLastPathComponent()
+        let widgets = project.appending(path: "Widgets/WidgetFrog.xcassets/\(name).imageset")
+        let pictures = try FileManager.default.contentsOfDirectory(atPath: widgets.path)
+            .filter { $0.hasSuffix(".png") }
+        #expect(pictures == ["\(name)@2x.png"])
+        let ours = try Data(contentsOf: Self.app.appending(path: "Rim.xcassets/\(name).imageset/\(name)@2x.png"))
+        #expect(try Data(contentsOf: widgets.appending(path: "\(name)@2x.png")) == ours)
+    }
+
     /// Only the eyes, or only the one finger, may differ from the still picture. Columns and rows in points.
     @Test(arguments: [("FrogEdgeHalf", 97.0..<318.5, 0.0..<74.5), ("FrogEdgeClosed", 97.0..<318.5, 0.0..<74.5)]
         + (1...FrogTiming.fingerPictures).map { ("FrogEdgeFinger\($0)", 325.0..<424.0, 65.0..<128.0) }, scales)
