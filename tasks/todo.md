@@ -553,7 +553,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] Screenshots: iPhone, iPad and Mac, English and Czech, 48 pictures approved by the owner on 2026-12-29 (folder `Store/Pictures`, not in git). The tools that make them are in `Tools/store`
 - [x] The sharper frog and icon are in `rebirth` and on the owner's iPhone and Mac (2026-12-30), who looked at both and found them good. One cream speck of the log beside each hand, which the new cut had taken in, left out again. App tests 6192 + 67 passed. Looked at: the Mac app and an iPhone simulator by day, at night, in rain and frost
 - [x] Store pictures with the sharper frog taken again for iPhone and iPad (2026-12-30, "New ones first"): the same 19 pages in both languages, 38 files in the same sizes, each looked at beside the old one. The night page and one widget show Athens, because Oslo had a warning that evening. They lie in `Store/Pictures/New`, not in git
-- [ ] The new pictures in the draft in place of the old ones, once the owner has seen them and said yes
+- [ ] The new pictures in the draft in place of the old ones, once the owner has seen them and said yes. The six pages about a drive show the row that only build 2 has; if build 1 stays, those in `Store/Pictures/New/Road-of-build-1` go in
 - [ ] Pictures of the website with the sharper frog, `Website/raw/frog-edge` and `Website/raw/icon` with them. iPhone Duo is asked for from April 2027
 - [ ] Answers on age, privacy and content rights: prepared in `Store/Texts/answers.md`, given by the owner
 - [x] The last place found is forgotten once the app may not use the location any more
@@ -591,6 +591,7 @@ Five helpers read the app, the texts and the prepared answers against Apple's pa
 - Mended: the Mac in the texts, the agency in the row of a single warning, the whole weather notice in the app's licence, the notes for the review (chart, frog and sounds, units, links), small points in the licence for the store and the prepared answers.
 - Left as it is: widgets carry Apple's mark but no link to the sources, and a warning there leads to the app first. Apple's words make no exception for widgets, and name none either. The app has both.
 - For the owner or a lawyer: the licence for the store against Czech consumer law (sections 7 and 8), a note on settling disputes out of court, and laws on the age of users in Texas and California.
+- For the owner's test the iPhone gets the configuration Release, signed for development: the same code and settings as the build for Apple, with another signature.
 - Not covered: the build with the store's signature has not run on a phone, and nobody has tried a real iPad, iOS 18 or macOS 15.
 
 ### Review of the draft and the upload, 2026-12-30

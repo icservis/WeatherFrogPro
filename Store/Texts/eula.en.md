@@ -32,7 +32,7 @@ YOUR USE OF THIS REAL TIME ROUTE GUIDANCE APPLICATION IS AT YOUR SOLE RISK. LOCA
 
 10. RIGHTS OF OTHERS. If someone claims that the app, or your possession and use of it, infringes their intellectual property rights, we, not Apple, are solely responsible for the investigation, defence, settlement and discharge of that claim.
 
-11. LEGAL COMPLIANCE. You represent and warrant that you are not located in a country that is under an embargo of the U.S. Government or that it has named a "terrorist supporting" country, and that you are not on any U.S. Government list of prohibited or restricted parties.
+11. LEGAL COMPLIANCE. You represent and warrant that you are not located in a country or region that is under a U.S. Government embargo, or that the U.S. Government has designated as a "terrorist supporting" country or region, and that you are not on any U.S. Government list of prohibited or restricted parties.
 
 12. TERMS OF OTHERS. When you use the app you must keep to the terms of others that apply to you, for example those of your mobile operator.
 
