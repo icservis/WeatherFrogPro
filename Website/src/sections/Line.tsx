@@ -33,6 +33,19 @@ const placeOf = (hour: number) => ({
   "--phone-y": `${height(PHONE, hour)}`,
 });
 const FIRST_PLACE = placeOf(FIRST);
+/** Where the styles find the rows and the edge that the frog holds. */
+const layoutOf = (drawing: Drawing) => ({
+  "--long": drawing.width,
+  "--tall": drawing.height,
+  "--first": drawing.first,
+  "--step": drawing.hour,
+  "--rain-row": drawing.rain,
+  "--wind-row": drawing.wind,
+  "--room": drawing.rainRoom,
+  "--edge": drawing.heights[0],
+});
+const WIDE_LAYOUT = { ...layoutOf(WIDE), "--reading": WIDE.reading } as CSSProperties;
+const PHONE_LAYOUT = layoutOf(PHONE) as CSSProperties;
 
 function Layer({ name, drawing, className }: { name: string; drawing: Drawing; className: string }) {
   const picture = (theme: string) => PICTURES[`../assets/chart/${name.replace("-", `-${theme}-`)}.webp`];
@@ -280,7 +293,7 @@ export function Line({ lang }: { lang: Lang }) {
           } as CSSProperties
         }
       >
-        <div className="chart-wide" aria-hidden="true" onPointerDown={read} onPointerMove={read}>
+        <div className="chart-wide" style={WIDE_LAYOUT} aria-hidden="true" onPointerDown={read} onPointerMove={read}>
           <div className="chart-canvas">
             <Hours kind="wide" now={text.now} index={index} factor={text.windFactor} />
             <strong className="chart-title">{text.example}</strong>
@@ -313,7 +326,7 @@ export function Line({ lang }: { lang: Lang }) {
           </div>
         </div>
 
-        <div className="chart-phone" aria-hidden="true">
+        <div className="chart-phone" style={PHONE_LAYOUT} aria-hidden="true">
           <strong className="chart-title">{text.example}</strong>
           <div
             ref={hours}
@@ -371,7 +384,9 @@ export function Line({ lang }: { lang: Lang }) {
           className="chart-slider"
         />
       </div>
-      <p className="needs-script small mt-6">{text.hint}</p>
+      <p className="small mt-6">
+        <span className="needs-script">{text.hint}</span> {text.madeUp}
+      </p>
     </section>
   );
 }

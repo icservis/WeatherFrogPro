@@ -105,9 +105,9 @@
 }
 .chart-sign {
   position: absolute;
-  width: calc(28 * var(--u));
-  height: calc(28 * var(--u));
-  margin: calc(-14 * var(--u));
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+  margin: calc(-13 * var(--u));
   filter: drop-shadow(0 calc(1 * var(--u)) calc(2 * var(--u)) var(--shade));
 }
 .chart-title {
@@ -267,12 +267,7 @@ b.chart-when,
 }
 .chart-phone {
   --u: 1px;
-  --long: 1240;
-  --tall: 622;
-  --first: 32;
-  --step: 13.589;
-  --room: 40;
-  --foot: 622;
+  --foot: var(--tall);
   --y: var(--phone-y);
   --frog: 176px;
   position: relative;
@@ -388,12 +383,7 @@ b.chart-when,
     display: none;
   }
   .chart-wide {
-    --long: 1168;
-    --tall: 674;
-    --first: 306;
-    --step: 11.465;
-    --room: 62;
-    --foot: 599;
+    --foot: calc(var(--wind-row) - 4);
     --y: var(--wide-y);
     display: block;
     container-type: inline-size;
@@ -404,7 +394,7 @@ b.chart-when,
     touch-action: pan-y;
   }
   .chart-wide > .chart-canvas {
-    --u: calc(100cqw / 1168);
+    --u: calc(100cqw / var(--long));
     --frog: calc(260 * var(--u));
   }
   .chart-wide .chart-title {
@@ -416,7 +406,7 @@ b.chart-when,
   }
   .chart-shelf {
     position: absolute;
-    top: calc(222.3 * var(--u));
+    top: calc(var(--edge) * var(--u));
     left: 0;
     width: calc(320 * var(--u));
     height: calc(120 * var(--u));
@@ -427,21 +417,21 @@ b.chart-when,
     left: calc(31 * var(--u));
   }
   .chart-wide .chart-frog {
-    top: calc(222.3 * var(--u));
+    top: calc(var(--edge) * var(--u));
     left: calc(32 * var(--u));
   }
   .chart-reading {
     position: absolute;
-    top: calc(258.7 * var(--u));
+    top: calc(var(--reading) * var(--u));
     left: calc(32 * var(--u));
     font-size: calc(15 * var(--u));
     line-height: calc(20 * var(--u));
   }
   .chart-reading.is-rain {
-    top: calc(493 * var(--u));
+    top: calc((var(--rain-row) - 1) * var(--u));
   }
   .chart-reading.is-wind {
-    top: calc(601 * var(--u));
+    top: calc((var(--wind-row) - 2) * var(--u));
   }
   .chart-reading .chart-when {
     font-size: calc(22 * var(--u));

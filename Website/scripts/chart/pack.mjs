@@ -40,7 +40,7 @@ function drawing(kind) {
   const words = (names, i) => [names[i].text, round(names[i].x), pair(names[i].ink, dark.en[i].ink)];
   return {
     ...Object.fromEntries(
-      ["width", "height", "first", "hour", "hours", "rain", "wind"].map((key) => [key, round(own[key], 3)]),
+      ["width", "height", "first", "hour", "hours", "rain", "rainRoom", "wind"].map((key) => [key, round(own[key], 3)]),
     ),
     heights: own.heights.map((y) => round(y)),
     figures: own.figures.map(({ text, x, y }) => [round(x), round(y), Number(text.replace("−", "-").replace("°", ""))]),
@@ -87,7 +87,8 @@ const chart = {
     // As bright at every hour: the light of the day is lighter than that of the moon.
     halo: round(Math.min(0.36 / luminance(light.lights[i]), 0.75), 2),
   })),
-  wide: drawing("wide"),
+  // Under the frog on the wide one: the words of the hour that is read.
+  wide: { ...drawing("wide"), reading: round(stands.reading) },
   phone: drawing("phone"),
 };
 writeFileSync(at("../../src/lib/chart.json"), `${JSON.stringify(chart)}\n`);

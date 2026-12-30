@@ -35,14 +35,14 @@ const drawings: Record<IconName, React.ReactNode> = {
   ),
   cloud: <path className="wi-cloud" d={CLOUD} fill="var(--cloud)" transform="translate(-.6 -2.4)" />,
   rain: (
-    <>
+    <g transform="translate(-1.1 -1.1) scale(1.07)">
       <path d={HIGH_CLOUD} fill="var(--cloud)" />
       <g stroke="var(--drop)" strokeWidth="2.4" strokeLinecap="round">
         <path className="wi-drop" d="M10.6 24.4l-1.4 4" />
         <path className="wi-drop" d="M16.6 24.4l-1.4 4" />
         <path className="wi-drop" d="M22.6 24.4l-1.4 4" />
       </g>
-    </>
+    </g>
   ),
   snow: (
     <>
@@ -55,7 +55,7 @@ const drawings: Record<IconName, React.ReactNode> = {
     </>
   ),
   moon: (
-    <g fill="var(--moon)" transform="translate(2 2) scale(.88)">
+    <g fill="var(--moon)" transform="translate(-1 -1) scale(1.06)">
       <path d={MOON} transform="translate(-1 2)" />
       <path d={STARS} />
     </g>

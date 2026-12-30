@@ -36,6 +36,8 @@ export interface Drawing {
   hours: number;
   rain: number;
   wind: number;
+  /** What the longest bar of rain has. */
+  rainRoom: number;
   /** How high the line is, every half hour. */
   heights: number[];
   /** All of these have the middle of the word first. */
@@ -62,7 +64,7 @@ export type PhoneDay = [name: string, from: number, to: number];
 
 export const HOURS = data.hours as readonly Hour[];
 export const LAST = HOURS.length - 1;
-export const WIDE = data.wide as unknown as Drawing & { days: Record<Lang, WideDay[]> };
+export const WIDE = data.wide as unknown as Drawing & { reading: number; days: Record<Lang, WideDay[]> };
 export const PHONE = data.phone as unknown as Drawing & { days: Record<Lang, PhoneDay[]> };
 
 const FIRST_HOUR = 15;

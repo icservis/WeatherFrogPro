@@ -49,6 +49,7 @@ export interface Content {
     title: Title;
     text: string;
     hint: string;
+    madeUp: string;
     /** Stands where the app has the name of the place. */
     example: string;
     slider: string;
@@ -217,6 +218,7 @@ export const en: Content = {
     title: ["The next 72 hours,", "on one line."],
     text: "Slide along it and read every hour: how warm it will be, whether it rains and how strong the wind is. Above the line is the sky of that hour.",
     hint: "Slide along the line, or use the arrow keys.",
+    madeUp: "The weather in this example is made up.",
     example: "An example",
     slider: "Hour of the example forecast",
     days: ["Thursday", "Friday", "Saturday", "Sunday"],

@@ -68,6 +68,7 @@ export const cs: Content = {
     title: ["Příštích 72 hodin", "v\u00a0jedné čáře."],
     text: "Posouvejte se po ní a čtěte každou hodinu: jak bude teplo, jestli bude pršet a jak silný bude vítr. Nad čárou je obloha té hodiny.",
     hint: "Posouvejte se po čáře, nebo použijte šipky na klávesnici.",
+    madeUp: "Počasí v této ukázce je vymyšlené.",
     example: "Ukázka",
     slider: "Hodina ukázkové předpovědi",
     days: ["Čtvrtek", "Pátek", "Sobota", "Neděle"],

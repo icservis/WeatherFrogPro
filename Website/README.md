@@ -66,7 +66,8 @@ sky, the paper and the line, light and dark, once as on the iPhone and once as o
 small and writes `src/lib/chart.json`, which says where everything stands.
 
 Words, weather signs, rain, wind, the mark and the frog are real parts of the page on top (`Line.tsx`, `line.css`), in the
-sizes and colours of the app. When its chart changes, paint it again and compare.
+sizes and colours of the app. When its chart changes, paint it again and compare, at the same scale. The pictures here
+were painted from the branch `rebirth` (`REF=rebirth`).
 
 - Under 60rem the hours are pulled as on the iPhone, and wider all of them stand there at once as on the iPad.
 - The weather is made up, so the chart is called "An example" where the app has the name of the town, and Apple's mark is
