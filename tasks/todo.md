@@ -569,7 +569,8 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] A second internal tester added, the login chosen by the owner (2026-12-30), also "Invited". Nobody else
 - [ ] The build tried from TestFlight on a real iPhone: places, widgets, alerts. Tried by the owner on 2026-12-30: the invitation came, the install failed with "The requested app is not available or doesn't exist"
   - Most likely Apple's block: its letter of 2021 says TestFlight stays shut for this app until a new version is approved. Three developers of removed apps got TestFlight back only when a new version was out, one of them some hours after the release and not by the approval alone (developer.apple.com/forums/thread/673860)
-  - Not ruled out: a fault at Apple with the same message, reported by many developers in December 2026 (thread/813703, thread/864584). To tell them apart: does another app of the account install from TestFlight? Agreements are active and the build is not expired
+  - The owner's test of the same evening: another app of the account, its build in the same status, does install from TestFlight on the same iPhone. So the account, the agreements and the phone are fine, and the fault that many developers report in December 2026 (thread/813703, thread/864584) is not likely the cause: only this app is shut
+  - [ ] A message to Apple Developer Support (Contact, Distribution, TestFlight, by e-mail): open TestFlight for internal testers now, or say what opens it. Written, sent only on the owner's yes
   - Until then the version put on the phone from this Mac is the way to test
 - [ ] TestFlight and probably the store name the developer "Code Frog", as given with the first app. Apple writes that it cannot be edited later; a trade name is allowed if it is registered. For the owner to say whether it is, otherwise a question for Apple Developer Support
 - [ ] The review, on the owner's yes
