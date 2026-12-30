@@ -39,7 +39,8 @@
     --focus: var(--ink);
   }
   .hero .title {
-    font-size: clamp(3rem, 13.2vw, 4.25rem);
+    /* Never so large that one long word is wider than the screen, whatever size of text is set. */
+    font-size: clamp(min(3rem, 18vw), 13.2vw, 4.25rem);
     line-height: 0.98;
     letter-spacing: -0.05em;
   }

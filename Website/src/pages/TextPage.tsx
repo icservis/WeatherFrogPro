@@ -32,7 +32,7 @@ export function TextPage({ page, lang }: { page: "privacy" | "support"; lang: La
               <Frog isAsleep={page === "privacy"} className="on-edge right-0 w-[13rem] md:w-[19rem]" />
             </div>
           </div>
-          <div className="page grid gap-x-20 pt-16 pb-24 md:pt-24 lg:grid-cols-[17rem_minmax(0,41rem)]">
+          <div className="page grid grid-cols-1 gap-x-20 pt-16 pb-24 md:pt-24 lg:grid-cols-[17rem_minmax(0,41rem)]">
             <nav aria-label={contents} className="top-10 hidden self-start lg:sticky lg:block">
               <p className="small mb-3 font-medium text-ink!">{contents}</p>
               <ul>
@@ -49,7 +49,7 @@ export function TextPage({ page, lang }: { page: "privacy" | "support"; lang: La
               <div className="words words-intro" dangerouslySetInnerHTML={{ __html: intro }} />
               {sections.map((section) => (
                 <section key={section.id} aria-labelledby={section.id} className="mt-10 border-t border-rule pt-10">
-                  <h2 id={section.id} className="scroll-mt-10 text-[1.5rem] leading-tight tracking-[-0.03em]">
+                  <h2 id={section.id} className="scroll-mt-10 text-[min(1.5rem,13vw)] leading-tight tracking-[-0.03em]">
                     {section.title}
                   </h2>
                   <div className="words mt-4" dangerouslySetInnerHTML={{ __html: section.html }} />
