@@ -552,22 +552,26 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] Name, subtitle, description, keywords, what is new, notes for the review, in `Store/Texts`. Czech still to be read by a person
 - [x] Screenshots: iPhone, iPad and Mac, English and Czech, 48 pictures approved by the owner on 2026-12-29 (folder `Store/Pictures`, not in git). The tools that make them are in `Tools/store`
 - [x] The sharper frog and icon are in `rebirth` and on the owner's iPhone and Mac (2026-12-30), who looked at both and found them good. One cream speck of the log beside each hand, which the new cut had taken in, left out again. App tests 6192 + 67 passed. Looked at: the Mac app and an iPhone simulator by day, at night, in rain and frost
-- [ ] Pictures with the sharper frog taken again, for the store and the website, `Website/raw/frog-edge` and `Website/raw/icon` with them. The owner wants them later. iPhone Duo is asked for from April 2027
+- [x] Store pictures with the sharper frog taken again for iPhone and iPad (2026-12-30, "New ones first"): the same 19 pages in both languages, 38 files in the same sizes, each looked at beside the old one. The night page and one widget show Athens, because Oslo had a warning that evening. They lie in `Store/Pictures/New`, not in git
+- [ ] The new pictures in the draft in place of the old ones, once the owner has seen them and said yes
+- [ ] Pictures of the website with the sharper frog, `Website/raw/frog-edge` and `Website/raw/icon` with them. iPhone Duo is asked for from April 2027
 - [ ] Answers on age, privacy and content rights: prepared in `Store/Texts/answers.md`, given by the owner
 - [x] The last place found is forgotten once the app may not use the location any more
 - [ ] iOS 18 and macOS 15 tried, or the minimum raised
 - [x] A Release archive for iPhone and iPad checked: signature, version, entitlements, privacy manifests, no paths or test switches left in it. Again before the upload, then with the App Store certificate
 - [x] The draft in App Store Connect filled in (2026-12-30, on the owner's yes) and read back from a page loaded anew: version 3.0, name, subtitle and all texts in English and Czech, letter for letter those of `Store/Texts`; support and privacy pages of the new site, no marketing address; copyright `2012–2026 IC SERVIS s.r.o.`; no sign-in for the review, notes for it; build 1; 38 pictures (iPhone in two sizes, iPad). Nothing was sent to the review
 - [ ] In the English draft lie eight pictures of 2012 for iPhones of 3.5 and 4 inches. They show the old app: taken out before the review, on the owner's yes
-- [ ] The contact for the review in the draft still holds a name, an address and a phone from earlier. For the owner to say who it shall be
-- [ ] Still open in App Store Connect, for the owner: content rights, answers on privacy and on age, countries. All 175 are ticked on our side, China mainland too, and the price is free; "Cannot Sell" stands there because Apple blocks the app since 2021 ("contact Apple Developer Support"). So an approval could put it on sale everywhere at once: China and the way of release are to be settled before the review. The release after the review is set to automatic. "Make this app available" on Macs with Apple silicon and on Vision Pro is ticked from earlier
-- [ ] If the Mac comes later: take it out of the texts and the notes for the review ("for iPhone, iPad and Mac")
-- [ ] China: Apple asks for a security assessment and a declaration on AI there. For the owner to decide, the simple way is to leave China mainland out
-- [ ] For the owner to decide: the Mac together with iPhone and iPad, or later. Adding it cannot be undone after the approval
+- [x] The contact for the review is the owner, with the phone and address they gave (their choice, entered 2026-12-30)
+- [ ] Still open in App Store Connect, for the owner: content rights, answers on privacy, and the new questions on age (shared location, dating). "Cannot Sell" stands beside the countries because Apple blocks the app since 2021
+- [x] Release by hand, so nothing is public before the owner says so, and website and app start together (their choice, entered 2026-12-30)
+- [x] Trader status for the EU: declared already (seen 2026-12-30)
+- [x] The Mac comes later (owner's choice, 2026-12-30). It is out of the store texts and the notes for the review, in both languages, here and in the draft, read back by checksum. The iPad version is not offered on Macs or on Vision Pro either: nobody has tried it there
+- [ ] The website, its support and its privacy page still name the Mac. True for the app, early for the store: to be settled before the release, on the owner's yes, as every change of the live site
+- [x] China mainland left out, the other 174 countries stay (owner's choice, entered 2026-12-30). It can be added later
 - [x] Build 3.0 (1) uploaded and ready in TestFlight (2026-12-30). Checked before: signature, rights of the app and the widgets, store profiles without devices, privacy manifests, no test switches and no paths of this Mac
 - [x] The owner added as internal tester in TestFlight, on their yes (2026-12-30). App Store Connect says "Invited"
 - [x] A second internal tester added, the login chosen by the owner (2026-12-30), also "Invited". Nobody else
-- [ ] The build tried from TestFlight on a real iPhone: places, widgets, alerts. Tried by the owner on 2026-12-30: the invitation came, the install failed with "The requested app is not available or doesn't exist"
+- [x] TestFlight is skipped, the copy from this Mac is tried on the iPhone instead (owner's choice, 2026-12-30). The test from TestFlight failed with "The requested app is not available or doesn't exist"
   - The cause, looked into a second time the same evening: a rule of Apple for apps it removed, not a fault of the build or of the phone. Our letter of February 2021 says it, with the way out: TestFlight is unavailable for external and internal testing "until the production version of your app is submitted for review and approved". Two notices to other developers say the first half too: July 2021 (litchie.com/2021/07/idos2-will-be-gone) and late 2023 (developer.apple.com/forums/thread/742467). No help page of Apple says it, and TestFlight takes the build and sends the invitation all the same
   - Apple's own records: the build is valid, open for internal testing, without errors or warnings, just like the build of another app of the account that does install on the same iPhone. The difference that fits is in the entry of the app: `AVAILABLE_FOR_SALE` there, `REMOVED_FROM_SALE` here (of the fields compared; the content rights and the test notes are not filled in here either, which is not ruled out as a cause and shows itself once the content rights are answered). So the account, the agreements and the phone are fine, and the fault many developers report in December 2026 (thread/813703, thread/864584) is not the cause
   - Ways out. Apple's words name only the approval. What developers report: (1) the approval alone was not enough for two of them, the version had to be released; one waited some hours after that (thread/673860), one released it for a few minutes, took it off sale again and TestFlight worked (stackoverflow.com/questions/66172052). One of November 2024 released and still could not install (thread/674932). So the release by hand may leave no time for TestFlight before the app is public. (2) Apple itself: in June 2024 an engineer answered the same case with "we believe that we have resolved the issue", not confirmed by the developer (thread/756432). (3) A second entry with an ID of its own, only for testing: worked for two developers (the same Stack Overflow page; thread/817955). Nobody reports that waiting or a second build helped
@@ -575,7 +579,19 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
   - [ ] A message to Apple Developer Support (Contact, Distribution, TestFlight, by e-mail): open TestFlight for internal testers now, as in thread/756432, or say what opens it. Written, sent only on the owner's yes. Apple's message of 2021 in App Store Connect still takes a reply too
   - Until then the version put on the phone from this Mac is the way to test
 - [ ] TestFlight and probably the store name the developer "Code Frog", as given with the first app. Apple writes that it cannot be edited later; a trade name is allowed if it is registered. For the owner to say whether it is, otherwise a question for Apple Developer Support
+- [ ] The owner's test of the copy on the iPhone: location refused and allowed, the chart while the phone is turned, a drive from Prague to Brno, the alerts, all widgets, no internet, the links in About, sounds
+- [x] Build 2 in the code (2026-12-30), for two points of the check below: the row with one official warning on the page about a drive now names the agency, and the licence in the app has the whole weather notice
+- [ ] Build 2 uploaded and put into the draft, on the owner's yes
 - [ ] The review, on the owner's yes
+
+### Check against Apple's rules, 2026-12-30
+
+Five helpers read the app, the texts and the prepared answers against Apple's pages, four more tried to refute what they found. No certain ground for a rejection in the code.
+
+- Mended: the Mac in the texts, the agency in the row of a single warning, the whole weather notice in the app's licence, the notes for the review (chart, frog and sounds, units, links), small points in the licence for the store and the prepared answers.
+- Left as it is: widgets carry Apple's mark but no link to the sources, and a warning there leads to the app first. Apple's words make no exception for widgets, and name none either. The app has both.
+- For the owner or a lawyer: the licence for the store against Czech consumer law (sections 7 and 8), a note on settling disputes out of court, and laws on the age of users in Texas and California.
+- Not covered: the build with the store's signature has not run on a phone, and nobody has tried a real iPad, iOS 18 or macOS 15.
 
 ### Review of the draft and the upload, 2026-12-30
 

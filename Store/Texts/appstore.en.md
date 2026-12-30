@@ -7,7 +7,7 @@ WeatherFrog: World Weather
 Forecast here and on the road
 
 ## Promotional text
-See the weather where you are, for the days ahead and along your drive. The green frog from 2012 is back, in a completely new app for iPhone, iPad and Mac.
+See the weather where you are, for the days ahead and along your drive. The green frog from 2012 is back, in a completely new app for iPhone and iPad.
 
 ## Keywords
 rain,snow,storm,wind,temperature,hourly,widget,trip,drive,car,travel,alert,warning,frog,sunrise
@@ -38,7 +38,7 @@ Turn them on and the app checks the forecast in the background. It can tell you 
 WIDGETS ON IPHONE AND IPAD
 Three sizes for the Home Screen and one for the Lock Screen, with the frog.
 
-FOR IPHONE, IPAD AND MAC
+FOR IPHONE AND IPAD
 It fits every screen and window, light or dark, in English and Czech. It works with VoiceOver, large text and reduced motion. Choose your own units.
 
 PRIVATE
@@ -57,4 +57,4 @@ The frog is back, and everything around it is new.
 • The next 72 hours in one line, and up to 10 days
 • Alerts when unpleasant weather is on the way
 • Widgets for the Home Screen and the Lock Screen
-• For iPhone, iPad and now also the Mac, in English and Czech
+• For iPhone and iPad, in English and Czech

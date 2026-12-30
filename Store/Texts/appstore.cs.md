@@ -7,7 +7,7 @@ WeatherFrog: Počasí ve světě
 Předpověď doma i na cestách
 
 ## Promotional text
-Podívejte se na počasí tam, kde jste, na příští dny i podél své cesty. Zelená žába z roku 2012 je zpátky ve zcela nové aplikaci pro iPhone, iPad a Mac.
+Podívejte se na počasí tam, kde jste, na příští dny i podél své cesty. Zelená žába z roku 2012 je zpátky ve zcela nové aplikaci pro iPhone a iPad.
 
 ## Keywords
 déšť,sníh,bouřka,vítr,teplota,srážky,výstraha,auto,výlet,widget,mapa,žába,slunce
@@ -38,7 +38,7 @@ Zapněte je a aplikace bude na pozadí kontrolovat předpověď. Může vám dá
 WIDGETY NA IPHONU A IPADU
 Tři velikosti na plochu a jedna na zamčenou obrazovku, se žábou.
 
-PRO IPHONE, IPAD A MAC
+PRO IPHONE A IPAD
 Přizpůsobí se každé obrazovce i oknu, ve světlém i tmavém vzhledu, česky a anglicky. Funguje s VoiceOverem, velkým písmem i omezeným pohybem. Jednotky si zvolíte sami.
 
 SOUKROMÍ
@@ -57,4 +57,4 @@ Data o počasí: Apple Weather. Mapy a cesty: Mapy Apple. Seznam měst: GeoNames
 • Příštích 72 hodin v jedné čáře a až 10 dní
 • Upozornění, když se blíží nepříjemné počasí
 • Widgety na plochu a na zamčenou obrazovku
-• Pro iPhone, iPad a nově i Mac, česky a anglicky
+• Pro iPhone a iPad, česky a anglicky

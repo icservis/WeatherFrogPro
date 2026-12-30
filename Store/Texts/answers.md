@@ -12,7 +12,9 @@ Prepared from the code on 2026-12-29. The owner gives them, nobody else.
 - In-app controls (parental controls, age assurance): **no**.
 - Everything under violence, sexuality, mature themes, medical or wellness, and chance: **none**.
 - Unrestricted web access: **no** (links open in the browser). User content, social media, chat, advertising: **no**.
-- Shared location (new since 2026-11-19): **no**. The location is shown to nobody else.
+- Shared location (new since November 2026): **no**. The location is shown to nobody else.
+- Dating and relationships (new with it): **no**.
+- Age category or override: **none**. Address about the age suitability: empty.
 - Expected rating: 4+.
 
 ## Content rights
@@ -22,15 +24,17 @@ Prepared from the code on 2026-12-29. The owner gives them, nobody else.
 - `ITSAppUsesNonExemptEncryption` is `false` in the app: it uses only the connections of the system.
 
 ## Price and countries
-- Free. To be checked in the entry.
-- All countries. To be checked in the entry.
+- Free.
+- All countries but mainland China, set in the entry on 2026-12-30. China asks for declarations of its own, and for some apps for a filing number. It can be added later.
+- Released by hand after the approval, set on 2026-12-30.
+- Not offered on Macs with Apple silicon or on Apple Vision Pro, set on 2026-12-30: nobody has tried the iPad version there.
 
 ## Trader status in the EU
-- To be checked in the entry.
+- Declared as a trader in the entry, seen on 2026-12-30.
 
 ## Still open
 - What stands in double braces in the texts: address, e-mail, phone and date. The owner gave them on 2026-12-29; they lie in `Store/Texts/facts.local.md`, which is not in git, and go in when the website goes online. The date is that day.
 - The privacy policy names iCloud Mail and GitHub Pages, chosen by the owner on 2026-12-29. If the mailbox or the web host changes, both languages change with it: company, country and safeguard.
-- Licence agreement: the text in `eula.en.md`, once the owner has read it.
-- Widgets on the Mac: need a profile of their own. The texts say that widgets are on iPhone and iPad.
+- Licence agreement: the text in `eula.en.md`, once the owner has read it. Apple's standard one does not hold the weather notice that Apple's own WeatherKit terms ask for.
+- The Mac comes later, decided on 2026-12-30. The store texts name only iPhone and iPad until then. Widgets on the Mac need a profile of their own.
 - Adding the Mac to the entry cannot be undone once both versions are approved.
