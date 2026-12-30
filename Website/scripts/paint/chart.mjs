@@ -1,5 +1,5 @@
 // Makes what the page needs of what `paint.sh` has painted: small pictures, and one file with where things stand.
-// Usage: node scripts/chart/pack.mjs <the folder given to paint.sh>. Needs cwebp.
+// Usage: node scripts/paint/chart.mjs <the folder given to paint.sh>. Needs cwebp.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const from = join(process.argv[2], "out");
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const pictures = at("../../src/assets/chart/");
-const weather = JSON.parse(readFileSync(at("weather.json"), "utf8"));
+const weather = JSON.parse(readFileSync(at("chart.json"), "utf8"));
 const stands = JSON.parse(readFileSync(join(from, "stands.json"), "utf8"));
 
 mkdirSync(pictures, { recursive: true });

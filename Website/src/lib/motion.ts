@@ -8,7 +8,7 @@ import { useEffect, useState, useSyncExternalStore, type RefObject } from "react
 const CALM = "(prefers-reduced-motion: reduce)";
 const listeners = new Set<() => void>();
 const root = () => document.documentElement;
-const isPaused = () => root().hasAttribute("data-still");
+export const isPaused = () => root().hasAttribute("data-still");
 
 function subscribe(listener: () => void) {
   const calm = window.matchMedia(CALM);

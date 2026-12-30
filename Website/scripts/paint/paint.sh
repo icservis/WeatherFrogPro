@@ -1,6 +1,7 @@
 #!/bin/sh
-# Paints the pictures of the website's chart with the app's own drawing code, in a copy of it.
-# Usage: scripts/chart/paint.sh <empty folder>. Needs Xcode and xcodegen. Then: node scripts/chart/pack.mjs <folder>
+# Paints the pictures of the website's chart and of its drive with the app's own drawing code, in a copy of it.
+# Usage: scripts/paint/paint.sh <empty folder>. Needs Xcode and xcodegen.
+# Then: node scripts/paint/chart.mjs <folder>, and uv run scripts/paint/road.py <folder>
 # It takes the app of the last commit, or of the one that REF names. No window opens and nothing in the app changes.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -11,8 +12,8 @@ root=$(git -C "$here" rev-parse --show-toplevel)
 
 git -C "$root" archive "${REF:-HEAD}" -- App AppTests Config Packages UITests Widgets project.yml | tar -x -C "$work/app"
 cd "$work/app"
-# Only the painter, and what the app draws its chart with.
-rm -r AppTests/* && cp "$here/Painter.swift" AppTests/
+# Only the painters, and what the app draws its chart with.
+rm -r AppTests/* && cp "$here"/*.swift AppTests/
 python3 - <<'PY'
 import re
 text = open("project.yml").read()
@@ -20,19 +21,23 @@ text = text.replace("          - HourNames.swift\n", "          - HourNames.swif
 text = text.replace("      - path: AppTests\n", "      - path: AppTests\n      - path: App/Views/Sky/SkyAir.xcassets\n      - path: App/Rim.xcassets\n      - path: App/Assets.xcassets\n      - path: App/Views/WeatherSymbol.swift\n      - path: App/Views/Rim/EdgeFrog.swift\n", 1)
 text = text.replace("schemes:\n", "schemes:\n  Painter:\n    build:\n      targets:\n        WeatherFrogTests: [test]\n    test:\n      config: Debug\n      targets: [WeatherFrogTests]\n", 1)
 open("project.yml", "w").write(text)
-chart = "App/Views/Graph/GraphChart.swift"
-text = open(chart).read()
+
+def change(path, *changes):
+    text = open(path).read()
+    for old, new in changes:
+        text = re.sub(old, new, text)
+    open(path, "w").write(text)
+
 # The page has a living frog of its own.
-text = re.sub(r"\n +LivingFrog\(.*\n.*offset\(x: frog.minX, y: frog.minY\)", "", text)
-text = text.replace("    private func colors(", "    func colors(").replace("    private func shade(behind", "    func shade(behind")
-open(chart, "w").write(text)
-sky = "App/Views/Sky/SkyPicture.swift"
-text = open(sky).read()
-text = text.replace("NSImage(named: name)?", "Bundle(for: SkyStock.self).image(forResource: name)?")
-open(sky, "w").write(text)
+change(
+    "App/Views/Graph/GraphChart.swift",
+    (r"\n +LivingFrog\(.*\n.*offset\(x: frog.minX, y: frog.minY\)", ""),
+    (r"    private func (colors\(|shade\(behind)", r"    func \1"))
+change("App/Views/Sky/SkyPicture.swift", (r"NSImage\(named: name\)\?", "Bundle(for: SkyStock.self).image(forResource: name)?"))
+change("App/Views/Road/RoadSamples.swift", (r"private static func track\(", "static func track("))
 PY
 xcodegen generate --quiet
-TEST_RUNNER_PAINT_OUT="$work/out" TEST_RUNNER_PAINT_WEATHER="$here/weather.json" xcodebuild test -quiet \
-  -project WeatherFrog.xcodeproj -scheme Painter -destination 'platform=macOS' \
+TEST_RUNNER_PAINT_OUT="$work/out" TEST_RUNNER_PAINT_CHART="$here/chart.json" TEST_RUNNER_PAINT_ROAD="$here/road.json" \
+  xcodebuild test -quiet -project WeatherFrog.xcodeproj -scheme Painter -destination 'platform=macOS' \
   -only-testing:WeatherFrogTests -derivedDataPath "$work/build" CODE_SIGN_IDENTITY=-
-ls -la "$work/out"
+ls "$work/out"

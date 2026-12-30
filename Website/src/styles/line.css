@@ -1,5 +1,5 @@
 /*
- * The chart of the app. Its own code has painted the sky, the paper and the line (see scripts/chart). Everything that is
+ * The chart of the app. Its own code has painted the sky, the paper and the line (see scripts/paint). Everything that is
  * read or that moves lies over them, in the sizes and colours of the app. One `--u` is one of its points.
  */
 .chart {

@@ -6,9 +6,9 @@ import WeatherFrogKit
 /// Paints the pictures under the chart of the website with the app's own classes, and says where everything on them
 /// stands. `paint.sh` puts this file into a copy of the app's tests. No window opens.
 ///
-/// The weather is made up: `weather.json`, 72 hours from a Thursday in June, 15:00, in Prague.
+/// The weather is made up: `chart.json`, 72 hours from a Thursday in June, 15:00, in Prague.
 @MainActor
-struct Painter {
+struct ChartPainter {
     private struct Hour: Decodable {
         let celsius, rain, wind, gust, from: Double
         let condition: WeatherCondition
@@ -17,7 +17,7 @@ struct Painter {
     private let zone = TimeZone(identifier: "Europe/Prague")!
     private let place = Coordinate(latitude: 50.0755, longitude: 14.4378)!
     private var out: URL { URL(filePath: ProcessInfo.processInfo.environment["PAINT_OUT"]!) }
-    private var weather: URL { URL(filePath: ProcessInfo.processInfo.environment["PAINT_WEATHER"]!) }
+    private var weather: URL { URL(filePath: ProcessInfo.processInfo.environment["PAINT_CHART"]!) }
 
     private func date(_ day: Int, _ hour: Double) -> Date {
         var calendar = Calendar(identifier: .gregorian)

@@ -1,4 +1,4 @@
-export type IconName = "sun" | "partly" | "cloud" | "rain" | "snow" | "moon" | "moonCloud";
+export type IconName = "sun" | "partly" | "cloud" | "fog" | "rain" | "snow" | "moon" | "moonCloud";
 
 const CLOUD = "M9.2 26.5a6.2 6.2 0 0 1-.5-12.4 8.6 8.6 0 0 1 16.5-1.6 7 7 0 0 1-.2 14z";
 /** Smaller, so that the sun or the moon looks out behind it. */
@@ -34,6 +34,18 @@ const drawings: Record<IconName, React.ReactNode> = {
     </>
   ),
   cloud: <path className="wi-cloud" d={CLOUD} fill="var(--cloud)" transform="translate(-.6 -2.4)" />,
+  fog: (
+    <>
+      <path d={HIGH_CLOUD} fill="var(--cloud)" />
+      <path
+        className="wi-cloud"
+        d="M7.5 25h17M10.5 29h11"
+        stroke="var(--cloud)"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </>
+  ),
   rain: (
     <g transform="translate(-1.1 -1.1) scale(1.07)">
       <path d={HIGH_CLOUD} fill="var(--cloud)" />

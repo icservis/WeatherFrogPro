@@ -2,7 +2,7 @@ import data from "./chart.json";
 import type { Lang } from "./site";
 
 /*
- * The example on the chart: 72 made-up hours from a Thursday, 15:00. `scripts/chart` lets the app's own code paint
+ * The example on the chart: 72 made-up hours from a Thursday, 15:00. `scripts/paint` lets the app's own code paint
  * them and writes `chart.json`, which says where everything stands in those pictures. Nothing of it comes from a
  * weather service.
  */
