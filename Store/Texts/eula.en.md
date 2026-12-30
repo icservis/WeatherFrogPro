@@ -1,6 +1,6 @@
 # Licence agreement for the App Store
 
-A draft for the owner to read before it is used. It goes into the field "License Agreement" of App Store Connect as plain text, in English for all countries. It holds the minimum terms that Apple asks for and the two notices that must stand there word for word.
+In App Store Connect since 2026-12-30, on the owner's yes, in the field "License Agreement": plain text, in English for all 175 countries of the form, with the blanks filled in. A change here has to be entered there too. It holds the minimum terms that Apple asks for and the two notices that must stand there word for word.
 
 ---
 

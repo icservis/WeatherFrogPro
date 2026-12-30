@@ -71,7 +71,7 @@ export function head({ page, lang }: Route) {
       url: absolute(pathFor(page, lang)),
       inLanguage: lang,
       applicationCategory: "WeatherApplication",
-      operatingSystem: "iOS 18, iPadOS 18, macOS 15",
+      operatingSystem: "iOS 18, iPadOS 18",
       offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" },
       publisher: { "@type": "Organization", name: "IC SERVIS s.r.o." },
     };

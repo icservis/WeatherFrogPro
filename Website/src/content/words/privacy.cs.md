@@ -1,6 +1,6 @@
 # Zásady ochrany soukromí
 
-Pro aplikaci WeatherFrog na iPhonu, iPadu a Macu. Platí od {{DATE}}.
+Pro aplikaci WeatherFrog na iPhonu a iPadu. Platí od {{DATE}}.
 
 **Stručně:** WeatherFrog nemá účty, reklamy ani sledování. Neprovozujeme pro něj žádný server a aplikace nám nic neposílá. Na počasí, mapy a cesty se vaše zařízení ptá přímo společnosti Apple.
 
@@ -31,7 +31,7 @@ Sami rozhodujete, jestli WeatherFrog smí používat vaši polohu. Aplikace se z
 
 Aplikace si ukládá vaše místa a jejich názvy, poslední místo, kde vás našla, nedávné předpovědi, vaše nastavení a poznámky o upozorněních, která už ukázala. Vaše cesty si neukládá.
 
-Místa, na která jste se jen podívali, se uchovávají 48 hodin od posledního použití. Potom je aplikace odebere, až ji příště použijete. Místa můžete v seznamu odebrat i sami. Všechno odstraníte smazáním aplikace. Na Macu po ní mohou zůstat některé soubory ve složce Knihovna.
+Místa, na která jste se jen podívali, se uchovávají 48 hodin od posledního použití. Potom je aplikace odebere, až ji příště použijete. Místa můžete v seznamu odebrat i sami. Všechno odstraníte smazáním aplikace.
 
 Vaše místa a nastavení mohou být součástí zálohy vašeho zařízení. My k ní nemáme přístup.
 

@@ -69,7 +69,7 @@ On the day of the release: `IS_IN_STORE` on, `npm run online`.
 | Words of the privacy policy and support        | `Store/Texts` in the repository of the app, then `npm run words` here (or `npm run words -- <folder>`) |
 | All other words                                | `src/content/en.ts` and `cs.ts`                                                                        |
 | The app on iPhone and iPad, pictures and films | `uv run scripts/devices.py`, which says what it needs and writes `src/assets/app`                      |
-| Pictures that a shared link shows              | `npm run sharing`                                                                                      |
+| Pictures that a shared link shows              | `npm run sharing`, again after every change of the first words of the home page: they are in them      |
 | The frog and the icons                         | `uv run scripts/art.py`, from the originals in `raw/`                                                  |
 | The frog's blinking, breathing and fingers     | `node scripts/motion.mjs`, with the timing of the app                                                  |
 | Rain, snow and stars                           | `node scripts/weather.mjs`                                                                             |

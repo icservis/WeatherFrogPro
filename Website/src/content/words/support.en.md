@@ -1,10 +1,10 @@
 # Support
 
-Something does not work, or you have an idea? Write to {{SUPPORT_EMAIL}}. Please tell us your device, its system version and the version of WeatherFrog (Settings, About WeatherFrog; on a Mac in the WeatherFrog menu).
+Something does not work, or you have an idea? Write to {{SUPPORT_EMAIL}}. Please tell us your device, its system version and the version of WeatherFrog (Settings, About WeatherFrog).
 
 ## What do I need?
 
-An iPhone or iPad with iOS or iPadOS 18, or a Mac with macOS 15, or anything newer. The app is free. New weather, maps and roads need an internet connection.
+An iPhone with iOS 18 or an iPad with iPadOS 18, or anything newer. The app is free. New weather, maps and roads need an internet connection.
 
 ## I had the old WeatherFrog. Where are my places?
 
@@ -17,8 +17,7 @@ Open Places and type the name of a town. You can also open the map there and tap
 ## Why do I get no alert, or a late one?
 
 - Alerts are off until you turn them on in the settings of the app. Notifications for WeatherFrog must also be allowed in the settings of your device.
-- On iPhone and iPad, Background App Refresh must be on. The system decides when an app may check the forecast, so an alert can come late or not at all.
-- On a Mac the app checks only while it is running.
+- Background App Refresh must be on. The system decides when an app may check the forecast, so an alert can come late or not at all.
 - Alerts watch one place: the last one found for you. If there is none, or the app may not use your location, it is your first pinned place, and without a pinned one the place you used last.
 - A little drizzle or an ordinary windy day brings no alert. Alerts are for rain or snow that is likely, thunderstorms, freezing rain, gales and official warnings. You cannot choose the kinds.
 
@@ -27,10 +26,6 @@ Please do not rely on alerts when your safety depends on the weather. Follow the
 ## Why does the widget show an older forecast?
 
 The system decides when a widget may ask for new weather. Until then the widget shows the last forecast it got and says when that was. After about 12 hours without a new one it shows no forecast, and the frog sleeps.
-
-## Is there a widget for the Mac?
-
-Not yet. Widgets are on iPhone and iPad.
 
 ## How does the weather on the road work?
 
@@ -42,7 +37,7 @@ In the settings of your device, under Privacy & Security, Location Services. The
 
 ## How do I change units, or switch off the croaking?
 
-In the settings of the app. The Sound switch is for the frog and for the alerts, so without it alerts come silently. On a Mac the sound is off until you turn it on.
+In the settings of the app. The Sound switch is for the frog and for the alerts, so without it alerts come silently.
 
 ## Where does the weather come from?
 

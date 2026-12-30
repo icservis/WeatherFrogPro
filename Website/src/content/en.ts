@@ -104,7 +104,7 @@ export interface Content {
 export const en: Content = {
   meta: {
     home: {
-      title: "WeatherFrog: weather app for iPhone, iPad and Mac",
+      title: "WeatherFrog: weather app for iPhone and iPad",
       description:
         "A free weather app with one big number, a sky that follows the weather and the original frog from 2012. 72 hours, up to 10 days, weather on the road and widgets.",
     },
@@ -126,7 +126,7 @@ export const en: Content = {
   store: { soon: "Coming soon to the App Store", get: "Get it in the App Store" },
   hero: {
     title: "The\u00a0weather frog\u00a0is\u00a0back.",
-    text: "One big number, a sky that follows the weather, and the original frog from 2012. Free, for iPhone, iPad and Mac.",
+    text: "One big number, a sky that follows the weather, and the original frog from 2012. Free, for iPhone and iPad.",
     choose: "Try another sky",
     pause: "Pause the motion",
     play: "Play the motion",
@@ -319,7 +319,7 @@ export const en: Content = {
       ["Account", "None"],
       ["Ads", "None"],
       ["Weather", "Your device asks Apple directly. The app sends us nothing."],
-      ["You need", "iOS 18, iPadOS 18 or macOS 15, or newer"],
+      ["You need", "iOS 18 or iPadOS 18, or newer"],
     ],
   },
   story: {
@@ -332,7 +332,7 @@ export const en: Content = {
   },
   closing: {
     title: "The frog gets up early.",
-    text: "WeatherFrog is free, for iPhone, iPad and Mac.",
+    text: "WeatherFrog is free, for iPhone and iPad.",
     frog: "The sleeping frog. Wakes up when tapped.",
   },
   footer: {
@@ -342,7 +342,7 @@ export const en: Content = {
       "In the app, the weather comes from Apple Weather, and maps and roads from Apple Maps. The weather drawn on this page is an example.",
     towns: ["Town list from ", ", ", ", changed."],
     marks:
-      "Apple, iPhone, iPad, Mac and App Store are trademarks of Apple Inc., registered in the U.S. and other countries.",
+      "Apple, iPhone, iPad and App Store are trademarks of Apple Inc., registered in the U.S. and other countries.",
   },
   pictures: {
     today:

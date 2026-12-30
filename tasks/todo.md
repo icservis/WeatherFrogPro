@@ -522,7 +522,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] Words of the privacy policy and the support page, English and Czech, in `Store/Texts`
 - [x] Facts for their blanks given by the owner, 2026-12-29. iCloud Mail, GitHub Pages and 12 months stand in the privacy policy, checked against what Apple and GitHub say themselves
 - [x] Address, e-mail and date put into the website on the day it went online (2026-12-30)
-- [ ] The phone put into the licence for the store and into Apple's form for the review. Until then it lies in `Store/Texts/facts.local.md`, not in git
+- [x] The phone put into Apple's form for the review and into the licence for the store (2026-12-30). In this repository it stays a blank; it lies in `Store/Texts/facts.local.md`, not in git
 - [x] The address of the website: `weatherfrog.sebthe.dev` (chosen by the owner, 2026-12-29)
 - [x] The website built and brought in, folder `Website` (2026-12-30)
 - [x] The 72-hour chart and "On the road" of the website painted by the app's own code, brought in on the owner's yes (2026-12-30). Reviewed by four helpers and checked by four more: 13 points mended, each shown gone in the browser, among them that a finger scrolling over the slider of the leaving time or over the wide chart changed them. Left as they are: the thumb of the slider over the 5 and the 21 (so in the app), two pictures of the road's ground that lie unused beside privacy and support, unread numbers in `road.json`
@@ -548,7 +548,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] The changes for very large text and the pause button are on the live site (2026-12-30, on the owner's yes), looked up there
 - [x] Links to both pages in the app: About and the Help menu of the Mac, in the language of the app. Apple asks for the policy inside the app
 - [x] Licence page in the app with both notices
-- [ ] Licence agreement for the store: draft in `Store/Texts/eula.en.md`, to be read by the owner
+- [x] Licence agreement for the store: `Store/Texts/eula.en.md` with its blanks filled in is at Apple in place of the standard one, for all 175 countries of the form (2026-12-30, on the owner's yes). Read back from a page loaded anew: the same text by checksum. Not read by a lawyer
 - [x] Name, subtitle, description, keywords, what is new, notes for the review, in `Store/Texts`. Czech still to be read by a person
 - [x] Screenshots: iPhone, iPad and Mac, English and Czech, 48 pictures approved by the owner on 2026-12-29 (folder `Store/Pictures`, not in git). The tools that make them are in `Tools/store`
 - [x] The sharper frog and icon are in `rebirth` and on the owner's iPhone and Mac (2026-12-30), who looked at both and found them good. One cream speck of the log beside each hand, which the new cut had taken in, left out again. App tests 6192 + 67 passed. Looked at: the Mac app and an iPhone simulator by day, at night, in rain and frost
@@ -567,7 +567,8 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] Release by hand, so nothing is public before the owner says so, and website and app start together (their choice, entered 2026-12-30)
 - [x] Trader status for the EU: declared already (seen 2026-12-30)
 - [x] The Mac comes later (owner's choice, 2026-12-30). It is out of the store texts and the notes for the review, in both languages, here and in the draft, read back by checksum. The iPad version is not offered on Macs or on Vision Pro either: nobody has tried it there
-- [ ] The website, its support and its privacy page still name the Mac. True for the app, early for the store: to be settled before the release, on the owner's yes, as every change of the live site
+- [x] The Mac is out of the website, its support and its privacy page, in both languages, with the pictures that a shared link shows and the data for search engines (2026-12-30, on the owner's yes). Built and looked at on this Mac, on a phone's width and a wide window
+- [ ] That change on the live site, on the owner's yes. The privacy policy changes with it, so `DATE` in `Website/src/lib/facts.ts` has to be the day it goes online
 - [x] China mainland left out, the other 174 countries stay (owner's choice, entered 2026-12-30). It can be added later
 - [x] Build 3.0 (1) uploaded and ready in TestFlight (2026-12-30). Checked before: signature, rights of the app and the widgets, store profiles without devices, privacy manifests, no test switches and no paths of this Mac
 - [x] The owner added as internal tester in TestFlight, on their yes (2026-12-30). App Store Connect says "Invited"

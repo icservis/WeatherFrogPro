@@ -6,7 +6,7 @@ const { skies } = en.hero;
 export const cs: Content = {
   meta: {
     home: {
-      title: "WeatherFrog: počasí pro iPhone, iPad a Mac",
+      title: "WeatherFrog: počasí pro iPhone a iPad",
       description:
         "Počasí zdarma: jedno velké číslo, obloha podle počasí a původní žába z roku 2012. 72 hodin, až 10 dní, počasí na cestě a widgety.",
     },
@@ -34,7 +34,7 @@ export const cs: Content = {
   store: { soon: "Brzy v App Storu", get: "Stáhnout z App Storu" },
   hero: {
     title: "Žába je\u00a0zpátky.",
-    text: "Jedno velké číslo, obloha podle počasí a původní žába z roku 2012. Zdarma, pro iPhone, iPad a Mac.",
+    text: "Jedno velké číslo, obloha podle počasí a původní žába z roku 2012. Zdarma, pro iPhone a iPad.",
     choose: "Zkuste jinou oblohu",
     pause: "Zastavit pohyb",
     play: "Spustit pohyb",
@@ -151,7 +151,7 @@ export const cs: Content = {
       ["Účet", "Žádný"],
       ["Reklamy", "Žádné"],
       ["Počasí", "Vaše zařízení se ptá přímo společnosti Apple. Aplikace nám nic neposílá."],
-      ["Potřebujete", "iOS 18, iPadOS 18 nebo macOS 15, případně novější"],
+      ["Potřebujete", "iOS 18 nebo iPadOS 18, případně novější"],
     ],
   },
   story: {
@@ -164,7 +164,7 @@ export const cs: Content = {
   },
   closing: {
     title: "Žába vstává brzy.",
-    text: "WeatherFrog je zdarma, pro iPhone, iPad a Mac.",
+    text: "WeatherFrog je zdarma, pro iPhone a iPad.",
     frog: "Spící žába. Když na ni klepnete, probudí se.",
   },
   footer: {
@@ -174,7 +174,7 @@ export const cs: Content = {
       "Počasí v aplikaci pochází z Apple Weather, mapy a cesty z Map Apple. Počasí nakreslené na této stránce je jen ukázka.",
     towns: ["Seznam měst z ", ", licence ", ", upraveno."],
     marks:
-      "Apple, iPhone, iPad, Mac a App Store jsou ochranné známky společnosti Apple Inc. registrované v USA a dalších zemích.",
+      "Apple, iPhone, iPad a App Store jsou ochranné známky společnosti Apple Inc. registrované v USA a dalších zemích.",
   },
   pictures: {
     today: "První stránka aplikace na iPhonu: velká teplota na obloze, žába na okraji listu a příští hodiny jako čára.",

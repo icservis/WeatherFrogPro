@@ -1,6 +1,6 @@
 # Privacy policy
 
-For the app WeatherFrog on iPhone, iPad and Mac. Valid from {{DATE}}.
+For the app WeatherFrog on iPhone and iPad. Valid from {{DATE}}.
 
 **In short:** WeatherFrog has no accounts, no ads and no tracking. We run no server for it, and the app sends us nothing. Your device asks Apple for the weather, the maps and the roads directly.
 
@@ -31,7 +31,7 @@ You decide whether WeatherFrog may use your location. The app asks only when you
 
 The app saves your places and the names you gave them, the last place it found for you, recent forecasts, your settings, and notes about alerts it has already shown. It does not save your drives.
 
-Places you only looked at are kept for 48 hours after you last used them. The app then removes them the next time you use it. You can remove places yourself in the list. To remove everything, delete the app. On a Mac, some files can stay in your Library folder after that.
+Places you only looked at are kept for 48 hours after you last used them. The app then removes them the next time you use it. You can remove places yourself in the list. To remove everything, delete the app.
 
 Your places and settings can be part of the backup of your device. We have no access to it.
 
