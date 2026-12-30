@@ -125,9 +125,10 @@
       height: 100%;
       min-height: 0;
     }
-    /* Beside the name of the page, as there is no room beside the screen. */
+    /* Beside the name of the page, as there is no room beside the screen. The words come later and would lie on it. */
     .show-pause {
       position: absolute;
+      z-index: 1;
       right: 0;
       bottom: -3.25rem;
       display: grid;
