@@ -515,8 +515,9 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] On the owner's iPhone beside the version with "Pro" and on their Mac in its place (2026-12-29). The places of the phone are there
 - [ ] By the owner on the iPhone: look at the places, put up a widget, switch the alerts on, and only then delete the old one. The shared folder goes with the last app of the group
 - [ ] On the owner's Mac the places have to be added again: they lie in the folder of the version with "Pro"
-- [x] Version 3.0, build 1. Every further upload needs a higher build number
-- [ ] Certificate and profiles for the App Store; for the widgets on the Mac a profile of their own
+- [x] Version 3.0, build 1. It is at Apple since 2026-12-30, so every further upload needs a higher build number
+- [x] Signing for the App Store, iPhone and iPad (2026-12-30, on the owner's yes): Xcode used the distribution certificate the team already has and made two store profiles, for the app and for the widgets. No new certificate
+- [ ] For the Mac in the App Store: profiles for the app and for its widgets
 - [x] Key for the export rules (`ITSAppUsesNonExemptEncryption` is false: only the encryption of the system)
 - [x] Words of the privacy policy and the support page, English and Czech, in `Store/Texts`
 - [x] Facts for their blanks given by the owner, 2026-12-29. iCloud Mail, GitHub Pages and 12 months stand in the privacy policy, checked against what Apple and GitHub say themselves
@@ -556,17 +557,23 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] The last place found is forgotten once the app may not use the location any more
 - [ ] iOS 18 and macOS 15 tried, or the minimum raised
 - [x] A Release archive for iPhone and iPad checked: signature, version, entitlements, privacy manifests, no paths or test switches left in it. Again before the upload, then with the App Store certificate
-- [ ] The entry in App Store Connect filled in. Looked at on 2026-12-30, nothing changed: the draft is still version 1.2 with the old name (15 letters too long today), old texts, old addresses, the copyright "codefrog" and a sign-in for the review that the app does not have. App ID is the right one, category Weather, age 4+, agreements active until 2027-07-07, trader status given. Missing: build, content rights, answers on privacy, countries (all 175 stand on "Cannot Sell")
+- [x] The draft in App Store Connect filled in (2026-12-30, on the owner's yes) and read back from a page loaded anew: version 3.0, name, subtitle and all texts in English and Czech, letter for letter those of `Store/Texts`; support and privacy pages of the new site, no marketing address; copyright `2012–2026 IC SERVIS s.r.o.`; no sign-in for the review, notes for it; build 1; 38 pictures (iPhone in two sizes, iPad). Nothing was sent to the review
+- [ ] In the English draft lie eight pictures of 2012 for iPhones of 3.5 and 4 inches. They show the old app: taken out before the review, on the owner's yes
+- [ ] The contact for the review in the draft still holds a name, an address and a phone from earlier. For the owner to say who it shall be
+- [ ] Still open in App Store Connect, for the owner: content rights, answers on privacy and on age, countries (all 175 stand on "Cannot Sell"). The release after the review is set to automatic
+- [ ] If the Mac comes later: take it out of the texts and the notes for the review ("for iPhone, iPad and Mac")
 - [ ] China: Apple asks for a security assessment and a declaration on AI there. For the owner to decide, the simple way is to leave China mainland out
 - [ ] For the owner to decide: the Mac together with iPhone and iPad, or later. Adding it cannot be undone after the approval
-- [ ] TestFlight first, then the review
+- [x] Build 3.0 (1) uploaded and ready in TestFlight (2026-12-30). Checked before: signature, rights of the app and the widgets, store profiles without devices, privacy manifests, no test switches and no paths of this Mac
+- [ ] A tester added, and the build tried from TestFlight on a real iPhone: places, widgets, alerts. Nobody is invited yet. Apple took the old app off the store on 2021-03-14 because it had not been updated, and its letter says TestFlight stays shut for it until a new version is approved; App Store Connect shows the build as available to test, so only trying will tell
+- [ ] The review, on the owner's yes
 
 ### Review of the preparation, 2026-12-29
 
 - Texts read twice against the code, by a Czech reader and against Apple's rules. 49 points of weight in the first round, some of them named twice, and 9 in the second. No person has read the Czech or the licence yet.
 - All app tests pass (6174 side by side, 67 timed ones). The build for the iPhone, the archive and the build for the Mac are signed and say 3.0 (1).
 - The refused location was tried in a simulator with the release build: a stored place goes at the next start, and stays when nothing was refused.
-- Not tried: the same on a real iPhone, iOS 18 and macOS 15, an upload.
+- Not tried: the same on a real iPhone, iOS 18 and macOS 15.
 
 ## Set aside: MET Norway data core and server
 
