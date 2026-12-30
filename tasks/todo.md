@@ -568,7 +568,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] Trader status for the EU: declared already (seen 2026-12-30)
 - [x] The Mac comes later (owner's choice, 2026-12-30). It is out of the store texts and the notes for the review, in both languages, here and in the draft, read back by checksum. The iPad version is not offered on Macs or on Vision Pro either: nobody has tried it there
 - [x] The Mac is out of the website, its support and its privacy page, in both languages, with the pictures that a shared link shows and the data for search engines (2026-12-30, on the owner's yes). Built and looked at on this Mac, on a phone's width and a wide window
-- [ ] That change on the live site, on the owner's yes. The privacy policy changes with it, so `DATE` in `Website/src/lib/facts.ts` has to be the day it goes online
+- [x] That change on the live site (2026-12-30, on the owner's yes), the pages of `d10cd53`. Checked there: all 74 files equal the build, no page names the Mac, no errors, nothing from another host. The privacy policy changed on the day it carries. A later change of it needs a new `DATE` in `Website/src/lib/facts.ts`
 - [x] China mainland left out, the other 174 countries stay (owner's choice, entered 2026-12-30). It can be added later
 - [x] Build 3.0 (1) uploaded and ready in TestFlight (2026-12-30). Checked before: signature, rights of the app and the widgets, store profiles without devices, privacy manifests, no test switches and no paths of this Mac
 - [x] The owner added as internal tester in TestFlight, on their yes (2026-12-30). App Store Connect says "Invited"
