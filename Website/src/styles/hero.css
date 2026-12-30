@@ -46,8 +46,12 @@
     letter-spacing: -0.05em;
   }
 
-  /* The temperature. Its feet are behind the sheet. */
+  /*
+   * The temperature. Its feet are behind the sheet. The box of its letters is far taller than what one sees of them and
+   * reaches over the way to the store, so it must not catch a tap.
+   */
   .figure {
+    pointer-events: none;
     display: flex;
     justify-content: center;
     font-size: var(--size);
@@ -87,6 +91,8 @@
     }
     .hero-weather {
       --size: clamp(23rem, 35vw, 32rem);
+      /* As wide as 23°, the widest of the four, so that no word and no frog jumps when the weather changes. */
+      min-width: calc(var(--size) * 1.172);
       padding-top: 6rem;
       margin-right: calc(var(--size) * 0.2);
     }
