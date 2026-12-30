@@ -552,15 +552,15 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] Name, subtitle, description, keywords, what is new, notes for the review, in `Store/Texts`. Czech still to be read by a person
 - [x] Screenshots: iPhone, iPad and Mac, English and Czech, 48 pictures approved by the owner on 2026-12-29 (folder `Store/Pictures`, not in git). The tools that make them are in `Tools/store`
 - [x] The sharper frog and icon are in `rebirth` and on the owner's iPhone and Mac (2026-12-30), who looked at both and found them good. One cream speck of the log beside each hand, which the new cut had taken in, left out again. App tests 6192 + 67 passed. Looked at: the Mac app and an iPhone simulator by day, at night, in rain and frost
-- [x] Store pictures with the sharper frog taken again for iPhone and iPad (2026-12-30, "New ones first"): the same 19 pages in both languages, 38 files in the same sizes, each looked at beside the old one. The night page and one widget show Athens, because Oslo had a warning that evening. They lie in `Store/Pictures/New`, not in git
-- [ ] The new pictures in the draft in place of the old ones, once the owner has seen them and said yes. The six pages about a drive show the row that only build 2 has; if build 1 stays, those in `Store/Pictures/New/Road-of-build-1` go in
+- [x] Store pictures with the sharper frog taken again for iPhone and iPad (2026-12-30, "New ones first"): the same 19 pages in both languages, 38 files in the same sizes, each looked at beside the old one. The night page and one widget show Athens, because Oslo had a warning that evening. They lie in `Store/Pictures/Final`, not in git, the set of 2026-12-29 in `Store/Pictures/Old-2026-12-29`
+- [x] The new pictures are in the draft in place of the old ones (2026-12-30, on the owner's yes: "Build 2 + pictures"). All 38 read back: the same files by checksum, in the same order
 - [ ] Pictures of the website with the sharper frog, `Website/raw/frog-edge` and `Website/raw/icon` with them. iPhone Duo is asked for from April 2027
 - [ ] Answers on age, privacy and content rights: prepared in `Store/Texts/answers.md`, given by the owner
 - [x] The last place found is forgotten once the app may not use the location any more
 - [ ] iOS 18 and macOS 15 tried, or the minimum raised
 - [x] A Release archive for iPhone and iPad checked: signature, version, entitlements, privacy manifests, no paths or test switches left in it. Again before the upload, then with the App Store certificate
 - [x] The draft in App Store Connect filled in (2026-12-30, on the owner's yes) and read back from a page loaded anew: version 3.0, name, subtitle and all texts in English and Czech, letter for letter those of `Store/Texts`; support and privacy pages of the new site, no marketing address; copyright `2012–2026 IC SERVIS s.r.o.`; no sign-in for the review, notes for it; build 1; 38 pictures (iPhone in two sizes, iPad). Nothing was sent to the review
-- [ ] In the English draft lie eight pictures of 2012 for iPhones of 3.5 and 4 inches. They show the old app: taken out before the review, on the owner's yes
+- [x] The eight pictures of 2012 are out of the English draft (2026-12-30, on the owner's yes). Copies in full size are in `Store/Pictures/Of-2012`, not in git, and Apple keeps them in the Asset Library of the entry
 - [x] The contact for the review is the owner, with the phone and address they gave (their choice, entered 2026-12-30)
 - [ ] Still open in App Store Connect, for the owner: content rights, answers on privacy, and the new questions on age (shared location, dating). "Cannot Sell" stands beside the countries because Apple blocks the app since 2021
 - [x] Release by hand, so nothing is public before the owner says so, and website and app start together (their choice, entered 2026-12-30)
@@ -581,8 +581,14 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [ ] TestFlight and probably the store name the developer "Code Frog", as given with the first app. Apple writes that it cannot be edited later; a trade name is allowed if it is registered. For the owner to say whether it is, otherwise a question for Apple Developer Support
 - [ ] The owner's test of the copy on the iPhone: location refused and allowed, the chart while the phone is turned, a drive from Prague to Brno, the alerts, all widgets, no internet, the links in About, sounds
 - [x] Build 2 in the code (2026-12-30), for two points of the check below: the row with one official warning on the page about a drive now names the agency, and the licence in the app has the whole weather notice
-- [ ] Build 2 uploaded and put into the draft, on the owner's yes
+- [x] Build 3.0 (2) uploaded and in the draft in place of build 1 (2026-12-30, on the owner's yes)
 - [ ] The review, on the owner's yes
+
+### Review of build 2 and the pictures, 2026-12-30
+
+- The archive comes from the pushed commit `f57376b`, configuration Release. Compared with build 1: the same 44 files, the same rights, signature and store profiles, no devices in them, no test switches; both languages of the licence have the new sentence.
+- Apple has processed the build ("Valid"). The draft read back from a page loaded anew: version 3.0, build 2, release by hand, texts and notes equal to `Store/Texts` by checksum, 38 pictures, nothing left in the sizes of 2012.
+- Nothing sent to review. The build with the store's signature has still not run on a phone; the owner's iPhone has the same code and settings, signed for development.
 
 ### Check against Apple's rules, 2026-12-30
 
