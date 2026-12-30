@@ -21,7 +21,8 @@
   overflow: hidden;
   isolation: isolate;
   margin-top: 2.75rem;
-  margin-inline: calc(-1 * max(1.25rem, env(safe-area-inset-left))) calc(-1 * max(1.25rem, env(safe-area-inset-right)));
+  margin-inline: calc(-1 * max(var(--side), env(safe-area-inset-left)))
+    calc(-1 * max(var(--side), env(safe-area-inset-right)));
   background: var(--ground);
   color: var(--ink);
   font-variant-numeric: tabular-nums;

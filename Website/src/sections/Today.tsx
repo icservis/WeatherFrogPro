@@ -11,7 +11,8 @@ const ALL = -1;
 
 /**
  * Three pages of the real app. While one scrolls, the iPhone stands still, and the next sky with the next page rises
- * over the last one like a sheet. Without a script, on a very low window or with less motion they stand in a row.
+ * over the last one like a sheet. Without a script, on a very low window, with very large letters or with less motion
+ * they stand in a row.
  */
 export function Today({ lang }: { lang: Lang }) {
   const { today, pictures, hero } = content[lang];
@@ -75,7 +76,7 @@ export function Today({ lang }: { lang: Lang }) {
                   <Phone film={shot} lang={lang} alt={pictures[shot]} isChosen={chosen === i || chosen === ALL} />
                 </div>
               ))}
-              <MotionButton text={hero} className="show-pause" />
+              <MotionButton text={hero} className="show-pause bg-(--well) text-ink-2 hover:text-ink" />
             </div>
             <div className="show-words">
               {today.pages.map(({ shot, name, text }, i) => (

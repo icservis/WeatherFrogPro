@@ -274,7 +274,8 @@ b.chart-when,
   overflow: hidden;
   /* The sky's own colour, so that the words can be read before its picture is there. */
   background: light-dark(#2b6cbc, #14539d);
-  margin-inline: calc(-1 * max(1.25rem, env(safe-area-inset-left))) calc(-1 * max(1.25rem, env(safe-area-inset-right)));
+  margin-inline: calc(-1 * max(var(--side), env(safe-area-inset-left)))
+    calc(-1 * max(var(--side), env(safe-area-inset-right)));
 }
 .chart-hours {
   overflow: auto hidden;

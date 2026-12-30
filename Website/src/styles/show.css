@@ -4,6 +4,7 @@
 }
 .show-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem 1.25rem;
 }
 .show-grid .title {
@@ -21,7 +22,7 @@
   justify-items: center;
   align-items: center;
   overflow: hidden;
-  padding: 2.5rem;
+  padding: min(2.5rem, 12.5vw);
   border-radius: 1.75rem;
 }
 .show-layer .device {
@@ -41,9 +42,13 @@
   margin-top: 0.4rem;
   color: var(--ink-2);
 }
-.show-word button,
-.show-pause {
+.show-word button {
   display: none;
+}
+@media (min-width: 20rem) {
+  .show-pause {
+    display: none;
+  }
 }
 .show-source {
   grid-column: 1 / -1;
@@ -72,9 +77,10 @@
 
 /*
  * With motion: the pane stays for a while, and the pages rise over each other. On a narrow window the headline first
- * goes out at the top (`--out`), so that the iPhone gets its room. Safari's own bars leave little of it.
+ * goes out at the top (`--out`), so that the iPhone gets its room. Safari's own bars leave little of it. With very
+ * large letters nothing is left of it, so there the pages stand in a row too, and the films can be stopped above them.
  */
-@media (prefers-reduced-motion: no-preference) and ((min-height: 36rem) or ((min-height: 30rem) and (max-width: 63.99rem))) {
+@media (prefers-reduced-motion: no-preference) and (min-width: 20rem) and ((min-height: 36rem) or ((min-height: 30rem) and (max-width: 63.99rem))) {
   :root.moves {
     .show {
       padding-block: 2rem 0;

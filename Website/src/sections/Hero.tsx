@@ -5,6 +5,7 @@ import { TappableFrog } from "../components/Frog";
 import { MotionButton } from "../components/MotionButton";
 import { LivingSky } from "../components/Sky";
 import { StoreButton } from "../components/StoreButton";
+import { Joined } from "../components/Title";
 import { WeatherIcon } from "../components/WeatherIcon";
 import { content, type Content } from "../content";
 import { useInView, useStill } from "../lib/motion";
@@ -15,9 +16,9 @@ import { SKIES, chooseSky, nextSky, useSky } from "../lib/sky";
 function SkyChooser({ text, onChoose }: { text: Content["hero"]; onChoose: () => void }) {
   const sky = useSky();
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1.5 large-text:flex-wrap large-text:justify-center">
       {/* Nothing may change under the hands of someone who is choosing with the keys. */}
-      <fieldset className="needs-script choice" onFocus={onChoose}>
+      <fieldset className="needs-script choice large-text:basis-full" onFocus={onChoose}>
         <legend className="sr-only">{text.choose}</legend>
         {SKIES.map((name) => (
           <label key={name}>
@@ -67,7 +68,11 @@ function Hours({ text }: { text: Content["hero"] }) {
         return (
           <ol className="hours w-full" aria-hidden="true">
             {hours.map(([icon, temperature], i) => (
-              <li key={i} className={i > 5 ? "max-[22rem]:hidden" : ""} style={{ "--n": i } as CSSProperties}>
+              <li
+                key={i}
+                className={i > 5 ? "max-[22rem]:hidden" : i > 3 ? "max-[15rem]:hidden" : ""}
+                style={{ "--n": i } as CSSProperties}
+              >
                 <span className="small">{i === 0 ? text.now : (from + i) % 24}</span>
                 <WeatherIcon name={icon} className="size-7" />
                 <span className="font-medium">{degrees(temperature)}</span>
@@ -92,7 +97,9 @@ export function Hero({ lang }: { lang: Lang }) {
         </div>
         <div className="page hero-page">
           <div className="hero-words">
-            <h1 className="title">{hero.title}</h1>
+            <h1 className="title">
+              <Joined text={hero.title} />
+            </h1>
             <p className="mt-5 max-w-[30ch] text-[1.15rem] leading-[1.45] tracking-[-0.012em] lg:mt-7 lg:text-[1.35rem]">
               {hero.text}
             </p>
@@ -112,7 +119,7 @@ export function Hero({ lang }: { lang: Lang }) {
         </div>
       </div>
       <div className="sheet">
-        <div className="page grid items-center gap-x-16 gap-y-10 pt-16 md:pt-20 lg:grid-cols-[auto_minmax(0,1fr)]">
+        <div className="page grid items-center gap-x-16 gap-y-10 pt-16 md:pt-20 lg:grid-cols-[auto_minmax(0,1fr)] large-text:grid-cols-1">
           <div className="max-lg:order-last max-lg:justify-self-center">
             <BySky>
               {(name) => (

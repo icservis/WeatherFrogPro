@@ -14,13 +14,15 @@ export function NotFound({ lang }: { lang: Lang }) {
         <div className="hero-sky">
           <FixedSky sky={SKY_OF.notFound} isStill />
         </div>
-        <main className="page relative grid grow content-center gap-x-20 gap-y-14 pt-32 pb-40 md:grid-cols-2 md:pb-52">
+        <main className="page relative grid grow grid-cols-1 content-center gap-x-20 gap-y-14 pt-32 pb-40 md:grid-cols-2 md:pb-52">
           {LANGS.map((other) => {
             const { title, text, back } = content[other].notFound;
             const Title = other === lang ? "h1" : "h2";
             return (
               <div key={other} lang={other}>
-                <Title className="text-[clamp(2.2rem,4.4vw,3.5rem)] leading-[1.02] tracking-[-0.045em]">{title}</Title>
+                <Title className="text-[clamp(min(2.2rem,18vw),4.4vw,3.5rem)] leading-[1.02] tracking-[-0.045em]">
+                  {title}
+                </Title>
                 <p className="mt-5 text-[1.15rem]">{text}</p>
                 <a href={pathFor(START, other)} className="button mt-7 bg-white! text-[#0c1016]!">
                   {HAS_HOME ? back : content[other].nav.support}
@@ -31,7 +33,7 @@ export function NotFound({ lang }: { lang: Lang }) {
         </main>
       </div>
       <div className="sheet">
-        <Frog className="on-edge left-1/2 w-[17rem] -translate-x-1/2 md:w-[24rem]" />
+        <Frog className="on-edge left-1/2 w-[min(17rem,85vw)] -translate-x-1/2 md:w-[24rem]" />
         <Footer lang={lang} page="notFound" />
       </div>
     </div>

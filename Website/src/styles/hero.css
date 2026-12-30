@@ -18,11 +18,12 @@
     position: relative;
     display: grid;
     flex-grow: 1;
+    grid-template-columns: minmax(0, 1fr);
     row-gap: 2.5rem;
     padding-top: 7rem;
   }
   .hero-weather {
-    --size: clamp(11.5rem, 62vw, 19rem);
+    --size: min(62vw, 19rem);
     margin-right: calc(var(--size) * 0.12);
     position: relative;
     align-self: end;

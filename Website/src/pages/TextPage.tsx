@@ -29,7 +29,7 @@ export function TextPage({ page, lang }: { page: "privacy" | "support"; lang: La
           <div className="page">
             {/* On the page about privacy the frog keeps its eyes closed. */}
             <div className="relative">
-              <Frog isAsleep={page === "privacy"} className="on-edge right-0 w-[13rem] md:w-[19rem]" />
+              <Frog isAsleep={page === "privacy"} className="on-edge right-0 w-[min(13rem,65vw)] md:w-[19rem]" />
             </div>
           </div>
           <div className="page grid grid-cols-1 gap-x-20 pt-16 pb-24 md:pt-24 lg:grid-cols-[17rem_minmax(0,41rem)]">

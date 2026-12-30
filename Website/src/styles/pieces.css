@@ -3,7 +3,7 @@
     width: 100%;
     max-width: 78rem;
     margin-inline: auto;
-    padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
+    padding-inline: max(var(--side), env(safe-area-inset-left)) max(var(--side), env(safe-area-inset-right));
   }
   .part {
     padding-block: 5.5rem;
@@ -24,13 +24,20 @@
 
   /* Two strengths in one headline: what it is, and what about it. */
   .title {
-    font-size: clamp(2.3rem, 4.9vw, 4rem);
+    /* Never so large that one long word is wider than the screen, whatever size of text is set. */
+    font-size: clamp(min(2.3rem, 18vw), 4.9vw, 4rem);
     line-height: 1.02;
     letter-spacing: -0.045em;
   }
   .title > span {
     display: block;
     color: var(--ink-3);
+  }
+  /* Here a line may end between words that belong together, but only where the letters are too large for them. */
+  @media (min-width: 20rem) {
+    .title wbr {
+      display: none;
+    }
   }
   .lede {
     font-size: clamp(1.1rem, 1.5vw, 1.25rem);
@@ -87,6 +94,7 @@
     font-weight: 550;
     line-height: 1.25;
     letter-spacing: -0.01em;
+    text-align: center;
   }
   .button {
     background: var(--ink);
@@ -104,6 +112,7 @@
   }
   .soon::before {
     content: "";
+    flex: none;
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
@@ -141,6 +150,17 @@
   .choice label:has(:focus-visible) {
     outline: 3px solid var(--focus, var(--blue));
     outline-offset: 2px;
+  }
+  /* With very large letters they stand two by two. The corners stay as round as one row is high. */
+  @media (max-width: 19.99rem) {
+    .choice {
+      flex-wrap: wrap;
+      min-width: 0;
+      border-radius: 1.45rem;
+    }
+    .choice label {
+      flex: 1 0 34%;
+    }
   }
 
   .link {

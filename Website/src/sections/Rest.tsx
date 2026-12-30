@@ -17,7 +17,7 @@ export function Large({ lang }: { lang: Lang }) {
   const { large, pictures, hero } = content[lang];
   return (
     <section className="page part" aria-labelledby="large">
-      <div className="grid items-center gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_34rem] xl:grid-cols-[minmax(0,1fr)_36rem]">
+      <div className="grid grid-cols-1 items-center gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_34rem] xl:grid-cols-[minmax(0,1fr)_36rem]">
         <div>
           <Title id="large" text={large.title} />
           <p className="lede mt-6 max-w-[34ch]" data-enter="rise" style={nth(2)}>
@@ -39,7 +39,7 @@ export function More({ lang }: { lang: Lang }) {
   const { more, pictures, hero } = content[lang];
   return (
     <section className="page part" aria-labelledby="more">
-      <div className="grid items-start gap-x-20 gap-y-14 lg:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="grid grid-cols-1 items-start gap-x-20 gap-y-14 lg:grid-cols-[minmax(0,1fr)_26rem]">
         <div>
           <Title id="more" text={more.title} />
           <dl className="rows mt-10 md:mt-14">
@@ -60,9 +60,9 @@ export function More({ lang }: { lang: Lang }) {
           </dl>
         </div>
         <div className="lg:sticky lg:top-8">
-          <div className="stage stage-night relative py-10 lg:py-14">
+          <div className="stage stage-night relative py-10 lg:py-14 large-text:pb-16">
             <span className="stars" aria-hidden="true" />
-            <Phone film="night" lang={lang} alt={pictures.night} className="w-[17rem] lg:w-[19rem]" />
+            <Phone film="night" lang={lang} alt={pictures.night} className="w-[min(17rem,85vw)] lg:w-[19rem]" />
             <MotionButton text={hero} className="absolute right-3 bottom-3 bg-white/12 text-white" />
           </div>
           <Source lang={lang} className="mt-4" />
@@ -76,7 +76,7 @@ export function Facts({ lang }: { lang: Lang }) {
   const { facts } = content[lang];
   return (
     <section className="page part" aria-labelledby="facts">
-      <div className="grid gap-x-20 gap-y-12 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-20 gap-y-12 lg:grid-cols-2">
         <div>
           <Title id="facts" text={facts.title} className="max-w-[9ch]" />
           <a href={pathFor("privacy", lang)} className="link mt-6 inline-flex min-h-11 items-center">
@@ -87,7 +87,7 @@ export function Facts({ lang }: { lang: Lang }) {
           {facts.rows.map(([name, value], i) => (
             <div
               key={name}
-              className="grid grid-cols-[7rem_1fr] gap-x-6 py-4 sm:grid-cols-[8.5rem_1fr]"
+              className="grid grid-cols-[7rem_1fr] gap-x-6 gap-y-1 py-4 sm:grid-cols-[8.5rem_1fr] large-text:grid-cols-1"
               data-enter="rise"
               style={nth(i)}
             >
@@ -105,7 +105,7 @@ export function Story({ lang }: { lang: Lang }) {
   const { story } = content[lang];
   return (
     <section className="page part" aria-labelledby="story">
-      <div className="grid items-center gap-x-20 gap-y-14 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-center gap-x-20 gap-y-14 lg:grid-cols-2">
         <div>
           <Title id="story" text={story.title} />
           {story.text.map((paragraph, i) => (
@@ -143,7 +143,10 @@ export function Closing({ lang }: { lang: Lang }) {
 
 export function SleepingFrog({ lang }: { lang: Lang }) {
   return (
-    <div className="on-edge left-1/2 ml-[-8.5rem] w-[17rem] md:ml-[-12rem] md:w-[24rem]" data-enter="climb">
+    <div
+      className="on-edge left-1/2 ml-[calc(min(17rem,85vw)/-2)] w-[min(17rem,85vw)] md:ml-[-12rem] md:w-[24rem]"
+      data-enter="climb"
+    >
       <SleepyFrog label={content[lang].closing.frog} />
     </div>
   );

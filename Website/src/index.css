@@ -13,6 +13,9 @@
 @import "./styles/words.css";
 @import "./styles/alive.css";
 
+/* No phone is so narrow, so what stands here is only for readers who have set very large letters. */
+@custom-variant large-text (@media (max-width: 19.99rem));
+
 /* One typeface, set tight; one column; one distance between sections. Colour belongs to the weather. */
 @theme inline {
   --font-sans: "Geist Variable", system-ui, sans-serif;
@@ -34,6 +37,8 @@
     background: var(--paper);
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
+    /* What a phone leaves free beside the page. It does not grow with the letters, for they need the room. */
+    --side: min(1.25rem, 6.25vw);
   }
   body {
     background: var(--paper);

@@ -2,6 +2,16 @@
 .words {
   overflow-wrap: anywhere;
 }
+/*
+ * With the largest letters on the smallest phones some words are longer than a line. The browser counts words that a
+ * no-break space holds together as one, so the limit is higher than a short word needs.
+ */
+@media (max-width: 11rem) {
+  .words {
+    hyphens: auto;
+    hyphenate-limit-chars: 12 4 4;
+  }
+}
 .words > * + * {
   margin-top: 1rem;
 }
