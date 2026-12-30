@@ -533,7 +533,8 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
   - [x] With the switch on, the build is the same as before, file by file, but for the button of the store, the script that knows about the switch, the line about the company in the footer, the style of its yellow gap, and two small mends (print, long addresses)
   - [x] Looked at in both languages, light and dark, on a phone and on a wide screen
 - [ ] The company's line for the footer of the website, from the owner: seat as in the commercial register, IČO, section and insert of the entry. Czech law asks for it on a company's website (Civil Code § 435, Business Corporations Act § 7 (3)); `npm run ready` fails without it
-- [ ] Where the website lives on GitHub: the owner's login has no admin rights in `icservis/WeatherFrogPro`, so only that account can set up Pages there. Otherwise a public repository of their own for the finished pages. The steps are in `Website/README.md`
+- [x] Where the website lives on GitHub: in the owner's own account, decided on 2026-12-30. A public repository `weatherfrog.sebthe.dev` for the finished pages only, named like those of their other sites; the source stays here. `npm run online` fills it, tried with a stand-in on this Mac: it stops while something is open or not committed, sends exactly `dist/`, and takes out what is old
+- [ ] Going online, on the owner's yes: make that repository, `npm run online`, switch on Pages. The owner adds the DNS entry at their registrar, as for their other sites. The steps are in `Website/README.md`
 - [x] Links to both pages in the app: About and the Help menu of the Mac, in the language of the app. Apple asks for the policy inside the app
 - [x] Licence page in the app with both notices
 - [ ] Licence agreement for the store: draft in `Store/Texts/eula.en.md`, to be read by the owner

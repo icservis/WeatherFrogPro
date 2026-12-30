@@ -9,6 +9,7 @@ npm run dev        # while working
 npm run build      # finished pages in dist/
 npm run preview    # looks at dist/ as a web host would show it
 npm run ready      # builds, and says what is still missing before the site may be published
+npm run online     # the same, and puts it online if nothing is missing: only on the owner's yes
 ```
 
 ## Addresses
@@ -50,13 +51,16 @@ Only on the owner's yes, and in this order:
 1. Fill in `src/lib/facts.ts`. This repository is public, so the address and the e-mail are public from then on. The line
    about the company is a duty in Czech law: its seat as in the commercial register, its number (IČO) and its entry there.
 2. `npm run ready` has to end with "Nothing is open."
-3. Put what lies in `dist/` on GitHub Pages. Only an admin of the repository can set the domain and HTTPS there, and in a
-   repository of a personal account that is its owner alone. A public repository of one's own for `dist/` works as well.
-4. Verify the domain in the settings of that account, so that nobody else can take it. Then set it in the settings of Pages,
-   and only after that make the DNS entry: a `CNAME` for `weatherfrog` that leads to `<account>.github.io`.
+3. Make the public repository `weatherfrog.sebthe.dev` in the owner's own account, `Rektoooooo`, beside those of their other
+   sites. It holds the finished pages only; the source stays here. Then `npm run online`, which goes no further than step 2
+   while something is open.
+4. In the settings of that repository, let Pages show the branch `main` from `/`. The address comes from the file `CNAME`;
+   look that it stands there. Only after that make the DNS entry, as for the other sites: a `CNAME` for `weatherfrog` that leads to
+   `rektoooooo.github.io`. Before it, verify `sebthe.dev` in the settings of the account, so that nobody else can take one of
+   its addresses.
 5. "Enforce HTTPS" can take up to a day to appear. The app opens the pages with `https`, so check all four after that.
 
-On the day of the release: `IS_IN_STORE` on, `npm run ready`, publish again.
+On the day of the release: `IS_IN_STORE` on, `npm run online`.
 
 ## Where to change what
 
