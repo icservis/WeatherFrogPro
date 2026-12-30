@@ -530,7 +530,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
   - [x] One switch, `IS_IN_STORE` in `Website/src/lib/site.ts`: off, a build has no home page, and `/` leads to support. While working on the site the home page stays
   - [x] A build holds only the files its pages ask for, so none of the pictures of devices goes along
   - [x] `npm run ready` fails if one of them is there, or if a link leads nowhere
-  - [x] With the switch on, the build is the same as before, file by file, but for the button of the store, the script that knows about the switch, the line about the company in the footer and the style of its yellow gap
+  - [x] With the switch on, the build is the same as before, file by file, but for the button of the store, the script that knows about the switch, the line about the company in the footer, the style of its yellow gap, and two small mends (print, long addresses)
   - [x] Looked at in both languages, light and dark, on a phone and on a wide screen
 - [ ] The company's line for the footer of the website, from the owner: seat as in the commercial register, IČO, section and insert of the entry. Czech law asks for it on a company's website (Civil Code § 435, Business Corporations Act § 7 (3)); `npm run ready` fails without it
 - [ ] Where the website lives on GitHub: the owner's login has no admin rights in `icservis/WeatherFrogPro`, so only that account can set up Pages there. Otherwise a public repository of their own for the finished pages. The steps are in `Website/README.md`
