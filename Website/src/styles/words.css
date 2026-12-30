@@ -1,4 +1,7 @@
-/* Long texts, made from Markdown. */
+/* Long texts, made from Markdown. An address may break, or large text would push it out of the page. */
+.words {
+  overflow-wrap: anywhere;
+}
 .words > * + * {
   margin-top: 1rem;
 }
@@ -39,7 +42,7 @@
   letter-spacing: -0.02em;
 }
 /* A gap that nobody has filled yet. */
-.words mark {
+mark[data-open] {
   padding: 0.1em 0.4em;
   border-radius: 0.4em;
   box-decoration-break: clone;

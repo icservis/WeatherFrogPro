@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = new URL("../", import.meta.url);
 const dist = new URL("dist/", root);
 const ssr = new URL(".ssr/", root);
-const { routes, render, prepare, fill, sitemap, robots, domain } = await import(new URL("render.js", ssr));
+const { routes, render, prepare, fill, forwards, sitemap, robots, domain } = await import(new URL("render.js", ssr));
 
 // Pictures that only server-rendered components import are emitted by the server build alone.
 await cp(new URL("assets/", ssr), new URL("assets/", dist), {
@@ -27,13 +27,39 @@ const template = (await readFile(new URL("index.html", dist), "utf8")).replace(
   `${fonts.join("")}<link rel="icon"`,
 );
 
-for (const route of routes) {
-  const page = render(route);
-  const path = route.path.endsWith("/") ? `${route.path}index.html` : route.path;
+const written = [];
+async function write(address, html) {
+  const path = address.endsWith("/") ? `${address}index.html` : address;
   const file = new URL(`.${path}`, dist);
   await mkdir(dirname(fileURLToPath(file)), { recursive: true });
-  await writeFile(file, fill(prepare(template, page.hasScript), page));
+  await writeFile(file, html);
+  written.push(html);
 }
+
+for (const route of routes) {
+  const page = render(route);
+  await write(route.path, fill(prepare(template, page.hasScript), page));
+}
+const onward = forwards();
+for (const { path, html } of onward) await write(path, html);
+
+// Only what a page asks for stays in assets. Without the home page this takes Apple's pictures of devices out.
+const assets = new URL("assets/", dist);
+const files = await readdir(assets);
+const asked = new Set();
+const texts = [...written];
+// The list grows while it is read: styles and scripts name further files.
+for (const text of texts) {
+  // A name followed by a slash is a folder in the source, not a file that is asked for.
+  for (const [, name] of text.matchAll(/\/assets\/([\w.-]+)(?![\w./-])/g)) {
+    if (asked.has(name)) continue;
+    if (!files.includes(name)) throw new Error(`a page asks for assets/${name}, which is not there`);
+    asked.add(name);
+    if (/\.(css|js)$/.test(name)) texts.push(await readFile(new URL(name, assets), "utf8"));
+  }
+}
+const unused = files.filter((name) => !asked.has(name));
+for (const name of unused) await rm(new URL(name, assets));
 
 await writeFile(new URL("sitemap.xml", dist), sitemap());
 await writeFile(new URL("robots.txt", dist), robots());
@@ -42,4 +68,4 @@ await writeFile(new URL("CNAME", dist), domain());
 await writeFile(new URL(".nojekyll", dist), "");
 await rm(ssr, { recursive: true, force: true });
 
-console.log(`prerendered ${routes.length} pages`);
+console.log(`prerendered ${routes.length} pages and ${onward.length} forwards, left out ${unused.length} unused files`);

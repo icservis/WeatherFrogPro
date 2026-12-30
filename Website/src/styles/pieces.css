@@ -212,3 +212,9 @@
 .skip:focus {
   transform: none;
 }
+/* On paper it would lie on the words of every sheet. */
+@media print {
+  .skip {
+    display: none;
+  }
+}

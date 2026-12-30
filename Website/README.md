@@ -22,20 +22,48 @@ npm run ready      # builds, and says what is still missing before the site may 
 The address is `https://weatherfrog.sebthe.dev`. The app links to the privacy and support pages in both languages, so
 their paths stay for good, with the slash at the end.
 
+Until the app can be downloaded, only privacy and support are online: the home page shows Apple's own pictures of the iPhone
+and iPad, and Apple allows those only for an app one can download. `IS_IN_STORE` in `src/lib/site.ts` is the one switch.
+
+|                         | Off, before the release         | On, from the release on |
+| ----------------------- | ------------------------------- | ----------------------- |
+| `/` and `/cs/`          | lead to support                 | the home page           |
+| Logo, footer, 404       | no link to the home page        | link to the home page   |
+| Pictures of the devices | not in `dist/`, not even unused | there                   |
+| Button for the store    | on no page                      | leads to the store      |
+
+With `npm run dev` the home page is always there, so that one can work on it. `npm run preview` shows what a visitor gets.
+
 The host will be GitHub Pages, and the privacy policy names it. `dist/` is plain files, with the `CNAME` and `.nojekyll`
 that a branch for Pages needs; a workflow ignores them. Pages shows `404.html` for an unknown address by itself.
-Build with `npm run ready`: it fails while a gap in the words is open, so such a page cannot go live.
+Build with `npm run ready`: it fails while a gap in the words is open, a link leads nowhere, or a picture of a device lies in
+`dist/` before the release. So such a site cannot go live.
 
 The policy also says that the site uses no cookies and no analytics, and names nobody but Apple and GitHub. So nothing
 may be loaded from anybody else: no fonts, scripts, pictures or films from another host.
 Every page is written out at build time. Only the two home pages carry a script; the others have none.
 
+## Going online
+
+Only on the owner's yes, and in this order:
+
+1. Fill in `src/lib/facts.ts`. This repository is public, so the address and the e-mail are public from then on. The line
+   about the company is a duty in Czech law: its seat as in the commercial register, its number (IČO) and its entry there.
+2. `npm run ready` has to end with "Nothing is open."
+3. Put what lies in `dist/` on GitHub Pages. Only an admin of the repository can set the domain and HTTPS there, and in a
+   repository of a personal account that is its owner alone. A public repository of one's own for `dist/` works as well.
+4. Verify the domain in the settings of that account, so that nobody else can take it. Then set it in the settings of Pages,
+   and only after that make the DNS entry: a `CNAME` for `weatherfrog` that leads to `<account>.github.io`.
+5. "Enforce HTTPS" can take up to a day to appear. The app opens the pages with `https`, so check all four after that.
+
+On the day of the release: `IS_IN_STORE` on, `npm run ready`, publish again.
+
 ## Where to change what
 
 | What                                           | Where                                                                                                  |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| The address of the site, the App Store link    | `src/lib/site.ts`. Turn `IS_IN_STORE` on once the app can be downloaded                                |
-| E-mail, postal address and date in the texts   | `src/lib/facts.ts`. `null` shows as a yellow gap. Fill them in only when the site goes online          |
+| The address of the site, the App Store link    | `src/lib/site.ts`. Turn `IS_IN_STORE` on once the app can be downloaded: the home page comes with it   |
+| E-mail, address, date and the company's line   | `src/lib/facts.ts`. `null` shows as a yellow gap. Fill them in only when the site goes online          |
 | Words of the privacy policy and support        | `Store/Texts` in the repository of the app, then `npm run words` here (or `npm run words -- <folder>`) |
 | All other words                                | `src/content/en.ts` and `cs.ts`                                                                        |
 | The app on iPhone and iPad, pictures and films | `uv run scripts/devices.py`, which says what it needs and writes `src/assets/app`                      |

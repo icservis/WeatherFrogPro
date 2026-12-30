@@ -526,6 +526,14 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [x] One first year for the copyright line: 2012, the year of the first app in the store, in the app, `LICENSE` and the website (chosen by the owner, 2026-12-30)
 - [ ] The website online at that address before any upload: the app leads to `/privacy/`, `/support/`, `/cs/privacy/` and `/cs/support/`, and until then these links open nothing
 - [ ] Apple's pictures of the iPhone and iPad on the home page: Apple's marketing guidelines (read 2026-12-30) allow them for apps that can be downloaded, whole and unchanged, at least 200 pixels wide. So the home page shows them from the release on. The privacy and support pages have none and can go online first. The bare frames are not in this repository
+- [x] Privacy and support made ready to go online first, the home page waits for the release (chosen by the owner, 2026-12-30)
+  - [x] One switch, `IS_IN_STORE` in `Website/src/lib/site.ts`: off, a build has no home page, and `/` leads to support. While working on the site the home page stays
+  - [x] A build holds only the files its pages ask for, so none of the pictures of devices goes along
+  - [x] `npm run ready` fails if one of them is there, or if a link leads nowhere
+  - [x] With the switch on, the build is the same as before, file by file, but for the button of the store, the script that knows about the switch, the line about the company in the footer and the style of its yellow gap
+  - [x] Looked at in both languages, light and dark, on a phone and on a wide screen
+- [ ] The company's line for the footer of the website, from the owner: seat as in the commercial register, IČO, section and insert of the entry. Czech law asks for it on a company's website (Civil Code § 435, Business Corporations Act § 7 (3)); `npm run ready` fails without it
+- [ ] Where the website lives on GitHub: the owner's login has no admin rights in `icservis/WeatherFrogPro`, so only that account can set up Pages there. Otherwise a public repository of their own for the finished pages. The steps are in `Website/README.md`
 - [x] Links to both pages in the app: About and the Help menu of the Mac, in the language of the app. Apple asks for the policy inside the app
 - [x] Licence page in the app with both notices
 - [ ] Licence agreement for the store: draft in `Store/Texts/eula.en.md`, to be read by the owner
