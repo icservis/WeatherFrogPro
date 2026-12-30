@@ -1,0 +1,177 @@
+<!doctype html><meta charset="utf-8">
+<!-- One picture for the App Store: a headline, Apple's own device and a page of the app on it, in the app's own sky.
+     page.html?device=iphone|ipad|mac&page=today&lang=en&width=1320&height=2868&pictures=<folder>&art=<folder>
+     See `page.sh`. Apple's device stays as it came: whole, upright, no shadow, no words on it. -->
+<style>
+@font-face { font-family: Round; src: url(file:///System/Library/Fonts/SFNSRounded.ttf); font-weight: 100 900 }
+* { margin: 0; box-sizing: border-box }
+html, body { overflow: hidden }
+#page { position: relative; overflow: hidden; font-family: Round; transform-origin: 0 0 }
+#page > * { position: absolute }
+.sky { position: absolute; inset: 0; width: 100%; height: 100% }
+h1 { font-weight: 700; letter-spacing: -.022em; line-height: 1.04; white-space: nowrap }
+.cloud { filter: url(#sun) } .cloud.far { filter: url(#far) } .cloud.rain { filter: url(#rain) }
+.cloud.cloudy { filter: url(#cloudy) } .cloud.night { filter: url(#night) } .ice { filter: url(#ice) }
+.glow { border-radius: 50%; background: radial-gradient(circle, #fffdf2 0 3.2%, rgba(255,250,225,.85) 5%,
+  rgba(255,247,215,.42) 12%, rgba(255,247,215,.16) 26%, transparent 62%) }
+</style>
+<svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
+<div id="page"></div>
+<script>
+const q = new URLSearchParams(location.search), get = (key) => q.get(key)
+const device = get('device'), name = get('page'), language = get('lang')
+
+const words = {
+  today: { en: 'Today at<br>a glance', cs: 'Dnešek na<br>jeden pohled' },
+  road: { en: 'Weather<br>on the road', cs: 'Počasí<br>na cestě' },
+  chart: { en: '72 hours<br>in one line', cs: '72 hodin<br>v jedné čáře' },
+  days: { en: 'Up to 10<br>days ahead', cs: 'Až na 10 dní<br>dopředu' },
+  places: { en: 'Each place has<br>its own sky', cs: 'Každé místo má<br>svou oblohu' },
+  widgets: { en: 'Widgets<br>with the frog', cs: 'Widgety<br>se žábou' },
+  dark: { en: 'Light<br>or dark', cs: 'Světlý<br>i tmavý vzhled' },
+}
+
+// The skies of the app, from `SkyField.swift`: x, y, colour, width, height.
+const skies = {
+  sun: [[0, .02, '7dbdf3', .34, .34], [1, 0, '3d93e4', .4, .4], [1.05, .5, '8cc8f4', .34, .34], [.45, .42, 'c4e1f6', .26, .26],
+    [-.05, .82, 'ffd08a', .34, .34], [.35, 1, 'ffeac6', .3, .3], [1, 1, 'd6ebf4', .3, .3]],
+  heat: [[0, 0, 'cfe3ea', .34, .34], [.95, .06, 'fffbe6', .32, .32], [.5, .4, 'fff2bf', .3, .3], [-.05, .7, 'ffdc85', .34, .34],
+    [1, .7, 'ffe79a', .3, .3], [.4, 1.05, 'ffc65c', .28, .28]],
+  rain: [[0, 0, '27403f', .36, .36], [1, .05, '3a5557', .34, .34], [.7, .45, '46605f', .3, .3], [0, .6, '38544f', .32, .32],
+    [.25, 1.08, '82998f', .34, .26], [1, 1.05, '5d7673', .34, .3]],
+  night: [[0, 0, '050819', .4, .4], [1, .1, '0a1130', .36, .36], [.5, .5, '111d48', .3, .3], [.9, .78, '1b2452', .3, .3],
+    [.1, 1.12, 'd27a3e', .42, .15], [.85, 1.14, '7a4650', .4, .13]],
+  frost: [[0, 0, '152846', .38, .38], [1, 0, '26436c', .36, .36], [.4, .45, '456490', .3, .3], [1, .62, '4f6c9b', .3, .3],
+    [.05, .7, '6a7aa8', .26, .26], [.1, 1.04, 'd08f9f', .42, .16], [.9, 1.08, 'b58aa8', .42, .15]],
+  cloud: [[0, 0, 'aebccb', .34, .34], [1, 0, '93a6b8', .36, .36], [.45, .4, 'd3dbe2', .28, .28], [1.02, .6, 'b9c5d0', .3, .3],
+    [-.05, .75, 'dfe3e6', .32, .32], [.4, 1.05, 'f0ece6', .3, .28], [1, 1.05, 'd8dde1', .3, .3]],
+  deep: [[0, .02, '1c64b2', .34, .34], [1, 0, '0b4189', .4, .4], [1.05, .5, '1c66b0', .34, .34], [.45, .42, '1d62a8', .26, .26],
+    [-.05, .88, '3674a9', .28, .28], [.35, 1.06, '5d98bf', .22, .22], [1, 1, '2f76b0', .3, .3]],
+}
+const inks = { sun: '#062a52', heat: '#6b2a05', cloud: '#12263a' }
+// The weather around the device goes with the weather on its screen, and changes from page to page.
+const scenes = {
+  iphone: { today: 'sun', road: 'rain', chart: 'night', days: 'snow', places: 'heat', widgets: 'deep', dark: 'frost' },
+  ipad: { today: 'sun', road: 'rain', chart: 'heat', places: 'snow', dark: 'night' },
+  mac: { today: 'heat', road: 'rain', chart: 'night', places: 'cloud', dark: 'frost' },
+}
+
+// Each device in its own measure. `screen` is the opening in Apple's picture, `body` the device in it.
+const devices = {
+  iphone: { page: [1320, 2868], frame: 'iphone-silver.png', size: [1350, 2760], screen: [72, 69, 1206, 2622], round: 186,
+    at: [120, 616, 1080], head: { left: 96, top: 156, size: 158 } },
+  ipad: { page: [2064, 2752], frame: 'ipad-silver.png', size: [2300, 3000], screen: [118, 124, 2064, 2752], round: 60,
+    at: [232, 566, 1600], head: { left: 150, top: 118, size: 190 } },
+  mac: { page: [2880, 1800], frame: 'mac-silver.png', size: [3860, 2540], screen: [418, 288, 3024, 1964], round: 40,
+    at: [260, 226, 2360], head: { center: true, top: 112, size: 156, one: true } },
+}
+const scene = scenes[device][name]
+// What lies behind the Mac's window on its screen.
+const wallpapers = { today: 'sun', road: 'cloud', chart: 'frost', places: 'deep', dark: 'night' }
+const set = devices[device], [W, H] = set.page, page = document.getElementById('page')
+page.style.width = W + 'px'; page.style.height = Math.max(H, get('height') / (get('width') / W)) + 'px'
+page.style.transform = `scale(${get('width') / W})`
+const T = parseFloat(page.style.height)
+
+const rgb = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const add = (html) => page.insertAdjacentHTML('beforeend', html)
+
+// The clouds hold the lights in their colours, as `AirLights` of the app mixes them.
+function lights(id, ...hexes) {
+  const [b, s, o, k] = hexes.map((h) => rgb(h).map((v) => v / 255))
+  const rows = [0, 1, 2].map((i) => `${s[i]} ${o[i]} ${k[i]} 0 ${b[i]}`).join(' ')
+  return `<filter id="${id}" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix values="${rows} 0 0 0 1 0"/></filter>`
+}
+document.getElementById('defs').innerHTML =
+  lights('sun', 'a4c0de', '443a2c', '101214', '241e14') + lights('far', 'b3cde6', '3c342a', '0c0c0c', '100c08') +
+  lights('rain', '4c6160', '26302e', '10181a', '10181a') + lights('cloudy', 'aab6c2', '40403c', '121416', '18181a') +
+  lights('night', '2a3a5c', '20283a', '0a1020', '141828') + lights('ice', 'ffffff', '000000', '000000', '000000')
+
+function sky(fields, into = page) {
+  const [w, h] = [96, Math.round(96 * T / W)], canvas = document.createElement('canvas')
+  canvas.className = 'sky'; canvas.width = W / 2; canvas.height = T / 2
+  const small = new OffscreenCanvas(w, h), pen = small.getContext('2d'), image = pen.createImageData(w, h)
+  const list = fields.map(([x, y, c, a, b]) => [x, y, rgb(c), a, b])
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const sum = [0, 0, 0]; let all = 0
+    for (const [x, y, c, a, b] of list) {
+      const share = Math.exp(-(((i / (w - 1) - x) / a) ** 2 * .4 + ((j / (h - 1) - y) / b) ** 2 * .5)) + 1e-6
+      for (const k of [0, 1, 2]) sum[k] += c[k] * share
+      all += share
+    }
+    image.data.set([...sum.map((v) => v / all), 255], (j * w + i) * 4)
+  }
+  pen.putImageData(image, 0, 0)
+  const wide = canvas.getContext('2d'); wide.imageSmoothingQuality = 'high'; wide.drawImage(small, 0, 0, canvas.width, canvas.height)
+  into.append(canvas)
+}
+// Places are in parts of the page's width and height, so that every device has the same sky.
+const cloud = (file, x, y, w, kind = '', opacity = 1, flip = 1) => add(`<img class="cloud ${kind}" src="${get('art')}/${file}.png"
+  style="left:${x * W}px;top:${y * T}px;width:${w * W * (device == 'mac' ? .62 : 1)}px;opacity:${opacity};transform:scaleX(${flip})">`)
+let seed = 7; const dice = () => (seed = seed * 16807 % 2147483647) / 2147483647
+function drops(count) {
+  let lines = ''
+  for (let i = 0; i < count; i++) {
+    const x = dice() * W * 1.06, y = dice() * T, l = 26 + dice() * 60
+    lines += `<line x1="${x}" y1="${y}" x2="${x - l * .16}" y2="${y + l}" stroke-opacity="${.1 + dice() * .22}"/>`
+  }
+  add(`<svg width="${W}" height="${T}" stroke="#e8fbf6" stroke-width="3.2" stroke-linecap="round">${lines}</svg>`)
+}
+function stars(count, low) {
+  let dots = ''
+  for (let i = 0; i < count; i++) dots += `<circle cx="${dice() * W}" cy="${dice() * T * low}" r="${1.2 + dice() ** 3 * 3}" fill-opacity="${.25 + dice() * .6}"/>`
+  add(`<svg width="${W}" height="${T}" fill="#fff">${dots}</svg>`)
+}
+function flakes(count) {
+  let dots = ''
+  for (let i = 0; i < count; i++) {
+    const near = dice() ** 3, [x, y] = [dice() * W, dice() * T], { top, size } = set.head
+    // Not between the words, where a flake looks like a dot.
+    if (x < .88 * W && y > top - .1 * size && y < top + 2.3 * size) continue
+    dots += `<circle cx="${x}" cy="${y}" r="${3 + near * 13}" fill-opacity="${.75 - near * .45}"/>`
+  }
+  add(`<svg width="${W}" height="${T}" fill="#fff">${dots}</svg>`)
+}
+const glow = (x, y, size, opacity = 1) =>
+  add(`<div class="glow" style="left:${x * W - size / 2}px;top:${y * T - size / 2}px;width:${size}px;height:${size}px;opacity:${opacity}"></div>`)
+
+const ink = inks[scene] ?? '#ffffff', small = Math.min(W, T)
+sky(skies[scene == 'snow' ? 'frost' : scene])
+if (scene == 'sun') {
+  glow(.89, .021, 1.14 * small)
+  add(`<img class="ice" src="${get('art')}/Cirrus.png" style="left:${-.05 * W}px;top:${.007 * T}px;width:${.98 * W}px;opacity:.35">`)
+  cloud('CumulusWide', -.32, .41, .95, 'far'); cloud('Cumulus', .48, .54, .87); cloud('Cumulus', -.39, .69, 1.14, '', 1, -1); cloud('CumulusWide', .29, .78, 1.14)
+}
+if (scene == 'rain') {
+  cloud('CumulusWide', -.32, -.07, 1.14, 'rain', .8); cloud('Cumulus', .39, .11, 1.06, 'rain', .8, -1)
+  cloud('CumulusWide', -.38, .52, 1.14, 'rain', .75); cloud('Cumulus', .38, .66, 1.06, 'rain', .75); drops(device == 'iphone' ? 260 : 420)
+}
+if (scene == 'night') { stars(170, .8); cloud('CumulusWide', .5, .09, .9, 'night', .45, -1); cloud('CumulusWide', -.45, .72, 1.1, 'night', .5) }
+if (scene == 'heat') { glow(.9, .03, 1.5 * small); cloud('CumulusWide', -.5, .6, 1, 'far', .35); cloud('Cumulus', .6, .8, .9, 'far', .35) }
+if (scene == 'cloud') {
+  cloud('CumulusWide', .3, -.05, 1.1, 'cloudy', .8, -1); cloud('Cumulus', -.45, .22, 1.1, 'cloudy', .8)
+  cloud('Cumulus', .45, .5, 1.1, 'cloudy', .85); cloud('CumulusWide', -.4, .74, 1.3, 'cloudy', .9)
+}
+if (scene == 'deep') {
+  add(`<img class="ice" src="${get('art')}/Cirrus.png" style="left:${.1 * W}px;top:${.01 * T}px;width:${1.1 * W}px;opacity:.22">`)
+  cloud('CumulusWide', -.4, .66, 1.1, 'far', .4); cloud('Cumulus', .5, .8, 1, 'far', .45)
+}
+if (scene == 'frost') { stars(150, .7); cloud('CumulusWide', .42, .5, 1.1, 'night', .55); cloud('Cumulus', -.5, .7, 1.1, 'night', .5) }
+
+if (scene == 'snow') { cloud('CumulusWide', .3, -.04, 1.1, 'night', .5, -1); cloud('Cumulus', -.5, .6, 1.1, 'night', .5); flakes(device == 'iphone' ? 210 : 320) }
+
+const { head } = set, [x, y, w] = set.at, k = w / set.size[0], [sx, sy, sw, sh] = set.screen
+const text = head.one ? words[name][language].replace('<br>', ' ') : words[name][language]
+add(`<h1 style="${head.center ? `left:0;width:${W}px;text-align:center` : `left:${head.left}px`};top:${head.top}px;font-size:${head.size}px;color:${ink}">${text}</h1>`)
+const look = name == 'dark' ? 'dark' : 'light', shown = name == 'dark' ? 'today' : name
+const file = `${get('screens')}/${device}-${shown}-${look}-${language}.png`
+// The black edge lies under the frame, or the sky would shine through between the two.
+add(`<div id="screen" style="left:${x + sx * k}px;top:${y + sy * k}px;width:${sw * k}px;height:${sh * k}px;border-radius:${device == 'mac' ? `${set.round * k}px ${set.round * k}px 0 0` : `${set.round * k}px`};overflow:hidden;background:#000;box-shadow:0 0 0 3px #000"></div>`)
+const screen = document.getElementById('screen')
+if (device == 'mac') {
+  // The window as it was photographed, 1440 x 900 points on a screen of 1512 x 982, below the camera.
+  sky(skies[wallpapers[name]], screen)
+  screen.insertAdjacentHTML('beforeend', `<img src="${file}" style="position:absolute;left:${36 / 15.12}%;top:${52 / 9.82}%;width:${1440 / 15.12}%;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))">`)
+} else screen.innerHTML = `<img src="${file}" style="display:block;width:100%">`
+add(`<img src="${get('pictures')}/Frames/${set.frame}" style="left:${x}px;top:${y}px;width:${w}px">`)
+</script>
