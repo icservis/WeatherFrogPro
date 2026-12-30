@@ -1,4 +1,6 @@
+import type { Condition } from "../lib/chart";
 import type { IconName } from "../components/WeatherIcon";
+import type { Sky } from "../lib/road";
 import type { SkyName } from "../lib/sky";
 
 interface HeroSky {
@@ -48,24 +50,44 @@ export interface Content {
     title: Title;
     text: string;
     hint: string;
+    madeUp: string;
+    /** Stands where the app has the name of the place. */
+    example: string;
     slider: string;
     days: readonly [string, string, string, string];
-    /** For a narrow screen. */
     daysShort: readonly [string, string, string, string];
+    now: string;
+    conditions: Record<Condition, string>;
     rain: string;
-    dry: string;
     wind: string;
-    rainUnit: string;
+    gusts: string;
+    /** From north, clockwise. */
+    compass: readonly string[];
     windUnit: string;
+    /** What a metre a second is in that unit. */
+    windFactor: number;
   };
   road: {
     title: Title;
     text: string;
-    leave: string;
+    hint: string;
     note: string;
-    stops: readonly string[];
-    summaries: readonly [string, string, string];
-    weather: Partial<Record<IconName, string>>;
+    /** How long the drive takes and how far it is. */
+    length: string;
+    leave: string;
+    arrive: string;
+    tomorrow: string;
+    /** The day after the drive, when one arrives after midnight. */
+    dayAfter: string;
+    slider: string;
+    /** Spoken for the stops along the line. */
+    stops: string;
+    falls: (amount: string) => string;
+    sight: string;
+    wind: string;
+    windUnit: string;
+    windFactor: number;
+    weather: Record<Sky, string>;
   };
   large: { title: Title; text: string };
   /** Everything else: what it is, the point, and a word more. */
@@ -208,25 +230,56 @@ export const en: Content = {
   },
   line: {
     title: ["The next 72 hours,", "on one line."],
-    text: "Slide along it and read how warm it will be, whether it rains and how strong the wind is.",
-    hint: "Drag the line, or use the arrow keys.",
+    text: "Slide along it and read every hour: how warm it will be, whether it rains and how strong the wind is. Above the line is the sky of that hour.",
+    hint: "Slide along the line, or use the arrow keys.",
+    madeUp: "The weather in this example is made up.",
+    example: "An example",
     slider: "Hour of the example forecast",
     days: ["Thursday", "Friday", "Saturday", "Sunday"],
     daysShort: ["Thu", "Fri", "Sat", "Sun"],
+    now: "Now",
+    conditions: {
+      clear: "Clear",
+      mostlyClear: "Mostly clear",
+      partlyCloudy: "Partly cloudy",
+      mostlyCloudy: "Mostly cloudy",
+      cloudy: "Cloudy",
+      drizzle: "Drizzle",
+      rain: "Rain",
+      heavyRain: "Heavy rain",
+    },
     rain: "Rain",
-    dry: "Dry",
     wind: "Wind",
-    rainUnit: "mm",
+    gusts: "Gusts",
+    compass: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
     windUnit: "km/h",
+    windFactor: 3.6,
   },
   road: {
     title: ["The weather where you will be,", "when you will be there."],
     text: "Choose where you are going and when you leave. WeatherFrog shows the forecast for places along your drive, for the time you get there.",
-    leave: "Leave at",
-    note: "An example. In the app the times are estimates for a car. This is not navigation.",
-    stops: ["Prague", "Tábor", "České Budějovice", "Linz", "Salzburg"],
-    summaries: ["Rain, 08:30 to 10:35, and snow, 11:55 to 12:40.", "Rain, 13:30 to 15:40.", "Dry all the way."],
-    weather: { sun: "sun", partly: "partly cloudy", cloud: "cloudy", rain: "rain", snow: "snow" },
+    hint: "Move the time of leaving, or choose a town.",
+    note: "An example with made-up weather. In the app the road lies on Apple Maps, and the times are estimates for a car. This is not navigation.",
+    length: "About 4 h 55 min, 440 km",
+    leave: "Leave",
+    arrive: "Arrive",
+    tomorrow: "Tomorrow",
+    dayAfter: "Sat",
+    slider: "Time of leaving",
+    stops: "The drive",
+    falls: (amount: string) => `${amount} an hour`,
+    sight: "You see about 300 m",
+    wind: "Wind",
+    windUnit: "km/h",
+    windFactor: 3.6,
+    weather: {
+      clear: "Clear",
+      partlyCloudy: "Partly cloudy",
+      cloudy: "Cloudy",
+      fog: "Fog",
+      rain: "Rain",
+      snow: "Snow",
+    },
   },
   large: {
     title: ["On iPad,", "all of it at\u00a0once."],

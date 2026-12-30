@@ -26,49 +26,63 @@
       transform: none;
     }
 
-    /* ---- The line is drawn while the frog walks along it: see `WALK` in Line.tsx ---- */
+    /* ---- The line is drawn while the reading walks along it: see `WALK` in Line.tsx ---- */
 
     [data-enter="line"] {
-      .line-curve {
-        clip-path: inset(-10% 100% -10% 0);
+      /* Not all of it, or the browser takes the picture for hidden and loads it too late. That part is empty. */
+      .chart-line {
+        clip-path: inset(0 99% 0 0);
       }
-      .line-turn {
+      .chart-sign {
         opacity: 0;
+        scale: 0.4;
       }
-      .line-rain {
-        transform: translateX(-50%) scaleY(0);
-        transform-origin: bottom;
+      .chart-rain {
+        scale: 1 0;
+        transform-origin: top;
       }
-      &[data-in] .line-curve {
-        clip-path: inset(-10% -1% -10% 0);
+      &[data-in] .chart-line {
+        clip-path: inset(0);
         transition: clip-path 2200ms cubic-bezier(0.45, 0, 0.35, 1);
       }
-      &[data-in] .line-turn:not(.opacity-0) {
+      &[data-in] .chart-sign {
         opacity: 1;
-        transition: opacity 400ms ease calc(200ms + var(--at) * 1900ms);
+        scale: 1;
+        transition:
+          opacity 300ms ease calc(200ms + var(--at) * 1900ms),
+          scale 600ms cubic-bezier(0.3, 1.5, 0.5, 1) calc(200ms + var(--at) * 1900ms);
       }
-      &[data-in] .line-rain {
-        transform: translateX(-50%);
-        transition: transform 700ms var(--ease) calc(300ms + var(--at) * 1900ms);
+      &[data-in] .chart-rain {
+        scale: 1;
+        transition: scale 700ms var(--ease) calc(300ms + var(--at) * 1900ms);
       }
     }
 
-    /* ---- The drive: each stop comes when one gets there ---- */
+    /* ---- The road is drawn from the start to the end, and its signs come up along it: see `WAIT` in Road.tsx ---- */
 
     [data-enter="road"] {
-      .road {
-        --go: 0;
+      .road-way {
+        clip-path: inset(-10px -10px 99% -10px);
       }
-      .road > li:not(.road-car) {
+      :is(.road-spot, .road-here, .road-capsule) {
         opacity: 0;
       }
-      &[data-in] .road {
-        --go: 1;
-        animation: drive 3.4s linear;
+      .road-spot {
+        scale: 0.5;
       }
-      &[data-in] .road > li:not(.road-car) {
+      &[data-in] .road-way {
+        clip-path: inset(-10px);
+        transition: clip-path 1500ms cubic-bezier(0.45, 0, 0.35, 1);
+      }
+      &[data-in] :is(.road-spot, .road-here, .road-capsule) {
         opacity: 1;
-        animation: arrive 600ms var(--ease) calc(var(--way) * 3.4s) backwards;
+        transition: opacity 300ms ease calc(200ms + var(--at, 0) * 1200ms);
+      }
+      &[data-in] .road-spot {
+        scale: 1;
+        transition:
+          opacity 300ms ease calc(200ms + var(--at) * 1200ms),
+          scale 600ms cubic-bezier(0.3, 1.5, 0.5, 1) calc(200ms + var(--at) * 1200ms);
       }
     }
 
@@ -120,8 +134,8 @@
   :is(
     [data-enter],
     [data-enter="title"] > span,
-    [data-enter="line"] :is(.line-curve, .line-turn, .line-rain),
-    [data-enter="road"] :is(.road, .road > li),
+    [data-enter="line"] :is(.chart-line, .chart-sign, .chart-rain),
+    [data-enter="road"] :is(.road-way, .road-spot, .road-here, .road-capsule),
     .hero-words > *,
     .figure,
     .hero-frog,
@@ -129,17 +143,6 @@
   ) {
   animation: none !important;
   transition: none !important;
-}
-@keyframes drive {
-  from {
-    --go: 0;
-  }
-}
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(1rem);
-  }
 }
 /* It jumps in and lands softly. */
 @keyframes hop {

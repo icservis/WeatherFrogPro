@@ -1,5 +1,6 @@
 /* What goes on moving, quietly and for ever. The pause button and "reduce motion" stop all of it. */
 .wi-sun,
+.wi-rays,
 .wi-cloud,
 .wi-drop,
 .wi-flake {
@@ -9,6 +10,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .wi-sun {
     animation: wi-shine 4s ease-in-out infinite alternate;
+  }
+  /* An eighth of a turn, and it looks as it did. */
+  .wi-rays {
+    animation: wi-turn 9s linear infinite;
   }
   .wi-cloud {
     animation: wi-drift 5s ease-in-out infinite alternate;
@@ -38,6 +43,11 @@
   }
   to {
     transform: scale(1.06);
+  }
+}
+@keyframes wi-turn {
+  to {
+    transform: rotate(45deg);
   }
 }
 @keyframes wi-drift {
@@ -120,6 +130,6 @@
 }
 /* `:is()` takes no `::after`, so the stars stand beside it. */
 :root[data-still] .stars::after,
-:root[data-still] :is(.wi-sun, .wi-cloud, .wi-drop, .wi-flake, .shooting-star) {
+:root[data-still] :is(.wi-sun, .wi-rays, .wi-cloud, .wi-drop, .wi-flake, .shooting-star) {
   animation-play-state: paused;
 }

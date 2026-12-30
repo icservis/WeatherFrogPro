@@ -28,23 +28,6 @@
   --glass: rgb(255 255 255 / 0.13);
 }
 
-/* A part of the page that is always dark, whatever the reader has chosen. */
-.deep {
-  --paper: #0c1424;
-  --well: rgb(255 255 255 / 0.08);
-  --ink: #f4f6f8;
-  --ink-2: #a3aebd;
-  --ink-3: #7e8a9b;
-  --rule: rgb(255 255 255 / 0.15);
-  --blue: #6fb4ff;
-  --sun: #ffc531;
-  --cloud: #b9c6d4;
-  --drop: #5ab0ff;
-  --moon: #c3cbff;
-  background: var(--paper);
-  color: var(--ink);
-}
-
 /* The version for each sky: see BySky.tsx. */
 .by-sky {
   display: none;

@@ -1,146 +1,567 @@
-/* A drive as one line: standing on a narrow screen, lying on a wide one. `--go` is how far one has come. */
-@property --go {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 1;
-}
+/*
+ * Weather on the road, as the app shows it: the ground with the road, and the sheet with the line of the drive. The app's
+ * own code has painted the skies and said where everything stands (see scripts/paint). All sizes are points of the app.
+ * What moves comes from Road.tsx as numbers: `--y0` to `--y5` are the heights of the line at the stops.
+ */
 .road {
+  --ink: light-dark(#0d1a26, #f3f6f8);
+  --ink-2: light-dark(#4d5b68, #a9b5c0);
+  --blue: light-dark(#085bb5, #6fbcff);
+  --lit: light-dark(#e3e7ea, #252c33);
+  --sheet: light-dark(#f5f6f7, #0e1318);
+  --cast: light-dark(rgb(28 42 54 / 0.34), rgb(0 0 0 / 0.8));
+  --card: light-dark(rgb(255 255 255 / 0.96), rgb(41 41 41 / 0.95));
+  --cloud: light-dark(#8ba9c6, #c4d3e2);
+  --sun: light-dark(#f9ab00, #ffc531);
+  --drop: light-dark(#1f8bea, #5ab6ff);
+  --moon: light-dark(#6c7ce0, #d4dbff);
+  --ground: light-dark(#e4eed8, #2b4648);
+  --free: 330px;
   position: relative;
+  overflow: hidden;
   isolation: isolate;
-  display: grid;
-  gap: 2.25rem;
-  margin-top: 3rem;
-  padding-left: 2.25rem;
+  margin-top: 2.75rem;
+  margin-inline: calc(-1 * max(1.25rem, env(safe-area-inset-left))) calc(-1 * max(1.25rem, env(safe-area-inset-right)));
+  background: var(--ground);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.road::before {
-  content: "";
+.road b,
+.road-now strong {
+  font-weight: 600;
+}
+
+/* ---- The ground: the towns of the app's own list, for Apple's map may not be here ---- */
+
+.road-map {
   position: absolute;
-  inset: 1.25rem auto 1.25rem 0.3rem;
-  width: 4px;
+  top: 0;
+  left: calc(50% - var(--middle));
+  width: 0;
+}
+.road-map.is-wide {
+  display: none;
+}
+.road-dots {
+  position: absolute;
+  top: 0;
+  background: light-dark(#6f8d5d, #9fc0bd);
+  mask: url("../assets/road/ground-phone.webp") 0 0 / 100% 100% no-repeat;
+}
+.road-name {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: light-dark(#51643f, #b4cbc8);
+  /* No dot and no border runs through a name. */
   border-radius: 4px;
-  background: linear-gradient(var(--colours));
-  clip-path: inset(0 0 calc((1 - var(--go)) * 100%) 0 round 4px);
+  background: var(--ground);
+  box-shadow: 0 0 2px 2px var(--ground);
 }
-/* The way that is still to come. */
-.road::after {
-  content: "";
+.road-way {
   position: absolute;
-  z-index: -1;
-  inset: 1.25rem auto 1.25rem 0.3rem;
-  width: 4px;
-  border-radius: 4px;
-  background: var(--rule);
+  top: 0;
+  left: 0;
+  overflow: visible;
+  fill: none;
+  stroke-width: 6.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.road li {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.road-way path {
+  transition: stroke 250ms linear;
 }
-.road li::before {
-  content: "";
+.road-way .road-casing {
+  stroke: light-dark(#fff, rgb(0 0 0 / 0.55));
+  stroke-width: 11;
+}
+.road-spot {
   position: absolute;
-  left: -2.375rem;
-  width: 0.95rem;
-  height: 0.95rem;
-  border: 3px solid var(--paper);
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25);
-}
-.road .road-car {
-  position: absolute;
-  left: 0.3rem;
-  top: calc(1.25rem + var(--go) * (100% - 2.5rem));
   width: 0;
   height: 0;
 }
-.road .road-car::before {
-  left: calc(2px - 0.8rem);
-  top: -0.8rem;
-  width: 1.6rem;
-  height: 1.6rem;
-  border: 0.45rem solid #fff;
-  background: var(--blue);
-  box-shadow: 0 0 0 0.5rem rgb(255 255 255 / 0.16);
+.road-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border: 4px solid;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  transition:
+    border-color 250ms linear,
+    opacity 200ms linear;
 }
-.road-weather {
+.is-phone .road-dot {
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-width: 3px;
+}
+.road-spot.is-read .road-dot {
+  opacity: 0;
+}
+.road-sign {
+  position: absolute;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  order: 1;
+  gap: 5px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 17px;
+  background: var(--card);
+  box-shadow:
+    0 0 0 0 var(--blue),
+    0 3px 12px rgb(0 0 0 / 0.2);
+  font-size: 17px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    translate 300ms var(--ease),
+    box-shadow 200ms linear;
 }
-.road-weather strong {
-  min-width: 2.4ch;
-  font-size: 1.75rem;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.045em;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.road-sign svg {
+  width: 22px;
+  height: 22px;
 }
-.road-stop {
+.road-sign span {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.is-phone .road-sign {
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 15px;
+}
+.is-phone .road-sign svg {
+  width: 19px;
+  height: 19px;
+}
+.road-spot.is-read {
+  z-index: 1;
+}
+.road-spot.is-read .road-sign {
+  box-shadow:
+    0 0 0 2.5px var(--blue),
+    0 3px 12px rgb(0 0 0 / 0.2);
+}
+.road-here,
+.road-knob {
+  position: absolute;
+  z-index: 2;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--blue);
+  pointer-events: none;
+}
+.road-here {
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  offset-rotate: 0deg;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.4);
+}
+.road-capsule {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  left: 50%;
   display: grid;
-  gap: 0.1rem;
+  align-content: center;
+  width: 226px;
+  height: 44px;
+  border-radius: 22px;
+  background: light-dark(rgb(255 255 255 / 0.94), rgb(41 41 41 / 0.92));
+  box-shadow: 0 3px 13px rgb(0 0 0 / 0.16);
+  translate: -50%;
+  font-size: 17px;
+  line-height: 21px;
+  text-align: center;
+}
+.road-capsule span {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-2);
 }
 
+/* ---- The sheet, whose edge the frog holds ---- */
+
+.road-sheet {
+  --frog: 236px;
+  position: relative;
+  z-index: 3;
+  margin-top: var(--free);
+  padding: 34px 20px 24px;
+}
+.road-sheet::before,
+.road-paper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 40px 40px 0 0;
+}
+.road-sheet::before {
+  content: "";
+  box-shadow: 0 -3px 32px rgb(0 0 0 / 0.22);
+}
+.road-paper {
+  overflow: hidden;
+  background: linear-gradient(var(--lit), var(--sheet) 300px);
+}
+/* The light along its upper edge. */
+.road-paper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.34)),
+    inset 0 0 6px light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.22));
+  mask: linear-gradient(#000, transparent 44px);
+}
+.road-frog {
+  position: absolute;
+  top: 0;
+  right: 18px;
+  width: var(--frog);
+  pointer-events: none;
+}
+/* On the iPhone the sheet can be pulled up by it. */
+.road-paper i {
+  position: absolute;
+  top: 10px;
+  left: 24px;
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ink-2);
+  opacity: 0.5;
+}
+.road-now {
+  --figure: var(--ink);
+  display: flex;
+  gap: 18px;
+  height: 78px;
+}
+.road-now .figure {
+  justify-content: flex-start;
+  margin: 0;
+  /* As high as the number of the app: 78. */
+  font-size: 109.6px;
+  animation: none;
+  filter: drop-shadow(0 4px 6.6px light-dark(rgb(11 42 74 / 0.24), rgb(0 0 0 / 0.24)));
+}
+/* The ring stands beside the digits here, and the words after it. */
+.road-now .degree {
+  width: auto;
+  margin-left: 0.15em;
+}
+.road-now p {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 9px;
+  font-size: 20px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+.road-now strong {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.road-now p span {
+  font-size: 15px;
+  line-height: 18px;
+  color: var(--ink-2);
+}
+/* Room for two lines where one of its sentences may need them, so that nothing moves as they change. */
+.road-sentence {
+  min-height: 41px;
+  margin-top: 15px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 20.4px;
+  letter-spacing: -0.022em;
+}
+
+/* ---- The line of the drive before the skies of its stops ---- */
+
+.road-band {
+  position: relative;
+  height: 250px;
+  margin: 2px -20px 5px;
+  overflow: hidden;
+  container-type: inline-size;
+  touch-action: pan-y;
+  mask: linear-gradient(transparent, #000 44px);
+}
+.road-skies {
+  position: absolute;
+  inset: 0;
+}
+/* From halfway to the stop before to halfway to the next one. There each fades into the one before. */
+.road-sky {
+  position: absolute;
+  top: 0;
+  left: max(0px, 34px + var(--from) * (100% - 68px) - 26px);
+  right: max(0px, 34px + (1 - var(--to)) * (100% - 68px) - 26px);
+  height: 152px;
+  overflow: hidden;
+  transition: background-color 200ms linear;
+}
+.road-sky + .road-sky {
+  mask: linear-gradient(90deg, transparent, #000 52px);
+}
+.road-sky img {
+  position: absolute;
+  height: auto;
+  max-width: none;
+}
+.road-line {
+  position: absolute;
+  inset: 0 34px auto;
+  width: calc(100% - 68px);
+  height: 250px;
+  overflow: visible;
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.road-line path {
+  transition: stroke 250ms linear;
+}
+.road-line .road-under {
+  fill: var(--sheet);
+  stroke: none;
+}
+.road-stop {
+  position: absolute;
+  inset-block: 0;
+  left: calc(34px + var(--share) * (100% - 68px));
+  width: 0;
+  cursor: pointer;
+}
+/* What a finger can hit. */
+.road-stop::before {
+  content: "";
+  position: absolute;
+  inset: 0 -17px;
+}
+.road-stop > span > * {
+  position: absolute;
+  top: calc(var(--y) * 1px);
+}
+.road-stop .road-dot {
+  width: 13px;
+  height: 13px;
+  margin: -6.5px;
+  border-width: 3.5px;
+  box-shadow: none;
+}
+.road-stop.is-read .road-dot {
+  opacity: 0;
+}
+.road-icon {
+  --cloud: #fff;
+  --sun: #ffb800;
+  --drop: #9bd4ff;
+  width: 27px;
+  height: 27px;
+  margin: -43.5px -13.5px;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.35));
+}
+.road-degrees {
+  margin-top: calc((21 + var(--drop)) * 1px);
+  margin-left: 2px;
+  font-size: 16px;
+  line-height: 1;
+  translate: -50% -50%;
+  transition: opacity 150ms linear;
+}
+.road-stop.is-read .road-degrees {
+  opacity: 0;
+}
+.road-stop .road-place {
+  top: 214px;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  translate: -50% -50%;
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.road-place > span {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 13px;
+  color: var(--ink-2);
+}
+.road-stop:last-of-type .road-place {
+  margin-left: calc(2px - max(0px, 50% - 31px));
+}
+.road-stop.is-between .road-place {
+  display: none;
+}
+@container (width < 400.5px) {
+  .road-stop.is-wider .road-place {
+    display: none;
+  }
+}
+@container (374px <= width < 400.5px) {
+  .road-stop.is-beside .road-place {
+    display: none;
+  }
+  .road-stop.is-between .road-place {
+    display: grid;
+  }
+}
+.road-knob {
+  top: calc(var(--place-y) * 1px);
+  left: calc(34px + var(--place) * (100% - 68px));
+  width: 24px;
+  height: 24px;
+  margin: -12px;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
+}
+
+/* ---- When one leaves ---- */
+
+.road-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 17px;
+  line-height: 20.4px;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.road-times b {
+  margin-left: 0.22em;
+  color: var(--ink);
+}
+@media (max-width: 22rem) {
+  .road-times {
+    font-size: 14.5px;
+  }
+}
+.road-slider {
+  position: relative;
+  height: 44px;
+  margin-top: 9px;
+}
+.road-slider::before {
+  content: "";
+  position: absolute;
+  inset: 11px 0 auto;
+  height: 6px;
+  border-radius: 3px;
+  background: light-dark(rgb(13 26 38 / 0.0975), rgb(255 255 255 / 0.117));
+}
+.road-slider i {
+  position: absolute;
+  top: 33px;
+  left: calc(14px + var(--share, var(--leave)) * (100% - 28px));
+  translate: -50% -50%;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink-2);
+}
+.road-slider .road-thumb {
+  top: 14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1.5px 5px rgb(0 0 0 / 0.28);
+}
+.road-slider input {
+  position: absolute;
+  inset: -8px 0 auto;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.road-slider input:active {
+  cursor: grabbing;
+}
+.road-slider input::-webkit-slider-thumb {
+  width: 28px;
+  height: 44px;
+}
+.road-band:has(:focus-visible) .road-knob,
+.road-slider:has(:focus-visible) .road-thumb {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+@media (min-width: 25rem) {
+  .road-sentence:lang(en) {
+    min-height: 0;
+  }
+}
+
+/* A card where there is room beside it, and from there on as on the iPad and the Mac: the sheet beside the road. */
+@media (min-width: 30rem) {
+  .road {
+    max-width: 460px;
+    margin-inline: auto;
+    border-radius: 1.75rem;
+  }
+}
 @media (min-width: 64rem) {
   .road {
+    max-width: none;
+    height: 730px;
+    margin-inline: 0;
+  }
+  .road-map.is-wide {
     display: block;
-    height: 13.5rem;
-    margin-top: 4.5rem;
-    padding: 0;
+    left: calc(50% + 211px - var(--middle));
   }
-  .road::before {
-    inset: 7.25rem 13% auto 0;
-    width: auto;
-    height: 4px;
-    background: linear-gradient(90deg, var(--colours));
-    clip-path: inset(0 calc((1 - var(--go)) * 100%) 0 0 round 4px);
+  .road-map.is-phone,
+  .road-paper i {
+    display: none;
   }
-  .road::after {
-    inset: 7.25rem 13% auto 0;
-    width: auto;
-    height: 4px;
+  .is-wide .road-dots {
+    mask-image: url("../assets/road/ground-wide.webp");
   }
-  .road .road-car {
-    top: 7.375rem;
-    left: calc(var(--go) * 87%);
-    inset-block-end: auto;
+  .road-name {
+    font-size: 12px;
   }
-  .road .road-car::before {
-    top: 0;
-    left: -0.8rem;
-    width: 1.6rem;
-    height: 1.6rem;
+  /* The sheet would cover half of them. */
+  .road-name.is-near {
+    display: none;
   }
-  .road li {
+  .road-capsule {
+    top: 36px;
+    left: calc(50% + 211px);
+  }
+  .road-sheet {
     position: absolute;
-    inset-block: 0;
-    left: calc(var(--way) * 87%);
+    bottom: 0;
+    left: 20px;
+    width: 402px;
+    margin: 0;
+  }
+}
+@media (min-width: 69rem) {
+  .road-name.is-near {
     display: block;
-  }
-  .road li::before {
-    top: 7.375rem;
-    left: -0.2rem;
-    width: 1.1rem;
-    height: 1.1rem;
-    transform: translateY(-50%);
-  }
-  .road-weather {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.8rem;
-  }
-  .road-weather strong {
-    min-width: 0;
-    font-size: 3.25rem;
-    line-height: 0.8;
-    text-align: left;
-  }
-  .road-stop {
-    position: absolute;
-    top: 8.9rem;
-    white-space: nowrap;
   }
 }

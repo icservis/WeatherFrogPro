@@ -38,7 +38,6 @@
     letter-spacing: -0.012em;
     color: var(--ink-2);
     text-wrap: balance;
-    text-wrap: balance;
   }
   .small {
     font-size: 0.9rem;
@@ -138,9 +137,6 @@
     background: light-dark(#fff, rgb(255 255 255 / 0.14));
     color: var(--ink);
     box-shadow: 0 1px 3px rgb(10 20 40 / 0.14);
-  }
-  .deep .choice label:has(:checked) {
-    background: rgb(255 255 255 / 0.16);
   }
   .choice label:has(:focus-visible) {
     outline: 3px solid var(--focus, var(--blue));

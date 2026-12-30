@@ -75,6 +75,9 @@ On the day of the release: `IS_IN_STORE` on, `npm run online`.
 | The frog and the icons                         | `uv run scripts/art.py`, from the originals in `raw/`                                                  |
 | The frog's blinking, breathing and fingers     | `node scripts/motion.mjs`, with the timing of the app                                                  |
 | Rain, snow and stars                           | `node scripts/weather.mjs`                                                                             |
+| The chart of the 72 hours                      | `scripts/paint/paint.sh <folder>`, then `node scripts/paint/chart.mjs <folder>`: see below             |
+| The drive in "On the road"                     | The same `paint.sh`, then `uv run scripts/paint/road.py <folder>`: see below                           |
+| The weather on the chart and on the road       | `scripts/paint/chart.json` and `road.json`, then paint again                                           |
 
 ## The look
 
@@ -88,10 +91,36 @@ Their word on the first version was that it had to be much cleaner, like their o
 - The frog appears where it does something. It is not decoration for every section.
 - Skies are plain gradients with what falls, shines or passes in them. No scenery.
 
+## The chart and the road: the app paints them
+
+Their word on our own plain drawing was that it did not look like the app. So the app paints it itself: `paint.sh` copies
+the app into another folder and lets its own drawing code (`HourSky`, `SkyMarks`, `SheetPaint`, `GraphLayout`) paint the
+sky, the paper and the line, light and dark, once as on the iPhone and once as on the iPad. `chart.mjs` makes the pictures
+small and writes `src/lib/chart.json`, which says where everything stands.
+
+Words, weather signs, rain, wind, the mark and the frog are real parts of the page on top (`Line.tsx`, `line.css`), in the
+sizes and colours of the app. When its chart changes, paint it again and compare, at the same scale. The pictures here
+were painted from the branch `rebirth` (`REF=rebirth`).
+
+- Under 60rem the hours are pulled as on the iPhone, and wider all of them stand there at once as on the iPad.
+- The weather is made up, so the chart is called "An example" where the app has the name of the town, and Apple's mark is
+  not there. Never put a real place over it.
+
+"On the road" (`Road.tsx`, `road.css`, `src/lib/road.ts`) comes from the app in the same way. Its code paints the skies of
+the six stops in every weather of the example (`SmallSky`), lays out the ground, the road and its signs (`RoadStage`,
+`RoadCamera`, `RoadMarks`) and writes the sentence for every time of leaving (`RoadSummary`). `road.py` packs that into two
+pictures and `src/lib/road.json`. The line moves, so the page draws it itself, by the rule of the app's `RoadLine`.
+
+- One thing cannot be as in the app: Apple's map may not be here. In its place lies a plain ground in the colour that the
+  app shows while its map loads, with towns and borders from the app's own list (GeoNames). The road between the six towns
+  is worked out from their places, not taken from a map service.
+- What only makes sense in the app is left out: the button that closes it, warnings, Apple's marks.
+- From 64rem the sheet lies beside the road as on the iPad and the Mac, below that under it as on the iPhone.
+
 ## What moves
 
 Their word on the second version was that it stood too still, and that they wanted real iPhones. So the page is alive, but
-every motion says something: the weather changes, the line is drawn, the car gets to the next town.
+every motion says something: the weather changes, the line is drawn, the drive gets to the next town.
 
 - When one arrives, the number rises and the frog climbs onto the edge. The weather above changes until one chooses.
 - "Today" stays in place while one scrolls, and the next sky with the next page of the app rises over the last one.
@@ -100,12 +129,14 @@ every motion says something: the weather changes, the line is drawn, the car get
 - Headlines and rows come in once, from `data-enter` (`enter.css`). What goes on for ever is in `alive.css`.
 - What is hidden before it comes in is only hidden while `html.moves` is set. A script in the head sets it, and takes it
   back if the page's own script never comes. So nothing can stay invisible.
+- The road is drawn, then one drives along it from town to town, and then leaves later, when it is dry. Whoever touches it
+  has it for themselves at once.
 - The pause button stops all of it, and so does "reduce motion". Then the page is whole and stands still.
 
 ## Rules
 
 - No cookies, no tracking, and nothing loaded from another server. The privacy policy says so.
-- No picture with Apple's map in it, because the repository is public. The road on the home page is our own drawing.
+- No picture with Apple's map in it, because the repository is public. See above for what lies under the road.
 - Where a picture shows real weather, the words "Apple Weather" and the link to its other sources stay beside it (`Source.tsx`).
 - Apple's devices come from Apple's own "Product Bezels" and stay as they are: whole, upright, no shadow, nothing on top,
   never moving. The bare frames stay out of the repository. A drawn or turning iPhone of our own is not allowed.

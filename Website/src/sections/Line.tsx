@@ -1,92 +1,233 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { degrees } from "../components/BigNumber";
+import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { BigNumber, degrees } from "../components/BigNumber";
 import { Frog } from "../components/Frog";
 import { Title } from "../components/Title";
+import { WeatherIcon, type IconName } from "../components/WeatherIcon";
 import { content } from "../content";
-import { CURVE, FIRST_HOUR, HOURS, SUNRISE, SUNSET, type Hour } from "../lib/example";
-import { animate, easeInOut, easeOut, useStill } from "../lib/motion";
+import { across, clockOf, dayOf, height, HOURS, LAST, PHONE, WIDE, type Drawing } from "../lib/chart";
+import { animate, easeInOut, easeOut, isAside, useStill } from "../lib/motion";
 import type { Lang } from "../lib/site";
 
-const LAST = HOURS.length - 1;
-const across = (index: number) => (index / LAST) * 100;
-/** Where a temperature stands, in percent of the height of the drawing. */
-const down = (temperature: number) => 66 - ((temperature - 13) / 13) * 52;
-/** The hours joined by curves, so that no corner shows at the warmest moment. */
-const POINTS = CURVE.map((temperature, index) => [across(index), down(temperature)] as const);
-const CURVES = POINTS.slice(1).map(([x, y], i) => {
-  const [x0, y0] = POINTS[i];
-  const [xBefore, yBefore] = POINTS[i - 1] ?? POINTS[i];
-  const [xAfter, yAfter] = POINTS[i + 2] ?? POINTS[i + 1];
-  return [x0 + (x - xBefore) / 6, y0 + (y - yBefore) / 6, x - (xAfter - x0) / 6, y - (yAfter - y0) / 6, x, y] as const;
-});
-const path = CURVES.reduce(
-  (drawn, curve) => `${drawn}C${curve.map((value) => value.toFixed(2)).join(" ")}`,
-  `M${POINTS[0].map((value) => value.toFixed(2)).join(" ")}`,
-);
-/** How high the drawn line is between two hours. */
-function height(position: number) {
-  const i = Math.min(LAST - 1, Math.floor(position));
-  const t = position - i;
-  const [, a, , b, , end] = CURVES[i];
-  return (1 - t) ** 3 * POINTS[i][1] + 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3 * end;
-}
-const placeOf = (position: number) => ({ "--x": `${across(position)}%`, "--y": `${height(position)}%` });
-
-/** The warmest hour of the second day. There the frog stops. */
-const FIRST = 26;
-const FIRST_PLACE = placeOf(FIRST) as CSSProperties;
+/** Late in the morning of the second day, on the way up to the warmest hour. There the reading stops. */
+const FIRST = 20;
 const WALK = 2600;
 
-/** The warmest and the coldest moments carry their number. */
-const TOPS = [2, 26, 50];
-const TURNS = [...TOPS, 15, 39, 63];
-const MIDNIGHTS = [0, 1, 2].map((day) => 24 * (day + 1) - FIRST_HOUR);
-const NIGHTS = MIDNIGHTS.map((midnight) => ({
-  from: across(midnight - (24 - SUNSET)),
-  width: across(24 - SUNSET + SUNRISE),
-}));
-/** The name of a day stands at its beginning. */
-const DAYS = [0, ...MIDNIGHTS];
-const TICKS = HOURS.filter(({ index, hour }) => index > 0 && index < LAST && hour % 6 === 0);
+const PICTURES = import.meta.glob<string>("../assets/chart/*.webp", { eager: true, import: "default" });
+const SIGNS: Record<string, IconName> = {
+  "sun.max": "sun",
+  "cloud.sun": "partly",
+  "moon.stars": "moon",
+  "cloud.moon": "moonCloud",
+  cloud: "cloud",
+};
+
+/** A place in the pixels of the app: see `--u` in line.css. */
+const px = (value: number) => `calc(${value} * var(--u))`;
+const at = (x: number, y: number) => ({ left: px(x), top: px(y) });
+const slotOf = (drawing: Drawing, x: number) => Math.round((x - drawing.first) / drawing.hour);
+
+/** Where the reading stands in both drawings. */
+const placeOf = (hour: number) => ({
+  "--hour": `${hour}`,
+  "--wide-y": `${height(WIDE, hour)}`,
+  "--phone-y": `${height(PHONE, hour)}`,
+});
+const FIRST_PLACE = placeOf(FIRST);
+/** Where the styles find the rows and the edge that the frog holds. */
+const layoutOf = (drawing: Drawing) => ({
+  "--long": drawing.width,
+  "--tall": drawing.height,
+  "--first": drawing.first,
+  "--step": drawing.hour,
+  "--rain-row": drawing.rain,
+  "--wind-row": drawing.wind,
+  "--room": drawing.rainRoom,
+  "--edge": drawing.heights[0],
+});
+const WIDE_LAYOUT = { ...layoutOf(WIDE), "--reading": WIDE.reading } as CSSProperties;
+const PHONE_LAYOUT = layoutOf(PHONE) as CSSProperties;
+
+function Layer({ name, drawing, className }: { name: string; drawing: Drawing; className: string }) {
+  const picture = (theme: string) => PICTURES[`../assets/chart/${name.replace("-", `-${theme}-`)}.webp`];
+  return (
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcSet={picture("dark")} />
+      <img
+        src={picture("light")}
+        alt=""
+        width={drawing.width}
+        height={drawing.height}
+        loading="lazy"
+        className={className}
+      />
+    </picture>
+  );
+}
+
+/** What stands on the painted sky and paper: the rain and the signs of the weather. */
+const Marks = memo(function Marks({ drawing }: { drawing: Drawing }) {
+  return (
+    <>
+      {drawing.dry.map((x) => (
+        <i key={x} className="chart-dry" style={at(x, drawing.rain)} />
+      ))}
+      {drawing.bars.map(([x, width, tall]) => (
+        <i
+          key={x}
+          className="chart-rain"
+          style={
+            {
+              ...at(x, drawing.rain),
+              width: px(width),
+              height: px(tall),
+              "--at": x / drawing.width,
+            } as CSSProperties
+          }
+        />
+      ))}
+      {drawing.signs.map(({ slot, name, x, y, cloud, drop, shade: [light, dark] }) => (
+        <span
+          key={slot}
+          className="chart-sign"
+          style={
+            {
+              ...at(x, y),
+              "--cloud": cloud,
+              "--drop": drop,
+              "--shade": `light-dark(rgb(0 0 0 / ${light}), rgb(0 0 0 / ${dark}))`,
+              "--at": x / drawing.width,
+            } as CSSProperties
+          }
+        >
+          <WeatherIcon name={SIGNS[name] ?? "rain"} className="size-full" />
+        </span>
+      ))}
+    </>
+  );
+});
+
+/** The hours of one drawing with the reading on them. Words that the light of the hour would cross step aside. */
+function Hours({ kind, now, index, factor }: { kind: "wide" | "phone"; now: string; index: number; factor: number }) {
+  const drawing = kind === "wide" ? WIDE : PHONE;
+  const beam = index > 0 ? across(drawing, index) : -100;
+  const aside = (x: number, width: number) => (Math.abs(x - beam) < width / 2 + 5 ? " is-aside" : "");
+  return (
+    <>
+      <Layer name={`${kind}-ground`} drawing={drawing} className="chart-ground" />
+      <i className="chart-halo" />
+      <Layer name={`${kind}-line`} drawing={drawing} className="chart-line" />
+      <i className="chart-beam" />
+      <strong
+        className={`chart-word chart-hour is-now${aside(drawing.first + 2.5, 27)}`}
+        style={at(drawing.first + 2.5, drawing.hours + 8)}
+      >
+        {now}
+      </strong>
+      {drawing.labels.map(([x, clock]) => (
+        <span key={x} className={`chart-word chart-hour${aside(x, 16)}`} style={at(x, drawing.hours + 8)}>
+          {clock}
+        </span>
+      ))}
+      {drawing.figures.map(([x, y, celsius]) => (
+        <span key={x} className={`chart-word chart-figure${aside(x, 28)}`} style={at(x, y)}>
+          {degrees(celsius)}
+        </span>
+      ))}
+      {drawing.sums.map(([x, y, amount]) => (
+        <span key={x} className={`chart-word chart-sum${aside(x, 38)}`} style={at(x, y)}>
+          {amount}&nbsp;mm
+        </span>
+      ))}
+      {drawing.winds.map(([x, turn]) => (
+        <span key={x} className={`chart-word chart-wind${aside(x, 32)}`} style={at(x, drawing.wind + 8)}>
+          <svg viewBox="0 0 12 12" style={{ rotate: `${turn}deg` }}>
+            <path d="M6 10.8V1.6M2.4 5.2 6 1.6l3.6 3.6" />
+          </svg>
+          {Math.round(HOURS[slotOf(drawing, x)].wind * factor)}
+        </span>
+      ))}
+      <Marks drawing={drawing} />
+      <i className="chart-dot" />
+    </>
+  );
+}
+
+function Row({ name, isWet = false, children }: { name: string; isWet?: boolean; children: ReactNode }) {
+  return (
+    <span className="chart-row">
+      {name} <b className={isWet ? "is-wet" : ""}>{children}</b>
+    </span>
+  );
+}
 
 export function Line({ lang }: { lang: Lang }) {
   const text = content[lang].line;
-  /** The hour under the frog, and the one it is on its way to. Keys count on from the second. */
+  /** The hour that is read, and the one it is on its way to. Keys count on from the second. */
   const [index, setIndex] = useState(FIRST);
   const [goal, setGoal] = useState(FIRST);
   const area = useRef<HTMLDivElement>(null);
+  const hours = useRef<HTMLDivElement>(null);
   const position = useRef(FIRST);
+  /** How far the hours could be pulled when they were last put in their place. */
+  const measured = useRef(0);
   const stop = useRef<() => void>(undefined);
+  /** Where a finger has come down. */
+  const finger = useRef([0, 0]);
   const isStill = useStill();
   const hour = HOURS[index];
 
-  /** Straight into the styles, so that the frog glides and only a new hour renders anything. */
-  function place(next: number) {
+  /** Straight into the styles, so that the mark glides and only a new hour renders anything. */
+  function place(next: number, to = next) {
     position.current = next;
     for (const [name, value] of Object.entries(placeOf(next))) area.current?.style.setProperty(name, value);
     setIndex(Math.round(next));
+    setGoal(Math.round(to));
+  }
+  /** On a phone the hours are pulled, and what stands under the mark is read. */
+  const road = () => (hours.current ? hours.current.scrollWidth - hours.current.clientWidth : 0);
+  function lead(next: number, to = next) {
+    place(next, to);
+    measured.current = road();
+    if (hours.current) hours.current.scrollLeft = (next / LAST) * measured.current;
+  }
+  function follow() {
+    if (stop.current || !road()) return;
+    // In a window that has just changed its size, the hours stand elsewhere without having been pulled.
+    if (road() !== measured.current) return lead(position.current);
+    place((hours.current!.scrollLeft / road()) * LAST);
+  }
+  function run(milliseconds: number, draw: (share: number) => void) {
+    halt();
+    const end = animate(milliseconds, (share) => {
+      draw(share);
+      if (share === 1) stop.current = undefined;
+    });
+    stop.current = end;
+  }
+  function halt() {
+    stop.current?.();
+    stop.current = undefined;
   }
   function glide(to: number) {
-    stop.current?.();
-    setGoal(Math.round(to));
-    if (isStill) return place(to);
+    if (isStill) return lead(to);
     const from = position.current;
-    stop.current = animate(260, (share) => place(from + (to - from) * easeOut(share)));
+    setGoal(Math.round(to));
+    run(260, (share) => lead(from + (to - from) * easeOut(share), to));
   }
 
-  // When it first comes into sight, the frog walks along the line while the line is drawn. It shows what one can do.
+  // When it first comes into sight, the reading walks along the line while the line is drawn. It shows what one can do.
   useEffect(() => {
     if (!document.documentElement.classList.contains("moves") || !area.current) return;
     const watcher = new IntersectionObserver(
       ([entry]) => {
         // Until then it waits at the beginning, so nothing jumps back when it sets off.
-        if (!entry.isIntersecting) return place(0);
+        if (!entry.isIntersecting) return lead(0);
         watcher.disconnect();
-        if (document.documentElement.hasAttribute("data-still")) return place(FIRST);
-        stop.current = animate(WALK, (share) => {
-          if (!document.documentElement.hasAttribute("data-still")) return place(FIRST * easeInOut(share));
-          stop.current?.();
-          place(FIRST);
+        if (document.documentElement.hasAttribute("data-still")) return lead(FIRST);
+        run(WALK, (share) => {
+          if (!document.documentElement.hasAttribute("data-still")) return lead(FIRST * easeInOut(share));
+          halt();
+          lead(FIRST);
         });
       },
       { rootMargin: "0px 0px -25% 0px" },
@@ -94,30 +235,56 @@ export function Line({ lang }: { lang: Lang }) {
     watcher.observe(area.current);
     return () => {
       watcher.disconnect();
-      stop.current?.();
+      halt();
     };
   }, []);
+  // The hours begin at the reading, and it stays when the window changes its size.
+  useEffect(() => {
+    if (!hours.current) return;
+    const watcher = new ResizeObserver(() => lead(position.current));
+    watcher.observe(hours.current);
+    return () => watcher.disconnect();
+  }, []);
 
-  const clock = ({ hour }: Hour) => `${lang === "en" ? String(hour).padStart(2, "0") : hour}:00`;
-  const number = new Intl.NumberFormat(lang === "en" ? "en-GB" : "cs-CZ", { minimumFractionDigits: 1 });
-  const whenOf = (hour: Hour) => `${text.days[hour.day]} ${clock(hour)}`;
-  const fallOf = ({ rain }: Hour) =>
-    rain > 0 ? `${text.rain} ${number.format(rain)}\u00a0${text.rainUnit}` : text.dry;
-  // As the app does it: metres per second where people are used to them.
-  const windOf = ({ wind }: Hour) =>
-    `${text.wind} ${text.windUnit === "m/s" ? Math.round(wind / 3.6) : wind}\u00a0${text.windUnit}`;
-  const next = HOURS[goal];
-
-  function follow(event: PointerEvent) {
-    const box = area.current?.getBoundingClientRect();
-    if (!box) return;
-    const share = (event.clientX - box.left) / box.width;
-    const to = Math.min(LAST, Math.max(0, share * LAST));
-    if (event.type === "pointerdown") return glide(to);
-    stop.current?.();
-    setGoal(Math.round(to));
+  /** The wide drawing shows all hours at once, so the hour under the pointer is read. */
+  function read(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse" && event.type === "pointermove" && event.buttons === 0) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * WIDE.width;
+    const to = Math.min(LAST, Math.max(0, (x - WIDE.first) / WIDE.hour));
+    // From far away it glides there, and then it stays under the pointer.
+    if (event.type !== "pointermove" || Math.abs(to - position.current) > 3) return glide(to);
+    halt();
     place(to);
   }
+
+  const number = new Intl.NumberFormat(lang === "en" ? "en-GB" : "cs-CZ", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const speed = (value: number) => `${Math.round(value * text.windFactor)}\u00a0${text.windUnit}`;
+  const tell = (index: number) => {
+    const { celsius, condition, rain, wind, gust, from } = HOURS[index];
+    const clock = `${String(clockOf(index)).padStart(lang === "en" ? 2 : 1, "0")}:00`;
+    return {
+      when: (days: readonly string[]) => (index ? `${days[dayOf(index)]} ${clock}` : text.now),
+      celsius: Math.round(celsius),
+      condition: text.conditions[condition],
+      rain: `${number.format(rain)}\u00a0mm`,
+      wind: `${speed(wind)} ${text.compass[Math.round(from / 45) % 8]}`,
+      gusts: speed(gust),
+    };
+  };
+  const { when, celsius, condition, rain, wind, gusts } = tell(index);
+  const next = tell(goal);
+  const spoken = [
+    next.when(text.days),
+    degrees(next.celsius),
+    next.condition,
+    `${text.rain} ${next.rain}`,
+    `${text.wind} ${next.wind}`,
+    `${text.gusts} ${next.gusts}`,
+  ].join(", ");
 
   return (
     <section className="page part" aria-labelledby="line">
@@ -126,89 +293,120 @@ export function Line({ lang }: { lang: Lang }) {
         {text.text}
       </p>
 
-      <div className="mt-14 flex flex-wrap items-end gap-x-6 gap-y-3 md:mt-20" aria-hidden="true">
-        <strong className="line-now">{degrees(hour.temperature)}</strong>
-        <span className="grid gap-0.5 pb-0.5">
-          <span className="text-[1.15rem] font-semibold tracking-[-0.02em]">{whenOf(hour)}</span>
-          <span className="text-ink-2 tabular-nums">
-            {fallOf(hour)} · {windOf(hour)}
-          </span>
-        </span>
-      </div>
-
       <div
         ref={area}
-        className="line"
+        className="chart"
         data-enter="line"
-        style={FIRST_PLACE}
-        onPointerDown={(event) => {
-          event.currentTarget.setPointerCapture(event.pointerId);
-          follow(event);
-        }}
-        onPointerMove={(event) => {
-          if (event.buttons > 0) follow(event);
-        }}
+        style={
+          {
+            ...FIRST_PLACE,
+            "--dot": hour.dot,
+            "--ring": hour.ring,
+            "--light": hour.light,
+            "--halo": hour.halo,
+          } as CSSProperties
+        }
       >
-        <div className="line-drawing" aria-hidden="true">
-          {NIGHTS.map(({ from, width }) => (
-            <i key={from} className="line-night" style={{ left: `${from}%`, width: `${width}%` }} />
-          ))}
-          {HOURS.filter(({ rain }) => rain > 0).map(({ index, rain }) => (
-            <i
-              key={index}
-              className="line-rain"
-              style={{ left: `${across(index)}%`, height: `${4 + rain * 7}%`, "--at": index / LAST } as CSSProperties}
-            />
-          ))}
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="line-curve">
-            <defs>
-              <linearGradient id="line-warmth" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={down(26)} y2={down(13)}>
-                <stop offset="0" stopColor="var(--hot)" />
-                <stop offset="1" stopColor="var(--cool)" />
-              </linearGradient>
-            </defs>
-            <path d={path} fill="none" stroke="url(#line-warmth)" strokeWidth="4" vectorEffect="non-scaling-stroke" />
-          </svg>
-          {TURNS.map((turn) => (
-            <span
-              key={turn}
-              className={`line-turn ${turn < 6 ? "max-md:hidden" : ""} ${TOPS.includes(turn) ? "is-top" : ""} ${Math.abs(turn - index) < 3 ? "opacity-0" : ""}`}
-              style={{ left: `${across(turn)}%`, top: `${down(CURVE[turn])}%`, "--at": turn / LAST } as CSSProperties}
-            >
-              {degrees(HOURS[turn].temperature)}
+        <div className="chart-wide" style={WIDE_LAYOUT} aria-hidden="true" onPointerDown={read} onPointerMove={read}>
+          <div className="chart-canvas">
+            <Hours kind="wide" now={text.now} index={index} factor={text.windFactor} />
+            <strong className="chart-title">{text.example}</strong>
+            {WIDE.days[lang].map(([name, x, ink]) => (
+              <span key={name} className="chart-word chart-day" style={{ ...at(x, 54), color: ink }}>
+                {name}
+              </span>
+            ))}
+            <span className="chart-shelf">
+              <i className="frog-shadow" />
             </span>
-          ))}
-          <i className="line-hair" />
-          <i className="line-dot" />
-        </div>
-        <div className="line-frog">
-          <Frog className="on-edge inset-x-0" />
-          <input
-            type="range"
-            min={0}
-            max={LAST}
-            value={goal}
-            onChange={(event) => glide(Number(event.target.value))}
-            aria-label={text.slider}
-            aria-valuetext={`${whenOf(next)}, ${degrees(next.temperature)}, ${fallOf(next)}, ${windOf(next)}`}
-            className="line-slider"
-          />
-        </div>
-        <div className="line-time" aria-hidden="true">
-          {TICKS.map(({ index, hour }) => (
-            <span key={index} className={hour % 12 ? "max-md:hidden" : ""} style={{ left: `${across(index)}%` }}>
-              {hour}
+            <span className="chart-frog">
+              <Frog className="on-edge inset-x-0" />
             </span>
-          ))}
-          {DAYS.map((from, i) => (
-            <strong key={from} style={{ left: `${across(from)}%` }}>
-              <span className="max-md:hidden">{text.days[i]}</span>
-              <span className="md:hidden">{text.daysShort[i]}</span>
-            </strong>
-          ))}
+            <span className="chart-reading">
+              <span className="chart-when">
+                <b>{when(text.daysShort)}</b> {degrees(celsius)}
+              </span>
+              <span className="chart-condition">{condition}</span>
+            </span>
+            <span className="chart-reading is-rain">
+              <Row name={text.rain} isWet={hour.rain > 0}>
+                {rain}
+              </Row>
+            </span>
+            <span className="chart-reading is-wind">
+              <Row name={text.wind}>{wind}</Row>
+              <Row name={text.gusts}>{gusts}</Row>
+            </span>
+          </div>
         </div>
+
+        <div className="chart-phone" style={PHONE_LAYOUT} aria-hidden="true">
+          <strong className="chart-title">{text.example}</strong>
+          <div
+            ref={hours}
+            className="chart-hours"
+            tabIndex={-1}
+            onScroll={follow}
+            onWheel={(event) => isAside(event.deltaX, event.deltaY) && halt()}
+            onClick={halt}
+            onTouchStart={({ touches }) => (finger.current = [touches[0].clientX, touches[0].clientY])}
+            onTouchMove={({ touches }) => {
+              const [x, y] = finger.current;
+              if (isAside(touches[0].clientX - x, touches[0].clientY - y)) halt();
+            }}
+            onPointerDown={(event) => {
+              if (event.pointerType !== "mouse") return;
+              halt();
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={(event) => {
+              if (event.pointerType === "mouse" && event.buttons > 0) event.currentTarget.scrollLeft -= event.movementX;
+            }}
+          >
+            <div className="chart-canvas">
+              <Hours kind="phone" now={text.now} index={index} factor={text.windFactor} />
+              {PHONE.days[lang].map(([name, from, to], day) => (
+                <span key={name} className="chart-day-room" style={{ left: from, width: to - from }}>
+                  <span className={day ? "chart-day" : "chart-day is-first"}>{name}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="chart-sheet">
+            <span className="chart-paper">
+              <i className="frog-shadow" />
+            </span>
+            <span className="chart-frog">
+              <Frog className="on-edge inset-x-0" />
+            </span>
+            <span className="chart-number">
+              <BigNumber value={celsius} />
+            </span>
+            <span className="chart-words">
+              <b className="chart-when">{when(text.daysShort)}</b>
+              <span className="chart-condition">{condition}</span>
+              <Row name={text.rain} isWet={hour.rain > 0}>
+                {rain}
+              </Row>
+              <Row name={text.wind}>{wind}</Row>
+            </span>
+          </div>
+        </div>
+
+        <input
+          type="range"
+          min={0}
+          max={LAST}
+          value={goal}
+          onChange={(event) => glide(Number(event.target.value))}
+          aria-label={text.slider}
+          aria-valuetext={spoken}
+          className="chart-slider"
+        />
       </div>
-      <p className="needs-script small mt-8">{text.hint}</p>
+      <p className="small mt-6">
+        <span className="needs-script">{text.hint}</span> {text.madeUp}
+      </p>
     </section>
   );
 }
