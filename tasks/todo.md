@@ -566,7 +566,7 @@ Decided by the owner (2026-12-29): an update of the entry from 2012, with new sc
 - [ ] For the owner to decide: the Mac together with iPhone and iPad, or later. Adding it cannot be undone after the approval
 - [x] Build 3.0 (1) uploaded and ready in TestFlight (2026-12-30). Checked before: signature, rights of the app and the widgets, store profiles without devices, privacy manifests, no test switches and no paths of this Mac
 - [x] The owner added as internal tester in TestFlight, on their yes (2026-12-30). App Store Connect says "Invited"
-- [ ] A second internal tester, wished by the owner: they first say which login it is
+- [x] A second internal tester added, the login chosen by the owner (2026-12-30), also "Invited". Nobody else
 - [ ] The build tried from TestFlight on a real iPhone: places, widgets, alerts. Apple took the old app off the store on 2021-03-14 because it had not been updated, and its letter says TestFlight stays shut for it until a new version is approved; App Store Connect shows the build as available to test, so only trying will tell
 - [ ] The review, on the owner's yes
 
